@@ -5,7 +5,7 @@
 - **Kiến trúc chính thức (L0–L1):** `finora-system-overview.md`. Mọi thiết kế/implementation theo tài liệu này.
 - **Component Design (L2):** `docs/components/` — C01–C13 (`cNN-<tên>.md`), **đã chốt 12/12/2026** (C02 v2.3, còn lại v1.3). Trạng thái chốt, sửa đổi cuối và fixture cần chạy: `docs/components/_freeze-record.md`; lịch sử review: `docs/components/reviews/`. Quy tắc số tiền xét duyệt chỉ định nghĩa ở C11. Đổi hợp đồng L2 → ghi changelog §12 và kiểm lại các file consume.
 - Đề bài: `H4B S1_Round 2_Topic 2_Case.md` / `.pdf`. Dataset BTC: `H4B S1_Round 2_Topic 2_dataset/` (chỉ đọc).
-- UI design: `docs/design/`.
+- Frontend chính thức: `frontend/` (`index.html`, `css/`, `js/`, `assets/`). Design system: `docs/design/design-system.md`.
 
 ## Quyết định đã chốt (từ system overview)
 
