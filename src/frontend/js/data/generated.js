@@ -1,55 +1,31 @@
 (function (Finora) {
 'use strict';
 
+// Hợp đồng dữ liệu của js/data.js (schema finora-ui/2, sinh bởi scripts/build_ui_data.py từ release engine).
 const source = () => window.FINORA_DATA;
 
-function merchantView(merchantId) {
-  const data = source();
-  const merchant = data?.merchants.find(entry => entry.id === merchantId);
-  if (!merchant) return null;
-  const findings = data.findings.filter(entry => entry.merchant_id === merchantId);
-  return {
-    merchant,
-    findings,
-    counts: {
-      orders: merchant.kpi.orders,
-      findings: findings.length,
-      exceptions: findings.filter(entry => entry.is_exception).length,
-      inTransit: findings.filter(entry => entry.code === 'IN_TRANSIT').length,
-    },
-  };
-}
-
-const kpiShape = {
-  orders: 'integer', gmv: 'integer', payable: 'integer', fees: 'integer', received: 'integer',
-  fee_rate_bps: 'integer', exposure_short: 'integer', exposure_excess: 'integer', in_transit: 'integer',
-  exceptions: 'integer', in_transit_count: 'integer', cycle_days: 'number', digital_share: 'number',
-  cod_share: 'number', cash_share: 'number', marketplace_share: 'number', repeat_share: 'number', days: 'integer',
+const storeShape = {
+  name: 'string', initials: 'string', location: 'string', releaseId: 'string',
+  received: 'integer', transit: 'integer', short: 'integer', loss: 'integer', refund: 'integer',
+  receivedShare: 'string', provider: 'string', expensive: 'string',
+  waits: ['array'], channels: ['array'], receivedRows: ['array'],
 };
-const merchantShape = {
-  id: 'string', name: 'string', legal_name: 'string', type: 'string', size: 'string',
-  industry: 'string', industry_code: 'string', city: 'string', channels: ['string'], vat: 'boolean',
-  kpi: kpiShape, monthly: ['object'], daily: ['object'], providers: ['object'], cod: ['object'],
-  contracts: 'object', status_money: { received: 'integer', exception: 'integer', in_transit: 'integer' },
-  recent: ['object'],
-};
-const findingShape = {
-  id: 'string', order_id: 'string', merchant_id: 'string', channel: 'string', code: 'string', name: 'string',
-  definition: 'string', action: 'string', owner: 'string or null', stage: 'string', difficulty: 'string',
-  is_exception: 'boolean', exposure: 'integer', approvers: 'integer', evidence: ['string'],
-  why: 'string', order_time: 'string', rule: 'string',
+const caseShape = {
+  shop: 'string', title: 'string', party: 'string', type: 'string', icon: 'string', amount: 'integer or null',
+  stage: 'string', approval: 'integer', evidence: 'string', description: 'string', code: 'string',
 };
 const shape = {
-  generated_from: 'string', cutoff: 'string', months: ['string'], merchants: [merchantShape], findings: [findingShape],
-  benchmarks: 'object', carriers: 'object', root_causes: 'object', tickets_open: 'integer',
+  schema: 'string', as_of: 'string', engine_version: 'string', merchants: ['string'],
+  releases: 'object', stores: { '*': storeShape }, cases: { '*': caseShape }, flows: 'object', bills: 'object',
 };
+const caseTypes = ['short', 'loss', 'refund', 'books', 'transit', 'unknown'];
 
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const matches = (value, type) => {
   if (type === 'object') return isRecord(value);
+  if (type === 'array') return Array.isArray(value);
   if (type === 'integer') return Number.isSafeInteger(value);
-  if (type === 'number') return Number.isFinite(value);
-  if (type === 'string or null') return value === null || typeof value === 'string';
+  if (type === 'integer or null') return value === null || Number.isSafeInteger(value);
   return typeof value === type;
 };
 
@@ -59,6 +35,9 @@ function validateContract(data = source()) {
     if (Array.isArray(spec)) {
       if (!Array.isArray(value)) issues.push(`${path}: expected array`);
       else value.forEach((entry, index) => check(entry, spec[0], `${path}[${index}]`));
+    } else if (typeof spec === 'object' && spec['*']) {
+      if (!isRecord(value)) issues.push(`${path}: expected object`);
+      else for (const [key, entry] of Object.entries(value)) check(entry, spec['*'], `${path}.${key}`);
     } else if (typeof spec === 'object') {
       if (!isRecord(value)) issues.push(`${path}: expected object`);
       else for (const [field, fieldSpec] of Object.entries(spec)) {
@@ -71,7 +50,24 @@ function validateContract(data = source()) {
     }
   }
   check(data, shape, 'FINORA_DATA');
+  if (!issues.length) {
+    for (const [id, c] of Object.entries(data.cases)) {
+      if (!caseTypes.includes(c.type)) issues.push(`FINORA_DATA.cases.${id}.type: unknown type ${c.type}`);
+      if (!data.stores[c.shop]) issues.push(`FINORA_DATA.cases.${id}.shop: unknown merchant ${c.shop}`);
+    }
+    for (const id of data.merchants) if (!data.stores[id]) issues.push(`FINORA_DATA.merchants: unknown merchant ${id}`);
+  }
   return issues;
+}
+
+// Tóm tắt theo cửa hàng để kiểm tra và gỡ lỗi: số ca theo nhóm và tổng tiền.
+function merchantView(merchantId) {
+  const data = source();
+  const store = data?.stores[merchantId];
+  if (!store) return null;
+  const cases = Object.entries(data.cases).filter(([, c]) => c.shop === merchantId);
+  const counts = Object.fromEntries(caseTypes.map(type => [type, cases.filter(([, c]) => c.type === type).length]));
+  return { id: merchantId, store, releaseId: data.releases[merchantId], caseIds: cases.map(([id]) => id), counts };
 }
 
 Finora.data.generated = { merchantView, validateContract };
