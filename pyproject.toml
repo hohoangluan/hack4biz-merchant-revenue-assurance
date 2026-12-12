@@ -1,0 +1,17 @@
+[project]
+name = "finora-engine"
+version = "0.1.0"
+description = "Finora C01 Data Integration + C02 Financial Intelligence engine (Hack4Biz S1 R2 T2)"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/backend"]
+pythonpath = ["src"]
+markers = [
+    "dataset: needs the read-only BTC dataset package",
+]
+addopts = "-ra -p no:cacheprovider"
