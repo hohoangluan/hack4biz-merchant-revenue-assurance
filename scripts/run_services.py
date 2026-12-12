@@ -19,6 +19,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO_MERCHANTS = "MCH-018,MCH-011"   # the case's demo merchants, listed first in the picker
+# demo account: stores it owns or manages (seeded into the database once)
+DEMO_ACCOUNT_STORES = "MCH-018:owner,MCH-011:owner,MCH-003:manager,MCH-005:manager"
 
 
 def wait_for(url: str, name: str, proc: subprocess.Popen, timeout: float = 180.0) -> None:
@@ -42,6 +44,7 @@ def main() -> None:
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src"), "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8",
            "FINORA_DB_URL": f"http://127.0.0.1:{db_port}", "FINORA_BACKEND_URL": f"http://127.0.0.1:{api_port}"}
     env.setdefault("FINORA_FEATURED", DEMO_MERCHANTS)
+    env.setdefault("FINORA_ACCOUNT_STORES", DEMO_ACCOUNT_STORES)
     if "--refresh" in sys.argv:
         env["FINORA_REFRESH"] = "1"
     node = shutil.which("node")

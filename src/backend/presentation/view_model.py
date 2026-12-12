@@ -10,7 +10,7 @@ each store also carries ``orders`` (every sales order of the merchant) for the o
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime
+from datetime import date, datetime
 
 from backend.financial_intelligence.context import EvaluationContext
 from backend.financial_intelligence.model import Dim, FinancialStateRelease
@@ -94,6 +94,7 @@ class MerchantView:
             self.impacts[i.impact_key.rsplit(":", 2)[0]].append(i)
         self.obl = {o.obligation_id: o for o in rel.obligations}
         self.policy = ctx.policy
+        self.as_of = rel.as_of
         m = next(iter(snap.records("merchants")), None)
         self.merchant = m
 
@@ -295,7 +296,36 @@ class MerchantView:
                 "receivedShare": (f"{received / total * 100:.1f}%".replace(".", ",") if total else "0%"),
                 "provider": "VPBank EcomPay" if any(c[0] in PROVIDER.values() and c[0] not in CHANNEL_GROUP.values() for c in channels[:1]) else "VPBank MerchantQR",
                 "expensive": expensive, "waits": waits, "channels": channels, "receivedRows": received_rows,
-                "releaseId": self.rel.release_id}
+                "releaseId": self.rel.release_id, "profile": self.profile()}
+
+    def profile(self) -> dict:
+        """Merchant record for the profile screen. The bank account number is cut to its last four digits here."""
+        m = self.merchant
+        bank = next(iter(self.snap.records("bank_accounts")), None)
+        number = str((bank.get("account_no") if bank else None) or m.get("bank_account_no") or "")
+        day = self.as_of.date() if hasattr(self.as_of, "date") else date.fromisoformat(str(self.as_of)[:10])
+        iso = lambda value: value.isoformat() if hasattr(value, "isoformat") else value or None
+        terms = sorted((c for c in self.policy.contracts if c.merchant_id == self.mid and c.effective_on(day)),
+                       key=lambda c: c.contract_id)
+        return {
+            "legalName": m.get("legal_name"), "tradeName": m.get("trade_name"), "businessType": m.get("business_type"),
+            "taxId": m.get("mst"), "industry": m.get("industry_name"), "city": m.get("city"),
+            "district": m.get("district"), "address": m.get("address"),
+            "vatRegistered": str(m.get("vat_registered")) in ("1", "True"), "sizeBand": m.get("size_band"),
+            "channels": [c for c in str(m.get("channels") or "").split("|") if c],
+            "contactEmail": m.get("contact_email"), "onboardedDate": iso(m.get("onboarded_date")),
+            "bank": {"name": (bank.get("bank_name") if bank else None) or m.get("bank_name"),
+                     "accountLast4": number[-4:],
+                     "accountName": (bank.get("account_name") if bank else None) or m.get("bank_account_name"),
+                     "currency": bank.get("currency") if bank else None,
+                     "openingDate": iso(bank.get("opening_date")) if bank else None,
+                     "openingBalance": bank.get("opening_balance_vnd") if bank else None},
+            "contracts": [{"provider": c.provider_code, "method": c.method_code, "rail": c.rail_code,
+                           "percentBps": c.percent_bps, "fixedFee": c.fixed_fee_vnd, "commissionBps": c.commission_bps,
+                           "paymentFeeBps": c.payment_fee_bps, "withholdingBps": c.withholding_bps,
+                           "slaDays": c.sla_business_days, "cutoffHour": c.cutoff_hour,
+                           "from": c.effective_from.isoformat()} for c in terms],
+        }
 
     def orders_table(self, cases: dict) -> list[list]:
         """Every sales order of the merchant, newest first:

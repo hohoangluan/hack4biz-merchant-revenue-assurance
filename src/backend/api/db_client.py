@@ -51,5 +51,17 @@ class DatabaseClient:
     def get_view(self, mid: str) -> dict | None:
         return self._call("GET", f"/views/{quote(mid)}")
 
+    def put_account(self, account_id: str, body: dict) -> dict:
+        return self._call("PUT", f"/accounts/{quote(account_id)}", body)
+
+    def get_account(self, account_id: str) -> dict | None:
+        return self._call("GET", f"/accounts/{quote(account_id)}")
+
+    def put_contact(self, mid: str, body: dict) -> dict:
+        return self._call("PUT", f"/contacts/{quote(mid)}", body)
+
+    def get_contact(self, mid: str) -> dict | None:
+        return self._call("GET", f"/contacts/{quote(mid)}")
+
     def list_views(self) -> list[dict]:
         return (self._call("GET", "/views") or {}).get("views", [])

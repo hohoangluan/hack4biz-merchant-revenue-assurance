@@ -39,7 +39,7 @@ def stack(tmp_path_factory):
         pytest.skip("BTC dataset is not present")
     db = serve_database(0, tmp_path_factory.mktemp("db") / "finora.sqlite", quiet=True)
     db_url = _start(db)
-    api = FinoraApi(DatabaseClient(db_url), featured=("MCH-018", "MCH-011"))
+    api = FinoraApi(DatabaseClient(db_url), featured=("MCH-018", "MCH-011"), account_stores=tuple(ACCOUNT_STORES))
     first = api.sync()
     web = serve(api, 0, quiet=True)
     yield {"api": api, "url": _start(web), "db_url": db_url, "first": first}
@@ -79,7 +79,7 @@ def test_merchant_view_carries_engine_results(stack):
     assert view["cases"]["ORD-00047"]["code"] == "COD_NOT_REMITTED"
     assert view["cases"]["ORD-00047"]["amount"] == 418460
     assert view["cases"]["ORD-02186"]["code"] == "IN_TRANSIT"
-    assert len(view["directory"]) == 40
+    assert [d["id"] for d in view["directory"]] == ["MCH-018", "MCH-011", "MCH-003", "MCH-005"]
     assert get(stack["url"], "/api/merchants/MCH-999/view")[0] == 404
 
 
@@ -123,3 +123,84 @@ def test_database_down_gives_503_not_a_crash():
         assert status == 200 and health["database"] == "unavailable" and health["status"] == "degraded"
     finally:
         _stop(web)
+
+
+def send(base, path, body, method="PUT", content_type="application/json"):
+    req = urllib.request.Request(base + path, data=json.dumps(body).encode(), method=method,
+                                 headers={"Content-Type": content_type})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            return resp.status, json.loads(resp.read())
+    except urllib.error.HTTPError as exc:
+        return exc.code, json.loads(exc.read())
+
+
+ACCOUNT_STORES = [("MCH-018", "owner"), ("MCH-011", "owner"), ("MCH-003", "manager"), ("MCH-005", "manager")]
+
+
+def test_account_lists_owned_and_managed_stores(stack):
+    status, body = get(stack["url"], "/api/account")
+    assert status == 200 and body["account"]["id"] == "ACC-LEHA" and body["account"]["name"] == "Lê Hà"
+    assert [(s["id"], s["access"]) for s in body["stores"]] == ACCOUNT_STORES
+    assert all(s["name"] and s["location"] and s["releaseId"] for s in body["stores"])
+
+
+def test_profile_carries_merchant_record_with_masked_account(stack):
+    status, body = get(stack["url"], "/api/merchants/MCH-018/profile")
+    assert status == 200 and body["access"] == "owner" and body["contactUpdatedAt"] is None
+    p = body["profile"]
+    assert (p["legalName"], p["tradeName"], p["businessType"], p["taxId"]) == (
+        "Công ty TNHH Organic Góc Bếp", "Organic Góc Bếp", "company", "0401100018")
+    assert p["vatRegistered"] is True and p["sizeBand"] == "small" and p["channels"] == ["POS", "WEB"]
+    assert p["contactEmail"] == "finance18@merchant.example" and p["onboardedDate"] == "2025-08-30"
+    assert p["bank"] == {"name": "TPBank", "accountLast4": "9514", "accountName": "CONG TY TNHH ORGANIC GOC BEP",
+                         "currency": "VND", "openingDate": "2026-08-31", "openingBalance": 146600000}
+    assert "880000179514" not in json.dumps(body)
+    momo = [c for c in p["contracts"] if c["provider"] == "MOMO"]
+    assert [(c["percentBps"], c["from"]) for c in momo] == [(150, "2026-10-15")]   # only the term in force
+
+
+def test_contact_update_overrides_display_and_validates(stack):
+    url = stack["url"]
+    path = "/api/merchants/MCH-003/contact"
+    good = {"contactEmail": "  ke.toan@merchant.example ", "address": " Số 1 <b>, TP. Hồ Chí Minh "}
+    status, body = send(url, path, good)
+    assert status == 200 and body["contactUpdatedAt"]
+    assert body["profile"]["contactEmail"] == "ke.toan@merchant.example"
+    assert body["profile"]["address"] == "Số 1 <b>, TP. Hồ Chí Minh"
+    assert get(url, "/api/merchants/MCH-003/profile")[1] == body
+    for bad in ({"contactEmail": "không-phải-email", "address": "x"}, {"contactEmail": "a@b.vn", "address": "  "},
+                {"contactEmail": "a@b.vn", "address": "x" * 201}, {"contactEmail": "a@b.vn", "address": "a\nb"},
+                {"contactEmail": "a@b.vn"}, {"contactEmail": 5, "address": "x"},
+                {"contactEmail": "a@b.vn", "address": "x", "taxId": "1"}):
+        assert send(url, path, bad)[0] == 400, bad
+    assert send(url, path, good, content_type="text/plain")[0] == 415
+    assert get(url, "/api/merchants/MCH-003/profile")[1] == body
+    # a restarted backend keeps the edit and the account
+    again = FinoraApi(DatabaseClient(stack["db_url"]))
+    again.sync()
+    assert again.profile("MCH-003") == body
+    assert [(s["id"], s["access"]) for s in again.account()["stores"]] == ACCOUNT_STORES
+
+
+def test_stores_outside_the_account_are_refused(stack):
+    url = stack["url"]
+    assert get(url, "/api/merchants/MCH-002/profile")[0] == 403
+    assert send(url, "/api/merchants/MCH-002/contact", {"contactEmail": "a@b.vn", "address": "x"})[0] == 403
+    assert get(url, "/api/merchants/MCH-999/profile")[0] == 404
+    assert get(url, "/api/merchants/MCH-003/contact")[0] == 405
+
+
+def test_views_without_profile_are_recomputed(stack, tmp_path):
+    db = serve_database(0, tmp_path / "old.sqlite", quiet=True)
+    client = DatabaseClient(_start(db))
+    try:
+        payload = DatabaseClient(stack["db_url"]).get_view("MCH-018")["payload"]
+        payload["store"].pop("profile")
+        client.put_view("MCH-018", {"release_id": payload["release_id"], "snapshot_digest": "old",
+                                    "engine_version": payload["engine_version"], "payload": payload})
+        assert FinoraApi(client).sync()["mode"] == "computed"
+        assert client.get_view("MCH-018")["payload"]["store"]["profile"]["taxId"] == "0401100018"
+    finally:
+        _stop(db)
+        db.store.close()

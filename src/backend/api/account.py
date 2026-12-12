@@ -1,0 +1,39 @@
+"""Demo account: the stores one identity owns or manages, and validation of the editable contact fields."""
+from __future__ import annotations
+
+import re
+
+ACCOUNT_ID = "ACC-LEHA"
+# Identity seeded once into the database. The dataset has no user accounts and there is no login;
+# which stores it owns or manages is deployment configuration (FINORA_ACCOUNT_STORES).
+DEMO_PROFILE = {"name": "Lê Hà", "email": "leha@merchant.example"}
+ACCESS = ("owner", "manager")
+
+_EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+MAX_EMAIL = 254
+MAX_ADDRESS = 200
+
+
+def parse_stores(spec: str) -> tuple[tuple[str, str], ...]:
+    """``"<id>:owner,<id>:manager"`` -> ``((id, access), …)``; access defaults to owner."""
+    pairs = []
+    for item in filter(None, (part.strip() for part in spec.split(","))):
+        mid, _, access = item.partition(":")
+        access = access or "owner"
+        if access not in ACCESS:
+            raise ValueError(f"unknown access {access!r} in {item!r}")
+        pairs.append((mid, access))
+    return tuple(pairs)
+
+
+def clean_contact(body: dict) -> dict:
+    """``{contactEmail, address}`` trimmed; ``ValueError`` with a message for the user otherwise."""
+    if set(body) != {"contactEmail", "address"} or not all(isinstance(v, str) for v in body.values()):
+        raise ValueError("Chỉ sửa được email liên hệ và địa chỉ.")
+    email, address = body["contactEmail"].strip(), body["address"].strip()
+    if len(email) > MAX_EMAIL or _CONTROL.search(email) or not _EMAIL.fullmatch(email):
+        raise ValueError("Email liên hệ không hợp lệ.")
+    if not address or len(address) > MAX_ADDRESS or _CONTROL.search(address):
+        raise ValueError(f"Địa chỉ cần từ 1 đến {MAX_ADDRESS} ký tự trên một dòng.")
+    return {"contactEmail": email, "address": address}
