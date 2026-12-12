@@ -52,3 +52,14 @@ CREATE TABLE IF NOT EXISTS outbox (
     attributes_json TEXT NOT NULL,
     committed_at TEXT
 );
+
+-- Presentation view model per merchant (C13 projection of a release), served to the frontend through the backend.
+CREATE TABLE IF NOT EXISTS ui_views (
+    merchant_id TEXT NOT NULL,
+    release_id TEXT NOT NULL,
+    snapshot_digest TEXT NOT NULL,
+    engine_version TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (merchant_id, release_id)
+);

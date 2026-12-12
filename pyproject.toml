@@ -9,7 +9,7 @@ dependencies = []
 test = ["pytest>=8"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests/backend"]
+testpaths = ["tests/backend", "tests/database"]
 pythonpath = ["src"]
 markers = [
     "dataset: needs the read-only BTC dataset package",
