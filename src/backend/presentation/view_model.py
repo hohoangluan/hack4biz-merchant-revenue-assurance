@@ -1,38 +1,21 @@
-"""Project Finora engine releases into the frontend data file.
+"""Presentation view model (C13 side): project an engine release into what the screens show.
 
-Runs the real pipeline (C01 ingest -> C02 evaluate) on the BTC package and writes
-``src/frontend/js/data.js`` as ``window.FINORA_DATA = {...}``: one view model per
-merchant (cash buckets, cases, money-flow summaries, order rows, channels).
+It never decides money. Every amount, code, date and counterparty comes from the release; this module only
+chooses Vietnamese wording and groups records per screen. Buyer PII is not read: order summaries use product
+names only.
 
-This is a presentation projection (C13 side): it never decides money. Every
-amount, code, date and counterparty comes from the release; this script only
-chooses Vietnamese wording and groups records for the screens. Buyer PII is not
-read: order summaries use product names only.
-
-Usage (repo root):  PYTHONPATH=src python -B scripts/build_ui_data.py
+Bundle schema ``finora-ui/2``: ``{schema, as_of, engine_version, merchants, releases, stores, cases, flows, bills}``;
+each store also carries ``orders`` (every sales order of the merchant) for the order lookup.
 """
 from __future__ import annotations
 
-import json
-import sys
 from collections import defaultdict
-from datetime import date, datetime
-from pathlib import Path
+from datetime import datetime
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.dont_write_bytecode = True
+from backend.financial_intelligence.context import EvaluationContext
+from backend.financial_intelligence.model import Dim, FinancialStateRelease
 
-from backend.data_integration.service import ingest_package  # noqa: E402
-from backend.financial_intelligence.context import EvaluationContext  # noqa: E402
-from backend.financial_intelligence.engine import evaluate  # noqa: E402
-from backend.financial_intelligence.model import Dim  # noqa: E402
-from backend.policy_catalog import build_policy  # noqa: E402
-
-PKG = ROOT / "H4B S1_Round 2_Topic 2_dataset" / "ai-merchant-revenue-assurance"
-OUT = ROOT / "src" / "frontend" / "js" / "data.js"
-AS_OF = datetime.fromisoformat("2026-12-02T23:59:59+07:00")
-FEATURED = ("MCH-018", "MCH-011")          # demo merchants of the case, listed first
+SCHEMA = "finora-ui/2"
 
 PROVIDER = {"GHN": "GHN", "GHTK": "GHTK", "JNT": "J&T", "MOMO": "MoMo", "ZALOPAY": "ZaloPay", "VNPAY": "VNPAY",
             "ONEPAY": "OnePay", "VIETQR": "VietQR", "BANK_TRANSFER": "Chuyển khoản", "SHOPEE": "Shopee",
@@ -91,8 +74,10 @@ def channel_name(pay) -> str:
 
 # ------------------------------------------------------------------------------------------ per merchant
 class MerchantView:
-    def __init__(self, snap, rel):
+    def __init__(self, ctx: EvaluationContext, rel: FinancialStateRelease):
+        snap = ctx.snapshot
         self.snap, self.rel, self.mid = snap, rel, snap.merchant_id
+        self.rel_priority_list = list(ctx.engine_config.primary_label_priority)
         self.orders = {o.key: o for o in snap.records("sales_orders")}
         self.pays = defaultdict(list)
         resolved = {l.source.key: l.target.key for l in rel.links if l.relation == "payment->order" and l.status == "confirmed"}
@@ -108,7 +93,7 @@ class MerchantView:
         for i in rel.impact_items:
             self.impacts[i.impact_key.rsplit(":", 2)[0]].append(i)
         self.obl = {o.obligation_id: o for o in rel.obligations}
-        self.policy = build_policy(snap)
+        self.policy = ctx.policy
         m = next(iter(snap.records("merchants")), None)
         self.merchant = m
 
@@ -312,6 +297,25 @@ class MerchantView:
                 "expensive": expensive, "waits": waits, "channels": channels, "receivedRows": received_rows,
                 "releaseId": self.rel.release_id}
 
+    def orders_table(self, cases: dict) -> list[list]:
+        """Every sales order of the merchant, newest first:
+        [id, dd/mm, HH:MM, summary, method, payable, money_state, books_state, primary_code, received, case_id]."""
+        books_case = {}
+        for cid, c in cases.items():
+            for row in c.get("orders") or ():
+                books_case.setdefault(row[0], cid)
+        rows = []
+        for oid, o in self.orders.items():
+            st = self.state.get(oid)
+            t = o.get("order_time")
+            rows.append([oid, ddmm(t), t.strftime("%H:%M") if t else "", self.summary(oid), method_label(self.pay(oid)),
+                         o.get("customer_payable_vnd") or 0, st.money_state if st else "unknown",
+                         st.books_state if st else "unknown", st.primary_code if st else "NONE",
+                         (st.attributed_receipt_vnd or 0) if st else 0,
+                         oid if oid in cases else books_case.get(oid), t.isoformat() if t else ""])
+        rows.sort(key=lambda r: (r[11], r[0]), reverse=True)
+        return [r[:11] for r in rows]
+
     def channels(self):
         agg = defaultdict(lambda: {"sales": 0, "fees": 0, "days": []})
         for oid, st in self.state.items():
@@ -342,34 +346,38 @@ class MerchantView:
         return rows
 
 
-def main() -> None:
-    pkg = ingest_package(PKG, "RCPT-UI", AS_OF)
-    stores, cases, flows, bills, releases = {}, {}, {}, {}, {}
-    mids = sorted(pkg.snapshots, key=lambda m: (m not in FEATURED, FEATURED.index(m) if m in FEATURED else 0, m))
+def merchant_order(mids, featured: tuple[str, ...] = ()) -> list[str]:
+    """Featured merchants first (deployment configuration, e.g. the demo pair), then the rest by id."""
+    return sorted(mids, key=lambda m: (m not in featured, featured.index(m) if m in featured else 0, m))
+
+
+def merchant_bundle(ctx: EvaluationContext, rel: FinancialStateRelease) -> dict:
+    """View model of one merchant: store (with all orders), cases, flows and bills keyed for the bundle."""
+    mv = MerchantView(ctx, rel)
+    c, fl, b = mv.build()
+    store = mv.store(c)
+    cases, flows, bills = {}, {}, {}
+    for k, v in c.items():
+        key = k if not k.startswith("SO-") else f"{k}-{mv.mid}"
+        cases[key] = v
+        if k in fl:
+            flows[key] = fl[k]
+        if k in b:
+            bills[key] = b[k]
+    store["orders"] = mv.orders_table(cases)
+    return {"store": store, "cases": cases, "flows": flows, "bills": bills}
+
+
+def build_bundle(per_merchant: dict[str, dict], releases: dict[str, str], as_of: datetime, engine_version: str,
+                 featured: tuple[str, ...] = ()) -> dict:
+    """Combine merchant bundles into the ``finora-ui/2`` document."""
+    mids = merchant_order(per_merchant, featured)
+    data = {"schema": SCHEMA, "as_of": as_of.date().isoformat(), "engine_version": engine_version,
+            "source": "C01 ingest -> C02 evaluate", "releases": {m: releases[m] for m in mids}, "merchants": mids,
+            "stores": {}, "cases": {}, "flows": {}, "bills": {}}
     for mid in mids:
-        snap = pkg.snapshots[mid]
-        ctx = EvaluationContext(snap, build_policy(snap), AS_OF)
-        rel = evaluate(ctx)
-        mv = MerchantView(snap, rel)
-        mv.rel_priority_list = list(ctx.engine_config.primary_label_priority)
-        c, fl, b = mv.build()
-        stores[mid] = mv.store(c)
-        for k, v in c.items():
-            key = k if not k.startswith("SO-") else f"{k}-{mid}"
-            cases[key] = v
-            if k in fl:
-                flows[key] = fl[k]
-            if k in b:
-                bills[key] = b[k]
-        releases[mid] = rel.release_id
-    data = {"schema": "finora-ui/2", "as_of": AS_OF.date().isoformat(), "engine_version": ctx.engine_version,
-            "source": "BTC package via backend C01 -> C02", "releases": releases, "merchants": mids,
-            "stores": stores, "cases": cases, "flows": flows, "bills": bills}
-    OUT.write_text("window.FINORA_DATA = " + json.dumps(data, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
-                   + ";\n", encoding="utf-8")
-    n_cases = len(cases)
-    print(f"wrote {OUT.relative_to(ROOT)}: {len(stores)} merchants, {n_cases} cases, {OUT.stat().st_size // 1024} KB")
-
-
-if __name__ == "__main__":
-    main()
+        mb = per_merchant[mid]
+        data["stores"][mid] = mb["store"]
+        for part in ("cases", "flows", "bills"):
+            data[part].update(mb[part])
+    return data
