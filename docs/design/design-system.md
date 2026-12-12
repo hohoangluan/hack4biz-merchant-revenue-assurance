@@ -2,9 +2,9 @@
 
 Ngày: 10/12/2026. Người dùng chính: chủ cửa hàng / chủ hộ kinh doanh (xem `finora-system-overview.md` §2).
 Thương hiệu: **Finora — AI Revenue Assurance Agent**. Logo và bảng màu lấy từ `Canva - download.png`; logo đã tách nền ở `src/frontend/assets/finora-mark.png`.
-Bản chạy: `src/frontend/index.html` (mở thẳng bằng trình duyệt). Mockup và các bản cũ đã gỡ khỏi repo, còn trong lịch sử git.
+Bản chạy: `python -B scripts/run_services.py` rồi mở http://127.0.0.1:8080/ (file tĩnh ở `src/frontend/public/`). Mockup và các bản cũ đã gỡ khỏi repo, còn trong lịch sử git.
 
-Mã giao diện: `src/frontend/js/views/` (Tổng quan, Xử lý, Tối ưu) và `src/frontend/js/components/` (thành phần dùng chung). CSS: `src/frontend/css/tokens.css`, `src/frontend/css/base.css`, `src/frontend/css/layout.css`, `src/frontend/css/components/`, `src/frontend/css/views/` và `src/frontend/css/layout-responsive.css`. Giữ thứ tự nạp trong `src/frontend/index.html`; sơ đồ tệp và cách debug nằm trong `src/frontend/README.md`.
+Mã giao diện: `src/frontend/public/js/views/` (Tổng quan, Xử lý, Tối ưu) và `src/frontend/public/js/components/` (thành phần dùng chung). CSS: `src/frontend/public/css/tokens.css`, `src/frontend/public/css/base.css`, `src/frontend/public/css/layout.css`, `src/frontend/public/css/components/`, `src/frontend/public/css/views/` và `src/frontend/public/css/layout-responsive.css`. Giữ thứ tự nạp trong `src/frontend/index.html`; sơ đồ tệp và cách debug nằm trong `src/frontend/README.md`.
 
 ## 1. Hướng thiết kế
 
@@ -87,7 +87,7 @@ Chi tiết đơn mở trong panel phải. Dưới 980px menu chuyển xuống đ
 - Kiểm ở 375, 768, 1024, 1440px.
 - PII luôn che trong UI chia sẻ và trong prompt: `KH-••••`.
 
-## 8. Giao diện desktop (`src/frontend/index.html`) — bản v3
+## 8. Giao diện desktop (`src/frontend/public/index.html`) — bản v3
 
 **Màu.** Nền đào–kem (`#fff1e6` → `#ffeee2`), thẻ trắng, chữ `#1f1a17`, chữ phụ `#6b5e55`, cam thương hiệu `#ff6a2b` (chữ ink đậm lên trên cam, không dùng chữ trắng vì chỉ đạt 3,6:1). Màu trạng thái tiền cố định xuyên suốt: Đã nhận xanh lá `#1fa67a`, Đang về xanh dương `#4c7de0`, Đang thiếu cam `#ff6a2b`, Phải hoàn khách đỏ `#a81f3b`. Kênh giao dịch dùng thang cam–nâu, không dùng cầu vồng.
 
@@ -112,14 +112,14 @@ Mỗi con số chỉ xuất hiện một lần. ≤1180px thẻ cam nằm ngang 
 - Nút Đang về / Đang thiếu chỉ còn icon; rê chuột hoặc focus mới hiện tên. Dòng phụ ngắn một dòng.
 - Khung có danh sách quá dài (Theo dõi dòng tiền, Việc cần xử lý) cuộn bên trong, không nở theo nội dung. Hai cột cạnh nhau giữ nguyên chiều cao theo hàng.
 - Số tiền lớn co theo bề rộng khung (container query) ở vòng donut, ba nhóm tiền và thẻ cam; thanh kênh dùng cột cố định để thẳng hàng.
-- Bảng hover gồm: Tóm tắt, **Trạng thái đơn** (đơn đang ở đâu) kèm các bước ✓ / ✗ / đang chờ và câu "kẹt ở đâu". Bỏ Căn cứ và Cần duyệt. Dữ liệu bước nằm trong `flows` ở `src/frontend/js/data/demo-fixtures.js`, chỉ dùng thông tin có trong dữ liệu ca.
+- Bảng hover gồm: Tóm tắt, **Trạng thái đơn** (đơn đang ở đâu) kèm các bước ✓ / ✗ / đang chờ và câu "kẹt ở đâu". Bỏ Căn cứ và Cần duyệt. Dữ liệu bước nằm trong `flows` ở `src/frontend/public/js/data/demo-fixtures.js`, chỉ dùng thông tin có trong dữ liệu ca.
 - Làm mờ nền bằng một lớp phủ duy nhất khoét lỗ quanh thẻ đang xem (chỉ animate opacity), thay cho blur từng thẻ, để hết giật khi hover.
 
 
 **Cập nhật v6 — màn Tối ưu.**
 - Chia đôi: kịch bản bên trái (chiếm phần lớn), khung chat hẹp bên phải (`clamp(300px, 22vw, 356px)`, dính khi cuộn). Dưới 1100px chat xuống cuối trang.
 - Bên trái, từ trên xuống: thẻ cam (một số lớn "Phí có thể giảm" + hình SVG tiền chuyển sang QR + điều khiển mục tiêu / kênh chuyển đi / tỷ trọng) → thanh phí vạch dọc hiện tại và mô phỏng (dải kẻ chéo là phần giảm được, có bảng số thay thế) → cột "giảm được bao nhiêu theo tỷ trọng" (bấm cột để chọn) + đồng hồ nửa vòng tiến tới mục tiêu → hai làn "tiền về sau mấy ngày" + kế hoạch và theo dõi.
-- Màu kênh trên thanh phí cố định theo kênh, không đổi khi đổi kênh nguồn (`feeColors` trong `src/frontend/js/components/scenario-charts.js`, đã chạy `validate_palette.js`: khoảng cách cặp kề đạt, còn cảnh báo tương phản nên có nhãn và bảng).
-- Chat chỉ đổi giả định (tỷ trọng, mục tiêu, kênh chuyển đi, mục tiêu giảm bằng tiền). Số do code tính lại và hiện dạng "trước → sau". Có Hoàn tác. Chat không tự lưu hay triển khai. Kênh nhận chỉ có QR cổng vì chỉ kênh này có đủ số liệu phí và thời gian. Bộ hiểu lời là luật từ khóa trong `answer()` ở `src/frontend/js/components/scenario-chat.js`, chưa nối LLM.
+- Màu kênh trên thanh phí cố định theo kênh, không đổi khi đổi kênh nguồn (`feeColors` trong `src/frontend/public/js/components/scenario-charts.js`, đã chạy `validate_palette.js`: khoảng cách cặp kề đạt, còn cảnh báo tương phản nên có nhãn và bảng).
+- Chat chỉ đổi giả định (tỷ trọng, mục tiêu, kênh chuyển đi, mục tiêu giảm bằng tiền). Số do code tính lại và hiện dạng "trước → sau". Có Hoàn tác. Chat không tự lưu hay triển khai. Kênh nhận chỉ có QR cổng vì chỉ kênh này có đủ số liệu phí và thời gian. Bộ hiểu lời là luật từ khóa trong `answer()` ở `src/frontend/public/js/components/scenario-chat.js`, chưa nối LLM.
 - (v7) Khung kịch bản chỉ hiển thị: bỏ thanh trượt, chip chọn và cột bấm được. Giả định hiện dạng chữ + thanh tỷ trọng chỉ đọc; mọi thay đổi đi qua chat.
 - (v8) Thẻ "Phí thu theo kênh" đổi từ thanh vạch dọc sang thanh ngang theo kênh: dòng tổng "hiện tại → mô phỏng" kèm phần trăm giảm, mỗi kênh một thanh, phần kẻ chéo cam là phí giảm, kẻ chéo đen là phí tăng, chip số tiền chênh bên phải.
