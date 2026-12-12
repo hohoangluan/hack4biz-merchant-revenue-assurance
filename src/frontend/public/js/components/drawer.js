@@ -4,7 +4,7 @@
 const { $, btn, compactCase, ic, linkBtn, pill } = Finora.components.ui;
 const { countPriority, log, reportState, shop, shopCases, state, storeName } = Finora.state.store;
 const { branchCopy, flow } = Finora.components.cashFlow;
-const { fraction, money } = Finora.lib.format;
+const { esc, fraction, money } = Finora.lib.format;
 const { people, types } = Finora.config;
 const { outcomeSamples, release } = Finora.data.fixtures;
 const { eligibleExample, planStatus } = Finora.state.scenario;
@@ -39,7 +39,10 @@ function renderPanel(type, key) {
       return basicPanel(label, storeName(), `<div class="drawer-box"><div class="inline">${pill(label, tone)}<strong class="num">${total}</strong></div><p class="result-text">${branchCopy[key] || descriptions[key]}</p></div>
         ${entries.length ? `<section class="drawer-box"><h3>Các ca liên quan</h3>${entries.map(c => compactCase(c, true)).join('')}</section>` : `<p class="callout">${key === 'received' ? 'Tổng tiền đã về và gắn được vào đơn theo ảnh dữ liệu chốt.' : 'Ảnh chốt demo không có ca thuộc nhóm này.'}</p>`}`, linkBtn('Tra cứu đơn', 'panel:orders'));
     }
-    case 'orders': return basicPanel('Tra cứu đơn', storeName(), `<div class="drawer-box"><label for="order-query">Mã đơn, kênh hoặc nội dung</label><label class="searchbox" aria-label="Tìm trong mẫu đơn">${ic('search')}<input type="search" id="order-query" placeholder="Ví dụ ORD-02186"></label><p class="result-text">Các đơn và ca minh họa có luồng chi tiết trong bản mẫu.</p></div><div class="drawer-box" id="order-rows">${orderRows()}</div>`);
+    case 'orders': {
+      const filter = Object.entries(moneyStates).map(([id, [label]]) => `<option value="${id}" ${id === orderQuery.state ? 'selected' : ''}>${label}</option>`).join('');
+      return basicPanel('Tra cứu đơn', storeName(), `<div class="drawer-box"><label for="order-query">Mã đơn, sản phẩm, phương thức hoặc mã ca</label><label class="searchbox" aria-label="Tìm trong toàn bộ đơn">${ic('search')}<input type="search" id="order-query" value="${esc(orderQuery.q)}" placeholder="Ví dụ ORD-02186"></label><label for="order-state">Trạng thái tiền</label><select id="order-state"><option value="">Tất cả đơn</option><option value="case" ${orderQuery.state === 'case' ? 'selected' : ''}>Có ca cần xử lý</option>${filter}</select><p class="result-text" id="order-total">Toàn bộ ${shop().orderCount ?? ''} đơn trong dữ liệu đã đối soát.</p></div><div class="drawer-box" id="order-rows" aria-live="polite"><p class="empty">Đang tải…</p></div><div class="inline" id="order-pager"></div>`);
+    }
     case 'data': return basicPanel('Nguồn dữ liệu', storeName(), `<div class="drawer-box"><h3>Ảnh dữ liệu đã đối soát</h3><div class="metric-line"><span>Kỳ giao dịch</span><b>01/09 – 02/12/2026</b></div><div class="metric-line"><span>Chốt đối soát</span><b>${release.asOf ? release.asOf.split('-').reverse().join('/') : '02/12/2026'}</b></div><div class="metric-line"><span>Phiên bản engine</span><b>${release.engineVersion || 'Chưa có'}</b></div><div class="metric-line"><span>Mã release</span><b class="num">${s.releaseId || 'Chưa có'}</b></div></div><section class="drawer-box"><h3>Các nguồn đã đối chiếu</h3>${['Đơn hàng', 'Giao dịch thanh toán', 'Bảng kê quyết toán', 'Sao kê ngân hàng', 'Sổ kế toán'].map(value => `<div class="metric-line"><span>${value}</span>${pill('Bộ dữ liệu BTC', 'info')}</div>`).join('')}</section><p class="callout">Số tiền, mã ca và ngày đến hạn lấy từ engine đối soát. Các ca chưa đủ dữ liệu hiện trạng thái Chưa xác định. Ca theo dõi sau ảnh chốt vẫn dùng chứng từ kết quả demo.</p>`, btn('Chạy đối soát demo', 'panel:run', 'spark', 'primary') + btn('Mô phỏng AI gián đoạn', 'degraded', 'warning'));
     case 'audit': {
       const entries = state.audit.filter(entry => entry.shop === state.store);
@@ -69,9 +72,36 @@ function renderPanel(type, key) {
 }
 
 const runSteps = ['Nạp ảnh dữ liệu demo', 'Đối chiếu tiền theo chứng từ', 'Kiểm tra khoản còn mơ hồ', 'Tổng hợp việc cần xem'];
-function orderRows(query = '') {
-  const needle = query.trim().toLocaleLowerCase('vi');
-  return shopCases().filter(c => `${c.id} ${c.title} ${c.party}`.toLocaleLowerCase('vi').includes(needle)).map(c => compactCase(c, true)).join('') || '<p class="empty">Không có đơn phù hợp với tìm kiếm.</p>';
+// Tra cứu toàn bộ đơn qua backend API (phân trang ở server).
+const moneyStates = {
+  received: ['Đã nhận', 'good'], in_transit: ['Đang về', 'info'], short: ['Đang thiếu', 'warn'],
+  excess: ['Thừa tiền của khách', 'danger'], realized_loss: ['Đã mất', 'danger'], misallocated: ['Gắn nhầm đơn', 'warn'],
+  unapplied: ['Chưa gắn vào đơn', 'warn'], no_capture: ['Chưa thu tiền', 'neutral'], unknown: ['Chưa xác định', 'neutral'],
+};
+const orderQuery = { q: '', state: '', page: 1 };
+let orderRequest = 0;
+
+function orderRow(o) {
+  const [label, tone] = moneyStates[o.moneyState] || [o.moneyState, 'neutral'];
+  const copy = `<span class="row-copy"><strong>${o.id} · ${esc(o.summary)}</strong><small>${o.date} ${o.time} · ${esc(o.method)}</small></span><span class="row-meta"><span class="row-amount num">${money(o.payable)}</span>${pill(label, tone)}</span>`;
+  return o.caseId ? `<button type="button" class="row" data-action="case:${o.caseId}">${copy}${ic('chev')}</button>` : `<div class="row static">${copy}</div>`;
+}
+
+async function loadOrders(patch = {}) {
+  Object.assign(orderQuery, patch);
+  const ticket = ++orderRequest;
+  const rows = $('#order-rows');
+  if (!rows) return;
+  try {
+    const page = await Finora.api.orders(state.store, { ...orderQuery, size: 20 });
+    if (ticket !== orderRequest || !$('#order-rows')) return;
+    orderQuery.page = page.page;
+    $('#order-total').textContent = `${page.total} đơn phù hợp · trang ${page.page}/${page.pages}`;
+    $('#order-rows').innerHTML = page.rows.map(orderRow).join('') || '<p class="empty">Không có đơn phù hợp với tìm kiếm.</p>';
+    $('#order-pager').innerHTML = page.pages > 1 ? `${page.page > 1 ? btn('Trang trước', `orders-page:${page.page - 1}`, 'chev') : ''}${page.page < page.pages ? btn('Trang sau', `orders-page:${page.page + 1}`, 'chev') : ''}` : '';
+  } catch (error) {
+    if (ticket === orderRequest && $('#order-rows')) $('#order-rows').innerHTML = `<p class="callout" role="alert">Không tải được danh sách đơn: ${esc(error.message)}</p>`;
+  }
 }
 
 function runPanel() {
@@ -93,6 +123,7 @@ function openPanel(type, key = '', refresh = false) {
   const selectedControl = drawer.contains(document.activeElement) ? document.activeElement.dataset.action : '';
   drawer.innerHTML = renderPanel(type, key);
   if (!wasOpen) drawer.showModal();
+  if (type === 'orders') loadOrders();
   const matchingControl = refresh && type === 'run' && selectedControl ? [...drawer.querySelectorAll('[data-action]')].find(control => control.dataset.action === selectedControl) : null;
   (matchingControl || $('[data-action="close"]', drawer)).focus();
 }
@@ -135,5 +166,5 @@ function bindDrawer() {
   });
 }
 
-Finora.components.drawer = { orderRows, openPanel, closePanel, beginRun, bindDrawer };
+Finora.components.drawer = { loadOrders, moneyStates, openPanel, closePanel, beginRun, bindDrawer };
 })(window.Finora);

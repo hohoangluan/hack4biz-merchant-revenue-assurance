@@ -6,7 +6,7 @@ const { render, setView } = Finora.state.router;
 const { $, toast } = Finora.components.ui;
 const { approvalRole } = Finora.components.caseControls;
 const { paymentCopy, paymentStatus } = Finora.views.overview;
-const { beginRun, closePanel, openPanel, orderRows } = Finora.components.drawer;
+const { beginRun, closePanel, loadOrders, openPanel } = Finora.components.drawer;
 const { filters, people } = Finora.config;
 const { renderChrome } = Finora.components.chrome;
 const { chat, paintSim, renderLog, say } = Finora.components.scenarioChat;
@@ -66,6 +66,8 @@ const caseTransitions = {
 };
 
 
+let orderSearchTimer = 0;
+
 const actions = {
   'payment-status'(status) {
     if (!['transit', 'short'].includes(status) || state.paymentStatus === status) return;
@@ -77,6 +79,7 @@ const actions = {
   go: setView,
   close: closePanel,
   panel(type) { type === 'run' ? beginRun() : openPanel(type); },
+  'orders-page'(page) { loadOrders({ page: Number(page) }); },
   degraded() { beginRun(true); },
   case(id) {
     if (!ownsCase(id)) return;
@@ -185,7 +188,11 @@ function bindActions() {
       $('#rv-groups').innerHTML = groupsHtml();
       reportState('search');
     }
-    if (event.target.id === 'order-query') $('#order-rows').innerHTML = orderRows(event.target.value);
+    if (event.target.id === 'order-query') {
+      clearTimeout(orderSearchTimer);
+      const q = event.target.value;
+      orderSearchTimer = setTimeout(() => loadOrders({ q, page: 1 }), 200);
+    }
   });
 
   document.addEventListener('submit', event => {
@@ -198,6 +205,13 @@ function bindActions() {
   });
 
   document.addEventListener('change', event => {
+    if (event.target.id === 'order-state') return loadOrders({ state: event.target.value, page: 1 });
+    if (event.target.id === 'store-select') {
+      const url = new URL(location.href);
+      url.searchParams.set('shop', event.target.value);
+      location.href = url.toString();
+      return;
+    }
     const radio = event.target.dataset?.draft;
     if (radio) {
       const c = getCase(radio);

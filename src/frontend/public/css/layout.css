@@ -26,3 +26,6 @@
 .page-head { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin: 0 0 19px; }
 .page-head p { color: var(--muted); margin-top: 7px; font-size: 13px; }
 .head-tools { flex-wrap: wrap; justify-content: end; }
+
+/* Bộ chọn cửa hàng (dữ liệu từ backend API) */
+.store-picker select { min-height: 40px; max-width: 260px; padding: 0 10px; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; background: white; text-overflow: ellipsis; }

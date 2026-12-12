@@ -1,14 +1,18 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import http from 'node:http';
 import test from 'node:test';
 import vm from 'node:vm';
+import { createServer } from '../../src/frontend/server.mjs';
 
-const context = vm.createContext({ window: {} });
+// Bundle finora-ui/2 đầy đủ 40 cửa hàng, xuất bởi scripts/export_ui_fixture.py (cùng dữ liệu backend API phục vụ).
+const fixture = JSON.parse(readFileSync(new URL('./fixtures/finora-data.json', import.meta.url), 'utf8'));
+const context = vm.createContext({ window: { FINORA_DATA: fixture } });
 for (const script of [
-  'core/namespace', 'lib/format', 'lib/scenario', 'data',
+  'core/namespace', 'lib/format', 'lib/scenario',
   'data/demo-fixtures', 'data/demo-selectors', 'data/generated',
 ]) {
-  const filename = new URL(`../../src/frontend/js/${script}.js`, import.meta.url);
+  const filename = new URL(`../../src/frontend/public/js/${script}.js`, import.meta.url);
   vm.runInContext(readFileSync(filename, 'utf8'), context, { filename: filename.pathname });
 }
 
@@ -104,4 +108,42 @@ test('pure scenario calculation preserves default savings for both preview merch
     const { channels } = data.demo.demoMerchant(id);
     assert.ok(Number.isFinite(lib.scenario.calculateScenario(channels, { goal: 'fees', share: 20 }).saving), id);
   }
+});
+
+function listen(server) {
+  return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${server.address().port}`)));
+}
+
+test('frontend server serves public files and proxies /api to the backend', async t => {
+  const seen = [];
+  const backend = http.createServer((req, res) => {
+    seen.push(`${req.method} ${req.url}`);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ ok: true }));
+  });
+  const backendUrl = await listen(backend);
+  const web = createServer({ backend: backendUrl });
+  const webUrl = await listen(web);
+  t.after(() => { web.close(); backend.close(); });
+
+  const page = await fetch(`${webUrl}/`);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-type'), /text\/html/);
+  assert.match(await page.text(), /js\/boot\.js/);
+  assert.match((await fetch(`${webUrl}/js/boot.js`)).headers.get('content-type'), /javascript/);
+  assert.equal((await fetch(`${webUrl}/missing.js`)).status, 404);
+  assert.notEqual((await fetch(`${webUrl}/..%2F..%2Fserver.mjs`)).status, 200);
+
+  const api = await fetch(`${webUrl}/api/merchants/MCH-018/orders?q=ORD`);
+  assert.deepEqual(await api.json(), { ok: true });
+  assert.deepEqual(seen, ['GET /api/merchants/MCH-018/orders?q=ORD']);
+});
+
+test('frontend server answers 502 when the backend is down', async t => {
+  const web = createServer({ backend: 'http://127.0.0.1:9' });
+  const webUrl = await listen(web);
+  t.after(() => web.close());
+  const response = await fetch(`${webUrl}/api/merchants`);
+  assert.equal(response.status, 502);
+  assert.match((await response.json()).error, /backend unavailable/);
 });

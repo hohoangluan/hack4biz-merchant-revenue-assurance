@@ -73,3 +73,8 @@ body:has(dialog[open]) { overflow: hidden; }
 @keyframes trace { from { stroke-dashoffset: 550; opacity: .15; } to { stroke-dashoffset: 0; } }
 @keyframes panel-in { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes panel-up { from { transform: translateY(100%); } to { transform: none; } }
+
+/* Dòng đơn không có ca: chỉ hiển thị, không bấm được */
+.row.static { cursor: default; }
+#order-pager { gap: 8px; justify-content: flex-end; }
+.row.static:hover { background: transparent; }

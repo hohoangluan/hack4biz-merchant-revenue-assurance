@@ -55,7 +55,8 @@ function validateContract(data = source()) {
       if (!caseTypes.includes(c.type)) issues.push(`FINORA_DATA.cases.${id}.type: unknown type ${c.type}`);
       if (!data.stores[c.shop]) issues.push(`FINORA_DATA.cases.${id}.shop: unknown merchant ${c.shop}`);
     }
-    for (const id of data.merchants) if (!data.stores[id]) issues.push(`FINORA_DATA.merchants: unknown merchant ${id}`);
+    // API chỉ gửi cửa hàng đang xem; mọi store phải nằm trong danh sách cửa hàng.
+    for (const id of Object.keys(data.stores)) if (!data.merchants.includes(id)) issues.push(`FINORA_DATA.stores.${id}: not listed in merchants`);
   }
   return issues;
 }

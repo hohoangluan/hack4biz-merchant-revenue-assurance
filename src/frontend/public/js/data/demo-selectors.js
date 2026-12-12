@@ -5,7 +5,8 @@ const { bills, cases, merchants, stores } = Finora.data.fixtures;
 const { sortKey } = Finora.lib.format;
 
 const demoMerchant = id => stores[id];
-const demoMerchants = () => merchants;
+// Cửa hàng có dữ liệu đã nạp (qua API chỉ có cửa hàng đang xem).
+const demoMerchants = () => merchants.filter(id => stores[id]);
 const demoCase = (id, overrides = {}) => ({ id, ...cases[id], actors: [], draft: 0, version: 1, ...overrides[id] });
 const belongsToDemoMerchant = (merchantId, caseId) => cases[caseId]?.shop === merchantId;
 const demoCases = (merchantId, overrides) => Object.keys(cases).filter(id => belongsToDemoMerchant(merchantId, id)).map(id => demoCase(id, overrides));

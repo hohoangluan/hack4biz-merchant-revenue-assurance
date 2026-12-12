@@ -6,6 +6,8 @@
 const data = window.FINORA_DATA || { merchants: [], stores: {}, cases: {}, flows: {}, bills: {} };
 const { stores, cases, flows, bills } = data;
 const merchants = data.merchants?.length ? data.merchants : Object.keys(stores);
+// Danh bạ cửa hàng cho bộ chọn: backend gửi kèm; bundle đầy đủ (test) suy ra từ stores.
+const directory = data.directory || merchants.filter(id => stores[id]).map(id => ({ id, name: stores[id].name, location: stores[id].location }));
 
 // Ảnh kết quả sau triển khai: chưa có nguồn quan sát thật, chỉ giữ mẫu cho hai cửa hàng demo.
 const outcomeSamples = { 'MCH-018': { fees: 4100, days: 2 }, 'MCH-011': { fees: 40200, days: 2 } };
@@ -20,5 +22,5 @@ const cashNotes = {
 
 const release = { asOf: data.as_of, engineVersion: data.engine_version, releases: data.releases || {} };
 
-Finora.data.fixtures = { merchants, stores, cases, flows, bills, release, outcomeSamples, channelColors, cashNotes };
+Finora.data.fixtures = { directory, merchants, stores, cases, flows, bills, release, outcomeSamples, channelColors, cashNotes };
 })(window.Finora);
