@@ -64,7 +64,7 @@ const paymentCopy = { transit: 'Còn trong hạn', short: 'Quá hạn, đang thi
 function paymentStatus(s) {
   const transit = state.paymentStatus === 'transit';
   const shortCases = shopCases().filter(c => c.type === 'short');
-  const rows = transit ? s.waits.map(([id, label, amount, day]) => `<button type="button" class="row payment-row" data-action="case:${id}">${iconBox('calendar', 'good')}<span class="row-copy"><strong>${label}</strong><small>Dự kiến <time datetime="2026-12-${day}">${day}/12/2026</time></small></span><span class="row-amount num">${money(amount)}</span>${ic('chev')}</button>`).join('') : shortCases.map(c => compactCase(c, true)).join('');
+  const rows = transit ? s.waits.map(([id, label, amount, iso]) => `<button type="button" class="row payment-row" data-action="case:${id}">${iconBox('calendar', 'good')}<span class="row-copy"><strong>${label}</strong><small>Dự kiến <time datetime="${iso}">${iso.split('-').reverse().join('/')}</time></small></span><span class="row-amount num">${money(amount)}</span>${ic('chev')}</button>`).join('') : shortCases.map(c => compactCase(c, true)).join('');
   return `<div class="payment-rows">${rows || '<p class="empty">Không có khoản nào trong kỳ.</p>'}</div>`;
 }
 

@@ -27,39 +27,54 @@ test('formats Vietnamese money, fractions, dates and unknown case amounts', () =
   assert.equal(lib.format.esc('<a title="x">&</a>'), '&lt;a title=&quot;x&quot;&gt;&amp;&lt;/a&gt;');
 });
 
-test('generated merchant view models are scoped and count real orders and findings', () => {
+test('engine view models are scoped per merchant and count cases by type', () => {
   const { merchantView } = data.generated;
-  for (const [id, findings, exceptions, inTransit] of [['MCH-018', 14, 8, 6], ['MCH-011', 13, 8, 5]]) {
+  for (const [id, counts] of [
+    ['MCH-018', { short: 7, loss: 0, refund: 0, books: 1, transit: 6, unknown: 0 }],
+    ['MCH-011', { short: 3, loss: 0, refund: 2, books: 2, transit: 5, unknown: 0 }],
+  ]) {
     const view = merchantView(id);
-    assert.equal(view.merchant.id, id);
-    assert.deepEqual({ ...view.counts }, { orders: 59, findings, exceptions, inTransit });
-    assert.ok(view.findings.every(finding => finding.merchant_id === id));
+    assert.equal(view.id, id);
+    assert.match(view.releaseId, /^REL-[0-9a-f]{24}$/);
+    assert.deepEqual({ ...view.counts }, counts);
+    assert.ok(view.caseIds.every(caseId => context.window.FINORA_DATA.cases[caseId].shop === id));
   }
   assert.equal(merchantView('absent'), null);
+  assert.equal(context.window.FINORA_DATA.merchants.length, 40);
+  assert.deepEqual([...context.window.FINORA_DATA.merchants.slice(0, 2)], ['MCH-018', 'MCH-011']);
 });
 
-test('generated contract accepts the real bundle and identifies broken fields precisely', () => {
+test('engine findings for the case demo orders keep their amounts and dates', () => {
+  const { cases } = context.window.FINORA_DATA;
+  assert.equal(cases['ORD-00047'].code, 'COD_NOT_REMITTED');
+  assert.equal(cases['ORD-00047'].amount, 418460);
+  assert.equal(cases['ORD-00373'].code, 'DUPLICATE_CAPTURE');
+  assert.equal(cases['ORD-00373'].amount, 931000);
+  assert.equal(cases['ORD-02186'].code, 'IN_TRANSIT');
+  assert.equal(cases['ORD-02186'].amount, 120990);
+  assert.match(cases['ORD-02186'].description, /04\/12/);
+});
+
+test('data contract accepts the engine bundle and identifies broken fields precisely', () => {
   const { validateContract } = data.generated;
   assert.deepEqual([...validateContract()], []);
   const broken = structuredClone(context.window.FINORA_DATA);
-  delete broken.cutoff;
-  delete broken.merchants[0].kpi.orders;
-  broken.findings[0].exposure = '0';
-  broken.findings[0].evidence[0] = false;
+  delete broken.as_of;
+  delete broken.stores['MCH-018'].received;
+  broken.cases['ORD-00047'].amount = '418460';
   assert.deepEqual([...validateContract(broken)], [
-    'FINORA_DATA.cutoff: missing required field',
-    'FINORA_DATA.merchants[0].kpi.orders: missing required field',
-    'FINORA_DATA.findings[0].exposure: expected integer',
-    'FINORA_DATA.findings[0].evidence[0]: expected string',
+    'FINORA_DATA.as_of: missing required field',
+    'FINORA_DATA.stores.MCH-018.received: missing required field',
+    'FINORA_DATA.cases.ORD-00047.amount: expected integer or null',
   ]);
   assert.deepEqual([...validateContract(null)], ['FINORA_DATA: expected object']);
 });
 
-test('preview selectors preserve baseline counts and cash totals for both demo merchants', () => {
+test('cash buckets list real orders whose amounts add up to each bucket', () => {
   const { demoCashOrders, demoCases, demoMerchant, priority, totalDue } = data.demo;
   for (const [id, expected] of [
-    ['MCH-018', { cases: 7, priority: 5, received: 46, transit: 2, short: 3, due: 13801399 }],
-    ['MCH-011', { cases: 5, priority: 3, received: 170, transit: 1, short: 2, due: 52258150 }],
+    ['MCH-018', { cases: 14, priority: 8, received: 49, transit: 6, short: 7, due: 13801399 }],
+    ['MCH-011', { cases: 12, priority: 7, received: 53, transit: 5, short: 3, due: 53909150 }],
   ]) {
     const merchant = demoMerchant(id);
     const cases = demoCases(id, {});
@@ -72,11 +87,21 @@ test('preview selectors preserve baseline counts and cash totals for both demo m
       assert.equal(rows.reduce((sum, row) => sum + row.amount, 0), merchant[bucket]);
     }
   }
+  for (const id of data.demo.demoMerchants()) {
+    const merchant = demoMerchant(id);
+    for (const bucket of ['received', 'transit', 'short']) {
+      assert.equal(demoCashOrders(id, bucket, {}).reduce((sum, row) => sum + row.amount, 0), merchant[bucket], `${id} ${bucket}`);
+    }
+  }
 });
 
 test('pure scenario calculation preserves default savings for both preview merchants', () => {
-  for (const [id, saving] of [['MCH-018', 25575], ['MCH-011', 500746]]) {
+  for (const [id, saving] of [['MCH-018', 24944], ['MCH-011', 500746]]) {
     const { channels } = data.demo.demoMerchant(id);
     assert.equal(lib.scenario.calculateScenario(channels, { goal: 'fees', share: 20 }).saving, saving);
+  }
+  for (const id of data.demo.demoMerchants()) {
+    const { channels } = data.demo.demoMerchant(id);
+    assert.ok(Number.isFinite(lib.scenario.calculateScenario(channels, { goal: 'fees', share: 20 }).saving), id);
   }
 });
