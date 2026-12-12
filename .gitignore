@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Finora
+.env.*
+!.env.example
+node_modules/
+/out/
+.claude/settings.local.json
