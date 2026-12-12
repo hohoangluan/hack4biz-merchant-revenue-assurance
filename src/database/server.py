@@ -37,6 +37,17 @@ def _routes(store: Store):
             raise HttpError(404, "not found")
         return value
 
+    def account(body: dict) -> dict:
+        need(body, "name", "email", "merchants")
+        members = body["merchants"]
+        if not isinstance(members, list) or not all(
+                isinstance(m, dict) and isinstance(m.get("merchant_id"), str)
+                and m.get("access") in ("owner", "manager") for m in members):
+            raise HttpError(400, "merchants must be a list of {merchant_id, access: owner|manager}")
+        if len({m["merchant_id"] for m in members}) != len(members):
+            raise HttpError(400, "duplicate merchant_id")
+        return body
+
     return [
         ("GET", r"/health", lambda m, q, b: {"status": "ok", "service": "database"}),
         ("GET", rf"/snapshots/{ID}", lambda m, q, b: found(store.get_snapshot(m[0], q.get("payload") == ["1"]))),
@@ -46,6 +57,10 @@ def _routes(store: Store):
         ("GET", rf"/releases/{ID}", lambda m, q, b: found(store.get_release(m[0]))),
         ("PUT", rf"/releases/{ID}", lambda m, q, b: store.put_release(
             m[0], need(b, "merchant_id", "run_mode", "may_activate", "as_of", "snapshot_digest", "payload"))),
+        ("GET", rf"/accounts/{ID}", lambda m, q, b: found(store.get_account(m[0]))),
+        ("PUT", rf"/accounts/{ID}", lambda m, q, b: store.put_account(m[0], account(b))),
+        ("GET", rf"/contacts/{ID}", lambda m, q, b: found(store.get_contact(m[0]))),
+        ("PUT", rf"/contacts/{ID}", lambda m, q, b: store.put_contact(m[0], need(b, "contact_email", "address"))),
         ("GET", r"/views", lambda m, q, b: {"views": store.list_views()}),
         ("GET", rf"/views/{ID}", lambda m, q, b: found(store.get_view(m[0]))),
         ("PUT", rf"/views/{ID}", lambda m, q, b: store.put_view(

@@ -94,6 +94,44 @@ class Store:
         return {"release_id": release_id, "merchant_id": row[0], "run_mode": row[1], "may_activate": bool(row[2]),
                 "as_of": row[3], "snapshot_digest": row[4], "payload": json.loads(row[5])}
 
+    # ---------------------------------------------------------------------------------------------- accounts
+    def put_account(self, account_id: str, body: dict) -> dict:
+        def run(c):
+            c.execute("INSERT INTO accounts (account_id, name, email) VALUES (?,?,?) "
+                      "ON CONFLICT (account_id) DO UPDATE SET name=excluded.name, email=excluded.email",
+                      (account_id, body["name"], body["email"]))
+            c.execute("DELETE FROM account_merchants WHERE account_id=?", (account_id,))
+            c.executemany("INSERT INTO account_merchants (account_id, merchant_id, access, position) VALUES (?,?,?,?)",
+                          [(account_id, m["merchant_id"], m["access"], i) for i, m in enumerate(body["merchants"])])
+            return {"account_id": account_id}
+        return self._tx(run)
+
+    def get_account(self, account_id: str) -> dict | None:
+        row = self._conn.execute("SELECT name, email FROM accounts WHERE account_id=?", (account_id,)).fetchone()
+        if row is None:
+            return None
+        members = self._conn.execute("SELECT merchant_id, access FROM account_merchants WHERE account_id=? "
+                                     "ORDER BY position", (account_id,)).fetchall()
+        return {"account_id": account_id, "name": row[0], "email": row[1],
+                "merchants": [{"merchant_id": m, "access": a} for m, a in members]}
+
+    # ---------------------------------------------------------------------------------------------- contacts
+    def put_contact(self, mid: str, body: dict) -> dict:
+        def run(c):
+            c.execute("INSERT INTO merchant_contacts (merchant_id, contact_email, address, updated_at) VALUES (?,?,?,?) "
+                      "ON CONFLICT (merchant_id) DO UPDATE SET contact_email=excluded.contact_email, "
+                      "address=excluded.address, updated_at=excluded.updated_at",
+                      (mid, body["contact_email"], body["address"], _now()))
+            return {"merchant_id": mid}
+        return self._tx(run)
+
+    def get_contact(self, mid: str) -> dict | None:
+        row = self._conn.execute("SELECT contact_email, address, updated_at FROM merchant_contacts "
+                                 "WHERE merchant_id=?", (mid,)).fetchone()
+        if row is None:
+            return None
+        return {"merchant_id": mid, "contact_email": row[0], "address": row[1], "updated_at": row[2]}
+
     # ------------------------------------------------------------------------------------------------- views
     def put_view(self, mid: str, body: dict) -> dict:
         payload = json.dumps(body["payload"], ensure_ascii=False, separators=(",", ":"))

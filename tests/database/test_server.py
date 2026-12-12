@@ -70,3 +70,25 @@ def test_latest_view_follows_active_release(db):
     views = call(db, "GET", "/views")[1]["views"]
     assert [(v["merchant_id"], v["release_id"]) for v in views] == [("MCH-001", "REL-b"), ("MCH-002", "REL-c")]
     assert call(db, "GET", "/views/MCH-404")[0] == 404
+
+
+def test_account_memberships_are_replaced_and_validated(db):
+    assert call(db, "GET", "/accounts/ACC-1")[0] == 404
+    body = {"name": "A", "email": "a@merchant.example",
+            "merchants": [{"merchant_id": "MCH-002", "access": "owner"}, {"merchant_id": "MCH-001", "access": "manager"}]}
+    assert call(db, "PUT", "/accounts/ACC-1", body)[0] == 200
+    assert call(db, "GET", "/accounts/ACC-1")[1] == {"account_id": "ACC-1", **body}
+    call(db, "PUT", "/accounts/ACC-1", {**body, "merchants": body["merchants"][:1]})
+    assert call(db, "GET", "/accounts/ACC-1")[1]["merchants"] == body["merchants"][:1]
+    bad = {**body, "merchants": [{"merchant_id": "MCH-001", "access": "admin"}]}
+    assert call(db, "PUT", "/accounts/ACC-1", bad)[0] == 400
+    assert call(db, "GET", "/accounts/ACC-1")[1]["merchants"] == body["merchants"][:1]
+
+
+def test_contact_override_round_trip(db):
+    assert call(db, "GET", "/contacts/MCH-001")[0] == 404
+    assert call(db, "PUT", "/contacts/MCH-001", {"contact_email": "x@y.vn"})[0] == 400
+    body = {"contact_email": "x@y.vn", "address": "Số 1, Hà Nội"}
+    assert call(db, "PUT", "/contacts/MCH-001", body)[0] == 200
+    got = call(db, "GET", "/contacts/MCH-001")[1]
+    assert {k: got[k] for k in body} == body and got["merchant_id"] == "MCH-001" and got["updated_at"]
