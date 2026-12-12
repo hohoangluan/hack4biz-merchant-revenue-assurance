@@ -2,7 +2,7 @@
 
 Reads the hackathon SQLite (read-only), runs a compact, deterministic version of
 the reconciliation rules (docs/reconciliation-rules.md) and writes
-app/js/data.js as `window.FINORA_DATA = {...}`.
+frontend/js/data.js as `window.FINORA_DATA = {...}`.
 
 No LLM, no network. Same input -> same output.
 
@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "H4B S1_Round 2_Topic 2_dataset" / "ai-merchant-revenue-assurance" / "data" / "revenue_assurance.sqlite"
-OUT = ROOT / "app" / "js" / "data.js"
+OUT = ROOT / "frontend" / "js" / "data.js"
 
 CUTOFF = date(2026, 12, 2)
 HOLIDAYS = {date(2026, 9, 2)}
