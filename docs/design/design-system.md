@@ -1,8 +1,8 @@
 # Hệ thiết kế giao diện
 
 Ngày: 10/12/2026. Người dùng chính: chủ cửa hàng / chủ hộ kinh doanh (xem `finora-system-overview.md` §2).
-Thương hiệu: **Finora — AI Revenue Assurance Agent**. Logo và bảng màu lấy từ `Canva - download.png`; logo đã tách nền ở `docs/design/finora-mark.png`.
-Mockup: `docs/design/archive/mockup.html` (mở thẳng bằng trình duyệt). Bản trước: `mockup.v1.html`. Liên kết sâu: `#m=MCH-011&order=ORD-00373&role=acct`, `#m=MCH-018&advice`, `#view=orders`.
+Thương hiệu: **Finora — AI Revenue Assurance Agent**. Logo và bảng màu lấy từ `Canva - download.png`; logo đã tách nền ở `frontend/assets/finora-mark.png`.
+Bản chạy: `frontend/index.html` (mở thẳng bằng trình duyệt). Mockup và các bản cũ đã gỡ khỏi repo, còn trong lịch sử git.
 
 ## 1. Hướng thiết kế
 
@@ -87,8 +87,6 @@ Chi tiết đơn mở trong panel phải. Dưới 980px menu chuyển xuống đ
 
 ## 8. Giao diện desktop (`frontend/index.html`) — bản v3
 
-Bản v1/v2 lưu ở `archive/desktop-preview.v1.*`, `archive/desktop-preview.v2.*`.
-
 **Màu.** Nền đào–kem (`#fff1e6` → `#ffeee2`), thẻ trắng, chữ `#1f1a17`, chữ phụ `#6b5e55`, cam thương hiệu `#ff6a2b` (chữ ink đậm lên trên cam, không dùng chữ trắng vì chỉ đạt 3,6:1). Màu trạng thái tiền cố định xuyên suốt: Đã nhận xanh lá `#1fa67a`, Đang về xanh dương `#4c7de0`, Đang thiếu cam `#ff6a2b`, Phải hoàn khách đỏ `#a81f3b`. Kênh giao dịch dùng thang cam–nâu, không dùng cầu vồng.
 
 **Chữ.** Be Vietnam Pro, cỡ tối thiểu 12px cho chip, 13px cho chữ phụ, 15px cho nội dung. Số tiền chính 34–52px.
@@ -116,10 +114,10 @@ Mỗi con số chỉ xuất hiện một lần. ≤1180px thẻ cam nằm ngang 
 - Làm mờ nền bằng một lớp phủ duy nhất khoét lỗ quanh thẻ đang xem (chỉ animate opacity), thay cho blur từng thẻ, để hết giật khi hover.
 
 
-**Cập nhật v6 — màn Tối ưu.** Bản trước lưu ở `archive/desktop-preview.v6.*`.
+**Cập nhật v6 — màn Tối ưu.**
 - Chia đôi: kịch bản bên trái (chiếm phần lớn), khung chat hẹp bên phải (`clamp(300px, 22vw, 356px)`, dính khi cuộn). Dưới 1100px chat xuống cuối trang.
 - Bên trái, từ trên xuống: thẻ cam (một số lớn "Phí có thể giảm" + hình SVG tiền chuyển sang QR + điều khiển mục tiêu / kênh chuyển đi / tỷ trọng) → thanh phí vạch dọc hiện tại và mô phỏng (dải kẻ chéo là phần giảm được, có bảng số thay thế) → cột "giảm được bao nhiêu theo tỷ trọng" (bấm cột để chọn) + đồng hồ nửa vòng tiến tới mục tiêu → hai làn "tiền về sau mấy ngày" + kế hoạch và theo dõi.
 - Màu kênh trên thanh phí cố định theo kênh, không đổi khi đổi kênh nguồn (`feeColors`, đã chạy `validate_palette.js`: khoảng cách cặp kề đạt, còn cảnh báo tương phản nên có nhãn và bảng).
 - Chat chỉ đổi giả định (tỷ trọng, mục tiêu, kênh chuyển đi, mục tiêu giảm bằng tiền). Số do code tính lại và hiện dạng "trước → sau". Có Hoàn tác. Chat không tự lưu hay triển khai. Kênh nhận chỉ có QR cổng vì chỉ kênh này có đủ số liệu phí và thời gian. Bộ hiểu lời là luật từ khóa trong `answer()`, chưa nối LLM.
-- (v7) Khung kịch bản chỉ hiển thị: bỏ thanh trượt, chip chọn và cột bấm được. Giả định hiện dạng chữ + thanh tỷ trọng chỉ đọc; mọi thay đổi đi qua chat. Bản trước lưu ở `archive/desktop-preview.v7.*`.
-- (v8) Thẻ "Phí thu theo kênh" đổi từ thanh vạch dọc sang thanh ngang theo kênh: dòng tổng "hiện tại → mô phỏng" kèm phần trăm giảm, mỗi kênh một thanh, phần kẻ chéo cam là phí giảm, kẻ chéo đen là phí tăng, chip số tiền chênh bên phải. Bản trước lưu ở `archive/desktop-preview.v8.*`.
+- (v7) Khung kịch bản chỉ hiển thị: bỏ thanh trượt, chip chọn và cột bấm được. Giả định hiện dạng chữ + thanh tỷ trọng chỉ đọc; mọi thay đổi đi qua chat.
+- (v8) Thẻ "Phí thu theo kênh" đổi từ thanh vạch dọc sang thanh ngang theo kênh: dòng tổng "hiện tại → mô phỏng" kèm phần trăm giảm, mỗi kênh một thanh, phần kẻ chéo cam là phí giảm, kẻ chéo đen là phí tăng, chip số tiền chênh bên phải.
