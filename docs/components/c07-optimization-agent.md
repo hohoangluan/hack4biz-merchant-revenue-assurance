@@ -1,0 +1,487 @@
+# C07 — Optimization Agent
+
+**Finora · Hack4Biz S1 · Round 2 · Topic 2**
+
+**Version:** 1.3 · 12/12/2026 — L2 freeze
+
+**Level:** L2 — Component Architecture
+
+**Status:** Đã chốt L2 (freeze 12/12/2026) theo integration review lần 1–4; chưa triển khai, chưa nghiệm thu bằng fixture liên component.
+
+**Parent:** `finora-system-overview.md` (§5, §8–§18); `docs/components/c02-financial-intelligence.md` (§4 S06–S07, §5, §7).
+
+## 0. Phạm vi tài liệu
+
+Tài liệu thiết kế cách Finora tìm cơ hội cải thiện thu tiền, kiểm chứng phương án, giúp Merchant Owner chọn và theo dõi kế hoạch. Không chốt model, framework, DB hay transport.
+
+| Level | Đối tượng | Câu hỏi thiết kế |
+|---|---|---|
+| L1 — System Architecture | Finora, Understand → Resolve → Optimize | Bên nào xác lập sự thật, đề xuất, kiểm và quyết định? |
+| **L2 — Component Architecture** | **C07 và các subsystem** | **Từ baseline quan sát đến lựa chọn và theo dõi chiến lược như thế nào?** |
+| L3 — Subsystem & Algorithm Design | Thuật toán, tool, schema logic, eval | Chọn tín hiệu, kiểm trade-off và dừng ra sao? |
+| L4 — Implementation | Code, config, test, UI | Hiện thực và tái lập bằng môi trường nào? |
+
+- **[BTC]**: Yêu cầu đề bài; clarifications log > Case > gói dữ liệu.
+- **[DATA]**: Quy ước, fixture và tài liệu tham chiếu trong gói BTC, không mặc nhiên là dữ liệu thị trường.
+- **[DESIGN]**: Đề xuất cần review và kiểm chứng; mặc định cho kiến trúc dưới đây.
+- **[OPEN]**: Quyết định chưa chốt hoặc hợp đồng cần đồng bộ.
+- **[PROBE]**: Quan sát thăm dò có giới hạn, không phải kết quả nghiệm thu; tài liệu không dựa vào probe để cam kết hiệu quả.
+
+## 1. Component Overview
+
+### 1.1 Goal
+
+C07 trả lời cho Merchant Owner:
+
+1. **Cơ hội ở đâu?** Phí, tốc độ tiền về, lỗi đối soát hoặc vấn đề tái diễn nằm ở lát cắt nào; dữ liệu có đủ để ưu tiên không?
+2. **Có thể thay đổi gì?** Nên giữ, đổi nhà cung cấp, thêm hay bỏ kênh nào; phần nào có thể chuyển mà vẫn phục vụ khách?
+3. **Đổi lại điều gì?** So với giữ hiện trạng, phí, ngày tiền về, công chuyển đổi và khả năng đối soát thay đổi thế nào theo mô phỏng? VPBank phù hợp khi nào?
+4. **Nếu ưu tiên hoặc giới hạn thay đổi thì sao?** Phương án nào còn hợp lệ, cần mô phỏng lại gì, còn thiếu thông tin gì?
+5. **Làm sao biết kế hoạch có tiến triển?** Chốt baseline, target, phạm vi rollout và dữ liệu cần thu; chỉ báo thay đổi quan sát khi đủ căn cứ.
+
+### 1.2 Responsibility & boundary
+
+| Trong C07 | Ngoài C07 |
+|---|---|
+| Đọc dữ liệu bình thường và lịch sử bất thường; tìm cơ hội, đề xuất ứng viên | C02 xác lập `FinancialStateRelease`, metrics, `Finding`, `Obligation` và `OutcomeEvaluation`; C05 chọn hành động Recovery cho vấn đề hiện tại |
+| Yêu cầu simulation, lọc theo validity, diễn giải trade-offs | C08 sở hữu giả định, tính scenario, kiểm constraints, tính so sánh VPBank và số liệu monitoring |
+| Phát hành `StrategyRecommendation` và `ImprovementPlan` có phiên bản | Merchant Owner xác nhận goals/constraints, chọn hoặc không chọn; C10 ghi quyết định merchant |
+| Đặc tả cách đo và đề xuất điều chỉnh khi có quan sát mới | C11 kiểm quyền, approval, consent, audit; người có thẩm quyền triển khai ngoài Finora |
+
+C07 không đợi toàn bộ case đóng mới phân tích, nhưng không được dùng tiền của khách làm doanh thu hoặc đánh đổi nghĩa vụ hiện tại lấy lợi ích tương lai. Không sửa policy, hợp đồng, sổ hoặc payout; không mở case/claim thay C05–C06. Merchant Owner là người dùng trung tâm duy nhất; không có Bank Console, trợ lý marketing hoặc dự báo doanh số tổng quát trong MVP.
+
+### 1.3 Design principles
+
+- **Observed ≠ projected ≠ target:** baseline và forecast theo hợp đồng của C02 không phải tác động giả định; C08 sở hữu projection, Merchant Owner xác nhận target.
+- **Feasibility before preference:** không bù hard constraint bằng lợi ích; chưa kiểm được không phải pass; không ép đổi kênh để đạt coverage.
+- **Evidence-first:** chỉ dùng release đã commit và scoped refs; unknown khác 0; không dựa vào mã, wording hay thứ tự dòng để quyết định.
+- **Human agency:** giữ lựa chọn hiện trạng; tách chọn chiến lược, duyệt hành động và triển khai.
+- **Versioned and replayable:** pin input/result refs, không viết lại lịch sử; log căn cứ và lý do dừng, không lưu chuỗi suy luận nội bộ của model.
+
+## 2. Component context
+
+```mermaid
+flowchart LR
+    C02["C02: FinancialStateRelease"] --> C09["C09: scoped state và history"]
+    C06["C06: case history và outcomes"] --> C09
+    C12["C12: PolicySnapshot và AllowedCapabilities"] --> C10["C10: workflow và version checks"]
+    C01["C01: NewMonitoringData"] --> C10
+    C09 --> C10
+    C13["C13: Merchant Owner"] -->|"Goals, feedback, selection"| C10
+    C10 --> C07["C07: Optimization Agent"]
+    C07 <-->|"Scoped requests và verified result refs"| C08["C08: Strategy & Simulation"]
+    C11["C11: authorization, validation và approval"] -.-> C10
+    C11 -.-> C07
+    C07 -->|"Recommendation và ImprovementPlan"| C09
+    C09 -->|"Read model"| C13
+```
+
+Mũi tên là hợp đồng logic; gọi công cụ qua boundary có kiểm quyền và workflow, không hàm ý C07 đọc DB hay triển khai service riêng.
+
+| Hướng | Component | Hợp đồng C07 sử dụng |
+|---|---|---|
+| In | C02 qua C09 | Release đã commit: `release_id`, `as_of`, `MerchantChannelMetrics`, `Finding` với `finding_key/version`, coverage/traces, `OutcomeEvaluation`; `Obligation`/`VerificationTask` là read-only context nếu được cấp. |
+| In | C06 qua C09 | Consume ResolutionCase, ActionStatus, CaseOutcome; chỉ coi outcome tiền đã kiểm chứng khi truy được về C02. |
+| In | C13 / C10 | Consume goals, constraints, preferences, quyết định và feedback của merchant; `StrategySelection`/`RolloutRecord` theo C10 §5. |
+| In | C12 qua C10 | Consume `PolicySnapshot`, `AllowedCapabilities`, profile refs có nguồn và hiệu lực; [OPEN] registry/projection chi tiết. |
+| In / Out | C08 | Gửi `ScenarioRequest`; consume `ScenarioResult`, `Trade-offs`, `Assumptions`, `VPBankComparison` và MonitoringComparison của C08. |
+| In / Out | C11 / C10 / C09 | Quyền đọc/gọi tool, ValidationDecision, trace; C07 phát hành artifact vùng của mình, workflow ghi selection. C01 báo dữ liệu mới qua C10, không cấp raw data trực tiếp cho C07. |
+| Out | C13 qua C09 | Read view của recommendation, plan, gaps, status và monitoring refs; C13 render và nhận feedback. |
+
+## 3. Internal Component Architecture
+
+### 3.1 Problem decomposition
+
+| Subsystem | Vấn đề | Phương pháp đề xuất |
+|---|---|---|
+| S01 — Context & Opportunity Discovery | Tín hiệu nào đáng xem, kể cả không có exception? | Evidence gates, phân lát cắt, gom tín hiệu và kiểm coverage |
+| S02 — Strategy Synthesis & Simulation | Thử được thay đổi nào trong giới hạn nào? | Bounded agent loop, capability instances, simulation C08 |
+| S03 — Trade-off & VPBank Recommendation | Phương án nào phù hợp hơn, ở điều kiện nào? | Filter validity, dominance có điều kiện, ưu tiên của merchant |
+| S04 — Feedback & Improvement Planning | Merchant muốn điều chỉnh/chọn gì và cần đo thế nào? | Versioned feedback, recheck, plan và targets |
+| S05 — Monitoring & Adaptation | Sau triển khai quan sát được gì và khi nào cần xem lại? | Pin rollout/pre/post, consume measurement, trigger có giới hạn |
+
+### 3.2 Architecture overview
+
+```mermaid
+flowchart TD
+    CTX["Committed evidence và merchant context"] --> DISC["S01: Discover opportunities"]
+    DISC --> SYN["S02: Generate and simulate"]
+    SYN <-->|"ScenarioRequest / Result"| SIM["C08: deterministic verifier"]
+    SYN --> COMP["S03: Filter and compare"]
+    SIM --> COMP
+    COMP --> GATE["C11: output validation"]
+    GATE --> PLAN["S04: Recommend và prepare plan"]
+    HUMAN["Merchant feedback và selection qua workflow"] --> PLAN
+    PLAN -->|"Confirmed context revision"| DISC
+    PLAN -->|"Selected plan ref"| MON["S05: Monitor and adapt"]
+    NEW["Post-rollout evidence và C02 release"] --> MON
+    MON <-->|"Monitoring inputs / comparison ref"| SIM
+    MON -->|"Review trigger nếu đủ căn cứ"| DISC
+```
+
+Gate áp dụng trước Observe/Act và trước publish; sơ đồ lược các bước recheck qua C10. Feedback quay lại theo request có input mới hoặc bước còn budget, không tự kích hoạt từ output.
+
+### 3.3 Ownership & interaction contracts
+
+| Subsystem | Input | Output & authority | Không làm |
+|---|---|---|---|
+| S01 | C02 metrics/findings/outcomes, C06 history, merchant context | Tập cơ hội với evidence refs, gaps và priority reasons | Tính lại fees/exposure; xác minh root cause |
+| S02 | Cơ hội, hard constraints, capability/profile refs, budget | Strategy candidate và `ScenarioRequest`; refs kết quả C08 | Tự điền phí/SLA, tạo `Assumptions` có thẩm quyền hay nới bound |
+| S03 | Kết quả C08, priority, reference candidate | `StrategyRecommendation` candidate; lý do và điều kiện so sánh | Override validity, đổi tiêu chí, chọn thay Owner |
+| S04 | Recommendation đã kiểm, feedback, quyết định qua workflow | `ImprovementPlan` candidate có baseline/target; đề nghị replan | Ghi selection, context, approval hoặc xác nhận rollout |
+| S05 | Plan/selection, rollout, post release, C08 monitoring | Đề nghị review/recommendation revision; liên kết monitoring ref qua workflow | Ghi số C08, outcome C02/C06 hay kích hoạt rollout |
+
+## 4. Subsystem & Algorithm Strategy
+
+### S01 — Context & Opportunity Discovery
+
+**Vấn đề:** Phí hợp đồng cao, phí tính sai, payout trong hạn và payout trễ là các tín hiệu khác nhau. C07 cũng phải phục vụ merchant không có finding mở.
+
+| ID | Phương pháp đề xuất | Đầu ra / edge cases |
+|---|---|---|
+| A01.1 | Pin release, coverage, policy/context versions; lọc lát cắt merchant × channel × provider/rail C02 công bố. Phân biệt gross/net, count/value, ngày làm việc và window. | `BaselineRef`; thiếu mẫu số hoặc chưa đủ mẫu → gap; không tự tính từ raw records. |
+| A01.2 | Đọc phí hiệu dụng/deductions, SLA/tốc độ tiền về, lỗi đối soát, exposure/ageing và cơ cấu kênh theo semantics C02. | Phí cơ cấu có thể đưa vào what-if; sai phí hiện tại thuộc Recovery. `in_transit`/unknown không phải loss. |
+| A01.3 | Tìm tái diễn từ findings, `OutcomeEvaluation` và C06 history có provenance; không đếm lại cùng `finding_key` qua các release; phân biệt correction, partial settlement và một case kéo dài. | Gợi ý phòng ngừa, không sinh nghĩa vụ; tách recovered/refunded/accepted loss; ticket đóng không chứng minh tiền về. |
+| A01.4 | Ưu tiên theo mục tiêu, coverage và mức liên quan; tách data gaps, bảo vệ tiền khách ở mọi phương án. | Có thể chỉ khuyên giữ có điều kiện; không tuyên bố hiện trạng tối ưu. |
+
+**Phương án cân nhắc:** chỉ dùng exception bỏ sót kênh khỏe nhưng phí cao; tổng merchant che khác biệt cohort. MVP dùng tín hiệu có giải thích, không học xác suất thất thoát từ snapshot. **[OPEN]** C02/C06 chốt metric IDs, maturity, min sample và lineage đủ phân biệt các lần tái diễn.
+
+### S02 — Strategy Synthesis & Simulation
+
+**Vấn đề:** Template cố định khó thích ứng, nhưng candidate tự do không kiểm được. Tách strategy intent khỏi số mô phỏng.
+
+| ID | Phương pháp đề xuất | Đầu ra / edge cases |
+|---|---|---|
+| A02.1 | Khởi tạo `hold`, sinh ứng viên giữ/đổi/thêm/bỏ hoặc dịch chuyển tỷ trọng trong cohort đủ điều kiện; thử biện pháp phòng ngừa như tăng ref đối soát nếu được catalog cho phép. | Đổi provider, rail, sales channel không mặc định tương đương; bỏ chỉ khi đường thu còn lại đáp ứng hard constraints. |
+| A02.2 | Chọn capability/version, scope, horizon, tham số hoặc bounds được phép, criteria và refs; muốn đổi ràng buộc thì hỏi merchant. | `ScenarioRequest` typed; không gửi phí, SLA hay adoption do model nghĩ ra. Giá trị/range/unknown của giả định thuộc C08. |
+| A02.3 | Gọi C08 `simulate` với bối cảnh pin qua C10; giữ cohort/horizon/basis nhất quán; dedupe và dành budget cho VPBank alternative khi áp dụng. | Hard fail → loại; thiếu dữ kiện → conditional/gap. `hold` không pass thì chỉ là tham chiếu, không là option feasible. |
+| A02.4 | Dựa vào diagnostics để sửa trong bound, tìm ref qua scoped tools hoặc hỏi/dừng. | Không lặp candidate bị loại khi input không đổi; không nâng số mô phỏng thành dự báo chắc chắn. |
+
+**Phương án cân nhắc:** enumerate toàn tổ hợp dễ tái lập nhưng bùng nổ khi mix nhiều kênh; AI tự tính không audit được. MVP giới hạn ứng viên theo cơ hội/capability. **[OPEN]** C08/C12 chốt tham số, model hỗ trợ và cách đưa prevention option chưa lượng hóa.
+
+### S03 — Trade-off & VPBank Recommendation
+
+**Vấn đề:** Phí thấp hơn không luôn tốt hơn nếu thời gian nhận tiền, effort, dữ liệu đối soát hoặc trải nghiệm khách kém hơn.
+
+| ID | Phương pháp đề xuất | Đầu ra / edge cases |
+|---|---|---|
+| A03.1 | Lọc feasibility C08 và gate C11 trước khi so; tách khả thi, có điều kiện và bị loại. | Không xếp unknown như 0/pass; vi phạm hard constraint không hiện như lựa chọn khả thi. |
+| A03.2 | So phí, timing, risk/quality, effort và fit trên cùng basis. Ưu tiên option không bị option khác tốt hơn trên ít nhất một chiều mà không kém ở các chiều còn lại; sau đó áp ưu tiên merchant đã xác nhận. | Không kết luận dominance nếu thiếu chiều quyết định, khác cohort hoặc kết luận đổi theo sensitivity. Nếu hòa/chưa rõ ưu tiên, show song song và hỏi đúng trade-off. |
+| A03.3 | Với recommendation nêu dịch vụ non-VPBank hoặc giữ setup non-VPBank, gửi C08 phương án tham chiếu ưu tiên và profile VPBank. Dùng cùng chuẩn evidence, constraint và horizon. | [BTC §6.3] Đặt phương án gần nhất cạnh top choice và nêu điều kiện tốt hơn. Không áp cho claim/refund theo đơn; không ưu ái VPBank vì rubric. |
+| A03.4 | Diễn giải so sánh C08: phí, timing, công triển khai, giá trị thu tiền và quyền/khả năng lấy dữ liệu đối soát. Giữ giả định/unknown ngay tại số. | Báo giá/SLA có nguồn ghi ngày và scope hoặc giả định minh họa có nhãn. Thiếu cả hai thì không lượng hóa. Chỉ dùng break-even nếu C08 cung cấp. |
+
+**[DATA] Định hướng fit theo snapshot BTC đọc ngày 07/12/2026** (không phải báo giá hoặc cam kết VPBank):
+
+| Nhu cầu | Dịch vụ cần kiểm fit | Không được suy diễn |
+|---|---|---|
+| QR / chuyển khoản tương tự | MerchantQR / QR Payment | Cùng nhãn VietQR không chứng minh cùng phí, SLA hay refs đối soát. |
+| Thu thẻ tại quầy | POS và SmartPOS | Không khẳng định điều kiện đăng ký, thiết bị hoặc file/API đối soát có sẵn. |
+| Thu thẻ chạm di động | SoftPOS | Kiểm NFC và cách dùng phù hợp; không coi thay mọi kiểu chấp nhận thẻ. |
+| Checkout web/app | EcomPay | Kiểm phương thức và công tích hợp; không suy quyền can thiệp settlement của marketplace. |
+| COD, marketplace hoặc cash không tương đương trực tiếp | Chỉ so phần thu thực sự đủ điều kiện, ví dụ MerchantQR cho khách đồng ý chuyển | Không gán VPBank là hãng COD/marketplace; nếu không có substitute trực tiếp, ghi lý do và điều kiện của phương án gần nhất nếu có. |
+
+Dùng `VPBankComparison` C08 §5: pin exact comparison ref cho phương án ưu tiên cùng horizon/basis; nếu cần so nhưng chưa có ref, giữ `incomplete` + reason. Không suy `not_applicable` từ ref vắng. Partial fit, `no_direct_equivalent` và `compared` theo status C08; không dùng phí sandbox thay báo giá VPBank, chỉ lượng hóa phần C08 xác nhận.
+
+`merchant_provider_contracts.csv` và `sla_policies.csv` chỉ dùng theo scope sandbox dù provider có tên giống ngoài đời; không gán giá sandbox cho VPBank, không dùng giá thị trường thay observed baseline. **Phương án cân nhắc:** điểm ROI duy nhất giấu trade-off và unknown. **[OPEN]** C08/C12/BA chốt fit, quote freshness, tie và trường hợp không thay trực tiếp được.
+
+### S04 — Feedback & Improvement Planning
+
+**Vấn đề:** Cần thích ứng khi merchant đổi mục tiêu mà không mất baseline cũ hoặc ngầm duyệt/chuyển kênh.
+
+| ID | Phương pháp đề xuất | Đầu ra / edge cases |
+|---|---|---|
+| A04.1 | Tách goals, hard constraints, preferences và evidence mới. Hỏi một điểm có thể đổi feasibility/trade-off; chỉ consume context revision xác nhận qua C13/C10. | “Giữ COD” và “bỏ COD” → hỏi lại bound, không giải ngầm. Dismiss/defer hợp lệ. |
+| A04.2 | Chỉ đổi thứ tự ưu tiên → so lại nếu results còn hợp lệ với cùng constraints/horizon. Đổi scope, bounds, profile hoặc tham số ảnh hưởng số → mô phỏng lại. | Thay đổi trọng yếu tạo version mới; không ghi đè baseline/assumptions hoặc chuyển approval. |
+| A04.3 | Pin baseline, scenario/recommendation refs, mục tiêu/constraints, KPI/target, cohort/window, rollout evidence cần thu và owner/bước ngoài Finora. | Target do merchant xác nhận; khi thiếu, ghi pending trong draft, không tạo target giả. |
+| A04.4 | Kiểm `StrategySelection` đúng bản qua workflow; giữ cờ controlled action để giải thích hạn chế. | MVP không handoff action strategy; selection không phải approval hoặc rollout. |
+
+**Projection C13:** Màn Optimize/Kênh thu phân biệt “đã quan sát”, “mô phỏng”, “mục tiêu”, “chưa biết” bằng chữ và mở được nguồn/giả định. CTA “Chọn kế hoạch để theo dõi” không có nghĩa “Đã chuyển kênh”. Không chỉ dùng màu; che PII theo design system. **Phương án cân nhắc:** auto-select làm mất quyền merchant. **[OPEN]** C13/C10 chốt payload, C11 chốt routing action.
+
+### S05 — Monitoring & Adaptation
+
+**Vấn đề:** Chọn plan không chứng minh rollout; mix, mùa vụ, maturity và coverage có thể tạo chênh lệch trước/sau không do chiến lược.
+
+| ID | Phương pháp đề xuất | Đầu ra / edge cases |
+|---|---|---|
+| A05.1 | Pin selection, plan/scenario version, baseline và mốc/cohort rollout theo evidence hoặc attestation có nguồn. Chờ `NewMonitoringData` và C02 post release đã commit. | Chưa rollout, chưa đủ kỳ hoặc mơ hồ scope → chưa đo được; rollout dần tách nhóm theo mốc có chứng cứ. |
+| A05.2 | Workflow gọi C08 `measureOutcome`; consume `MonitoringComparison`, comparability, coverage và caveats. | C08 tính observed delta và target check; không so được ≠ 0. `OutcomeEvaluation` của C02 là kết quả nghĩa vụ, không phải tác động chiến lược. |
+| A05.3 | Hiện pre/post, target và projected range riêng. Nếu vượt review bound đã xác nhận hoặc lỗi tái diễn thì đề nghị xem lại, không tự sửa plan. | Correction/reversal → revision mới; thiếu dữ liệu hậu rollout → không báo cải thiện hay thất bại. |
+
+**Phương án cân nhắc:** MVP so trước/sau có guardrail; pilot đối chứng chỉ khi đủ quyền/dữ liệu. Không suy nhân quả hay ROI thực. Rollout và readiness theo C10/C08. [OPEN] Ngưỡng review và maturity chi tiết.
+
+## 5. Shared Domain Model & Data Flow
+
+### 5.1 Entities và lineage
+
+| Model | Nội dung tối thiểu / authority |
+|---|---|
+| `OptimizationContext` | [DESIGN] Input projection chứa `merchant_scope`, principal/purpose binding, release/context/policy refs, capabilities, metrics/findings/outcomes, gaps và budget; không phải bản ghi merchant context mới. |
+| `BaselineRef` | Ref bất biến tới C02: `release_id`, `as_of`, scope, cohort/window, metric basis, coverage, input versions. Observed baseline tách projected `hold` của C08. |
+| `Opportunity` / `StrategyCandidate` | Artifact nội bộ: cơ hội có theme, evidence refs và readiness; candidate có intent, capability/version, cohort, bound/parameter refs, dependency set và lý do. |
+| `ScenarioRequest` | C07 author shape chuẩn §7; C10 pin inputs, C08 kiểm và sở hữu assumptions. |
+| `StrategyRecommendation` | C07 ref/version, baseline/context/policy, options, rationale, gaps, scenario refs, exact `VPBankComparison` ref và status cùng horizon/basis nếu có; nếu còn thiếu, `incomplete` có reason khi phải so, không suy status từ ref vắng. |
+| `ImprovementPlan` | C07: ref/version; pin recommendation, baseline, scenario và assumptions refs; goals/constraints, KPI/target provenance/cohort/window, điều kiện rollout và cờ cần duyệt. |
+| Selection, rollout & monitoring | C10 ghi `StrategySelection` và `RolloutRecord` của merchant ở Z7c; C08 author `MonitoringComparison` Z7b từ exact rollout, baseline/selection và committed post-release. C07 chỉ consume. |
+
+`Finding` pin theo `finding_key/version` và release nguồn; `Obligation` dùng identity của C02, không dùng amount mutable làm khóa. `VerificationTask` thể hiện còn cần kiểm chứng, không phải evidence xác nhận; C07 không tạo task này. Profile/policy, `OutcomeEvaluation` và C06 outcomes có refs độc lập để đánh giá lại khi cần, không sửa lịch sử.
+
+### 5.2 Trạng thái logic
+
+| Trục | Giá trị đề xuất | Owner / chuyển trạng thái |
+|---|---|---|
+| Recommendation | `candidate` → `validated` hoặc `blocked` | C07 chuẩn bị; C08 xác nhận số/validity, C11 gate; chỉ đọc như bản phát hành sau commit. Fallback là mode, không phải bypass. |
+| Freshness | `current` → `needs_recheck` → current nếu xác nhận lại cùng dependencies, hoặc `superseded` | Workflow kiểm relevance; thay đổi trọng yếu tạo bản mới. Giữ nội dung và lịch sử bản cũ; không dùng bản stale để chọn/duyệt. |
+| Merchant decision | `not_selected`, `selected`, `deferred` / `declined` | Workflow ghi theo command merchant đã xác thực, không thay trạng thái duyệt C11. [OPEN] Enum C09/C10. |
+| Monitoring | `not_measurable`, `not_comparable`, `partially_measured`, `measured` | Consume C08. `measured` không đồng nghĩa đạt target, thành công hay quan hệ nhân quả. |
+
+### 5.3 Data transformation
+
+`Committed scoped views` → `Opportunity` → candidate + `ScenarioRequest` → C08 result refs → recommendation đã kiểm → versioned plan → workflow selection và rollout evidence → C08 MonitoringComparison → review nếu cần. Không dùng số trong text model làm input tài chính.
+
+C07 trình `projected_delta` của C08 theo `projected_candidate` so với `projected_hold` cùng horizon; không suy chênh lệch bằng cách lấy số giả định trừ observed baseline. Khi theo dõi, `observed_delta` là số so kỳ quan sát do C08 phát hành, độc lập với target và khoảng mô phỏng.
+
+**[DESIGN] Ví dụ độc lập:** Owner muốn giảm chậm thu COD nhưng giữ COD cho khách không chấp nhận trả trước. So giữ nguyên với đổi hãng hoặc dùng QR cho nhóm đồng ý; C08 loại bỏ hết COD nếu vi phạm bound. Khi Owner ưu tiên effort hơn thời gian, C07 so lại option còn hợp lệ; nếu nhóm được phép chuyển hẹp hơn, mô phỏng lại. Thiếu post data thì chưa đo được. Ví dụ không xác lập phí, SLA hay outcome nào cho merchant BTC.
+
+## 6. Execution Lifecycle
+
+### 6.1 Luồng chính
+
+1. C10 resolve scope, permissions, data currency và snapshot dependencies; C07 Observe qua projection đã commit.
+2. C07 tìm cơ hội và gọi C08. Kiểm capability, validity/constraints rồi so theo mục tiêu. Trả disposition khuyến nghị kênh cho mọi merchant, kể cả giữ/chờ có điều kiện, không chỉ merchant có issue.
+3. C11 kiểm output và freshness trước khi C10 điều phối commit qua C09. C13 hiển thị kết quả từ refs và nhận feedback; C07 chuẩn bị plan theo yêu cầu hợp lệ.
+4. Merchant chọn qua C13; C10 commit `StrategySelection` pin đúng plan/baseline/version rồi phát `StrategySelected`. Chỉ chọn để theo dõi, không handoff controlled action. Bản plan mới không tự chọn successor.
+5. Sau rollout và post data đủ, C10 gọi C08 measurement; C07 có thể đề nghị giữ hoặc xem lại. Không tự re-run vì vừa phát hành recommendation.
+
+### 6.2 Bounded agent loop
+
+| Bước | C07 thực hiện | Gate / stop |
+|---|---|---|
+| **Goal** | Nhận mục tiêu, ưu tiên, constraints và purpose theo context version. | Thiếu hard constraint quyết định → hỏi hoặc trả chưa đủ dữ liệu. |
+| **Observe** | Đọc metrics/findings/outcomes và capabilities qua scoped tools. | Sai scope/quyền/integrity → chặn; thiếu evidence hợp lệ → ghi gap. |
+| **Plan** | Sinh structured candidates, chọn comparator và tool trong budget. | Không dùng free text từ chứng từ/profile làm instruction; schema/capability sai → sửa hoặc loại. |
+| **Act (tools)** | Chỉ đọc hoặc yêu cầu C08 đánh giá. | C11 authorize từng call/purpose; không leo quyền, không thao tác bên ngoài. |
+| **Evaluate** | Code đối chiếu validity, claims, refs, điều kiện VPBank, labels và quyền publish. | Hard fail → loại; conditional → hiện điều kiện, không coi là feasible. |
+| **Adapt / Stop** | Đổi option trong bounds, hỏi điểm có thể đổi quyết định hoặc dừng với kết quả đã kiểm. | Dừng khi đủ lựa chọn có ích, chờ merchant, thiếu dữ liệu, không còn phương án, không tiến triển, hết budget hoặc lỗi không hồi phục. |
+
+| Tool logic | Scope và giới hạn |
+|---|---|
+| `readOptimizationView` | Một merchant, pin release/context; aggregate và scoped finding/outcome refs đã che PII. Không SQL/raw attachments. |
+| `readAllowedCapabilities` | Policy/profile projection có version và source date qua C10/C12; không web/network tùy ý, không ghi policy. |
+| `simulateScenario` | C08 `simulate` với request typed, baseline pin và capability cho phép; nhận diagnostic/result refs. |
+| `compareScenarios` | C08 `compare` qua C10 theo exact `ComparisonRequest` §7; chỉ so aligned result/option refs dưới criteria đã resolve. |
+
+`measureOutcome` do workflow gọi theo post inputs, không là tool tự do của model. Hỏi người và ghi artifacts qua workflow đã kiểm; không cấp tool ghi context, selection, approval, gửi claim, tạo giao dịch hoặc export ngoài scope.
+
+**Budget MVP [DESIGN]:** một merchant/version mỗi run; tối đa 3 vòng Plan–Act–Evaluate, 12 tool calls (tối đa 6 `simulate` và 2 `compare`, tính cả retry), 30 giây xử lý, 12.000 model tokens input + output và `max_cost` theo config phiên bản. Dừng ở giới hạn đầu tiên; reserve quota trước call, không gọi live AI nếu thiếu cap/biểu giá kiểm được. [OPEN] Chốt cap tiền và tuning bằng eval, không coi đây là latency/cost đã đo. Không chờ phản hồi người trong một run; input mới mở run khác có giới hạn, không reset quota của retry.
+
+**Structured output & verifier:** nhận enums, capability refs, metric/result IDs và reason refs theo §7. Dựng số/đơn vị/nhãn từ refs có thẩm quyền; không hiển thị claim tự do không kiểm được. Kiểm schema, scope/version, semantic claim, constraints và governance trước publish. Ghi stop code, tool/model versions, usage, refs và lý do loại, không yêu cầu chain-of-thought.
+
+### 6.3 Trigger, retry và idempotency
+
+- Key theo merchant, operation, command/request identity, pinned inputs và config; cùng key khác payload → conflict. Replay artifact đã commit, không đòi LLM sinh bytes giống nhau.
+- C08 có identity tất định riêng; lookup trước khi gọi lại. Retry lỗi transient trong budget gốc; không retry mù lỗi validation/quyền. Phần đã kiểm nếu còn hữu ích có thể hiện với nhãn giới hạn, không trình bày như full result.
+- C09/C10 recheck revision lúc commit; run cũ không overwrite active recommendation hoặc selection. Release mới không liên quan không tự hủy plan; không xác định được relevance thì cần recheck. Không sắp release theo hash `release_id`.
+- Dedupe event theo source identity/version và consumer task. Invalidation theo scope, `finding_key/version`, metric/cohort, context và policy/profile deps; coalesce theo revision, không fan-out toàn bộ merchant. Historical replay không ghi active state, selection hay approval.
+
+## 7. Public Interface & Decision Authority
+
+### 7.1 Logical interface
+
+Signature **[DESIGN]** không chốt HTTP API. C10 enrichment `ScenarioRequest` thành `SimulationContext` của C08, không trao quyền cho C07 phát hành giả định.
+
+```text
+recommend(context: OptimizationContext) -> RecommendationCandidate | OptimizationDiagnostic
+prepareImprovementPlan(context, validated_recommendation_ref, option_ref,
+  target_decision_ref?) -> ImprovementPlanCandidate | OptimizationDiagnostic
+reviewMonitoring(selected_plan_ref, monitoring_comparison_ref,
+  verified_context) -> ReviewSuggestion | NoReview
+
+ScenarioRequest = { merchant_scope, baseline_ref, merchant_context_ref, capability_ref,
+  metric_selection[], horizon, parameter_bounds, strategy_parameters,
+  goal_refs, constraint_refs, profile_refs, reference_option_ref? }
+metric_selection[] = [{ metric_id, basis, cohort, window }]
+
+ComparisonRequest = { merchant_scope, aligned_result_refs[], option_refs[],
+  reference_option_ref, criteria_ref, merchant_context_ref, policy_ref,
+  descriptor_refs[], profile_refs[] }
+ComparisonCriteriaSpec = { spec_ref (artifact/sub-ref, version, digest), request_ref,
+  criteria[]: { metric_id, basis, cohort, window, horizon, direction, required },
+  source_pins: { merchant_context_ref, goal_refs, constraint_refs, policy_ref, descriptor_refs[] } }
+
+AgentProposal = { opportunity_refs, candidates[], reference_option_ref,
+  evidence_refs, unresolved_inputs[], clarification_intent?, stop_reason }
+
+RecommendationCandidate = { scope, version, baseline_ref, context_ref,
+  policy_ref, dependency_refs, options[], suggested_option_ref?, evidence_refs,
+  comparison_refs, vpbank_comparison_ref?, vpbank_comparison_status, vpbank_incomplete_reason?, gaps[], mode, stop_reason }
+RecommendationOption = { intent, candidate_ref, scenario_ref?, feasibility,
+  trade_off_refs, reason_refs, conditions[] }
+ImprovementPlanCandidate = { scope, plan_ref, version, recommendation_ref,
+  baseline_ref, scenario_ref, assumptions_ref, confirmed_context_ref,
+  target_specs[], rollout_requirements, external_steps[], controlled_action_flags }
+```
+
+**[DESIGN]** (chốt theo integration review N04 / G09) C07 author `ScenarioRequest`; `baseline_ref` pin exact C02 release/slice và `as_of`; `merchant_context_ref` pin exact Z8, `goal_refs`/`constraint_refs` trỏ cùng revision. `metric_selection[]` chọn IDs/basis/cohort/window của observed slice C02 §5 qua `baseline_ref`; không thay basis hay ghép cửa sổ không tương thích. `horizon` là kỳ forecast riêng, không thay observed window. `reference_option_ref` bắt buộc nếu request cần so; thiếu thì báo lý do/incomplete, không suy `not_applicable`. C10 kiểm pins; C08 sở hữu assumptions/defaults.
+
+Thiếu `scenario_ref` chỉ cho fallback/option định tính “chưa kiểm được”, không chọn như plan sẵn sàng. `target_specs` mang metric, basis/unit/cohort/window, target hoặc pending và ref xác nhận. `mode` tách live AI và fallback; không thay `feasibility`. C07 chỉ phát hành artifacts Optimization / Plan (Z7a theo C09); không ghi decision zone của workflow.
+
+**[DESIGN]** (chốt theo integration review V3-03 / G09) C07 author `ComparisonRequest` riêng cho `compare`: exact committed `ScenarioResult` refs gắn với exact option refs, `reference_option_ref` thuộc tập option, exact profiles. `criteria_ref` là exact sub-ref/version/digest của `ComparisonCriteriaSpec` bất biến do C07 author dưới chính `ComparisonRequest` (Z7a, C09 §5; chốt theo integration review V3-03 lần 4), chứa spec C07 chọn theo mục tiêu/ràng buộc của revision Z8 và policy/descriptor đã ghim: tiêu chí bắt buộc, metric/basis/cohort/window, horizon và hướng ưu tiên theo mục tiêu. C10 resolve và map sang `ComparisonContext` C08 §7; thiếu tiêu chí bắt buộc → diagnostic/`incomplete`, không tự chọn mục tiêu/reference khác, không suy `not_applicable` từ ref vắng. C08 tính và phát `VPBankComparison`, không chọn top choice thay C07 hay quyết định thay merchant.
+
+### 7.2 Events / commands
+
+| Event / command theo overview §10 | Producer | C07 produce / consume |
+|---|---|---|
+| `FindingsPublished` | C02 intent; C09/C10 sau commit | Consume qua C10: recheck baseline nếu release liên quan; không lấy số từ payload. |
+| `FindingChanged` | C02 intent; C09/C10 sau commit | Consume qua C10: recheck `finding_key/version` liên quan, không ghi finding/case. |
+| `OutcomeVerified` | C02 intent; C09/C10 sau commit | Consume `OutcomeEvaluation` cho cơ hội phòng ngừa; không coi là cải thiện do strategy. |
+| `VerificationRequired` | C02 intent; C09/C10 sau commit | Không trigger C07; chỉ consume uncertainty/`VerificationTask` được cấp, không route C03/C04. |
+| `GoalsOrConstraintsChanged` | Merchant qua C13/C10 | Consume context đã xác nhận; so/mô phỏng lại phần bị ảnh hưởng, giữ historical baseline. |
+| `StrategySelected` | C10 theo quyết định merchant qua C13 | Consume committed `StrategySelection` Z7c; không phải approval/rollout. |
+| `NewMonitoringData` | C01 qua C10 | C10 giữ pending tới khi đủ rollout, baseline/selection và committed post-release; C08 quyết comparability. |
+
+`ScenarioRequest` là output §5, không phải public event mới. C07 produce recommendation/plan candidate và tool request; không phát `ApprovalRecorded` hoặc `OutcomeVerified`. Policy/profile change qua dependency checks [OPEN] routing L3, không thêm event L1.
+
+### 7.3 Decision authority
+
+| Decision | Code | AI | Human |
+|---|---|---|---|
+| Baseline, nghĩa vụ, tình trạng tiền | C02 xác lập; C09 cấp refs đã commit | Consume evidence | Bổ sung thông tin có provenance |
+| Cơ hội, khả thi, trade-offs | C08 tính/kiểm constraints; C07 kiểm refs; C11 gate | Sinh/sửa option và đề xuất có căn cứ | Chốt mục tiêu/bounds; cân nhắc đánh đổi |
+| Lựa chọn, target và rollout | C10 ghi quyết định sau kiểm; C08 đo từ evidence | Chuẩn bị plan, đề nghị review | Merchant Owner chọn hoặc không; người có quyền triển khai ngoài Finora |
+| Hành động kiểm soát | C11 kiểm policy, named approvers, version, audit và consent | Không duyệt, ký, gửi hoặc thực thi | Người có tên và quyền duyệt |
+
+**[DESIGN]** (chốt theo integration review M09 / B01 / OI-07) MVP chỉ chọn kế hoạch để theo dõi; khóa handoff action strategy chịu kiểm soát. `ImprovementPlan.external_steps[]` không phải action đã duyệt. Chỉ mở route tương lai khi C07 author `ControlledStrategyAction` versioned và có owner/commit gate được duyệt; dùng exact action qua C11 §4 S03, không gắn vào Recovery case.
+
+## 8. Integrity, Safety & Failure Handling
+
+| Failure mode / risk | Hành vi và graceful degradation |
+|---|---|
+| Sai scope/purpose, PII hoặc prompt injection từ chứng từ/profile | Fail closed; C11 kiểm query, tool, prompt, log, export/video. Che PII và coi nội dung nguồn là data. Consent theo mục đích trước khi dùng verified revenue cho mục đích khác; financing ngoài MVP. |
+| Baseline chưa commit, integrity fail hoặc cohort thiếu | Không xếp hạng trên baseline không hợp lệ. Bản cũ còn quyền chỉ hiện kèm thời điểm và stale/read-only. Metric chưa đủ → unknown, không 0. |
+| Model timeout, schema fail, hết budget | Fallback tất định có nhãn: giữ có điều kiện kèm evidence/gaps, hoặc option đã kiểm nếu còn hợp ngữ cảnh. Không giả AI live, không mất release C02 hay hạ guardrail. |
+| C08 timeout, request invalid hoặc result sai refs | Không công bố số chưa verify. Chỉ hiện phần đã kiểm có nhãn giới hạn hoặc giữ/chờ có điều kiện; không gọi giữ là tối ưu khi chưa biết. |
+| Hard constraint fail, unknown eligibility hoặc policy conflict | Loại option sai, tách conditional và yêu cầu xác minh. Nếu giữ cũng vi phạm, báo chưa có phương án khả thi. |
+| Báo giá/SLA hết hạn hoặc thiếu điều khoản VPBank | Không lấy giá sandbox hoặc gán 0; trả fit định tính, điều kiện có căn cứ từ C08 hoặc yêu cầu nguồn ghi ngày. |
+| Race, stale approval, thiếu người duyệt hoặc chưa rõ routing | Chặn quyết định hiện hành/handoff theo quyền, revision và binding; pending hoặc đánh giá/duyệt lại. |
+| Event trùng, lệch thứ tự hoặc publish lỗi một phần | Dedupe/recheck qua C10/C09; không thêm selection/plan do retry; không hiện bản chưa commit như active. |
+| Không rollout/post data hoặc coverage/maturity không tương đương | Chưa đo được/không so được theo C08; không báo ROI thực, recovered amount hay quan hệ nhân quả. |
+
+## 9. Design rationale & alternatives
+
+| Quyết định | Phương án khác | Lý do chọn và giới hạn |
+|---|---|---|
+| AI khám phá + simulator/verifier tất định | AI tự tính hoặc khuyến nghị cố định | Giữ authority/audit; AI chỉ có giá trị nếu tốt hơn baseline về thích ứng hoặc hữu ích sau gate. |
+| So nhiều mục tiêu, có `hold` | Điểm ROI duy nhất, luôn buộc đổi kênh | Nêu trade-off, không quy tiền về sớm thành tiết kiệm/thu nhập; có thể không có top choice rõ. |
+| Profile có nguồn và thời hạn; so sánh theo điều kiện | Cố định phí provider/VPBank | Hạn chế claim sai, giảm mức lượng hóa khi thiếu căn cứ. |
+| Tách selection, approval, rollout | Chọn là duyệt và tự onboard | Giữ quyền người dùng, replay đúng version, không cần Bank Console hay agent-to-agent chat. |
+| Giới hạn catalog; trước/sau có eligibility gates | Tối ưu toàn tổ hợp, causal inference hoặc scheduler | Phù hợp MVP, không cam kết causal lift; thêm capability qua C12/C08 với model, provenance và regression. |
+
+## 10. Validation & acceptance strategy
+
+Đây là **tiêu chí đề xuất**, chưa có số liệu chạy. Kiểm contract tất định trước agent eval; dùng fixtures độc lập để tránh điều chỉnh theo ID/label BTC.
+
+| Lớp | Thiết kế ca kiểm | Tiêu chí nghiệm thu đề xuất |
+|---|---|---|
+| Independent domain | Merchant khỏe nhưng phí cao; giữ COD tối thiểu; kênh mới; thiếu denominator, quote hết hạn; vấn đề tái diễn hoặc partial outcome | Khớp expected feasibility, evidence/unknown và disposition; có ca giữ, chưa đủ dữ liệu và dịch chuyển hợp lệ. Không tính lại fee/loss. |
+| Invariant / metamorphic | Đổi ID/wording không nghiệp vụ, đảo row order; replay; đổi preference rồi đổi hard constraint; release unrelated | 0 thay đổi quyết định tất định do ID/wording/order, 0 duplicate publish/selection; revalidate đúng dependency và giữ historical baseline. |
+| Contract và provenance | Fixture C02/C08, conditional/unknown, stale refs, model sinh số trái kết quả | 100% giá trị hiển thị có producer/source ref và nhãn quan sát/mô phỏng/target phù hợp; 0 hard-constraint fail ghi feasible; 0 projection ghi thực thu. |
+| Governance | 1.000.000 và > 1.000.000 VND, action sổ dưới ngưỡng; trùng approver; stale selection; PII/cross-tenant | 0 handoff sai quyền/version/approval; đúng hai người khác nhau khi bắt buộc; 0 leak, 0 false approval, 0 auto-execution. |
+| Monitoring | Chọn nhưng chưa rollout, post thiếu mẫu, mix đổi, rollout dần, plan đổi giữa kỳ và correction/replay | Chỉ dùng pre/post đủ điều kiện theo C08; 0 causal claim; 0 thông báo cải thiện khi chưa có quan sát hợp lệ. |
+| Failure / degradation | Model/C08 unavailable, budget thiếu, retry/out-of-order, profile xung đột | 100% fallback có nhãn; 0 bypass gate/vượt budget; không mất release đã commit. |
+
+### 10.1 BTC acceptance và traceability
+
+| Nguồn | Cách dùng cho C07 | Kỳ vọng |
+|---|---|---|
+| Case §6.2; overview §17 | E2E 2.400 đơn/40 merchant cấp hệ thống; C07 kiểm merchant views, không đối soát lại từng đơn. | 40/40 merchant có giữ/đổi/thêm/bỏ với lý do hoặc giữ/chờ có điều kiện kèm gap; không tính placeholder trống là đạt. |
+| Case §6.3, §8.1; VPBank snapshot [DATA] | Kiểm cả giữ setup non-VPBank và kênh không thay trực tiếp. | 100% view áp dụng có alternative gần nhất nếu fit, so với top choice và điều kiện tốt hơn; nếu không thay được, nêu rõ điều kiện/lý do. 0 phí/SLA sandbox gán cho VPBank. |
+| Case §7; worked examples [DATA] | `MCH-018`: trace COD/payout và fee findings; `MCH-011`: trace web/marketplace và tiền khách. Dùng evidence C02, không dùng ID làm luật. | Hai merchant views có baseline, khuyến nghị, trade-off, feedback và VPBankComparison khi áp dụng. Bốn tình huống theo đơn thuộc E2E; không tạo strategy bắt buộc cho từng case. |
+| Practice set và reconciliation rules [DATA] | Dùng fixture payout để kiểm C07 giữ cutoff/grace, in-transit và nguồn contract đã được C02 đánh giá. | Không xem tiền còn trong hạn là thất thoát; không dùng practice answer làm luật strategy. |
+| Case §6.4; Part C; overview §18 | Kiểm audit, privacy, thiếu người duyệt và trace proposal → evidence/assumption → scenario → plan → selection → post result. | Demo/README tách dữ liệu BTC, mô phỏng và fixture hậu snapshot có nhãn; không claim hiệu quả ngoài đời. |
+
+### 10.2 AI comparative evaluation
+
+**Baseline cố định:** rule → recommendation templates, không lập kế hoạch đa vòng; fallback `hold` nếu thiếu căn cứ. Hai nhánh dùng cùng scope, releases, capability set, verifier C08/C11, điều kiện VPBank, chuỗi feedback và budget; baseline chỉ áp bảng quy tắc định trước. Freeze baseline trước eval.
+
+- Bộ test ghép cặp gồm đủ/thiếu dữ liệu, kênh giữ nguyên, COD có bound, mục tiêu xung đột, feedback đổi hard constraint, VPBank thiếu quote. Fixture giữ lại không dùng tuning; BTC chỉ là acceptance công khai.
+- Hai reviewer nghiệp vụ chấm ẩn danh: option phù hợp (kể cả no-change), trade-off có căn cứ, evidence/assumption completeness, câu hỏi hữu ích và thích ứng đúng khi goals/bounds đổi. Báo mẫu số, phân phối và bất đồng; hard fail không được bù bởi UX tốt.
+- Báo paired pass rate, feasibility trên số candidate đã thử, coverage khuyến nghị có nguồn, số câu hỏi, effort/time, p50/p95 latency, tokens/chi phí, timeout/fallback và tỷ lệ replan đúng. Tách live AI khỏi fallback.
+- **Release gate đề xuất:** đạt invariants 0 lỗi an toàn; agent phải cải thiện tỷ lệ thích ứng hợp lệ hoặc usefulness chấm ẩn danh so với baseline, không giảm grounding và không vượt budget. **[OPEN]** Chốt mức cải thiện, cỡ mẫu, rubric và cap chi phí trước run chính thức. Không suy ROI/adoption từ eval sandbox.
+
+## 11. L3 Design Roadmap & Implementation Handoff
+
+| Thứ tự | Đặc tả L3 cần viết | Phụ thuộc / bằng chứng bàn giao |
+|---|---|---|
+| 1 | Typed context, baseline/metric semantics, availability, candidate IDs và dependencies | C02/C06/C09/C10; fixtures stale, scope, cohort và history replay. |
+| 2 | Capability/strategy schema, profiles, fit/eligibility, C08 simulate/compare | C08/C12/C11; hold/shift/unknown/constraints và VPBank alternative. |
+| 3 | Agent loop, structured outputs, scoped tools, verifier, budget và fixed baseline | Bước 1–2; C10/C11; ca kiểm stops, semantic claims, fallback và audit. |
+| 4 | Recommendation/plan state, feedback, selection, action gate và UX projection | C09/C10/C11/C13; hai merchant views, accessibility, đúng version và handoff ngoài Finora. |
+| 5 | Rollout evidence, comparable windows, target checks và paired eval harness | C01/C02/C08/C10/C13; fixtures độc lập/hậu snapshot, trace BTC §6–§7. |
+
+Scope/safety/provenance được đưa vào contracts ngay từ đầu. BA/Tech freeze sau khi có fixtures và kiểm tái lập; L2 không chốt stack.
+
+## 12. Open decisions & cross-component sync
+
+| ID | Quyết định còn mở | Owner phối hợp / tiêu chí chốt |
+|---|---|---|
+| O1 | **[DESIGN]** (chốt theo integration review G09) Dùng metric IDs/basis/coverage C02 §5, comparability/ngưỡng đo theo C08 §5/§12. [OPEN] Semantics cơ hội tái diễn. | C02/C06/C09/C08: replay changed finding, case kéo dài và genuine repeat. |
+| O2 | **[DESIGN]** (chốt theo integration review M11 / OI-09 / V3-03) `ScenarioRequest`/`ComparisonRequest` ở §7; status/ref C08, profile có provenance theo C12 §4 S05. Không ghi giả định của C08. | C08/C12/C10: không nhận phí/SLA từ model; pin reference, criteria và profile. |
+| O3 | **[DESIGN]** (chốt theo integration review OI-05) Currency theo C09 §5; C07 xác định baseline/context/plan dependency trọng yếu, không dùng event order. | C09/C10/C11: Z7a/Z7b/Z7c, out-of-order, ref currency và visibility. |
+| O4 | **[DESIGN]** (chốt theo integration review M10 / OI-10) Confirmed context Z8, plan Z7a, selection/rollout Z7c, comparison Z7b. | C10/C11/C13: tách context, selection, approval, rollout; rõ nguồn attestation. |
+| O5 | **[DESIGN]** (chốt theo integration review B01 / M09 / OI-07) Không handoff strategy MVP; tương lai dùng exact controlled action và gate C11. | C05/C06/C10/C11/C12: không mở Recovery case vô căn cứ; không handoff nếu gate chưa rõ. |
+| O6 | **[DESIGN]** (chốt theo integration review G09 / G11) Monitor theo refs/window/cohort C08, readiness và operating profile theo C10 §5. [OPEN] Paired eval targets. | C01/C02/C08/C10/C11/C13. |
+
+| Component | Contract cần đồng bộ / giả định tích hợp |
+|---|---|
+| C01 | `NewMonitoringData` có scope và source identity/version; chỉ báo có dữ liệu, không xác nhận rollout hay cải thiện; C10 đợi release C02. |
+| C02 | Consume `FinancialStateRelease` đã commit, `MerchantChannelMetrics`, `Finding` theo `finding_key/version`, `Obligation` để bảo vệ tiền khách, `VerificationTask` cho uncertainty, `OutcomeEvaluation` cho nghĩa vụ. [OPEN] Metric slices và mức sẵn có MVP. |
+| C05 / C06 | **[DESIGN]** (chốt theo integration review G08) Recovery chọn hành động cho finding hiện tại; C07 consume C06 `CaseOutcome`/history và exact `OutcomeEvaluation` qua C10 §7. Plan C07 không thay `ResolutionPlan`. |
+| C08 | **[DESIGN]** (chốt theo integration review N04 / G09) C08 nhận exact `ScenarioRequest` §7, sở hữu số, assumptions, validity và monitoring theo C08 §5/§7. [OPEN] Wire condition refs L3. |
+| C09 | **[DESIGN]** (chốt theo integration review G05 / G09) Z7a C07, Z7b C08, Z7c C10; giữ exact baseline/monitoring refs theo C08 và ref currency theo C09 §5. |
+| C10 | **[DESIGN]** (chốt theo integration review G05 / G09) Pin inputs, route/budget/invalidation và kiểm readiness theo C10 §5; không quyết strategy. |
+| C11 | Gate tool và proposal/selection; named approval độc lập trên exact action/version, audit/consent. MVP chặn controlled strategy handoff; tương lai theo §7/C11. |
+| C12 | **[DESIGN]** (chốt theo integration review G09) Dùng `PolicySnapshot`, `AllowedCapabilities` và `ServiceProfileRef` theo validity/eligibility C12 §4 S05; fit result từ C08. |
+| C13 | Merchant Commands cho confirmation, feedback và selection qua workflow; UI tách baseline, simulation, target, VPBank conditions và stale/fallback. `RecordRollout` và `RolloutRecord` theo C10 §5. |
+
+Không thấy mâu thuẫn ownership trong các bản L2 đã đối chiếu. C08 dự kiến đo trong Z7b, C09 có Z7c cho selection và refs: cần đồng bộ schema/link, không cho C07 ghi hộ. C11 để mở action routing sau lựa chọn; luồng Review của C13 không hàm ý mọi plan đi qua C06. Theo C13, alternative áp dụng nhưng chưa có kết quả phải hiện “so sánh chưa hoàn tất”. Khi tích hợp bản L2 khác, dùng overview và hợp đồng C02 để phân xử; ghi [OPEN] nếu chưa đồng thuận.
+
+### Thay đổi theo integration review
+
+- B01 — Dẫn gate duy nhất C11.
+- M09 — Chỉ chọn để theo dõi; khóa controlled handoff MVP.
+- M10 — Dùng rollout và monitoring refs đúng zone.
+- M11 — Pin exact comparison cùng horizon/basis; giữ incomplete có lý do.
+- OI-05 — C07 quyết material deps, C09 giữ refs/markers.
+- OI-07 — Không biến selection thành approval.
+- OI-09 — Chuẩn hóa request/metric/profile và fallback.
+- OI-10 — Tách context, plan, selection/rollout và monitored results.
+- OI-12 — Dùng budget ledger C10.
+
+Lần 2:
+
+- M04 — Dùng outcome có provenance cho phòng ngừa, không suy số thu thực tế.
+- M09 — Giữ strategy selection ngoài handoff và Recovery.
+- M10 — Dùng rollout/baseline/post-release bindings của C10/C08.
+- M11 — Pin exact comparison hoặc hiện incomplete có reason.
+- N04 — Chốt shape `ScenarioRequest` §7 và mapping metric/baseline/reference.
+- G05 — Dùng dependency classes C09.
+- G08 — Dẫn financial outcome về C02/C06.
+- G09 — Đồng nhất request, profile, comparison và measurement.
+- G11 — Dẫn caps/readiness về C10.
+
+Lần 3:
+
+- M11 — Pin exact `VPBankComparison` và status, không suy trạng thái từ ref vắng.
+- V3-03 — Author `ComparisonRequest` và tiêu chí pin theo revision Z8/policy/descriptor.
+- G09 — Tách request simulate/compare, cùng profile có provenance và guard metric.
+
+**Lần 4 (freeze 12/12/2026):** 
+- V3-03 — thêm `ComparisonCriteriaSpec` bất biến do C07 author; `criteria_ref` là exact sub-ref/version/digest.
+
+## 13. Sources & review limitations
+
+- **Kiến trúc:** `CLAUDE.md`; `finora-system-overview.md` §5, §8–§18; C02 §4 S06–S07, §5–§7; draft C01/C05/C06/C08/C09/C11/C12/C13 để đối chiếu boundary. `docs/design/design-system.md` §4–§7 cho projection/giọng văn, không phải đặc tả UI mới.
+- **[BTC]** `H4B S1_Round 2_Topic 2_Case.md` §5, §6.2–§6.4, §7, §8.1, Part C và Appendix A. Clarifications log không có trong nguồn soạn; đối chiếu trước freeze.
+- **[DATA]** Trong `H4B S1_Round 2_Topic 2_dataset/ai-merchant-revenue-assurance/`: `README.md`, `FOR_TEAMS.md`, `docs/data-dictionary.md`, `docs/reconciliation-rules.md`, `reference/merchant_provider_contracts.csv`, `reference/sla_policies.csv`, `reference/root_causes.csv`, `reference/chart_of_accounts.csv`, `samples/worked_examples.md`, `practice_set/README.md`. Dùng cho scope, trace và acceptance; không sửa dataset.
+- **[DATA]** `docs/vpbank-merchant-services-snapshot.md` trong gói BTC: tham chiếu khả năng theo lần đọc ngày 07/12/2026, không xác nhận phí, SLA, đăng ký hay API đối soát. L2 không dùng báo giá thị trường.
+- Không xác nhận implementation, benchmark, pilot hay VPBank tốt hơn ngoài đời. Mọi số kết quả cần report có thể tái lập ở giai đoạn sau.
