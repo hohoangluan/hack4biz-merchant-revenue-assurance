@@ -5,10 +5,12 @@ import json
 import threading
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
 from database.server import serve
+from database.store import Store
 
 
 @pytest.fixture()
@@ -92,3 +94,14 @@ def test_contact_override_round_trip(db):
     assert call(db, "PUT", "/contacts/MCH-001", body)[0] == 200
     got = call(db, "GET", "/contacts/MCH-001")[1]
     assert {k: got[k] for k in body} == body and got["merchant_id"] == "MCH-001" and got["updated_at"]
+
+
+def test_concurrent_reads_never_return_partial_rows(tmp_path):
+    """All request threads share one SQLite connection, so reads must not interleave on it."""
+    store = Store(tmp_path / "finora.sqlite")
+    members = [{"merchant_id": f"MCH-{i:03d}", "access": "owner"} for i in range(40)]
+    store.put_account("ACC-1", {"name": "A", "email": "a@merchant.example", "merchants": members})
+    with ThreadPoolExecutor(16) as pool:
+        sizes = set(pool.map(lambda _: len((store.get_account("ACC-1") or {}).get("merchants", ())), range(4000)))
+    store.close()
+    assert sizes == {40}

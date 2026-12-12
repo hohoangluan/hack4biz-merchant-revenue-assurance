@@ -42,6 +42,15 @@ class Store:
                 self._conn.execute("ROLLBACK")
                 raise
 
+    def _rows(self, sql: str, args: tuple = ()) -> list:
+        # Request threads share one connection and its statement cache: an unlocked read can be reset mid-fetch.
+        with self._lock:
+            return self._conn.execute(sql, args).fetchall()
+
+    def _row(self, sql: str, args: tuple = ()):
+        rows = self._rows(sql, args)
+        return rows[0] if rows else None
+
     # ---------------------------------------------------------------------------------------------- snapshots
     def put_snapshot(self, mid: str, snapshot_digest: str, semantic_digest: str, payload) -> dict:
         def run(c):
@@ -58,9 +67,9 @@ class Store:
         return self._tx(run)
 
     def get_snapshot(self, mid: str, with_payload: bool = False) -> dict | None:
-        row = self._conn.execute(
+        row = self._row(
             "SELECT snapshot_version, snapshot_digest, semantic_digest, base_version, created_at, payload_json "
-            "FROM source_snapshots WHERE merchant_id=? ORDER BY snapshot_version DESC LIMIT 1", (mid,)).fetchone()
+            "FROM source_snapshots WHERE merchant_id=? ORDER BY snapshot_version DESC LIMIT 1", (mid,))
         if row is None:
             return None
         out = {"merchant_id": mid, "snapshot_version": row[0], "snapshot_digest": row[1], "semantic_digest": row[2],
@@ -87,8 +96,8 @@ class Store:
         return self._tx(run)
 
     def get_release(self, release_id: str) -> dict | None:
-        row = self._conn.execute("SELECT merchant_id, run_mode, may_activate, as_of, snapshot_digest, payload_json "
-                                 "FROM financial_releases WHERE release_id=?", (release_id,)).fetchone()
+        row = self._row("SELECT merchant_id, run_mode, may_activate, as_of, snapshot_digest, payload_json "
+                        "FROM financial_releases WHERE release_id=?", (release_id,))
         if row is None:
             return None
         return {"release_id": release_id, "merchant_id": row[0], "run_mode": row[1], "may_activate": bool(row[2]),
@@ -107,11 +116,11 @@ class Store:
         return self._tx(run)
 
     def get_account(self, account_id: str) -> dict | None:
-        row = self._conn.execute("SELECT name, email FROM accounts WHERE account_id=?", (account_id,)).fetchone()
+        row = self._row("SELECT name, email FROM accounts WHERE account_id=?", (account_id,))
         if row is None:
             return None
-        members = self._conn.execute("SELECT merchant_id, access FROM account_merchants WHERE account_id=? "
-                                     "ORDER BY position", (account_id,)).fetchall()
+        members = self._rows("SELECT merchant_id, access FROM account_merchants WHERE account_id=? "
+                             "ORDER BY position", (account_id,))
         return {"account_id": account_id, "name": row[0], "email": row[1],
                 "merchants": [{"merchant_id": m, "access": a} for m, a in members]}
 
@@ -126,8 +135,7 @@ class Store:
         return self._tx(run)
 
     def get_contact(self, mid: str) -> dict | None:
-        row = self._conn.execute("SELECT contact_email, address, updated_at FROM merchant_contacts "
-                                 "WHERE merchant_id=?", (mid,)).fetchone()
+        row = self._row("SELECT contact_email, address, updated_at FROM merchant_contacts WHERE merchant_id=?", (mid,))
         if row is None:
             return None
         return {"merchant_id": mid, "contact_email": row[0], "address": row[1], "updated_at": row[2]}
@@ -149,19 +157,18 @@ class Store:
         return self._tx(run)
 
     def get_view(self, mid: str) -> dict | None:
-        row = self._conn.execute(
+        row = self._row(
             "SELECT v.release_id, v.snapshot_digest, v.engine_version, v.created_at, v.payload_json FROM ui_views v "
             "JOIN active_release a ON a.merchant_id=v.merchant_id AND a.release_id=v.release_id WHERE v.merchant_id=?",
-            (mid,)).fetchone()
+            (mid,))
         if row is None:
             return None
         return {"merchant_id": mid, "release_id": row[0], "snapshot_digest": row[1], "engine_version": row[2],
                 "created_at": row[3], "payload": json.loads(row[4])}
 
     def list_views(self) -> list[dict]:
-        rows = self._conn.execute(
+        rows = self._rows(
             "SELECT v.merchant_id, v.release_id, v.snapshot_digest, v.engine_version, v.created_at FROM ui_views v "
-            "JOIN active_release a ON a.merchant_id=v.merchant_id AND a.release_id=v.release_id ORDER BY v.merchant_id"
-        ).fetchall()
+            "JOIN active_release a ON a.merchant_id=v.merchant_id AND a.release_id=v.release_id ORDER BY v.merchant_id")
         return [{"merchant_id": r[0], "release_id": r[1], "snapshot_digest": r[2], "engine_version": r[3],
                  "created_at": r[4]} for r in rows]
