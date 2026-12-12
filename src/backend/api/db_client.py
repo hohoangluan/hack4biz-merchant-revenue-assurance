@@ -1,0 +1,55 @@
+"""HTTP client for the database service. The backend never opens the SQLite file itself."""
+from __future__ import annotations
+
+import json
+import urllib.error
+import urllib.request
+from urllib.parse import quote
+
+
+class DatabaseUnavailable(Exception):
+    """The database service could not be reached or answered with a server error."""
+
+
+class DatabaseClient:
+    def __init__(self, base_url: str, timeout: float = 30.0) -> None:
+        self.base_url = base_url.rstrip("/")
+        self.timeout = timeout
+
+    def _call(self, method: str, path: str, body: dict | None = None):
+        data = None if body is None else json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        req = urllib.request.Request(self.base_url + path, data=data, method=method,
+                                     headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                return json.loads(resp.read())
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                return None
+            detail = exc.read().decode("utf-8", "replace")
+            if exc.code >= 500:
+                raise DatabaseUnavailable(f"{method} {path}: {exc.code} {detail}") from exc
+            raise ValueError(f"{method} {path}: {exc.code} {detail}") from exc
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+            raise DatabaseUnavailable(f"{method} {path}: {exc}") from exc
+
+    def health(self) -> dict:
+        return self._call("GET", "/health")
+
+    def put_snapshot(self, mid: str, body: dict) -> dict:
+        return self._call("PUT", f"/snapshots/{quote(mid)}", body)
+
+    def put_release(self, release_id: str, body: dict) -> dict:
+        return self._call("PUT", f"/releases/{quote(release_id)}", body)
+
+    def get_release(self, release_id: str) -> dict | None:
+        return self._call("GET", f"/releases/{quote(release_id)}")
+
+    def put_view(self, mid: str, body: dict) -> dict:
+        return self._call("PUT", f"/views/{quote(mid)}", body)
+
+    def get_view(self, mid: str) -> dict | None:
+        return self._call("GET", f"/views/{quote(mid)}")
+
+    def list_views(self) -> list[dict]:
+        return (self._call("GET", "/views") or {}).get("views", [])

@@ -228,3 +228,6 @@ __marimo__/
 node_modules/
 /out/
 .claude/settings.local.json
+
+# Local runtime state (database service SQLite file)
+var/
