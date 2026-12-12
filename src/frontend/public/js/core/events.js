@@ -8,6 +8,7 @@ const { approvalRole } = Finora.components.caseControls;
 const { paymentCopy, paymentStatus } = Finora.views.overview;
 const { beginRun, closePanel, loadOrders, openPanel } = Finora.components.drawer;
 const { filters, people } = Finora.config;
+const { editContact, saveContact, selectStore } = Finora.views.profile;
 const { renderChrome } = Finora.components.chrome;
 const { chat, paintSim, renderLog, say } = Finora.components.scenarioChat;
 const { eligibleExample, goalNames, scenarioResult } = Finora.state.scenario;
@@ -79,6 +80,9 @@ const actions = {
   go: setView,
   close: closePanel,
   panel(type) { type === 'run' ? beginRun() : openPanel(type); },
+  'profile-store': selectStore,
+  'contact-edit'() { editContact(true); },
+  'contact-cancel'() { editContact(false); },
   'orders-page'(page) { loadOrders({ page: Number(page) }); },
   degraded() { beginRun(true); },
   case(id) {
@@ -196,6 +200,11 @@ function bindActions() {
   });
 
   document.addEventListener('submit', event => {
+    if (event.target.id === 'contact-form') {
+      event.preventDefault();
+      saveContact(event.target);
+      return;
+    }
     if (event.target.id !== 'chat-form') return;
     event.preventDefault();
     const input = $('#chat-input');
@@ -206,12 +215,6 @@ function bindActions() {
 
   document.addEventListener('change', event => {
     if (event.target.id === 'order-state') return loadOrders({ state: event.target.value, page: 1 });
-    if (event.target.id === 'store-select') {
-      const url = new URL(location.href);
-      url.searchParams.set('shop', event.target.value);
-      location.href = url.toString();
-      return;
-    }
     const radio = event.target.dataset?.draft;
     if (radio) {
       const c = getCase(radio);

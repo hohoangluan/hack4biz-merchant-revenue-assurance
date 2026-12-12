@@ -6,9 +6,9 @@
 const modules = [
   'data/demo-fixtures', 'data/demo-selectors', 'data/generated',
   'state/store', 'state/scenario',
-  'components/ui', 'components/chrome', 'components/cash-flow', 'components/case-controls',
+  'components/ui', 'components/store-picker', 'components/chrome', 'components/cash-flow', 'components/case-controls',
   'components/scenario-charts', 'components/scenario-chat',
-  'views/overview', 'views/recovery', 'views/optimize',
+  'views/overview', 'views/recovery', 'views/optimize', 'views/profile',
   'components/drawer', 'components/overlays',
   'state/router', 'core/events', 'main',
 ];
@@ -30,10 +30,10 @@ function showError(error) {
 }
 
 async function boot() {
-  const { merchants } = await Finora.api.merchants();
-  if (!merchants.length) throw new Error('Backend chưa có cửa hàng nào.');
+  const { stores } = await Finora.api.account();
+  if (!stores.length) throw new Error('Tài khoản chưa có cửa hàng nào.');
   const requested = new URLSearchParams(location.search).get('shop');
-  const shop = merchants.some(m => m.id === requested) ? requested : merchants[0].id;
+  const shop = stores.some(s => s.id === requested) ? requested : stores[0].id;
   window.FINORA_DATA = await Finora.api.merchantView(shop);
   for (const name of modules) await loadScript(name);
 }

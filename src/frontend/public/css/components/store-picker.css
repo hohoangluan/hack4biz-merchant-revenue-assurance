@@ -1,0 +1,38 @@
+.store-picker { position: relative; }
+.store-trigger { display: flex; align-items: center; gap: 8px; min-height: 50px; padding: 5px 12px 5px 6px; border: 0; border-radius: 28px; background: var(--paper); text-align: left; transition: box-shadow 160ms; }
+.store-trigger:hover, .store-trigger[aria-expanded=true] { box-shadow: var(--shadow); }
+.store-trigger > .i { width: 14px; height: 14px; color: var(--muted); transition: transform 160ms var(--ease); }
+.store-trigger[aria-expanded=true] > .i { transform: rotate(180deg); }
+.store-badge { display: grid; place-items: center; flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; background: #ffe6d6; color: var(--accent-ink); font-size: 12px; font-weight: 800; letter-spacing: .02em; }
+.store-copy { display: block; min-width: 0; }
+.store-copy strong, .store-copy small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.store-copy strong { font-size: 14px; line-height: 1.3; }
+.store-copy small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.store-trigger .store-copy { max-width: 190px; }
+.store-menu { position: absolute; top: calc(100% + 8px); right: 0; width: 320px; padding: 8px; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 44px #7a3b1a2e; animation: page-in 180ms var(--ease) both; }
+.store-search { display: flex; align-items: center; gap: 7px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); }
+.store-search .i { width: 16px; height: 16px; }
+.store-search input { flex: 1; min-width: 0; min-height: 40px; border: 0; background: transparent; color: var(--ink); outline: none; }
+.store-search:focus-within { outline: 3px solid var(--focus); outline-offset: 1px; }
+.store-options { max-height: min(360px, calc(100svh - 220px)); overflow-y: auto; margin: 6px 0; }
+.store-group > p { padding: 9px 8px 4px; color: var(--muted); font-size: 11px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; }
+.store-option { display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 12px; outline-offset: -3px; }
+.store-option .store-copy { flex: 1; }
+.store-option:hover { background: #fcf0e9; }
+.store-option[aria-current] { background: #ffede2; }
+.store-option > .i { width: 16px; height: 16px; color: var(--accent-ink); }
+.store-manage { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 14px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 650; outline-offset: -3px; }
+.store-manage:hover { color: var(--accent-ink); }
+.store-manage .i { width: 17px; height: 17px; }
+
+@media (max-width: 1120px) {
+  .store-trigger .store-copy { display: none; }
+}
+@media (max-width: 615px) {
+  /* Màn hẹp: trang hồ sơ mở từ bảng chọn cửa hàng, bỏ nút riêng để thanh trên không tràn. */
+  .top-tools [data-action="go:profile"] { display: none; }
+  .store-picker { position: static; }
+  .store-trigger { min-height: 46px; gap: 4px; padding-right: 8px; }
+  .store-badge { width: 34px; height: 34px; }
+  .store-menu { top: 100%; left: 15px; right: 15px; width: auto; }
+}

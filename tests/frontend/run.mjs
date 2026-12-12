@@ -9,7 +9,7 @@ import { createServer } from '../../src/frontend/server.mjs';
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/finora-data.json', import.meta.url), 'utf8'));
 const context = vm.createContext({ window: { FINORA_DATA: fixture } });
 for (const script of [
-  'core/namespace', 'lib/format', 'lib/scenario',
+  'core/namespace', 'lib/format', 'lib/scenario', 'lib/stores',
   'data/demo-fixtures', 'data/demo-selectors', 'data/generated',
 ]) {
   const filename = new URL(`../../src/frontend/public/js/${script}.js`, import.meta.url);
@@ -108,6 +108,22 @@ test('pure scenario calculation preserves default savings for both preview merch
     const { channels } = data.demo.demoMerchant(id);
     assert.ok(Number.isFinite(lib.scenario.calculateScenario(channels, { goal: 'fees', share: 20 }).saving), id);
   }
+});
+
+test('store picker groups account stores by access and searches without accents', () => {
+  const directory = [
+    { id: 'MCH-018', name: 'Organic Góc Bếp', location: 'Tạp hóa · Đà Nẵng', access: 'owner' },
+    { id: 'MCH-003', name: 'Cơm Tấm Đường Xưa', location: 'Ẩm thực · TP. Hồ Chí Minh', access: 'manager' },
+    { id: 'MCH-011', name: 'Bếp Nhà', location: 'Ẩm thực · Hà Nội' },
+  ];
+  const shape = query => lib.stores.groupStores(directory, query).map(g => [g.access, g.stores.map(s => s.id).join()]).join(';');
+  assert.equal(shape(''), 'owner,MCH-018,MCH-011;manager,MCH-003');
+  assert.equal(shape('  DUONG xua '), 'manager,MCH-003');
+  assert.equal(shape('da nang'), 'owner,MCH-018');
+  assert.equal(shape('mch-011'), 'owner,MCH-011');
+  assert.equal(shape('zzz'), '');
+  assert.equal(lib.stores.initials('Organic Góc Bếp'), 'OG');
+  assert.equal(lib.stores.initials(''), '?');
 });
 
 function listen(server) {

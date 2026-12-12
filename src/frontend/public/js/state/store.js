@@ -1,7 +1,7 @@
 (function (Finora) {
 'use strict';
 
-const { belongsToDemoMerchant, demoCase, demoCases, demoMerchant, demoMerchants, priority } = Finora.data.demo;
+const { belongsToDemoMerchant, demoCase, demoCases, demoMerchant, priority } = Finora.data.demo;
 const { people } = Finora.config;
 const { stamp } = Finora.lib.format;
 
@@ -11,9 +11,11 @@ const readStore = () => {
 };
 const saved = readStore();
 const requestedStore = new URLSearchParams(location.search).get('shop');
+// Backend gửi dữ liệu của một cửa hàng; ?shop= ngoài tài khoản đã được boot.js đổi sang cửa hàng đầu.
+const loaded = Object.keys(Finora.data.fixtures.stores);
 const state = {
   paymentStatus: 'transit',
-  store: demoMerchants().includes(requestedStore) ? requestedStore : demoMerchants()[0], role: 'owner', view: 'overview', filter: 'all', query: '',
+  store: loaded.includes(requestedStore) ? requestedStore : loaded[0], profileStore: null, role: 'owner', view: 'overview', filter: 'all', query: '',
   cases: saved.cases || {}, goals: saved.goals || {}, consent: saved.consent || {}, audit: saved.audit || [],
   focus: null, dialog: null, scenario: { goal: 'fees', share: 20, from: 0, target: null }, progress: null, degraded: false,
 };

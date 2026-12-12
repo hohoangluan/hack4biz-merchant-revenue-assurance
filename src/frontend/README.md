@@ -16,12 +16,12 @@ Open `http://127.0.0.1:8080/`. Pick a merchant in the topbar, or pass `?shop=MCH
 | `server.mjs` | Static server for `public/` plus the `/api/*` proxy. Answers 502 when the backend is down. |
 | `public/index.html`, `public/assets/` | Static shell and logo. Loads only the core scripts. |
 | `public/js/core/` | `window.Finora` namespace, UI config, opt-in diagnostics, `api.js` (backend client), delegated actions. |
-| `public/js/boot.js` | Fetches `/api/merchants` and `/api/merchants/{id}/view`, sets `window.FINORA_DATA`, then loads the remaining modules in dependency order. |
-| `public/js/lib/` | DOM-free formatting, escaping and scenario arithmetic. |
+| `public/js/boot.js` | Fetches `/api/account` and `/api/merchants/{id}/view`, sets `window.FINORA_DATA`, then loads the remaining modules in dependency order. |
+| `public/js/lib/` | DOM-free formatting, escaping, scenario arithmetic and store grouping. |
 | `public/js/data/` | The only seam onto `FINORA_DATA` (schema `finora-ui/2`): fixtures adapter, selectors, contract validation. |
 | `public/js/state/` | Session state, persisted overrides, scenario selection, hash routing. |
 | `public/js/components/` | Shared controls, app chrome (merchant picker), drawer (includes order lookup through the API), hover panels, charts and chat. |
-| `public/js/views/` | Overview (`#overview`), recovery (`#recovery`), optimization (`#optimize`). |
+| `public/js/views/` | Overview (`#overview`), recovery (`#recovery`), optimization (`#optimize`), account and store profile (`#profile`, reads `/api/account` and `/api/merchants/{id}/profile`, saves contact details with `PUT /api/merchants/{id}/contact`). |
 | `public/css/` | Tokens, base, layout, shared components and view rules. |
 | `../../tests/frontend/` | Node tests. `fixtures/finora-data.json` is the full bundle exported by `scripts/export_ui_fixture.py`. |
 

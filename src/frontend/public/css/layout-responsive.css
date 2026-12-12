@@ -51,7 +51,3 @@
   .page-head h1 { font-size: 32px; }
   .page-head p { margin-top: 2px; }
 }
-
-@media (max-width: 900px) {
-  .store-picker select { max-width: 150px; }
-}

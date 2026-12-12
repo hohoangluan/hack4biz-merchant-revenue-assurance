@@ -5,7 +5,6 @@ const { $ } = Finora.components.ui;
 const { reportState, state } = Finora.state.store;
 const { initOptimize } = Finora.views.optimize;
 const { renderChrome } = Finora.components.chrome;
-const { nav } = Finora.config;
 const { closePanel } = Finora.components.drawer;
 
 function render() {
@@ -13,6 +12,7 @@ function render() {
   try {
     content.innerHTML = `<div class="page">${views[state.view]()}</div>`;
     if (state.view === 'optimize') initOptimize();
+    if (state.view === 'profile') Finora.views.profile.initProfile();
     const search = $('#case-query');
     if (search) search.value = state.query;
   } catch (error) {
@@ -24,7 +24,7 @@ function render() {
 }
 
 function setView(view) {
-  if (!Object.hasOwn(nav, view)) return;
+  if (!Object.hasOwn(views, view)) return;
   closePanel();
   Finora.debug.log('route', 'navigate', view);
   if (location.hash !== `#${view}`) {
@@ -42,13 +42,14 @@ function route() {
   const view = location.hash.slice(1);
   Finora.debug.log('route', view);
   if (view === 'content') return;
-  setView(Object.hasOwn(nav, view) ? view : 'overview');
+  setView(Object.hasOwn(views, view) ? view : 'overview');
 }
 
 const views = {
   overview: () => Finora.views.overview.overview(),
   recovery: () => Finora.views.recovery.recovery(),
   optimize: () => Finora.views.optimize.optimization(),
+  profile: () => Finora.views.profile.profile(),
 };
 
 Finora.state.router = { render, setView, route };

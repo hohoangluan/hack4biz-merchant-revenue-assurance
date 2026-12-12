@@ -3,6 +3,7 @@
 
 const { validateContract } = Finora.data.generated;
 const { bindActions } = Finora.events;
+const { bindStorePicker } = Finora.components.storePicker;
 const { bindChartHighlights } = Finora.components.cashFlow;
 const { bindCash, bindPeek } = Finora.components.overlays;
 const { bindRecoveryFocus } = Finora.views.recovery;
@@ -17,6 +18,7 @@ if (Finora.debug.enabled) {
 }
 
 bindActions();
+bindStorePicker();
 bindChartHighlights();
 bindPeek();
 bindRecoveryFocus();
