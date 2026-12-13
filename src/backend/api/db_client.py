@@ -4,11 +4,15 @@ from __future__ import annotations
 import json
 import urllib.error
 import urllib.request
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 
 class DatabaseUnavailable(Exception):
     """The database service could not be reached or answered with a server error."""
+
+
+class VersionConflict(Exception):
+    """The requested write no longer matches active state."""
 
 
 class DatabaseClient:
@@ -26,6 +30,8 @@ class DatabaseClient:
         except urllib.error.HTTPError as exc:
             if exc.code == 404:
                 return None
+            if exc.code == 409:
+                raise VersionConflict('database version conflict') from exc
             detail = exc.read().decode("utf-8", "replace")
             if exc.code >= 500:
                 raise DatabaseUnavailable(f"{method} {path}: {exc.code} {detail}") from exc
@@ -65,3 +71,34 @@ class DatabaseClient:
 
     def list_views(self) -> list[dict]:
         return (self._call("GET", "/views") or {}).get("views", [])
+
+    @staticmethod
+    def _artifact_path(mid: str, zone: str, kind: str, key: str) -> str:
+        return '/artifacts/' + '/'.join(quote(part, safe='') for part in (mid, zone, kind, key))
+
+    def put_artifact(self, mid: str, zone: str, kind: str, key: str, body: dict) -> dict:
+        return self._call('PUT', self._artifact_path(mid, zone, kind, key), body)
+
+    def get_artifact(self, mid: str, zone: str, kind: str, key: str, version: int | None = None) -> dict | None:
+        suffix = '' if version is None else '?' + urlencode({'version': version})
+        return self._call('GET', self._artifact_path(mid, zone, kind, key) + suffix)
+
+    def list_artifacts(self, mid: str, zone: str, kind: str, prefix: str = '', *, key: str | None = None) -> list[dict]:
+        query = {'merchant_id': mid, 'zone': zone, 'kind': kind, 'prefix': prefix}
+        if key is not None:
+            query['key'] = key
+        return self._call('GET', '/artifacts?' + urlencode(query))['artifacts']
+
+    def append_audit(self, body: dict) -> dict:
+        return self._call('POST', '/audit', body)
+
+    def list_audit(self, mid: str, subject_ref: str | None = None) -> list[dict]:
+        suffix = '' if subject_ref is None else '?' + urlencode({'subject_ref': subject_ref})
+        return self._call('GET', '/audit/' + quote(mid, safe='') + suffix)['audit']
+
+    def append_outbox(self, body: dict) -> dict:
+        return self._call('POST', '/outbox', body)
+
+    def list_outbox(self, mid: str, event: str | None = None) -> list[dict]:
+        query = {'merchant_id': mid} if event is None else {'merchant_id': mid, 'event': event}
+        return self._call('GET', '/outbox?' + urlencode(query))['events']

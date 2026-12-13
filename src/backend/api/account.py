@@ -1,13 +1,19 @@
-"""Demo account: the stores one identity owns or manages, and validation of the editable contact fields."""
+"""Demo identities, store memberships and validation of editable contact fields."""
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 ACCOUNT_ID = "ACC-LEHA"
 # Identity seeded once into the database. The dataset has no user accounts and there is no login;
 # which stores it owns or manages is deployment configuration (FINORA_ACCOUNT_STORES).
 DEMO_PROFILE = {"name": "Lê Hà", "email": "leha@merchant.example"}
-ACCESS = ("owner", "manager")
+DEMO_PROFILES = {
+    ACCOUNT_ID: DEMO_PROFILE,
+    'ACC-MAI': {'name': 'Nguy\u1ec5n Thu Mai', 'email': 'mai@merchant.example'},
+    'ACC-KHOA': {'name': 'Ph\u1ea1m Minh Khoa', 'email': 'khoa@merchant.example'},
+}
+ACCESS = ('owner', 'manager', 'accountant')
 
 _EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
@@ -25,6 +31,9 @@ def parse_stores(spec: str) -> tuple[tuple[str, str], ...]:
             raise ValueError(f"unknown access {access!r} in {item!r}")
         pairs.append((mid, access))
     return tuple(pairs)
+
+
+DEMO_STORES = parse_stores(Path(__file__).with_name('demo-stores.txt').read_text(encoding='utf-8'))
 
 
 def clean_contact(body: dict) -> dict:

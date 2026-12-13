@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import sys
 import threading
 from datetime import datetime
@@ -19,22 +18,19 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from backend.cli import DEFAULT_AS_OF
+from backend.governance.authz import require
+from backend.governance.identity import PRINCIPAL_HEADER, Principal, resolve_principal
 from backend.presentation.view_model import SCHEMA, merchant_order
 
-from .account import ACCOUNT_ID, DEMO_PROFILE, clean_contact, parse_stores
-from .db_client import DatabaseClient, DatabaseUnavailable
+from .account import ACCOUNT_ID, DEMO_PROFILES, DEMO_STORES, clean_contact, parse_stores
+from .db_client import DatabaseClient, DatabaseUnavailable, VersionConflict
 from .pipeline import DEFAULT_DATASET, ENGINE_VERSION, release_body, run_pipeline, snapshot_body, view_body
+from .routes import HttpError, load_routes
 
 ORDER_FIELDS = ("id", "date", "time", "summary", "method", "payable", "moneyState", "booksState", "primaryCode",
                 "received", "caseId")
 MAX_PAGE_SIZE = 200
-MAX_BODY = 4096
-
-
-class HttpError(Exception):
-    def __init__(self, status: int, message: str) -> None:
-        super().__init__(message)
-        self.status = status
+MAX_BODY = 64 * 1024
 
 
 class FinoraApi:
@@ -48,6 +44,8 @@ class FinoraApi:
         self.dataset = Path(dataset)
         self.as_of = datetime.fromisoformat(as_of)
         self._lock = threading.Lock()
+        self._identity_lock = threading.Lock()
+        self._identity_seeded = False
         self._index: dict[str, dict] = {}
         self.last_run: dict = {}
 
@@ -120,47 +118,61 @@ class FinoraApi:
             raise HttpError(404, f"no view stored for {mid}")
         return got["payload"]
 
-    def view(self, mid: str) -> dict:
+    def view(self, mid: str, principal: Principal | None = None) -> dict:
         """Frontend bundle (schema finora-ui/2) holding one merchant; orders are served by ``orders``."""
+        self._access(mid, principal)
         v = self._view(mid)
         store = {k: val for k, val in v["store"].items() if k not in ("orders", "profile")}
         store["orderCount"] = len(v["store"].get("orders", ()))
         return {"schema": SCHEMA, "as_of": v["as_of"], "engine_version": v["engine_version"],
                 "source": "backend API · database view", "merchants": merchant_order(self._index, self.featured),
-                "directory": self.account()["stores"], "releases": {mid: v["release_id"]},
+                "directory": self.account(principal)["stores"], "releases": {mid: v["release_id"]},
                 "stores": {mid: store}, "cases": v["cases"], "flows": v["flows"], "bills": v["bills"]}
 
     # ------------------------------------------------------------------------------------- account and profile
-    def _account_record(self) -> dict:
-        record = self.db.get_account(ACCOUNT_ID)
-        if record is None:
-            # without configuration the account owns the featured stores, or the first store
-            stores = self.account_stores or tuple(
-                (m, "owner") for m in (self.featured or merchant_order(self._index)[:1]))
-            self.db.put_account(ACCOUNT_ID, {**DEMO_PROFILE, "merchants": [
-                {"merchant_id": m, "access": a} for m, a in stores]})
-            record = self.db.get_account(ACCOUNT_ID)
-        return record
+    def seed_identities(self) -> None:
+        with self._identity_lock:
+            if self._identity_seeded:
+                return
+            owner = self.db.get_account(ACCOUNT_ID)
+            stores = ([(item['merchant_id'], item['access']) for item in owner['merchants']]
+                      if owner is not None else self.account_stores or DEMO_STORES)
+            for account_id, profile in DEMO_PROFILES.items():
+                if (owner if account_id == ACCOUNT_ID else self.db.get_account(account_id)) is None:
+                    self.db.put_account(account_id, {**profile, 'merchants': [
+                        {'merchant_id': mid, 'access': access if account_id == ACCOUNT_ID else 'accountant'}
+                        for mid, access in stores]})
+            self._identity_seeded = True
 
-    def account(self) -> dict:
+    def principal(self, header: str | None = None) -> Principal:
+        self.seed_identities()
+        return resolve_principal(self.db, header, ACCOUNT_ID)
+
+    @staticmethod
+    def _principal_view(principal: Principal) -> dict:
+        role = next((role for role in ('owner', 'accountant', 'manager') if role in principal.roles.values()), None)
+        return {**principal.to_dict(), 'role': role}
+
+    def principals(self) -> dict:
+        return {'principals': [self._principal_view(self.principal(account_id)) for account_id in DEMO_PROFILES]}
+
+    def account(self, principal: Principal | None = None) -> dict:
         self._ready()
-        record = self._account_record()
-        stores = [{**self._index[m["merchant_id"]], "access": m["access"]}
-                  for m in record["merchants"] if m["merchant_id"] in self._index]
+        principal = principal or self.principal()
+        record = self.db.get_account(principal.account_id)
+        stores = [{**self._index[mid], 'access': role} for mid, role in principal.roles.items() if mid in self._index]
+        identity = self._principal_view(principal)
         return {"account": {"id": record["account_id"], "name": record["name"], "email": record["email"]},
-                "stores": stores}
+                "stores": stores, 'role': identity['role'], 'principal': identity}
 
-    def _access(self, mid: str) -> str:
+    def _access(self, mid: str, principal: Principal | None = None) -> str:
         self._ready()
         if mid not in self._index:
             raise HttpError(404, f"unknown merchant {mid}")
-        for m in self._account_record()["merchants"]:
-            if m["merchant_id"] == mid:
-                return m["access"]
-        raise HttpError(403, f"{mid} is not one of this account's stores")
+        return require(principal or self.principal(), mid, 'read')
 
-    def profile(self, mid: str) -> dict:
-        access = self._access(mid)
+    def profile(self, mid: str, principal: Principal | None = None) -> dict:
+        access = self._access(mid, principal)
         profile = dict(self._view(mid)["store"]["profile"])
         contact = self.db.get_contact(mid)
         if contact:
@@ -168,16 +180,20 @@ class FinoraApi:
         return {"merchant_id": mid, "access": access, "profile": profile,
                 "contactUpdatedAt": contact["updated_at"] if contact else None}
 
-    def update_contact(self, mid: str, body: dict) -> dict:
-        self._access(mid)
+    def update_contact(self, mid: str, body: dict, principal: Principal | None = None) -> dict:
+        principal = principal or self.principal()
+        self._access(mid, principal)
+        require(principal, mid, 'set_context')
         try:
             contact = clean_contact(body)
         except ValueError as exc:
             raise HttpError(400, str(exc)) from exc
         self.db.put_contact(mid, {"contact_email": contact["contactEmail"], "address": contact["address"]})
-        return self.profile(mid)
+        return self.profile(mid, principal)
 
-    def orders(self, mid: str, q: str = "", state: str = "", page: int = 1, size: int = 20) -> dict:
+    def orders(self, mid: str, q: str = "", state: str = "", page: int = 1, size: int = 20, *,
+               principal: Principal | None = None) -> dict:
+        self._access(mid, principal)
         rows = [dict(zip(ORDER_FIELDS, r)) for r in self._view(mid)["store"].get("orders", ())]
         needle = q.strip().casefold()
         if needle:
@@ -193,27 +209,15 @@ class FinoraApi:
                 "rows": rows[(page - 1) * size: page * size]}
 
 
-def _int(q: dict, name: str, default: int) -> int:
-    try:
-        return int(q.get(name, [default])[0])
-    except ValueError as exc:
-        raise HttpError(400, f"{name} must be an integer") from exc
+    def refresh_for(self, principal: Principal | None = None) -> dict:
+        principal = principal or self.principal()
+        if principal.account_id != ACCOUNT_ID or 'owner' not in principal.roles.values():
+            raise PermissionError('only the demo owner can refresh shared views')
+        return self.refresh()
 
 
 def make_handler(api: FinoraApi, quiet: bool = False):
-    mid = r"(MCH-[A-Za-z0-9_-]+)"
-    routes = [
-        ("GET", r"/api/health", lambda m, q, b: api.health()),
-        ("GET", r"/api/account", lambda m, q, b: api.account()),
-        ("GET", r"/api/merchants", lambda m, q, b: api.merchants()),
-        ("GET", rf"/api/merchants/{mid}/view", lambda m, q, b: api.view(m[0])),
-        ("GET", rf"/api/merchants/{mid}/profile", lambda m, q, b: api.profile(m[0])),
-        ("PUT", rf"/api/merchants/{mid}/contact", lambda m, q, b: api.update_contact(m[0], b)),
-        ("GET", rf"/api/merchants/{mid}/orders", lambda m, q, b: api.orders(
-            m[0], q.get("q", [""])[0], q.get("state", [""])[0], _int(q, "page", 1), _int(q, "size", 20))),
-        ("POST", r"/api/refresh", lambda m, q, b: api.refresh()),
-    ]
-    routes = [(verb, re.compile(p + "$"), fn) for verb, p, fn in routes]
+    routes = load_routes(api)
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "FinoraAPI/1"
@@ -241,10 +245,12 @@ def make_handler(api: FinoraApi, quiet: bool = False):
                 raise HttpError(400, "invalid Content-Length") from exc
             if not 0 <= size <= MAX_BODY:
                 raise HttpError(413, "body too large")
-            raw = self.rfile.read(size)
+            if not size and self.command != 'PUT':
+                return {}
             # JSON only: a cross-origin form cannot send this type without a preflight this server never grants.
             if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
                 raise HttpError(415, "Content-Type must be application/json")
+            raw = self.rfile.read(size)
             try:
                 body = json.loads(raw or b"{}")
             except (json.JSONDecodeError, UnicodeDecodeError) as exc:
@@ -258,15 +264,21 @@ def make_handler(api: FinoraApi, quiet: bool = False):
             try:
                 known = False
                 for verb, pattern, fn in routes:
-                    m = pattern.match(url.path)
+                    m = pattern.fullmatch(url.path)
                     if m:
                         known = True
                         if verb == method:
-                            body = self._json_body() if method == "PUT" else None
-                            return self._send(200, fn(m.groups(), parse_qs(url.query), body))
+                            header = self.headers.get(PRINCIPAL_HEADER)
+                            principal = None if url.path == '/api/health' and header is None else api.principal(header)
+                            body = self._json_body() if method in ('PUT', 'POST', 'PATCH', 'DELETE') else {}
+                            return self._send(200, fn(m.groups(), parse_qs(url.query), body, principal))
                 raise HttpError(405 if known else 404, "method not allowed" if known else "not found")
             except HttpError as exc:
                 self._send(exc.status, {"error": str(exc)})
+            except PermissionError as exc:
+                self._send(403, {'error': str(exc)})
+            except VersionConflict as exc:
+                self._send(409, {'error': str(exc)})
             except DatabaseUnavailable as exc:
                 self._send(503, {"error": "database unavailable", "detail": str(exc)})
             except Exception as exc:  # pragma: no cover - last-resort guard, keeps the service up
@@ -281,6 +293,12 @@ def make_handler(api: FinoraApi, quiet: bool = False):
         def do_POST(self):  # noqa: N802
             self._dispatch("POST")
 
+        def do_PATCH(self):
+            self._dispatch('PATCH')
+
+        def do_DELETE(self):
+            self._dispatch('DELETE')
+
     return Handler
 
 
@@ -294,6 +312,7 @@ def main() -> None:
                     tuple(m for m in os.environ.get("FINORA_FEATURED", "").split(",") if m),
                     account_stores=parse_stores(os.environ.get("FINORA_ACCOUNT_STORES", "")))
     try:   # sync before binding the port, so "listening" means ready to answer
+        api.seed_identities()
         print(f"[backend] sync: {api.sync(force=os.environ.get('FINORA_REFRESH') == '1')}", flush=True)
     except (DatabaseUnavailable, HttpError) as exc:
         print(f"[backend] sync deferred: {exc}", flush=True)

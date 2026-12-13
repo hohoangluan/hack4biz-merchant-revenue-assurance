@@ -13,6 +13,7 @@ from collections import defaultdict
 from datetime import date, datetime
 
 from backend.financial_intelligence.context import EvaluationContext
+from backend.contracts.cases import BOOKS_CODES, case_refs
 from backend.financial_intelligence.model import Dim, FinancialStateRelease
 
 SCHEMA = "finora-ui/2"
@@ -24,8 +25,6 @@ PROVIDER = {"GHN": "GHN", "GHTK": "GHTK", "JNT": "J&T", "MOMO": "MoMo", "ZALOPAY
 CHANNEL_GROUP = {"COD": "Thu hộ COD", "CARD": "Thẻ", "EWALLET": "Ví điện tử", "QR_GATEWAY": "QR cổng",
                  "VIETQR": "Chuyển khoản", "TRANSFER": "Chuyển khoản", "CASH": "Tiền mặt"}
 MARKETPLACE_METHODS = {"ESCROW"}
-BOOKS_CODES = {"FEE_NOT_ACCRUED", "STALE_FEE_SCHEDULE", "COMMISSION_NOT_ACCRUED", "WITHHOLDING_NOT_ACCRUED",
-               "PLATFORM_SUBSIDY_MISSING", "REFUND_NOT_SYNCED", "ORDER_MAPPING_ERROR", "TRANSFER_UNMATCHED"}
 BOOKS_TITLES = {
     "FEE_NOT_ACCRUED": ("Phí cổng chưa ghi vào sổ", "Phí trên bảng kê đúng hợp đồng, tiền đã về, nhưng sổ chưa ghi chi phí."),
     "STALE_FEE_SCHEDULE": ("Sổ đang dùng biểu phí cũ", "Bảng kê đúng biểu phí hiện hành, sổ vẫn tính theo phiên bản hợp đồng trước."),
@@ -77,7 +76,7 @@ class MerchantView:
     def __init__(self, ctx: EvaluationContext, rel: FinancialStateRelease):
         snap = ctx.snapshot
         self.snap, self.rel, self.mid = snap, rel, snap.merchant_id
-        self.rel_priority_list = list(ctx.engine_config.primary_label_priority)
+        self.case_refs = case_refs(rel)
         self.orders = {o.key: o for o in snap.records("sales_orders")}
         self.pays = defaultdict(list)
         resolved = {l.source.key: l.target.key for l in rel.links if l.relation == "payment->order" and l.status == "confirmed"}
@@ -131,15 +130,15 @@ class MerchantView:
     # -- cases
     def build(self):
         cases, flows, bills = {}, {}, {}
-        books = defaultdict(list)
-        for oid, st in sorted(self.state.items()):
-            fs = [self.fin[k] for k in st.finding_keys]
-            exc = [f for f in fs if f.is_exception and f.code not in BOOKS_CODES]
-            for f in fs:
-                if f.code in BOOKS_CODES:
-                    books[f.code].append((oid, f))
+        for ref in self.case_refs:
+            oid = ref.case_key
+            if oid.startswith('BOOKS-'):
+                continue
+            st = self.state[oid]
+            fs = [self.fin[key] for key in ref.finding_keys]
+            exc = [item for item in fs if item.is_exception and item.code not in BOOKS_CODES]
             if exc:
-                primary = min(exc, key=lambda f: self.rel_priority(f.code))
+                primary = next(item for item in exc if item.code == ref.primary_code)
                 case, flow = self.money_case(oid, st, primary, exc)
                 cases[oid], flows[oid] = case, flow
                 bills[oid] = self.bill(oid, case.get("note", ""))
@@ -154,11 +153,15 @@ class MerchantView:
                               "need": "bổ sung bảng kê quyết toán hoặc sao kê ngân hàng còn thiếu",
                               "choices": ["Yêu cầu bổ sung dữ liệu"]}
                 bills[oid] = self.bill(oid)
-        for code, items in sorted(books.items()):
+        for ref in self.case_refs:
+            if not ref.case_key.startswith('BOOKS-'):
+                continue
+            code, cid = ref.primary_code, ref.case_key
+            items = sorted((self.fin[key].scope_id, key) for key in ref.finding_keys)
             title, desc = BOOKS_TITLES[code]
-            cid = f"SO-{code}"
             rows = []
-            for oid, f in items:
+            for oid, key in items:
+                f = self.fin[key]
                 gap = self.amount(f, Dim.ACCOUNTING) or abs(self.amount(f, Dim.ALLOCATION)) or self.amount(f, Dim.UNAPPLIED)
                 rows.append([oid, self.summary(oid), method_label(self.pay(oid)), gap])
             cases[cid] = {"shop": self.mid, "title": title, "party": "Sổ kế toán", "type": "books", "icon": "book",
@@ -170,10 +173,6 @@ class MerchantView:
                            ["Kế toán đối chiếu sổ", "wait", "Cần 2 người duyệt"]],
                           f"Tiền không thiếu. Lệch nằm ở sổ: {len(rows)} đơn."]
         return cases, flows, bills
-
-    def rel_priority(self, code):
-        prio = self.rel_priority_list
-        return prio.index(code) if code in prio else len(prio)
 
     def money_case(self, oid, st, f, exc):
         e = st.expected
@@ -386,16 +385,8 @@ def merchant_bundle(ctx: EvaluationContext, rel: FinancialStateRelease) -> dict:
     mv = MerchantView(ctx, rel)
     c, fl, b = mv.build()
     store = mv.store(c)
-    cases, flows, bills = {}, {}, {}
-    for k, v in c.items():
-        key = k if not k.startswith("SO-") else f"{k}-{mv.mid}"
-        cases[key] = v
-        if k in fl:
-            flows[key] = fl[k]
-        if k in b:
-            bills[key] = b[k]
-    store["orders"] = mv.orders_table(cases)
-    return {"store": store, "cases": cases, "flows": flows, "bills": bills}
+    store["orders"] = mv.orders_table(c)
+    return {"store": store, "cases": c, "flows": fl, "bills": b}
 
 
 def build_bundle(per_merchant: dict[str, dict], releases: dict[str, str], as_of: datetime, engine_version: str,
@@ -409,5 +400,6 @@ def build_bundle(per_merchant: dict[str, dict], releases: dict[str, str], as_of:
         mb = per_merchant[mid]
         data["stores"][mid] = mb["store"]
         for part in ("cases", "flows", "bills"):
-            data[part].update(mb[part])
+            data[part].update({f'{key}-{mid}' if key.startswith('BOOKS-') else key: value
+                               for key, value in mb[part].items()})
     return data

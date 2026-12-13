@@ -5,12 +5,17 @@ import json
 import threading
 import urllib.error
 import urllib.request
+from types import SimpleNamespace
 
 import pytest
 
 from backend.api.db_client import DatabaseClient
 from backend.api.pipeline import DEFAULT_DATASET
+from backend.api import routes as registry
 from backend.api.server import FinoraApi, serve
+from backend.contracts import ResolutionProposal
+from backend.governance.approval import record_approval
+from backend.shared_state.zones import ZoneStore
 from database.server import serve as serve_database
 
 
@@ -189,6 +194,66 @@ def test_stores_outside_the_account_are_refused(stack):
     assert send(url, "/api/merchants/MCH-002/contact", {"contactEmail": "a@b.vn", "address": "x"})[0] == 403
     assert get(url, "/api/merchants/MCH-999/profile")[0] == 404
     assert get(url, "/api/merchants/MCH-003/contact")[0] == 405
+
+
+def test_demo_principals_and_scoped_legacy_reads(stack):
+    url = stack['url']
+    status, body = get(url, '/api/principals')
+    assert status == 200
+    assert {item['account_id']: item['role'] for item in body['principals']} == {
+        'ACC-LEHA': 'owner', 'ACC-MAI': 'accountant', 'ACC-KHOA': 'accountant',
+    }
+    request = urllib.request.Request(url + '/api/account', headers={'X-Finora-Principal': 'ACC-MAI'})
+    with urllib.request.urlopen(request, timeout=10) as response:
+        account = json.load(response)
+    assert account['role'] == 'accountant' and account['principal']['account_id'] == 'ACC-MAI'
+    assert [(store['id'], store['access']) for store in account['stores']] == [
+        (merchant, 'accountant') for merchant, _ in ACCOUNT_STORES]
+    for route in ('view', 'orders', 'profile'):
+        assert get(url, f'/api/merchants/MCH-002/{route}')[0] == 403
+    request = urllib.request.Request(url + '/api/account', headers={'X-Finora-Principal': 'not-a-principal'})
+    with pytest.raises(urllib.error.HTTPError, match='403'):
+        urllib.request.urlopen(request, timeout=10)
+
+
+def test_discovered_post_enforces_body_limit_and_maps_stale_approval_to_409(stack, monkeypatch):
+    api = stack['api']
+    store = ZoneStore(api.db)
+    mid, case_key = 'MCH-018', 'ORD-P0-HTTP'
+    for version in (1, 2):
+        proposal = ResolutionProposal('PROP-P0-HTTP', case_key, version, 'claim_cod', 'claim', None,
+                                      '', [], 'carrier', [], 500, 'net', 1, [], {}, None, 'fallback', ['claim_cod'])
+        store.put('Z5', 'proposal', mid, case_key, proposal.to_dict(), 'recovery', version - 1)
+
+    def approve(match, query, body, principal):
+        return record_approval(store, mid, principal, case_key, body['version'], 'approve').to_dict()
+
+    discover, import_module = registry.iter_modules, registry.import_module
+    monkeypatch.setattr(registry, 'iter_modules', lambda path: [*discover(path),
+                                                               SimpleNamespace(name='p0_test', ispkg=False)])
+    monkeypatch.setattr(registry, 'import_module', lambda name: (
+        SimpleNamespace(routes=lambda api: [('POST', r'/api/p0-test/approve', approve)])
+        if name.endswith('.p0_test') else import_module(name)))
+    web = serve(api, 0, quiet=True)
+    url = _start(web)
+
+    def post(version, size):
+        body = json.dumps({'version': version}).encode().ljust(size, b' ')
+        request = urllib.request.Request(url + '/api/p0-test/approve', data=body, headers={
+            'Content-Type': 'application/json', 'X-Finora-Principal': 'ACC-MAI'})
+        try:
+            with urllib.request.urlopen(request, timeout=10) as response:
+                return response.status, json.load(response)
+        except urllib.error.HTTPError as error:
+            return error.code, json.load(error)
+
+    try:
+        assert post(1, 64 * 1024)[0] == 409
+        assert post(2, 64 * 1024 + 1)[0] == 413
+        status, result = post(2, 64 * 1024)
+        assert (status, result['actor'], result['proposal_version']) == (200, 'ACC-MAI', 2)
+    finally:
+        _stop(web)
 
 
 def test_views_without_profile_are_recomputed(stack, tmp_path):
