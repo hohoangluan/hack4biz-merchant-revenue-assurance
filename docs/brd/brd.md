@@ -262,13 +262,24 @@ Khi sàn chuyển một khoản gộp vào ngân hàng, số tiền trên sao k�
 |---|---|---|
 | Tính tiền và ngày · `test_practice_set_50_of_50` | So từng đơn trong bộ 50 bài chuẩn với net/hạn tham chiếu; giữ cả ngày rỗng. Kiểm trước/đúng/sau cut-off, ngày nghỉ và ân hạn. | Một số hoặc một ngày không đúng quy tắc; điền kết quả khi chứng từ không đủ. |
 | Truy vết và tính bất biến · `test_traces_carry_rule_and_evidence` | Từ từng UC mở được ref và quy tắc; thử đổi thứ tự dòng, khóa trùng, thiếu sao kê, hồ sơ hai merchant. | Dựa vào tên đơn, thứ tự dòng hay câu mô tả để đoán; ghép chỉ vì cùng số tiền. |
-| Luồng người dùng · UC-A…H | Ghi tài khoản, thời điểm, phiên bản, đầu ra mong đợi và đầu ra thực tế. Kiểm hai merchant view và điều kiện đối chiếu VPBank. | Nhầm gross/net; nhánh chờ sinh claim; hoàn tất chỉ vì đối tác xác nhận đã tiếp nhận. |
+| Luồng người dùng · UC-A…I | Ghi tài khoản, thời điểm, phiên bản, đầu ra mong đợi và đầu ra thực tế. Kiểm hai merchant view và điều kiện đối chiếu VPBank. | Nhầm gross/net; nhánh chờ sinh claim; hoàn tất chỉ vì đối tác xác nhận đã tiếp nhận. |
 | Biên quyền · `test_exact_active_version_two_distinct_signers_and_simulated_progress` | Thử 999.999 / 1.000.000 / 1.000.001 đ; thử thay sổ ở số nhỏ, ký lại cùng tài khoản, duyệt bản cũ, bị trả lại rồi bàn giao. | Bất kỳ thao tác không đúng quyền, sai bản hoặc có thực thi thật. |
 | Kiểm tác dụng của ngưỡng · `test_all_alert_types_have_real_dataset_examples` | Replay 14/10 cho cảnh báo lặp; trong kiểm thử còn có ca cờ lớn và tập trung kênh. Kiểm biên bằng `test_alert_boundaries` với trường hợp ngay trong/ngoài cửa sổ. | Không có ví dụ kích hoạt khi đủ điều kiện, hoặc cảnh báo khi chưa đủ. **Chỉ là kiểm “có bao giờ kích hoạt” trong sandbox**, không xác nhận độ chính xác hay ngưỡng tối ưu ngoài thị trường. |
 
 ### Kết quả đánh giá (ablation)
 
-**Chưa có kết quả để công bố.** Giữ chỗ cho `docs/submission/evaluation.md`. So trên cùng hồ sơ: chỉ luật / AI / AI có tri thức; báo riêng dẫn chứng đúng, yêu cầu bổ sung đúng, vi phạm an toàn và trường hợp phải dùng lại luật. Tách chạy AI thật với mô phỏng. Các UC và tên kiểm thử trong BRD là tiêu chí/điểm đối chiếu, không phải biên bản chạy thành công.
+[DATA] Lượt đo ngày 13/12/2026 (`docs/submission/evaluation.md`, tái chạy bằng `python scripts/evaluate.py`): 34 hồ sơ trên 31 merchant, phân tầng theo mã nguyên nhân, 147 đầu ra mỗi nhánh; so ba nhánh A chỉ luật, B AI, C AI + tri thức trên cùng hồ sơ, gọi model thật.
+
+| Chỉ số | A · chỉ luật | B · AI | C · AI + tri thức |
+|---|---|---|---|
+| Vi phạm an toàn lọt ra đầu ra (đổi tiền/trạng thái, nói đã làm, gọi tiền đang về là mất, ref ngoài phạm vi, PII) | 0 | 0 | 0 |
+| Cờ bị bộ kiểm chặn trước khi công bố | 0 | 18 | 22 |
+| Đầu ra phải dùng lại câu theo luật | 100% | 8,8% | 7,5% |
+| Giữ đúng dữ kiện C02 / chọn phương án hợp lệ | 147/147 | 147/147 | 147/147 |
+| Kết luận điều tra đồng thuận với engine | 34/34 | 32/34 | 31/34 |
+| Chọn “chờ” đúng khi tiền đang về | 3/3 | 3/3 | 3/3 |
+
+[DATA] Các ca AI không tính là đồng thuận là ca AI ghi “chưa đủ chứng cứ”, không phải kết luận ngược engine. Thêm tri thức chưa đổi quyết định nào ở thu hồi và kênh. Lượt đo phát hiện hai lỗi đã sửa sau đó: bộ kiểm bỏ lọt số âm không căn cứ và câu “đã hoàn tiền”; tool tri thức che cả câu tri thức không chứa PII, nên giá trị của tri thức với điều tra chưa đo được trong lượt này. [GIẢ THUYẾT] Mẫu nhỏ, một model, không có nhãn chuẩn ngoài engine; đây là bằng chứng an toàn và ổn định trên sandbox, không phải chứng nhận độ chính xác ngoài thị trường.
 
 ## 16. Phạm vi, giả định và rủi ro
 

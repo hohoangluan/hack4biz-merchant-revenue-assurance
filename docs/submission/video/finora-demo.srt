@@ -1,0 +1,128 @@
+1
+00:00:00,000 --> 00:00:10,000
+Một khoản lệch, ba quyết định khác nhau.
+Theo chân kế toán và chủ cửa hàng qua bốn hồ sơ.
+
+2
+00:00:10,000 --> 00:00:22,000
+ORD-00047 · J&T đã thu 436.000 đ.
+Trừ phí 17.540 đ, cửa hàng phải nhận 418.460 đ.
+
+3
+00:00:22,000 --> 00:00:32,000
+Đến hạn 14/09, đã qua cả ân hạn; ngân hàng nhận 0 đ.
+Kế toán đối chiếu vận đơn, lập yêu cầu tra soát J&T.
+
+4
+00:00:32,000 --> 00:00:44,000
+ORD-00373 · Một đơn 931.000 đ nhưng có hai lần thu thành công.
+PAY-000368 + PAY-000369 = 1.862.000 đ.
+
+5
+00:00:44,000 --> 00:00:55,000
+Chưa có bản ghi hoàn. Dù quyết toán khớp ngân hàng,
+cửa hàng đang giữ thừa 931.000 đ của khách, không phải số sau phí.
+
+6
+00:00:55,000 --> 00:01:04,000
+Mai kiểm hồ sơ hoàn 931.000 đ và ký bước 1.
+Chữ ký chỉ có hiệu lực cho đúng phiên bản đề xuất.
+
+7
+00:01:04,000 --> 00:01:13,000
+Thử ký sai bản: HTTP 409. Mai ký lần hai: HTTP 403.
+Cả hai yêu cầu đều không thêm chữ ký.
+
+8
+00:01:13,000 --> 00:01:21,000
+Mai đã ký. Chuyển sang Lê Hà để chủ cửa hàng xét duyệt độc lập.
+
+9
+00:01:21,000 --> 00:01:31,000
+Chuyển sang Lê Hà. Hộp duyệt cho thấy chữ ký bước 1.
+Chủ xem chứng từ rồi mới quyết định có duyệt bước 2.
+
+10
+00:01:31,000 --> 00:01:39,000
+Lê Hà xác nhận đúng bản cho hồ sơ hoàn khách.
+Duyệt không gửi yêu cầu, cũng không chuyển tiền.
+
+11
+00:01:39,000 --> 00:01:49,000
+MÔ PHỎNG · Hồ sơ đã bàn giao, không hạch toán, không hoàn thật.
+Chưa có chứng từ tiền về: thu hồi ghi nhận vẫn là 0 đ.
+
+12
+00:01:49,000 --> 00:02:00,000
+ORD-02186 · 134.000 − 13.010 = 120.990 đ đang về.
+Tại ngày cắt 02/12, khoản COD này vẫn trong thời gian chờ.
+
+13
+00:02:00,000 --> 00:02:09,000
+Hẹn kiểm tra lại ngày 04/12.
+Không khiếu nại, không xin duyệt, không ghi nhận thất thoát.
+
+14
+00:02:09,000 --> 00:02:19,000
+ORD-00655 · Đáng lẽ nhận 146.100 đ; thực nhận 131.100 đ.
+Vì sao tiền vào ngân hàng thiếu đúng 15.000 đ?
+
+15
+00:02:19,000 --> 00:02:32,000
+Năm dòng đầu giải thích số phải nhận; dòng 006 trừ phí phạt.
+Đối chiếu giờ giao thực tế với giờ hẹn: lý do “giao trễ” không khớp.
+
+16
+00:02:32,000 --> 00:02:42,000
+Kế toán đề nghị Shopee xem lại khoản phạt 15.000 đ.
+Chưa xác minh hạn khiếu nại: gửi sớm kèm quyết toán và bằng chứng giao hàng.
+
+17
+00:02:42,000 --> 00:02:51,000
+Nhãn AI: đọc nhận định cùng mã chứng từ để kiểm lại.
+Nhận định không thay số đối soát hay quyền phê duyệt.
+
+18
+00:02:51,000 --> 00:03:01,000
+28 ngày · Phải nhận 19.854.021 đ; đã về 16.239.675 đ.
+Trong hạn 3.614.346 đ; số quá hạn trong kỳ không phải toàn bộ hồ sơ lịch sử.
+
+19
+00:03:01,000 --> 00:03:11,000
+Shopee: Điều chỉnh quy trình. Thanh toán trên sàn theo cơ chế của Shopee.
+So lợi ích kỳ vọng với chi phí và ràng buộc trước khi đổi.
+
+20
+00:03:11,000 --> 00:03:20,000
+EcomPay chỉ để so cho doanh số độc lập khi shop kiểm soát checkout.
+Không có báo giá; không mặc định VPBank rẻ hơn Shopee.
+
+21
+00:03:20,000 --> 00:03:30,000
+28 ngày · Phải nhận 3.391.067 đ; đã về 1.802.268 đ.
+Trong hạn 1.511.869 đ; số quá hạn trong kỳ không phải toàn bộ hồ sơ lịch sử.
+
+22
+00:03:30,000 --> 00:03:40,000
+Website: Điều chỉnh quy trình. Kiểm tra khả năng khớp tham chiếu theo đơn.
+So lợi ích kỳ vọng với chi phí và ràng buộc trước khi đổi.
+
+23
+00:03:40,000 --> 00:03:49,000
+VPBank EcomPay là phương án đối chiếu cho website.
+Cần kiểm phí, kỳ tiền về và khả năng ghép mã đơn trước khi chọn.
+
+24
+00:03:49,000 --> 00:03:57,000
+Đối soát không đồng nghĩa với chia sẻ doanh thu.
+Chủ đọc mục đích và chủ động cấp quyền riêng cho cửa hàng.
+
+25
+00:03:57,000 --> 00:04:05,000
+Lịch sử ghi ai cấp, lúc nào, cho mục đích gì.
+Quyền còn lại không tự bật; chủ có thể thu hồi.
+
+26
+00:04:05,000 --> 00:04:16,000
+AI: trực tiếp. Quy tắc xác lập số tiền; con người chịu trách nhiệm.
+Xem README → Testing để tái hiện bốn hồ sơ.
