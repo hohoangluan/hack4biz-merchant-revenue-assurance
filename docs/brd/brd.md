@@ -148,7 +148,7 @@ Khi sàn chuyển một khoản gộp vào ngân hàng, số tiền trên sao k�
 | BR-06 Must | P2/P3 · Duyệt đúng bản, đủ người; phân biệt tiền tự về và bù sau can thiệp. | C11/C06 · hộp duyệt, nhật ký | UC-E; không bàn giao khi thiếu chữ ký. |
 | BR-07 Must | P4 · Phân tích theo kênh và so giữ/đổi, nêu phương án VPBank gần nhất. | C02/C07/C08 · kênh thu tiền | UC-F: có mẫu số, điều kiện đảo quyết định. |
 | BR-08 Must | P4 · Cách ly merchant, kiểm mục đích và cho thu hồi đồng ý. | C11 · quyền dữ liệu | UC-G, H: từ chối truy cập sai phạm vi. |
-| BR-09 Should | P3 · Tìm vụ lặp và chứng cứ gốc để bàn giao tri thức. | C14 · hồ sơ tương tự và cảnh báo | UC-D: hai căn cứ độc lập, không nhân đôi số tiền. |
+| BR-09 Should | P3 · Tìm vụ lặp và chứng cứ gốc để bàn giao tri thức. | C14 · hồ sơ tương tự và cảnh báo | UC-I: hai căn cứ độc lập, không nhân đôi số tiền. |
 | BR-10 Could | P4 · Đo công thao tác thực và khả năng dùng lại thời gian. | Nhật ký pilot, không phải tính năng tự đo | Kế toán đối chiếu theo lô cùng loại (§17). |
 | BR-11 Won’t | P2/P4 · Không có lệnh tài chính thật, chấm điểm vay hay quản lý két. | Ranh giới hệ thống, không có module thực thi | UC-E, G; kiểm payload và nhật ký bàn giao. |
 
@@ -204,7 +204,7 @@ Khi sàn chuyển một khoản gộp vào ngân hàng, số tiền trên sao k�
 
 ## 13. Bộ dữ liệu BTC dùng để nghiệm thu
 
-[BTC] Bốn kịch bản dưới đây sử dụng dữ liệu tổng hợp có chủ đích. Trừ demo 4 dùng mốc lịch sử riêng, đọc tại 23:59:59 ngày 02/12/2026, giờ Việt Nam. Đây là **kết quả kỳ vọng** để giám khảo kiểm, không phải quan sát về hành vi merchant ngoài thị trường.
+[BTC] Bốn kịch bản dưới đây sử dụng dữ liệu tổng hợp có chủ đích, đọc tại 23:59:59 ngày 02/12/2026, giờ Việt Nam. UC-A, UC-B, UC-C là ba tình huống BTC chỉ định; UC-D là tình huống đội chọn. UC-I bổ sung một ca tri thức, xem tại mốc lịch sử riêng. Đây là **kết quả kỳ vọng** để giám khảo kiểm, không phải quan sát về hành vi merchant ngoài thị trường.
 
 ### UC-A · Đòi đúng khoản COD · BR-01/02/04/06
 
@@ -224,7 +224,13 @@ Khi sàn chuyển một khoản gộp vào ngân hàng, số tiền trên sao k�
 
 [NGHIỆM THU] Cho MCH-018, ORD-02186, PAY-002183, SHP-000136 và CTR-0210: đơn đặt thứ Bảy 21/11/2026 lúc 18:58, sau giờ chốt 17:00. Dời ngày gốc sang thứ Hai 23/11 rồi cộng 7 ngày làm việc. Net = 134.000 − 13.010 = 120.990 VND; dự kiến 02/12/2026, hết ân hạn 03/12. [THIẾT KẾ] Khi chốt 02/12, hiển thị `IN_TRANSIT`, đang về 120.990 VND, thiếu 0 VND, hẹn 04/12. Không tạo claim, không yêu cầu duyệt tài chính. Đến ngày kiểm lại thì mở hồ sơ để đánh giá chứng từ mới; không tự kết luận mất tiền.
 
-### UC-D · Hai lần bỏ sót phí giao khách trả · BR-02/05/09
+### UC-D · Sàn trừ phạt giao trễ dù giao đúng hạn (đội chọn) · BR-02/05/06
+
+[THIẾT KẾ] Là kế toán, tôi muốn biết vì sao tiền sàn trả thấp hơn số sổ đang chờ thu, và khoản trừ nào sai, mà không phải dò từng dòng bảng kê.
+
+[NGHIỆM THU] Cho MCH-011, ORD-00655 (Shopee, PAY-000653): bảng kê STL-00513 gồm sáu dòng STL-00513-001…006, chỉ mang mã đơn sàn và mã giao dịch, không có `order_id`. Theo hợp đồng, số net được nhận là 162.000 + 20.000 − 13.770 − 2.130 − 20.000 = 146.100 VND; tiền thực về 131.100 VND. Dòng STL-00513-006 trừ 15.000 VND “phạt giao trễ”, trong khi đơn giao lúc 10:31:44 ngày 25/09/2026, sớm 20 phút so với cam kết 10:51:44. Sổ phải thu còn treo 15.000 VND. [THIẾT KẾ] Finora nối bảng kê với đơn qua mã đơn sàn, hiện `PAYOUT_NETTING` 15.000 VND và đề xuất khiếu nại hoàn phạt kèm mốc giao hàng, sau khi một người có tên duyệt đúng phiên bản. Dữ liệu BTC không có hạn khiếu nại của sàn, nên đề xuất ghi “hạn khiếu nại chưa xác minh — gửi sớm” và có mục kiểm tra hạn với sàn; nếu hạn đã biết và đã qua thì không đề xuất khiếu nại. Không ghi nhận đã thu hồi khi mới ký.
+
+### UC-I · Hai lần bỏ sót phí giao khách trả (tri thức) · BR-02/05/09
 
 [NGHIỆM THU] Replay MCH-018 ngày 14/10/2026: ORD-00394 (STL-00295-001/002) và ORD-01107 (STL-00877-001/002) cùng `SHIPPING_OMITTED`, thiếu 35.000 VND mỗi đơn. [THIẾT KẾ] Là kế toán, khi thấy cảnh báo cùng bên ONEPAY và cùng bước quyết toán trong cửa sổ 30 ngày, tôi mở được chứng từ riêng của mỗi đơn. Tiền vẫn xác định theo từng chứng từ; không đòi gộp vì AI thấy giống nhau. Không diễn giải cảnh báo replay như cảnh báo tại ngày chốt tháng 12.
 

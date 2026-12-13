@@ -21,3 +21,11 @@ Thư mục đầu ra: `docs/submission/`.
 Sơ đồ: vẽ bằng SVG/HTML tự viết rồi chụp PNG bằng Edge headless (`/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`); không phụ thuộc mạng.
 
 Skill: docx `C:/Users/Ho Hoang Luan/.claude/skills/synced/119d99ff-861b-4d16-be33-f51959658440_30e197e7-30c4-492f-89ba-310241624ec6/docx/SKILL.md`, pptx `.../pptx/SKILL.md` cùng thư mục. Slide theo màu/phong cách UI hiện tại (kem-cam, card bo tròn) để đồng bộ thương hiệu.
+
+## Result D3a — 13/12/2026
+
+- [THIẾT KẾ] #5: `docs/submission/ui/README.md`, 18 ảnh UI và 7 wireframe HTML. Hai ảnh tình huống 4 chụp mới từ UI thật của ORD-00655. #6: ba cặp `sequence-investigation`, `sequence-recovery`, `sequence-owner` (SVG/PNG) trong `docs/submission/diagrams/`. #7: `docs/submission/api-spec.md`. #10: `README.md`, mục Testing.
+- [DATA] Chạy `python -B scripts/run_services.py` với SQLite mới trong TEMP, AI `off`, cổng 58100/58000/58080. Sinh danh sách qua `load_routes`, khớp đủ 42 mẫu với request thật và ví dụ HTTP 200; nhánh reject tri thức không còn pending trả 409. Kiểm hai dashboard/kênh trước khi đổi context; kiểm duyệt sai version 409, trùng người 403, grant/revoke consent, replay lặp vẫn 0 đ và không quy kết. Timeout thử bằng LLM giả; không dùng nhà cung cấp AI hay hệ thống đối tác thật.
+- [DATA] Chạy các lệnh Testing cho bốn đơn. Kiểm ORD-00655 cuối: sáu dòng quyết toán và thời điểm giao xác nhận `PAYOUT_NETTING` 15.000 đ. `POST …/propose` vẫn trả `no_action`, 0 người duyệt; **chưa xác minh được** `dispute_penalty` một chữ ký. Không trình bày khả năng dự kiến như hành động đã chạy thành công.
+- [DATA] Kiểm 116 liên kết tệp cục bộ, đối chiếu ảnh lưu với nguồn trừ hai ảnh chụp mới; kiểm SVG parse được, PNG đúng kích thước, xem bản render. Không thấy tên/điện thoại người mua khớp dataset trong văn bản bàn giao hoặc DOM của hai ảnh mới. Đã dừng dịch vụ đúng PID; xác nhận không còn listener trên các cổng kiểm chứng.
+- [DATA] Kết quả tại thời điểm kiểm trên working tree đang phát triển: pytest **241 đạt, 5 lỗi, 1 bỏ qua** (E2E ORD-00655; hai test Optimization, hai test Recovery); frontend **19 đạt, 1 lỗi** (channel context / stale selection). Kiểm riêng AI sửa tiền và che PII đạt. Chưa xác nhận toàn bộ suite xanh; không sửa code/test ngoài phạm vi D3a.
