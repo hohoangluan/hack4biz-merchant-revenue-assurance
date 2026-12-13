@@ -1,0 +1,15 @@
+<section class="slide pitch" id="s04" data-sec="2" data-p="teal" data-dur="45">
+  <div class="head rv"><span class="eyebrow">Quy trình xử lý</span><h2>Chưa đến hạn thì chờ. <em>Có lệch mới xử lý.</em></h2></div>
+  <div class="mid">
+<div class="flowtop rv"><small>ĐẦU VÀO</small><p>Đơn hàng + bảng kê + sao kê + sổ kế toán</p><strong>→</strong><div><small>BỘ QUY TẮC ĐỐI SOÁT</small><b>Tính số phải nhận sau phí và đối chiếu hạn trả</b></div></div>
+<div class="lanes"><div class="lane wait rv" style="--d:.15s"><span class="over">Nhánh A　/　Còn trong hạn</span><h3>Hẹn ngày kiểm lại</h3><p>Không ghi nhận thất thoát, không gửi yêu cầu tra soát.</p></div><div class="lane act rv" style="--d:.3s"><span class="over">Nhánh B　/　Khoản lệch cần hành động</span><h3>Điều tra → kiểm chứng → duyệt</h3><p>AI soạn đề xuất, dẫn số tiền và chứng từ. Phần mềm đối chiếu với kết quả đã chốt; nếu sai, dùng mẫu theo quy tắc.</p></div></div>
+<div class="verdict rv" style="--d:.45s"><b>Quyền duyệt</b><p>Kế toán duyệt đích danh. Nếu trên 1 triệu đ hoặc thay đổi sổ: thêm chủ doanh nghiệp, duyệt đúng cùng phiên bản. Chỉ bàn giao mô phỏng.</p></div>
+<div class="src"><i class="k ">THIẾT KẾ</i> Governance / approval · Cho phép sửa hoặc từ chối. Không tự hoàn tiền, gửi khiếu nại hay thay sổ.</div>
+  </div>
+</section>
+
+<script type="text/notes">
+Khi tiền vẫn trong hạn, kết quả đúng là chờ và ghi ngày kiểm lại. Khi có chênh lệch, ưu tiên nghĩa vụ đối với tiền của khách. AI chỉ soạn đề xuất từ chứng từ thuộc merchant hiện tại; đầu ra phải khớp dữ kiện tài chính đã chốt.
+
+[THIẾT KẾ] Kế toán là người duyệt bước một. Trên 1.000.000 đồng hoặc có thay đổi sổ cần thêm người khác có quyền duyệt bước hai trên cùng phiên bản. Bản cũ không còn phù hợp phải được xét lại. Sau duyệt, MVP bàn giao mô phỏng; chỉ chứng từ mới mới chứng minh được kết quả thực tế.
+</script>

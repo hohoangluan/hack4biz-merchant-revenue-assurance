@@ -1,0 +1,18 @@
+<section class="slide pitch" id="s06" data-sec="3" data-p="orange" data-dur="65" data-steps="4">
+  <div class="head rv"><span class="eyebrow">Demo · Bốn hồ sơ thực trong sandbox</span><h2>Cùng là tiền chưa khớp, <em>bốn quyết định khác nhau</em></h2></div>
+  <div class="mid">
+<div class="matrix rv"><div class="mxhead"><span>Tình huống</span><span>Chứng từ thấy gì?</span><span>Phép kiểm</span><span>Quyết định</span></div>
+<div class="mxrow"><div><strong>COD chưa nộp</strong><small>MCH-018 · ORD-00047</small></div><div>Đã thu 436.000 đ; phí vận chuyển 17.540 đ. Chưa thấy tiền về.</div><div>Đã qua hạn và ân hạn?<b>Có</b></div><div><b>418.460 đ</b>Tra soát hãng vận chuyển, sau phí.</div></div>
+<div class="mxrow"><div><strong>Thu hai lần</strong><small>MCH-011 · ORD-00373</small></div><div>Hai lần thu 931.000 đ cho cùng một đơn, chưa thấy hoàn.</div><div>Tiền của khách?<b>Có · ưu tiên</b></div><div><b>931.000 đ</b>Hoàn đủ cho khách, sau duyệt.</div></div>
+<div class="mxrow"><div><strong>Đang trong hạn</strong><small>MCH-018 · ORD-02186</small></div><div>120.990 đ chưa về nhưng vẫn trong ân hạn.</div><div>Đã qua hạn và ân hạn?<b>Chưa</b></div><div><b>Chờ</b>Không tra soát. Kiểm lại 04/12/2026.</div></div>
+<div class="mxrow"><div><strong>Phạt giao trễ</strong><small>MCH-011 · ORD-00655</small></div><div>Shopee trừ 15.000 đ. Giao 10:31:44, hẹn 10:51:44 ngày 25/09/2026. Sổ còn phải thu 15.000 đ.</div><div>Phạt có đúng? Giao trễ hơn cam kết?<b>Không</b></div><div><b>15.000 đ</b>Khiếu nại hoàn phạt, sau duyệt.</div></div></div>
+<div class="casefile rv" style="--d:.25s"><b>STL-00513-006</b><p>Bảng kê không có mã đơn nội bộ. Finora nối mã đơn sàn và mã giao dịch: giao sớm 20 phút. Một người duyệt đích danh; hạn khiếu nại chưa xác minh — gửi sớm.</p></div>
+<div class="src"><i class="k data">DATA</i> Kết quả bộ quy tắc đối soát trên sandbox BTC, chốt 02/12/2026. Các quyết định là đề xuất, không phải giao dịch đã thực hiện.</div>
+  </div>
+</section>
+
+<script type="text/notes">
+[DATA] Chạy pipeline cho MCH-011 và MCH-018 tại 02/12/2026 23:59:59 +07:00. ORD-00047: COD_NOT_REMITTED, số sau phí là 418.460 đ. ORD-00373: DUPLICATE_CAPTURE, nghĩa vụ hoàn gộp cho khách là 931.000 đ, không lấy số bù trừ của merchant. ORD-02186: IN_TRANSIT, exposure bằng 0; ngày kiểm lại 04/12/2026.
+
+ORD-00655: PAYOUT_NETTING. Bảng kê Shopee STL-00513 dòng STL-00513-006 trừ 15.000 đ phạt giao trễ. Không có order_id trong bảng kê; liên kết qua channel_order_ref và provider_txn_id (TXN-000647). Đơn giao lúc 10:31:44 so với hẹn 10:51:44 ngày 25/09/2026, sớm 20 phút. Sổ phải thu còn mở 15.000 đ. Đề xuất khiếu nại hoàn phạt sau một người duyệt đích danh, không tự gửi: hạn khiếu nại chưa xác minh — gửi sớm.
+</script>

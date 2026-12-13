@@ -1,0 +1,53 @@
+
+/* palette: Sunset, warm orange with blue and teal */
+:root{
+  --bg:#F7F1EA;
+  --ink:#22160F;
+  --head:#3A2A2F;
+  --muted:#6E5D52;
+  --line:#EFE3D6;
+  --card:#fff;
+  --brand:#D9481F;
+  --brand-d:#B23A14;
+  --brand-s:#FDEBE3;
+  --blue:#1D5BBF;
+  --blue-s:#E4EEFD;
+  --teal:#0F766E;
+  --teal-s:#DDF3EF;
+  --orange:#D9481F;
+  --orange-s:#FDEBE3;
+  --green:#2E7D46;
+  --green-s:#E4F2E7;
+  --red:#BE123C;
+  --red-s:#FFE9ED;
+  --amber:#F2A93B;
+  --amber-s:#FEF1D6;
+  --amber-d:#92480A;
+  --shadow:0 1px 2px rgba(60,30,10,.05),0 12px 32px -12px rgba(120,60,20,.20);
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --stage-1:#FFFCF8;
+  --stage-2:#FBF3EA;
+  --blob-1:#FFD2BF;
+  --blob-2:#FDE3A7;
+  --blob-3:#CFE6DA;
+  --blue-d:#17479A;
+  --teal-d:#0B5A54;
+  --seg:#E8D8C9;
+  --seg-done:#CDB29E;
+  --dash:#E7C9B5;
+  --amber-line:#E9C27A;
+  --wire:#B89A86;
+  --slot-line:#E0BFA8;
+  --sep:#D9C4B2;
+  --dot:#E3D3C4;
+  --foot:#7A6657;
+  --term-ink:#F6EADF;
+  --term-bg:#2B1D18;
+  --bar-base:#8D766A;
+  --red-line:#F4BBC7;
+  --brand-l:#FFC9A8;
+  --amber-mid:#D98A0B;
+  --ink-2:#6B4A3A;
+  --ink-2-s:#F5ECE3;
+  --tint:#FFF8F2;
+}
