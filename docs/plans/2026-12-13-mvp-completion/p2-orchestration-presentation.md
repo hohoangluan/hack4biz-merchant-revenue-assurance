@@ -16,4 +16,44 @@ Phạm vi file: `src/backend/orchestrator/**`, `src/backend/presentation/**`, `s
 8. `scripts/run_services.py` khởi động đủ, seed account demo, precompute AI (mode `cached`; không key → fallback, UI hiển thị nguồn).
 
 ## Result note
-(Agent điền: danh sách endpoint cuối cùng kèm ví dụ response rút gọn — P3 dùng làm hợp đồng UI.)
+Hoàn tất tích hợp P2 và kiểm tra trực tiếp ngày **13/12/2026** trên `8100/8000/8080`. Hai UI chỉ đọc API live trừ khi yêu cầu `?mock=1`. Bản đồ ranh giới, quyền author và các phần L2 chưa triển khai: [implementation map](../../architecture/implementation-map.md).
+
+### Endpoint cuối cùng
+
+`M = /api/merchants/{mid}`, `K = M/cases/{case_key}`. Ví dụ rút gọn; request dùng `X-Finora-Principal`. Chi tiết field xem [kế toán](ui-api-contract-accountant.md) và [chủ doanh nghiệp](ui-api-contract-owner.md).
+
+| Endpoint | Ví dụ hoặc kết quả |
+|---|---|
+| `GET /api/health`, `/api/account`, `/api/principals`, `/api/merchants` | Health `{"status":"ok","merchants":40}`; account trả `stores` kèm `access`. |
+| `GET M/view`, `M/orders`, `M/profile`; `PUT M/contact`; `POST /api/refresh` | Giữ hợp đồng cũ: bundle release, tìm đơn phân trang, profile, liên hệ và refresh. |
+| `GET M/workspace`, `GET K/workspace` | Hàng đợi `{queue, alerts, degraded}`; dossier `{case, trace, report, human_disposition, knowledge, similar_cases, proposal, approvals, status, handoff, outcome, evidence}`. |
+| `GET K/investigation`, `K/questions`, `K/trace`; `POST K/investigation/run`, `K/disposition` | `{report, disposition}`, `{questions}`, `{trace}`; disposition ví dụ `{"disposition":"confirmed","save_as_knowledge":true}`. |
+| `GET M/knowledge`, `M/alerts`, `M/business-profile`, `K/similar` | Trả `{items}`, `{alerts}`, `{profile}`, `{similar_cases}`. |
+| `POST M/knowledge/{id}/confirm`, `M/knowledge/{id}/reject`, `M/knowledge/notes`, `M/alerts/{id}/escalate` | Xác nhận/bác dùng `version`; lưu ghi chú và báo chủ theo quyền. |
+| `GET M/queue`, `K`, `K/audit`; `POST K/propose` | `{queue}`, `{case}`, `{audit}`; `propose` body `{}`, trả `{proposal}` gắn version release. |
+| `POST M/proposals/{id}/approve`, `M/proposals/{id}/reject` | `{"version":1,"note":""}` → `{approval:{step:1}}`; bác cần lý do. ACC-KHOA có thể duyệt độc lập qua endpoint chung khi đủ quyền. |
+| `POST K/handoff`, `K/progress` | Bàn giao body `{}` → `{handoff:{simulated:true}}`; tiến độ dùng `status`, `note`, không kết toán. |
+| `GET /api/owner/dashboard?period=28d`, `GET /api/owner/approvals` | Dashboard `totals, stores, weekly, channels, issues, recovered, approvals_count`; inbox `{items}`. Lọc bằng `merchant_id` tùy chọn. |
+| `POST K/approvals/step-2` | `{"proposal_id":"RPL-…","proposal_version":1,"decision":"approve"}` → `{status:"approved",approval:{step:2}}`. |
+| `GET M/channels`, `M/recommendations`; `POST M/recommendations/run` | `?view=owner` → `{channels}` và `{version,items}`; run body `{}` → `{recommendations}`. |
+| `POST M/context`, `M/strategy/select` | `{"expected_version":1,"answers":{"POS":{"allow_process_changes":true}}}` hoặc `{expected_version,channel,decision}` → version mới. |
+| `GET/POST M/consent` | POST `{"purpose":"financing_share","action":"grant","expected_version":0}` → `{version:1,record}`; GET `{purposes,history}`. |
+| `POST /api/demo/post-cutoff` | `{"merchant_id":"MCH-011","case_key":"ORD-00373"}` → `{simulated:true,outcome:{simulated:true,recovered_vnd:0,attribution:null}}`; replay không nhân đôi. |
+
+### Demo live và ảnh
+
+Precompute `FINORA_AI_MODE=cached` với credential cấu hình sẵn; báo cáo điều tra v3. Nguồn đề xuất phản ánh bản đã commit, không suy từ nhãn điều tra.
+
+| Merchant / case | Điều tra | Đề xuất | Màn hình |
+|---|---|---|---|
+| MCH-018 / ORD-00047 | `ai`, 6 claim | `fallback`, đòi COD | [Case](../../design/screens/live-ord-00047.png) · [Điều tra](../../design/screens/live-ord-00047-investigation.png) |
+| MCH-011 / ORD-00373 | `ai`, 8 claim | `ai`, hoàn khách | [Case](../../design/screens/live-ord-00373.png) · [Điều tra](../../design/screens/live-ord-00373-investigation.png) |
+| MCH-018 / ORD-02186 | `ai`, 6 claim | `ai`, không can thiệp khi còn trong hạn | [Case](../../design/screens/live-ord-02186.png) · [Điều tra](../../design/screens/live-ord-02186-investigation.png) |
+| MCH-025 / ORD-00784 | `ai`, 7 claim | `fallback`, đòi COD | [Case](../../design/screens/live-demo-4.png) · [Điều tra](../../design/screens/live-demo-4-investigation.png) |
+
+**Demo 4:** ORD-00784 (Nhà Thuốc Bình Minh) có COD quá hạn 131.825 đ, đối tác GHN. Chọn case này để minh họa cùng loại chênh lệch trên merchant khác mà không chuyển kết luận/tri thức của MCH-018 sang; hàng đợi MCH-025 đồng thời có cảnh báo tập trung kênh WEB, không suy cảnh báo đó là nguyên nhân của case.
+
+- Tối ưu MCH-018: POS `ai` / MerchantQR, WEB `ai` / EcomPay. MCH-011: SHOPEE `ai` / EcomPay, TIKTOK `ai` / EcomPay, WEB `ai` / MerchantQR. Đây là phương án so sánh, chưa có báo giá. Ảnh [MCH-018](../../design/screens/live-channels-018.png) · [MCH-011](../../design/screens/live-channels-011.png).
+- Headless Edge 1440×900: [Tri thức](../../design/screens/live-knowledge.png), [Dashboard](../../design/screens/live-owner-dashboard.png), [Hộp duyệt có hồ sơ](../../design/screens/live-owner-approvals.png), [Consent](../../design/screens/live-consent.png), [Kết quả mô phỏng](../../design/screens/live-simulated-outcome.png). `?shop=…&principal=ACC-MAI&case=…&step=3#workspace` mở trực tiếp bước Điều tra.
+- ORD-00373: bấm duyệt bước 1 với ACC-MAI, kiểm ACC-KHOA đọc được hồ sơ nhưng không vào hộp duyệt chủ, bấm duyệt bước 2 với ACC-LEHA, bàn giao mô phỏng bằng ACC-MAI. API post-cutoff đưa cả bốn demo về `resolved` nhưng `recovered_vnd=0`; grant/revoke consent tăng đúng version. Không kích hoạt release mô phỏng hoặc ghi tiền thật.
+- Ranh giới: C05 chỉ commit Z5/phát event; C10 có receipt và chuyển C06 bind exact version trong Z6. Tiền/phí tổng hợp ở C02; route owner gọi C10, không ghi zone. Test tích hợp dùng LLM giả, không phụ thuộc LLM live. `python -m pytest -q`: 245 pass, 1 skip (opt-in live). `node tests/frontend/run.mjs`: 20 pass, bao gồm suite owner.

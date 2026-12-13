@@ -32,9 +32,13 @@
 
 400 `{"error":"invalid_input"}`; 403 `{"error":"forbidden"}` sai role/scope hoặc trùng người duyệt; 404 `{"error":"case not found"}` tài nguyên không tồn tại; 409 `{"error":"stale_version"}` version/release/transition cũ: đọc lại, không tự gửi lại; 503 `{"error":"unavailable"}`. Chỉ 404 chưa đăng ký route mới dùng fixture; không fallback khi 403/409, mất mạng hoặc 5xx. Demo không ghi dữ liệu thật.
 
+Các mã tiến độ hợp lệ: `submitted`, `partner_acknowledged`, `partner_requested_evidence`, `partner_declined`, `partner_reported_paid`, `no_response`. Chỉ hồ sơ đã bàn giao mới ghi được. Nếu một POST chưa đăng ký trong khi đang xem dữ liệu thật, adapter dừng thao tác và yêu cầu tải lại trước khi dùng fixture. Không bao giờ phát lại lệnh đó trên fixture hoặc ghi hồ sơ mẫu vào API thật.
+
+Trong mock, dữ liệu tiền và đơn đến từ snapshot `/view` và `/orders` đã xuất của bốn cửa hàng demo. Các tri thức, cảnh báo, báo cáo, ngưỡng và diễn biến duyệt là dữ liệu minh họa hợp đồng, không phải kết luận thực tế của P1. Không bổ sung người mua vào snapshot. Trong ví dụ Order Forecast, `ORD-02186` có `contractual_net_vnd: 120990`, `expected_payout_date: "2026-12-02"`; nếu backend cũ chưa chiếu trường thì hiển thị chưa có số/ngày, không điền 0 hay thay bằng giá đơn.
+
 ## Ví dụ JSON đầy đủ theo từng endpoint
 
-Các response dưới đây được lấy trực tiếp từ adapter với `?mock=1`. ID của fixture là opaque; route thật có thể trả ID khác. Bốn danh tính cửa hàng không phải danh bạ toàn hệ thống. Ví dụ các thao tác bác/duyệt dùng trạng thái độc lập để không bác phiên bản đã duyệt.
+Các response dưới đây được lấy trực tiếp từ adapter với `?mock=1`. ID của fixture là opaque; route thật có thể trả ID khác. Ba danh tính demo có phạm vi theo từng cửa hàng. Ví dụ các thao tác bác/duyệt dùng trạng thái độc lập để không bác phiên bản đã duyệt.
 
 ### GET /api/principals
 
@@ -50,8 +54,8 @@ Response 200:
       "roles": {
         "MCH-018": "owner",
         "MCH-011": "owner",
-        "MCH-003": "owner",
-        "MCH-005": "owner"
+        "MCH-003": "manager",
+        "MCH-005": "manager"
       }
     },
     {

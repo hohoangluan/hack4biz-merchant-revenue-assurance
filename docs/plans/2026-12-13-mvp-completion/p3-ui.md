@@ -32,6 +32,14 @@
 
 ## Result note
 
+### P3a — Bàn đối soát kế toán
+
+- Mở `/?mock=1#workspace` (Nguyễn Thu Mai), `/?mock=1#knowledge` hoặc `/?mock=1&shop=MCH-011#workspace` cho hồ sơ tiền khách. Nút kính lúp giữ tra cứu mọi đơn; net hợp đồng và ngày dự kiến có trạng thái chưa biết. Bản thật cần P2 trả projection như `ui-api-contract-accountant.md`, có ví dụ JSON cho 15 endpoint. Không giả lập khi API trả 403/409/5xx.
+- Hàng đợi có cảnh báo báo chủ shop, tìm kiếm và lọc. Hồ sơ sáu bước có rail cố định, vùng đọc cuộn riêng, tham chiếu chứng từ bấm được, nguồn AI/dự phòng, nhận định độc lập của kế toán, tri thức và hồ sơ tương tự, hồ sơ nháp và duyệt theo version. Bàn giao, ghi tiến độ có nhãn **MÔ PHỎNG**; đối tác báo trả tiền không đóng hồ sơ hay cộng thu hồi. Trang Tri thức có xác nhận, bác và ghi chú.
+- Skill: `ui-ux-pro-max` (truy vấn design system fintech + keyboard/focus/UX) và `frontend-design` (phân cấp chữ, nhịp đọc, review bằng ảnh). Giữ nền kem `#fff4ec`, mực `#1f1a17`, trắng `#fff`, cam `#ff6a2b`, xanh nhận `#0b6b4f`, xanh đang về `#2a55b8`. Giữ nav pill và Be Vietnam Pro tự host. Không dùng dark sidebar hay serif. Vòng review 1: tăng trọng lượng số tiền, làm nổi dòng checkpoint lệch và tách cột giải thích cơ sở tri thức. Vòng 2: nới rail cho tên bước, phân biệt khoản hoàn khách với khoản thu hồi, thêm dấu trạng thái ngoài màu sắc.
+- Ảnh Edge **1440×900**: `docs/design/screens/ui-p3a-workspace.png`, `ui-p3a-investigation.png`, `ui-p3a-knowledge.png`, `ui-p3a-approval.png`, `ui-p3a-outcome.png` (cùng thư mục). Đã đi qua hai danh tính duyệt, bàn giao, phản hồi chưa có chứng từ và tra đơn; kiểm tra 1024px/390px không tràn ngang, không có request ngoài origin khi demo. Test mới: `tests/frontend/accountant.test.mjs`, chạy cùng `node tests/frontend/run.mjs`. Đây là kiểm thử của P3a trên fixture, không phải E2E với P2.
+
+
 ### P3b — Không gian chủ doanh nghiệp
 
 - Mở `/?mock=1#owner`; các route đồng cấp: `#owner-approvals`, `#owner-channels`, `#owner-consent`. Ngoài mock, gọi API cùng origin với `X-Finora-Principal`. Mock độc lập với dataset, không cần database/LLM. `ui-api-contract-owner.md` đặc tả P2, ví dụ request/response đầy đủ, nguồn dữ liệu và lỗi. Bridge P1d đọc được segments/recommendations hiện có, không cho ghi khi chưa có revision. Tích hợp lệnh end-to-end với P2 vẫn là bước sau.
