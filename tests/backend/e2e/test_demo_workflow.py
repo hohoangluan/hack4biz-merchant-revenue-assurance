@@ -48,7 +48,7 @@ def demo():
     ('MCH-018', 'ORD-00047', 'COD_NOT_REMITTED', 'claim_cod', 1),
     ('MCH-011', 'ORD-00373', 'DUPLICATE_CAPTURE', 'refund_customer', 2),
     ('MCH-018', 'ORD-02186', 'IN_TRANSIT', 'wait_and_recheck', 0),
-    ('MCH-025', 'ORD-00784', 'COD_NOT_REMITTED', 'claim_cod', 1),
+    ('MCH-011', 'ORD-00655', 'PAYOUT_NETTING', 'dispute_penalty', 1),
 ])
 def test_situation(demo, mid, key, code, action, required):
     api, request = demo
@@ -63,11 +63,12 @@ def test_situation(demo, mid, key, code, action, required):
     proposal = data['proposal']
     assert proposal['action_code'] == action
     assert proposal['approval_requirement']['approvers_required'] == required
-    if mid == 'MCH-025':
-        _, workspace = request('GET', f'{merchant}/workspace')
-        alert = next(row for row in workspace['alerts'] if row['type'] == 'channel_concentration')
-        assert key in alert['case_keys'] and alert['metric']['exception_orders'] == 8
-        assert data['similar_cases'] and data['knowledge']
+    if action == 'dispute_penalty':
+        assert proposal['recoverable_vnd'] == 15_000 and proposal['priority_rank'] == 2
+        assert proposal['deadline'] is None and proposal['deadline_basis'] == 'review'
+        assert any('xác nhận hạn với sàn' in entry for entry in proposal['evidence_checklist'])
+        assert 'sales_orders:ORD-00655' in data['evidence']
+        assert len([ref for ref in data['evidence'] if ref.startswith('settlement_lines:STL-00513-')]) == 6
     if required:
         approve = f"{merchant}/proposals/{proposal['proposal_id']}/approve"
         assert request('POST', approve, body={'version': proposal['version'] + 1})[0] == 409
@@ -92,6 +93,14 @@ def test_situation(demo, mid, key, code, action, required):
     store = api.workflow.store
     assert sum(event['subject_refs'][0] == key for event in store.outbox(mid, 'CaseOutcomeRecorded')) == 1
     assert request('GET', case + '/workspace')[1]['status'] == 'resolved'
+
+
+def test_store_without_configured_case_still_gets_knowledge_alerts(demo):
+    _, request = demo
+    status, workspace = request('GET', '/merchants/MCH-025/workspace')
+    assert status == 200
+    alert = next(row for row in workspace['alerts'] if row['type'] == 'channel_concentration')
+    assert alert['case_keys'] and alert['metric']['exception_orders'] == 8
 
 
 @pytest.mark.parametrize('mid', ['MCH-018', 'MCH-011'])
