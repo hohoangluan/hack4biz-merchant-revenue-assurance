@@ -1,0 +1,103 @@
+"""Case-bound report generation, durable cache, and precomputation."""
+from __future__ import annotations
+
+from collections.abc import Iterable
+from datetime import date, datetime
+from uuid import uuid4
+
+from backend.agents.cache import cache_key
+from backend.agents.llm import AiMode, LLM, OpenAICompatibleLLM, ai_mode
+from backend.agents.prompts import load_prompt
+from backend.common.canonical import digest, to_plain
+from backend.contracts.models import InvestigationReport
+from backend.financial_intelligence.context import EvaluationContext
+from backend.financial_intelligence.model import FinancialStateRelease
+from backend.shared_state.zones import ZoneStore
+
+from .agent import investigate
+from .scope import CaseScope
+from .tools import InvestigationTools, KnowledgeReads, snapshot_pii
+
+
+REPORT_KIND = 'InvestigationReport'
+AsOf = date | datetime | str
+
+
+def get_report(store: ZoneStore, merchant_id: str, case_key: str) -> InvestigationReport | None:
+    """Read the latest committed normal-mode report; no model is called."""
+    payload = store.get('Z4a', REPORT_KIND, merchant_id, case_key)
+    return InvestigationReport.from_dict(payload) if payload is not None else None
+
+
+def _playbook(code: str) -> dict | None:
+    from backend.policy_catalog.playbooks import get_playbook
+
+    return to_plain(get_playbook(code))
+
+
+def _knowledge_reads(store: ZoneStore, scope: CaseScope, as_of: AsOf) -> KnowledgeReads:
+    from backend.knowledge.api import find_similar_cases, list_alerts, search_knowledge
+
+    mid = scope.case.merchant_id
+    return KnowledgeReads(lambda subject: search_knowledge(store, mid, subject, as_of, 5),
+                          lambda: find_similar_cases(store, mid, scope.case, as_of, 5),
+                          lambda: list_alerts(store, mid, as_of))
+
+
+def _knowledge_version(store: ZoneStore, merchant_id: str) -> str:
+    entries = [entry for kind in ('item', 'release_view', 'negative_transfer')
+               for entry in store.list('Z11', kind, merchant_id)]
+    return digest(sorted((item['kind'], item['key'], item['version'], item['digest']) for item in entries))
+
+
+def run_investigation(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRelease, case_key: str,
+                      llm: LLM | None, as_of: AsOf, *, mode: AiMode | str | None = None,
+                      force: bool = False) -> InvestigationReport:
+    """Publish one C03 report for a trusted, pinned C02 release."""
+    scope = CaseScope(ctx, release, case_key)
+    prompt = load_prompt('investigation', 1)
+    mid = scope.case.merchant_id
+    ablation = mode == 'fallback'
+    if ablation:
+        mode = 'off'
+    elif mode is None:
+        mode = 'live' if llm is not None else ai_mode()
+    if mode not in ('off', 'live', 'cached'):
+        raise ValueError('invalid investigation mode')
+    requested_mode = mode
+    if mode != 'off' and llm is None:
+        try:
+            llm = OpenAICompatibleLLM.from_env()
+        except (ValueError, OSError):
+            mode = 'off'
+    model = llm.model if llm is not None and mode != 'off' else 'none'
+    knowledge_version = _knowledge_version(store, mid)
+    case_version = digest([mid, case_key, release.release_id, sorted((item.finding_key, item.version)
+                           for item in scope.findings), to_plain(as_of)])
+    policy_version = digest([ctx.policy.policy_id, [_playbook(code) for code in scope.codes]])
+    key = cache_key(prompt.agent, case_version, knowledge_version, policy_version, prompt.prompt_version, model)
+    artifact_key = case_key if not ablation else f'{case_key}/fallback'
+    current = store.get_entry('Z4a', REPORT_KIND, mid, artifact_key)
+    if current is not None and not force and (requested_mode != 'live' or ablation):
+        report = InvestigationReport.from_dict(current['payload'])
+        stable_fallback = report.trace.get('stop_reason') in ('disabled', 'ablation', 'no_valid_claims')
+        if report.cache_key == key and (report.source == 'ai' or stable_fallback):
+            return report
+    tools = InvestigationTools(scope, ctx.policy, _knowledge_reads(store, scope, as_of), _playbook,
+                               snapshot_pii(scope, ctx.snapshot))
+    report = investigate(tools, prompt, f'INV-{uuid4().hex}', key, llm, mode, force_fallback=ablation)
+    store.put('Z4a', REPORT_KIND, mid, artifact_key, report.to_dict(), 'investigation',
+              current['version'] if current is not None else 0)
+    if not ablation:
+        store.emit('InvestigationCompleted', mid, [case_key, report.report_id], {
+            'case_key': case_key, 'report_id': report.report_id, 'release_id': release.release_id,
+            'proposed_hypotheses': report.proposed_hypotheses,
+        })
+    return report
+
+
+def precompute(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRelease,
+               case_keys: Iterable[str]) -> list[InvestigationReport]:
+    """Generate configured-mode reports for the given cases."""
+    return [run_investigation(store, ctx, release, case_key, None, ctx.as_of)
+            for case_key in dict.fromkeys(case_keys)]
