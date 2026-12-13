@@ -3,8 +3,8 @@ from collections.abc import Collection, Mapping
 from datetime import datetime, timezone
 import re
 
-from backend.agents.pii import mask_pii
-from backend.api.db_client import VersionConflict
+from backend.agents.pii import mask_narrative, mask_pii
+from backend.shared_state.errors import VersionConflict
 from backend.contracts import HumanDisposition, KnowledgeItem
 from backend.governance.audit import record_audit
 from backend.governance.authz import require
@@ -36,7 +36,7 @@ def _input(candidate: Mapping) -> tuple[dict, str, list[str]]:
     if (not isinstance(refs, list) or len(refs) > 100
             or any(not isinstance(ref, str) or not _REF.fullmatch(ref) for ref in refs)):
         raise ValueError("source_refs must contain structured references")
-    return mask_pii(dict(subject)), mask_pii(statement.strip()), sorted(set(mask_pii(refs)))
+    return mask_pii(dict(subject)), mask_narrative(statement), sorted(set(mask_pii(refs)))
 
 
 def _persist_item(store: ZoneStore, merchant_id: str, payload: dict, expected: int | None = None) -> KnowledgeItem:

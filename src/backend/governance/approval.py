@@ -4,8 +4,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Literal
 
-from backend.agents.pii import mask_pii
-from backend.api.db_client import VersionConflict
+from backend.agents.pii import mask_narrative
+from backend.shared_state.errors import VersionConflict
 from backend.contracts import ApprovalRecord, ResolutionProposal
 from backend.shared_state.zones import ZoneStore
 
@@ -59,13 +59,22 @@ def record_approval(store: ZoneStore, merchant_id: str, principal: Principal, ca
     if step == 2:
         require(principal, merchant_id, 'approve_2')
     record = ApprovalRecord(proposal.proposal_id, proposal_version, principal.account_id, role, decision,
-                            mask_pii(note), at or datetime.now(timezone.utc).isoformat(), step)
+                            mask_narrative(note), at or datetime.now(timezone.utc).isoformat(), step)
     store.put('Z9', 'approvals', merchant_id, key, {'records': records + [record.to_dict()]}, 'governance',
               entry['version'] if entry else 0, active_guard=dict(zone='Z5', kind='proposal', key=case_key,
                                                                   version=proposal_version))
-    record_audit(store, merchant_id, principal, 'approval_recorded', case_key,
-                 {'proposal_id': proposal.proposal_id, 'proposal_version': proposal_version,
-                  'step': step, 'decision': decision, 'role': role})
-    store.emit('ApprovalRecorded', merchant_id, [case_key, proposal.proposal_id],
-               {'proposal_version': proposal_version, 'step': step, 'decision': decision})
+    publish_approval(store, merchant_id, principal, case_key, record)
     return record
+
+def publish_approval(store: ZoneStore, merchant_id: str, principal: Principal, case_key: str,
+                     record: ApprovalRecord) -> None:
+    details = {'proposal_id': record.proposal_id, 'proposal_version': record.proposal_version,
+               'step': record.step, 'decision': record.decision, 'role': record.role}
+    if not any(row['action'] == 'approval_recorded' and row['actor'] == record.actor and row['detail'] == details
+               for row in store.audit_trail(merchant_id, case_key)):
+        record_audit(store, merchant_id, principal, 'approval_recorded', case_key, details)
+    refs = [case_key, record.proposal_id]
+    attrs = {key: details[key] for key in ('proposal_version', 'step', 'decision')}
+    if not any(row['subject_refs'] == refs and row['attributes'] == attrs
+               for row in store.outbox(merchant_id, 'ApprovalRecorded')):
+        store.emit('ApprovalRecorded', merchant_id, refs, attrs)

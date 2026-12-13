@@ -87,6 +87,27 @@ def test_approval_threshold_and_engine_authority():
                                          {'PAY-TEST': {'amount': 100}})
     assert accepted == [claim]
     assert [item['reason'] for item in rejected] == ['relation_not_supported', 'ref_not_allowed']
+
+def test_default_demo_principal_cannot_approve_or_consent(store):
+    from backend.governance.identity import resolve_principal
+
+    class Accounts:
+        def get_account(self, account_id):
+            return dict(account_id=account_id, name='Demo owner', merchants=[
+                dict(merchant_id=MERCHANT, access='owner')])
+
+    implicit = resolve_principal(Accounts(), None, 'owner')
+    with pytest.raises(PermissionError, match='explicit demo'):
+        grant_consent(store, MERCHANT, implicit, 'financing_share')
+    with pytest.raises(PermissionError, match='explicit demo'):
+        record_approval(store, MERCHANT, implicit, CASE, 1, 'approve')
+    assert grant_consent(store, MERCHANT, resolve_principal(Accounts(), 'owner', 'ignored'), 'financing_share')
+
+def test_approval_narrative_never_reaches_storage(store):
+    note = 'Avery Example lives at 41 Private Grove'
+    record = record_approval(store, MERCHANT, ACCOUNTANT, CASE, 1, 'approve', note)
+    assert record.note == '[redacted]'
+    assert 'Private Grove' not in str(store.list('Z9', 'approvals', MERCHANT))
     assert validate_amounts({'amount': 100}, {'amount': 100})
     assert not validate_amounts({'amount': 101}, {'amount': 100})
     assert not no_status_upgrade('suspected', 'verified')

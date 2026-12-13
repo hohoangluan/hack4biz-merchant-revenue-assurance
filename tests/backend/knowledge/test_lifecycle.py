@@ -17,6 +17,13 @@ from backend.shared_state.zones import InMemoryZoneStore
 def tomorrow():
     return datetime.now(timezone.utc) + timedelta(days=1)
 
+def test_narrative_only_buyer_pii_is_not_persisted():
+    store = InMemoryZoneStore()
+    item = submit_candidate(store, 'shop', {'subject': {'code': 'PAY'},
+                            'statement': 'Harper Example lives at 21 Private Drive'}, 'investigation')
+    assert item.statement == '[redacted]'
+    assert 'Private Drive' not in str(store.history('Z11', 'item', 'shop', item.item_id))
+
 
 def test_ai_can_only_submit_and_named_accountant_confirms_current_version():
     store = InMemoryZoneStore()

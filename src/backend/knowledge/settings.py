@@ -16,6 +16,6 @@ def parameter(name: str, policy: PolicySnapshot | None = None) -> Parameter:
 
 
 def dataset_root(dataset: str | Path | None) -> Path:
-    from backend.api.pipeline import DEFAULT_DATASET
+    from backend.common.paths import DEFAULT_DATASET
 
     return Path(dataset or environ.get("FINORA_DATASET") or DEFAULT_DATASET)

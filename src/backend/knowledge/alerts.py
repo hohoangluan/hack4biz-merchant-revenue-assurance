@@ -80,11 +80,9 @@ def detect_alerts(merchant_id: str, rows: Sequence[CaseObservation], orders: Map
             "major_amount_vnd", "major_includes_customer_money")
         return True
 
-    individual_major = set()
     for case_key, members in sorted(by_case.items()):
         codes = {row.code for row in members}
-        if major(members, {"case_key": case_key, "code": next(iter(codes)) if len(codes) == 1 else None}):
-            individual_major.add(case_key)
+        major(members, {"case_key": case_key, "code": next(iter(codes)) if len(codes) == 1 else None})
     for (code, owner, step), members in sorted(recent_groups.items()):
         cases = {row.case_key for row in members}
         subject = {"code": code, "responsible_party": owner, "step": step}
@@ -92,7 +90,7 @@ def detect_alerts(merchant_id: str, rows: Sequence[CaseObservation], orders: Map
             add("recurring", subject, members, {"case_count": len(cases), "window_start": first_day},
                 {"min_cases": recurring_count, "window_days": recurring_days},
                 "recurring_min_cases", "recurring_window_days")
-        if len(cases) > 1 and not individual_major.intersection(cases):
+        if len(cases) > 1:
             major(members, subject)
 
     if orders:

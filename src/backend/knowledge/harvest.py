@@ -12,6 +12,7 @@ from backend.financial_intelligence.engine import evaluate
 from backend.financial_intelligence.model import FinancialStateRelease, RunMode
 from backend.policy_catalog.partners import load_partner_profiles
 from backend.policy_catalog.playbooks import load_playbooks
+from backend.financial_intelligence.receipt_evidence import incremental_receipts
 
 from .cohort import CaseObservation, observations
 from .profile import active_contracts, contract_source
@@ -96,13 +97,14 @@ def replay(ctx: EvaluationContext, cutoff: datetime) -> tuple[EvaluationContext,
 
 
 def historical_cohort(ctx: EvaluationContext, release: FinancialStateRelease, as_of: datetime,
-                      horizon: date) -> tuple[list[CaseObservation], dict[tuple[str, str, str], dict]]:
+                      horizon: date, *, verified_history: tuple[dict, ...] = ()
+                      ) -> tuple[list[CaseObservation], dict[tuple[str, str, str], dict]]:
     if as_of.date() < horizon:
         return [], {}
     cutoff = min(datetime.combine(horizon, time.max, as_of.tzinfo), as_of)
     historical, baseline = replay(ctx, cutoff)
     rows = [row for row in observations(historical, baseline) if row.is_exception]
-    outcomes = _outcomes(ctx, baseline, release, rows, cutoff.date(), as_of.date())
+    outcomes = _outcomes(ctx, baseline, release, rows, cutoff.date(), as_of.date(), verified_history)
     return rows, outcomes
 
 
@@ -111,60 +113,46 @@ def observation_key(row: CaseObservation) -> tuple[str, str, str]:
 
 
 def _outcomes(ctx: EvaluationContext, baseline: FinancialStateRelease, release: FinancialStateRelease,
-              rows: list[CaseObservation], horizon: date, as_of: date) -> dict[tuple[str, str, str], dict]:
+              rows: list[CaseObservation], horizon: date, as_of: date, verified_history: tuple[dict, ...] = ()
+              ) -> dict[tuple[str, str, str], dict]:
     states = {state.order_id: state for state in release.orders}
     old_states = {state.order_id: state for state in baseline.orders}
-    open_codes = {(item.scope_id, item.code) for item in release.findings if item.is_exception}
-    lines = {row.key: row for row in ctx.snapshot.records("settlement_lines")}
-    providers = {row.key: row.get("provider_code") for row in ctx.snapshot.records("settlements")}
-    banks = {row.key: row.get("booking_date") for row in ctx.snapshot.records("bank_statement")}
-    payouts = {item.target.key: item.source.key for item in release.allocations
-               if item.layer == "bank->settlement" and item.target}
-    dated: dict[str, list[tuple[date, str, str, str, str]]] = defaultdict(list)
-    for allocation in release.allocations:
-        if allocation.target is None or allocation.amount_vnd <= 0:
-            continue
-        line = lines.get(allocation.source.key) if allocation.layer == "settlement->order" else None
-        if line:
-            bank = payouts.get(line.get("settlement_id"))
-        elif allocation.layer == "bank->order":
-            bank = allocation.source.key
-        else:
-            continue
-        day = banks.get(bank)
-        if bank and day and horizon < day <= as_of:
-            kind = line.get("line_type") if line else "transfer"
-            ref = line.ref.short() if line else f"bank_statement:{bank}"
-            partner = providers.get(line.get("settlement_id")) if line else None
-            dated[allocation.target.key].append((day, kind, ref, bank, partner or ""))
+    current_findings = {item.finding_key: item for item in release.findings}
+    open_orders = {current_findings[key].scope_id for item in release.obligations if item.status == 'open'
+                   and item.amount_vnd != 0 for key in item.finding_keys if key in current_findings}
+    historic_ids = defaultdict(set)
+    for finding in baseline.findings:
+        historic_ids[finding.scope_id, finding.code].update(finding.obligation_ids)
     result = {}
     for row in rows:
         order_id = row.order_id or ""
         state = states.get(order_id)
         outcome = {"kind": "still_open", "days_to_resolve": None, "observed_by_as_of": as_of.isoformat(),
                    "source_refs": [], "resolution_proven": False}
-        if state and (order_id, row.code) not in open_codes:
-            candidates = sorted(dated[order_id])
-            adjustments = [entry for entry in candidates if entry[1] == "adjustment" and entry[4] == row.partner]
-            receipts = [entry for entry in candidates if entry[1] in {"sale", "transfer"}]
-            if adjustments and (row.partner is not None):
-                evidence = adjustments
-                kind = "partner_adjusted"
-            elif receipts and state.money_state == "received" and row.code in {
-                "SETTLEMENT_LATE", "COD_NOT_REMITTED", "PROVIDER_HOLD",
-            }:
-                evidence = receipts
-                kind = "self_arrived_after_days"
+        if state and order_id not in open_orders and row.amount_vnd and row.amount_vnd > 0:
+            ids = historic_ids[order_id, row.code]
+            history = [event for event in verified_history if ids and not event.get('simulated')
+                       and event.get('case_key') == row.case_key and event.get('origin_code') == row.code
+                       and event.get('amount_vnd') == row.amount_vnd and set(event.get('obligation_ids', ())) == ids
+                       and event.get('evidence_refs') and horizon < datetime.fromisoformat(event['as_of']).date() <= as_of]
+            if row.code in {'SETTLEMENT_LATE', 'COD_NOT_REMITTED', 'PROVIDER_HOLD'} and state.money_state == 'received':
+                amount, dates, refs = incremental_receipts(ctx, release, {order_id}, horizon, as_of, row.partner)
             else:
-                evidence = []
-                kind = "still_open"
-            if evidence:
-                arrival = evidence[-1][0]
+                amount, dates, refs = 0, set(), ()
+            if history:
+                event = min(history, key=lambda item: item['as_of'])
+                kind = {'self_arrived': 'self_arrived_after_days', 'attributed_recovery': 'partner_adjusted'}.get(
+                    event.get('attribution'), 'verified_unattributed')
+                arrival = (datetime.fromisoformat(event['effective_at']).date() if event.get('effective_at')
+                           else max(dates) if dates else None)
                 due = old_states[order_id].expected.due_with_grace or horizon
-                outcome.update(kind=kind, days_to_resolve=max(0, ctx.policy.calendar.business_days_between(due, arrival)),
-                               event_date=arrival.isoformat(), resolution_proven=True,
-                               source_refs=sorted({ref for _, _, line_ref, bank, _ in evidence
-                                                   for ref in (line_ref, f"bank_statement:{bank}")}))
+                outcome.update(kind=kind, resolution_proven=True, source_refs=event['evidence_refs'])
+                if arrival:
+                    outcome.update(event_date=arrival.isoformat(),
+                                   days_to_resolve=max(0, ctx.policy.calendar.business_days_between(due, arrival)))
+            elif dates and amount >= row.amount_vnd:
+                outcome.update(kind='later_receipt_unattributed', event_date=max(dates).isoformat(),
+                               source_refs=list(refs))
         result[observation_key(row)] = outcome
     return result
 
@@ -179,11 +167,12 @@ def observed_items(ctx: EvaluationContext, baseline_rows: list[CaseObservation],
         subject = dict(fields)
         sample = [outcomes[key] for key in members]
         counts = Counter(row["kind"] for row in sample)
-        delays = [row["days_to_resolve"] for row in sample if row["kind"] == "self_arrived_after_days"]
+        delays = [row["days_to_resolve"] for row in sample if row["kind"] == "self_arrived_after_days"
+                  and row["days_to_resolve"] is not None]
         size = len(sample)
-        statement = (f"Observed {counts['self_arrived_after_days']}/{size} later receipts with no intervention inferred, "
+        statement = (f"Observed {counts['self_arrived_after_days']}/{size} verified independent receipts, "
                      f"{counts['partner_adjusted']} partner adjustments, and "
-                     f"{counts['still_open']} with no evidenced resolution by {as_of.date()}.")
+                     f"{size - sum(row['resolution_proven'] for row in sample)} with no evidenced resolution by {as_of.date()}.")
         if delays:
             statement += f" Median observed delay: {median(delays):g} business days after grace."
         if size < min_sample:

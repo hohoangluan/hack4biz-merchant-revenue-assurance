@@ -183,7 +183,8 @@ def test_later_outcomes_require_dated_receipts_and_the_same_adjusting_partner(bt
         "settlement_lines": (record("settlement_lines", "sale", settlement_id="payout", line_type="sale"),
                              record("settlement_lines", "adjust", settlement_id="payout", line_type="adjustment")),
     }))
-    rows = [observation(1, cutoff, code="SETTLEMENT_LATE"), observation(2, cutoff, code="FEE_OVERCHARGE"),
+    rows = [observation(1, cutoff, code="SETTLEMENT_LATE", amount_vnd=100),
+            observation(2, cutoff, code="FEE_OVERCHARGE", amount_vnd=100),
             observation(3, cutoff, code="FEE_OVERCHARGE", partner="other")]
     template = release.orders[0]
     states = [replace(template, order_id=row.order_id, money_state="received",
@@ -194,12 +195,20 @@ def test_later_outcomes_require_dated_receipts_and_the_same_adjusting_partner(bt
         allocations.append(Allocation("settlement->order", Ref("settlement_lines", line),
                                       Ref("sales_orders", row.order_id), 100, "test"))
     baseline = replace(release, orders=states)
-    settled = replace(release, orders=states, findings=[], allocations=allocations)
+    settled = replace(release, orders=states, findings=[], obligations=[], allocations=allocations)
     seen = _outcomes(ctx, baseline, settled, rows, cutoff, bank_day)
     assert [seen[observation_key(row)]["kind"] for row in rows] == [
-        "self_arrived_after_days", "partner_adjusted", "still_open",
+        "later_receipt_unattributed", "still_open", "still_open",
     ]
-    assert seen[observation_key(rows[0])]["days_to_resolve"] == 3
-    assert "bank_statement:bank" in seen[observation_key(rows[1])]["source_refs"]
+    assert seen[observation_key(rows[0])]["days_to_resolve"] is None
+    assert "bank_statement:bank" in seen[observation_key(rows[0])]["source_refs"]
+    assert not any(outcome['resolution_proven'] for outcome in seen.values())
     earlier = _outcomes(ctx, baseline, settled, rows, cutoff, bank_day - timedelta(days=1))
     assert all(outcome["kind"] == "still_open" for outcome in earlier.values())
+
+def test_group_incident_counts_exposure_even_with_individual_incident():
+    day = date(2026, 11, 30)
+    rows = [observation(number, day, amount_vnd=amount) for number, amount in
+            enumerate((1_000_000, 900_000, 900_000), 1)]
+    alerts = detect_alerts('merchant', rows, {}, day, 'rules')
+    assert sorted(item.metric['amount_vnd'] for item in alerts if item.type == 'major_incident') == [1_000_000, 2_800_000]

@@ -5,7 +5,7 @@ from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Literal
 
-from backend.api.db_client import VersionConflict
+from backend.shared_state.errors import VersionConflict
 from backend.contracts import ConsentRecord
 from backend.shared_state.zones import ZoneStore
 
@@ -37,6 +37,7 @@ def grant_consent(store: ZoneStore, merchant_id: str, principal: Principal, purp
     record = ConsentRecord(merchant_id, purpose, principal.account_id, at or datetime.now(timezone.utc).isoformat())
     store.put('Z9', 'consent', merchant_id, purpose, record.to_dict(), 'governance', entry['version'] if entry else 0)
     record_audit(store, merchant_id, principal, 'consent_granted', purpose, {})
+    store.emit('ConsentGranted', merchant_id, [purpose], record.to_dict())
     return record
 
 
@@ -49,4 +50,5 @@ def revoke_consent(store: ZoneStore, merchant_id: str, principal: Principal, pur
     record = replace(ConsentRecord.from_dict(entry['payload']), revoked_at=at or datetime.now(timezone.utc).isoformat())
     store.put('Z9', 'consent', merchant_id, purpose, record.to_dict(), 'governance', entry['version'])
     record_audit(store, merchant_id, principal, 'consent_revoked', purpose, {})
+    store.emit('ConsentRevoked', merchant_id, [purpose], record.to_dict())
     return record

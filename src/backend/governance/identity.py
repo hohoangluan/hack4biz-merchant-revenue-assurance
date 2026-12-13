@@ -19,6 +19,7 @@ class Principal:
     account_id: str
     name: str
     roles: Mapping[str, Role]
+    explicit: bool = True
 
     def __post_init__(self) -> None:
         object.__setattr__(self, 'roles', MappingProxyType(dict(self.roles)))
@@ -37,4 +38,4 @@ def resolve_principal(db: AccountReader, header: str | None, default_account_id:
         raise PermissionError('unknown principal')
     roles = {member['merchant_id']: member['access'] for member in record['merchants']
              if member['access'] in ('owner', 'manager', 'accountant')}
-    return Principal(account_id, record['name'], roles)
+    return Principal(account_id, record['name'], roles, explicit=header is not None)
