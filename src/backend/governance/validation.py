@@ -11,6 +11,8 @@ from backend.contracts import CauseStatus, Claim
 
 _DATE = re.compile(r'(?<![\w/])(?:(\d{4})-(\d{2})-(\d{2})|(\d{1,2})/(\d{1,2})(?:/(\d{4}))?)(?![\w/])')
 _NUMBER = re.compile(r'(?<![\w/\-.,])(\d{1,3}(?:[.,]\d{3})+|\d+)(?![\w/\-]|[.,]\d)')
+# Same as _NUMBER but also reads a leading minus sign ("-15.000 đ") that is not part of a hyphenated record ID.
+_SIGNED_NUMBER = re.compile(r'(?<![\w/\-\u2212.,])[-\u2212]?(\d{1,3}(?:[.,]\d{3})+|\d+)(?![\w/\-]|[.,]\d)')
 _QUANTITY = re.compile(r'(?<![\w/\-.,])(-?(?:\d{1,3}(?:[.,]\d{3})+|\d+)(?:[.,]\d+)?)\s*'
                        r'(%|bps\b|đ\b|₫|vnd\b|đồng\b|ngày\b|đơn\b|giao dịch\b|lần\b)', re.I)
 _COUNT_RATIO = re.compile(r'(?<![\w/\-.,])(\d+)/(\d+)(?=\s+(?:đơn|giao dịch)\b)', re.I)
@@ -79,7 +81,7 @@ def check_narrative(text: str, numbers: NumberFacts, dates: DateFacts, *, in_tra
                     settled: bool) -> str | None:
     """Return a reason code when advisory prose conflicts with published facts."""
     lowered = text.casefold()
-    if any(word in lowered for word in _ACTIONS_DONE):
+    if any(word in lowered for word in _ACTIONS_DONE) or _EXTRA_ACTION.search(text):
         return 'asserts_action_taken'
     if in_transit and any(word in lowered for word in _LOSS_WORDS):
         return 'labels_in_transit_as_loss'
@@ -87,7 +89,7 @@ def check_narrative(text: str, numbers: NumberFacts, dates: DateFacts, *, in_tra
         return 'contradicts_engine_money_state'
     if any(_date_key(match) not in dates for match in _DATE.finditer(text)):
         return 'ungrounded_date'
-    for match in _NUMBER.finditer(_DATE.sub(' ', text)):
+    for match in _SIGNED_NUMBER.finditer(_DATE.sub(' ', text)):
         value = int(re.sub(r'[.,]', '', match[1]))
         if value >= 100 and value not in numbers:
             return 'ungrounded_number'

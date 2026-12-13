@@ -239,6 +239,7 @@ def test_knowledge_is_context_not_case_evidence(btc):
                                   claim('KB-EXAMPLE', 'statement', 'Prior cases had a carrier delay.')],
                        'knowledge_used': ['KB-EXAMPLE', 'not-returned']})
     assert 'KB-EXAMPLE' in llm.calls[-1]['messages'][-3]['content']
+    assert 'Prior cases had a carrier delay.' in llm.calls[-1]['messages'][-3]['content']
     assert report.knowledge_used == ['KB-EXAMPLE@1']
     assert len(report.claims) == 1 and report.rejected_claims[0]['reason'] == 'ref_not_allowed'
 

@@ -23,6 +23,10 @@ FACTS = ({436000, 17540, 418460}, {(14, 9, 2026), (14, 9, None)})
     ('Hạn nộp là 20/09/2026.', 'ungrounded_date'),
     ('Finora đã gửi yêu cầu cho hãng.', 'asserts_action_taken'),
     ('Khoản 418.460 đ đã thu hồi xong.', 'asserts_action_taken'),
+    ('Cửa hàng đã hoàn tiền cho khách.', 'asserts_action_taken'),
+    ('Bảng kê ghi khoản trừ -25.000 đ.', 'ungrounded_number'),
+    ('Bảng kê ghi khoản trừ −25.000 đ.', 'ungrounded_number'),
+    ('Phí trừ -17.540 đ khớp hợp đồng; dòng STL-00513-006 cần kiểm.', None),
 ])
 def test_narrative_guard_on_overdue_money(text, issue):
     assert narrative_issue(text, FACTS, in_transit=False, settled=False) == issue

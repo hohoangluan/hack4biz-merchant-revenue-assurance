@@ -44,11 +44,11 @@ class InvestigationTools:
     similar_cases: dict[str, SimilarCase] = field(default_factory=dict, init=False)
     calls: list[dict] = field(default_factory=list, init=False)
 
-    def _mask(self, data: dict) -> dict:
-        return mask_pii(to_plain(data), known_values=self.sensitive)
+    def _mask(self, data: dict, *, authored: str = 'omit') -> dict:
+        return mask_pii(to_plain(data), known_values=self.sensitive, authored=authored)
 
-    def _expose(self, data: dict[str, dict], *, claimable: bool = True) -> dict:
-        safe = self._mask(data)
+    def _expose(self, data: dict[str, dict], *, claimable: bool = True, authored: str = 'omit') -> dict:
+        safe = self._mask(data, authored=authored)
         if claimable:
             for ref, projection in safe.items():
                 self.allowed_records.setdefault(ref, {}).update(projection)
@@ -106,7 +106,8 @@ class InvestigationTools:
                 continue
             item_id = item['item_id']
             result[item_id] = {name: item.get(name) for name in ('tier', 'subject', 'statement', 'evidence_basis', 'version')}
-        safe = self._expose(result, claimable=False)
+        # Knowledge statements are Finora-authored and confirmed by a named person: keep them unless they look personal.
+        safe = self._expose(result, claimable=False, authored='guard')
         for item_id, item in safe.items():
             version = item['version']
             self.knowledge_refs[item_id] = f'{item_id}@{version}' if type(version) is int else item_id
