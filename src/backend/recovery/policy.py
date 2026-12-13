@@ -9,6 +9,7 @@ from backend.data_integration.models import Record
 from backend.financial_intelligence.context import EvaluationContext
 from backend.financial_intelligence.model import Finding, Obligation
 from backend.policy_catalog.actions import ActionSpec, actions_for, get_action
+from backend.policy_catalog.case_priority import policy_day as _day, response_deadline
 from backend.policy_catalog.parameters import get_parameter
 from backend.policy_catalog.partners import load_partner_profiles
 from backend.policy_catalog.playbooks import Playbook, load_playbooks
@@ -20,26 +21,6 @@ from .context import RecoveryContext
 
 def _action(spec: ActionSpec) -> Action:
     return Action(spec.action_code, spec.action_kind, spec.family, spec.amount_basis, spec.involves_books)
-
-
-def _day(value: object) -> date | None:
-    if isinstance(value, datetime):
-        return value.date()
-    if isinstance(value, date):
-        return value
-    if isinstance(value, str):
-        try:
-            return datetime.fromisoformat(value).date()
-        except ValueError:
-            return None
-    return None
-
-
-def response_deadline(findings: tuple[Finding, ...]) -> tuple[date | None, bool]:
-    tracked = [item for item in findings if item.code in {'CHARGEBACK', 'PAYOUT_NETTING'}]
-    dates = [_day(item.details.get('acquirer_response_deadline') or item.details.get('claim_deadline')
-                  or item.details.get('response_deadline')) for item in tracked]
-    return min((day for day in dates if day is not None), default=None), bool(tracked)
 
 
 def _basis(kind: str) -> Basis:
@@ -72,14 +53,14 @@ def _prerequisites(code: str, action: Action, context: RecoveryContext, findings
     if code == 'PAYOUT_NETTING':
         return deadline is not None and deadline >= context.cut.date()
     if code == 'CHARGEBACK':
-        return any(row.collection == 'bank_statement' for row in records)
+        return deadline is not None and any(row.collection == 'bank_statement' for row in records)
     return True
 
 
 def options_for(ctx: EvaluationContext, context: RecoveryContext, blocked: set[tuple[str, str]], *,
                 dataset: str | Path | None = None) -> list[Option]:
     """Read process steps from the sandbox policy and bind verified references."""
-    from backend.api.pipeline import DEFAULT_DATASET
+    from backend.common.paths import DEFAULT_DATASET
 
     root = dataset or os.environ.get('FINORA_DATASET') or DEFAULT_DATASET
     try:
@@ -116,6 +97,15 @@ def options_for(ctx: EvaluationContext, context: RecoveryContext, blocked: set[t
         return [wait, idle] if context.recheck_on else [idle]
 
     choices: list[Option] = []
+    if case.customer_money:
+        choices.append(Option(Action('review_customer_refund_evidence', 'request_data', 'customer_evidence_review',
+                                     'none', False), checklist=('confirmed_customer_capture', 'refund_status',
+                                                                'customer_amount_to_return'),
+                              preconditions=('resolve_customer_obligation_first',), workflow_owner='accountant'))
+    if any(item.code == 'CHARGEBACK' and response_deadline((item,))[0] is None for item in context.findings):
+        choices.append(Option(Action('verify_chargeback_deadline', 'request_data', 'chargeback_review', 'none', False),
+                              recheck_on=review, deadline_risk=True, workflow_owner='accountant',
+                              checklist=('dated_acquirer_notice', 'verified_response_deadline')))
     channel_by_order = {order.order_id: order.channel_code for order in context.orders}
     rails_by_order = {order.order_id: order.expected.rail_code for order in context.orders}
     available_refs = {ref for item in context.findings for ref in item.evidence}

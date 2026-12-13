@@ -5,8 +5,9 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime
 
 from backend.contracts import CaseRef, TraceStep
-from backend.contracts.cases import case_refs, case_trace
+from backend.contracts.cases import case_order_ids, case_refs, case_trace
 from backend.financial_intelligence.context import EvaluationContext
+from backend.financial_intelligence.forecast import first_overdue_date
 from backend.financial_intelligence.model import FinancialStateRelease, Finding, Obligation, OrderState
 
 
@@ -24,13 +25,6 @@ class RecoveryContext:
     @property
     def order_ids(self) -> list[str]:
         return [order.order_id for order in self.orders]
-
-
-def case_order_ids(ref: CaseRef, release: FinancialStateRelease) -> list[str]:
-    if any(order.order_id == ref.case_key for order in release.orders):
-        return [ref.case_key]
-    keys = set(ref.finding_keys)
-    return sorted({item.scope_id for item in release.findings if item.finding_key in keys and item.scope_type == 'order'})
 
 
 def bind_context(ctx: EvaluationContext, release: FinancialStateRelease, case_key: str) -> RecoveryContext:
@@ -56,7 +50,7 @@ def bind_context(ctx: EvaluationContext, release: FinancialStateRelease, case_ke
     trace = tuple(case_trace(ctx, release, case_key))
     if not ref.first_divergence_step:
         ref = replace(ref, first_divergence_step=next((step.step for step in trace if step.status == 'diverged'), None))
-    rechecks = [order.recheck_on or ctx.policy.calendar.next_business_day(order.expected.due_with_grace)
+    rechecks = [first_overdue_date(order.expected.due_with_grace) if order.expected.due_with_grace else order.recheck_on
                 for order in orders if order.recheck_on or order.expected.due_with_grace]
     competing = frozenset(item.target for item in release.verification_tasks if len(item.candidates) > 1)
     return RecoveryContext(ref, findings, obligations, orders, trace, cut, min(rechecks, default=None), competing)

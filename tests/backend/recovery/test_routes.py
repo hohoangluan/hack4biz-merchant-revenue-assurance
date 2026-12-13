@@ -6,6 +6,7 @@ from backend.api.pipeline import DEFAULT_DATASET
 from backend.api.routes.recovery import ReleaseBinding, routes as recovery_routes
 from backend.api.routes.resolution import routes as resolution_routes
 from backend.governance.identity import Principal
+from backend.orchestrator.service import Orchestrator
 from backend.shared_state.zones import InMemoryZoneStore
 
 
@@ -16,7 +17,8 @@ def test_route_handlers_use_scoped_principal_and_exact_proposal_binding(demo, mo
     accountant = Principal('acc-first', 'First Accountant', {mid: 'accountant'})
     other_store = Principal('acc-other', 'Other Accountant', {'other': 'accountant'})
     store = InMemoryZoneStore()
-    api = SimpleNamespace(db=store._db, dataset=DEFAULT_DATASET, principal=lambda _: accountant)
+    api = SimpleNamespace(db=store._db, dataset=DEFAULT_DATASET, principal=lambda _: accountant,
+                          workflow=Orchestrator(store._db, DEFAULT_DATASET))
     monkeypatch.setattr(ReleaseBinding, '__call__', lambda self, merchant: demo[merchant])
     handlers = {pattern.rsplit('/', 1)[-1]: handler for _, pattern, handler in
                 recovery_routes(api) + resolution_routes(api)}

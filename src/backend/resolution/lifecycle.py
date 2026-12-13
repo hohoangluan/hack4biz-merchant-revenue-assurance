@@ -1,7 +1,6 @@
 """Deterministic C06 state transitions and audited commits."""
 from __future__ import annotations
 
-from threading import RLock
 from typing import Literal, TypedDict
 
 from backend.contracts import CaseLifecycle, CaseRef
@@ -12,7 +11,6 @@ Status = Literal['open', 'proposed', 'awaiting_approval', 'approved', 'sent_simu
 
 CASE_KIND = 'CaseLifecycle'
 HANDOFF_KIND = 'HandoffRecord'
-_LOCKS = tuple(RLock() for _ in range(32))
 _TRANSITIONS = {
     'open': {'proposed', 'resolved'},
     'proposed': {'awaiting_approval', 'watching', 'no_action', 'resolved', 'reopened'},
@@ -38,6 +36,7 @@ class CasePayload(TypedDict):
     status: Status
     outcome_attribution: str | None
     proposal_version: int | None
+    plan_bindings: list[dict]
     release_id: str
     order_ids: list[str]
     deadline: str | None
@@ -46,9 +45,6 @@ class CasePayload(TypedDict):
     handoff_id: str | None
     outcome: dict | None
 
-
-def merchant_lock(merchant_id: str) -> RLock:
-    return _LOCKS[hash(merchant_id) % len(_LOCKS)]
 
 
 def transition(current: Status, target: Status) -> Status:
@@ -64,7 +60,7 @@ def open_case(store: ZoneStore, case_ref: CaseRef, order_ids: list[str], *, dead
     if entry is not None:
         return entry
     payload: CasePayload = dict(case_ref=case_ref.to_dict(), **CaseLifecycle('open').to_dict(),
-                                proposal_version=None, release_id=case_ref.release_id, order_ids=order_ids,
+                                proposal_version=None, plan_bindings=[], release_id=case_ref.release_id, order_ids=order_ids,
                                 deadline=deadline, deadline_risk=deadline_risk, recheck_on=None, handoff_id=None,
                                 outcome=None)
     store.put('Z6', CASE_KIND, mid, key, dict(payload), 'resolution', expected_version=0)
@@ -77,9 +73,20 @@ def advance(store: ZoneStore, entry: dict, target: Status, actor: str, *, guard:
     mid, key = entry['merchant_id'], entry['key']
     current = entry['payload']['status']
     payload = {**entry['payload'], **(changes or {}), 'status': transition(current, target)}
+    details = {'from': current, 'to': target, 'proposal_version': payload['proposal_version'],
+               'release_id': payload['release_id'], 'transition_version': entry['version'] + 1}
+    payload['transition_receipt'] = {'actor': actor, 'detail': details}
     receipt = store.put('Z6', CASE_KIND, mid, key, payload, 'resolution', expected_version=entry['version'],
                         active_guard=guard)
-    store.audit(mid, actor, 'case_transition', key,
-                {'from': current, 'to': target, 'proposal_version': payload['proposal_version'],
-                 'release_id': payload['release_id']})
-    return {**entry, **receipt, 'payload': payload}
+    committed = {**entry, **receipt, 'payload': payload}
+    repair_transition_audit(store, committed)
+    return committed
+
+def repair_transition_audit(store: ZoneStore, entry: dict) -> None:
+    receipt = entry['payload'].get('transition_receipt')
+    if not receipt:
+        return
+    mid, key = entry['merchant_id'], entry['key']
+    if not any(row['action'] == 'case_transition' and row['detail'] == receipt['detail']
+               for row in store.audit_trail(mid, key)):
+        store.audit(mid, receipt['actor'], 'case_transition', key, receipt['detail'])

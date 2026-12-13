@@ -8,6 +8,7 @@ from datetime import date
 from typing import Literal
 
 from backend.common.calendar import BusinessCalendar
+from backend.common.canonical import digest
 from backend.contracts import ActionKind
 from backend.contracts.cases import BOOKS_CODES, cause_status
 from backend.financial_intelligence.model import Obligation
@@ -43,6 +44,10 @@ class Option:
     identifiers: tuple[tuple[str, str], ...] = ()
     sources: tuple[str, ...] = ()
     workflow_owner: str | None = None
+
+    def selection_id(self, release_id: str = '') -> str:
+        return digest([release_id, self.action.code, self.responsible_party,
+                       sorted(item.obligation_id for item in self.obligations)])
 
     @property
     def amount_vnd(self) -> int:
@@ -85,7 +90,7 @@ def permitted(action: Action, kind: str, context: RecoveryContext, basis: Basis,
     if action.kind == 'book_correction':
         return kind in {'correct_books', 'allocate_receipt'}
     if action.kind == 'chargeback_response':
-        return kind == 'dispute_debit' and (deadline is None or deadline >= context.cut.date())
+        return kind == 'dispute_debit' and deadline is not None and deadline >= context.cut.date()
     if action.kind == 'claim':
         return (kind in {'collect_from_partner', 'collect_from_customer'}
                 and (deadline is None or deadline >= context.cut.date()))
@@ -108,4 +113,8 @@ def eligible_options(context: RecoveryContext, options: Iterable[Option], blocke
             continue
         choices.append(option)
     refunds = [option for option in choices if option.action.kind == 'refund']
+    if context.ref.customer_money:
+        return refunds or [option for option in choices if option.action.kind in Disposition
+                           or (option.action.kind == 'request_data'
+                               and option.action.family == 'customer_evidence_review')]
     return refunds or choices
