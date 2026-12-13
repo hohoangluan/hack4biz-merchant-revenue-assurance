@@ -22,9 +22,11 @@ def product_fit(channel: str, method: str) -> tuple[str | None, bool]:
 def comparison(segment: dict, decision: str, profile: VPBankProfile | None) -> dict | None:
     """Compare only evidenced fit; do not invent terms or imply an offer."""
     channel, method, partner = segment["channel"], segment["method"], segment["partner"]
-    if method == "CASH" or partner in {"VPBANK", "unknown"}:
+    if method == "CASH" or partner == "VPBANK":
         return None
     product, direct = product_fit(channel, method)
+    if product is None:
+        return None
     if profile and direct:
         direct = method in profile["methods"] and (not profile["channels"] or channel in profile["channels"])
     metrics = segment["metrics"]
@@ -36,8 +38,10 @@ def comparison(segment: dict, decision: str, profile: VPBankProfile | None) -> d
         difference = "EcomPay can serve an independent web checkout, not marketplace escrow or its order protections."
     else:
         difference = "There is no demonstrated like-for-like replacement for the current channel workflow."
-    result = dict(product=profile["product"] if profile else None, channel=channel, method=method, partner=partner,
-                  top_choice=decision, comparison=difference,
+    result = dict(product=profile["product"] if profile else product, channel=channel, method=method, partner=partner,
+                  decision=decision, top_choice=None, ranking_status='insufficient_comparable_evidence',
+                  comparator=dict(role='incumbent', provider=partner if partner != 'unknown' else None),
+                  comparison=difference,
                   status=("incomplete" if direct or (product and not profile) else "no_direct_equivalent"),
                   status_reason=("No VPBank quote, SLA, eligibility or reconciliation export verified for this merchant."
                                  if profile else "The applicable VPBank snapshot profile is unavailable."),

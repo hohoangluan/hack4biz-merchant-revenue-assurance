@@ -3,7 +3,6 @@ from types import SimpleNamespace
 import pytest
 
 from backend.agents.fake import ScriptedLLM
-from backend.api.pipeline import release_body
 from backend.api.routes.optimization import routes
 from backend.governance.identity import Principal
 from backend.optimization.api import apply_owner_context, get_recommendations, recommend
@@ -74,14 +73,9 @@ def test_valid_ai_choice_uses_vetted_explanation(demo_releases):
 def test_routes_enforce_principal_scope_and_run_advice(monkeypatch, demo_releases):
     ctx, release = demo_releases[0]
     db = InMemoryZoneStore()._db
-    monkeypatch.setattr(db, "get_view", lambda _: {"payload": {"release_id": release.release_id}}, raising=False)
-    monkeypatch.setattr(db, "get_release", lambda _: release_body(release), raising=False)
-    api = SimpleNamespace(db=db, dataset=None, as_of=ctx.as_of)
-    entry = SimpleNamespace(snapshot=ctx.snapshot, release=release)
-    monkeypatch.setattr("backend.api.routes.optimization.run_pipeline", lambda *_: SimpleNamespace(results=[entry]))
-    llm = ScriptedLLM({})
-    monkeypatch.setattr("backend.api.routes.optimization.recommend",
-                        lambda store, ctx, release, _, **kwargs: recommend(store, ctx, release, llm, **kwargs))
+    monkeypatch.setenv("FINORA_AI_MODE", "cached")
+    api = SimpleNamespace(db=db, dataset=None, binding=lambda _: (ctx, release),
+                          workflow=SimpleNamespace(llm=ScriptedLLM({})))
     channels, listing, run = [handler for _, _, handler in routes(api)]
     owner = Principal("owner", "Test Owner", {ctx.merchant_id: "owner"})
     manager = Principal("manager", "Test Manager", {ctx.merchant_id: "manager"})

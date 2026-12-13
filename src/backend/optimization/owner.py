@@ -3,7 +3,24 @@ import re
 
 from backend.shared_state.zones import VersionConflict, ZoneStore
 
-from .recommend import DECISIONS, GOALS
+from .artifacts import RUN_KEY, RUN_KIND
+from .recommend import DECISIONS, GOALS, candidates, group_segments
+
+
+def recommendation_options(store, release):
+    from .api import get_recommendations
+
+    mid = release.merchant_id
+    groups = group_segments(release.metrics['channel_baseline']['segments'])
+    context = owner_context(store, mid)
+    return {row['channel']: [option.decision for option in candidates(groups[row['channel']], context.get(row['channel'], {}))]
+            if row['release_id'] == release.release_id and row.get('freshness') != 'needs_recheck' and row['channel'] in groups
+            else [] for row in get_recommendations(store, mid)}
+
+
+def recommendation_version(store, mid):
+    run = store.get_entry('Z7a', RUN_KIND, mid, RUN_KEY)
+    return run['version'] if run else 0
 
 _BOOLEANS = frozenset({"allow_process_changes", "allow_provider_change", "allow_new_channel",
                       "allow_drop", "replacement_confirmed"})
@@ -15,8 +32,7 @@ def owner_context(store: ZoneStore, merchant_id: str) -> dict:
     return store.get("Z7a", CONTEXT_KIND, merchant_id, CONTEXT_KEY) or {}
 
 
-def apply_owner_context(store: ZoneStore, merchant_id: str, answers: dict[str, dict]) -> dict:
-    """Apply a structured channel patch after P2 authorizes the owner command."""
+def validate_owner_context(answers: dict[str, dict]) -> dict:
     if not isinstance(answers, dict):
         raise ValueError("answers must map channels to their confirmed answers")
     patches = {}
@@ -37,7 +53,11 @@ def apply_owner_context(store: ZoneStore, merchant_id: str, answers: dict[str, d
             normalized["rejected_decisions"] = sorted(set(rejected))
         if normalized:
             patches[channel] = normalized
+    return patches
 
+def apply_owner_context(store: ZoneStore, merchant_id: str, answers: dict[str, dict]) -> dict:
+    """Apply a structured channel patch after P2 authorizes the owner command."""
+    patches = validate_owner_context(answers)
     for _attempt in range(3):
         entry = store.get_entry("Z7a", CONTEXT_KIND, merchant_id, CONTEXT_KEY)
         before = entry["payload"] if entry else {}

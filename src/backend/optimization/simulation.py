@@ -19,16 +19,20 @@ def simulate(metrics: dict[str, dict], window_days: int | None, *,
     elapsed = metrics.get("settlement_calendar_days", {}).get("value")
     sales = metrics.get("sales_revenue_vnd", {}).get("value")
     fee = metrics.get("effective_fee_bps", {}).get("value")
+    processing = metrics.get('processing_volume_vnd', {}).get('value')
     daily = daily if daily is not None and daily > 0 else None
     annual_sales = Decimal(sales) * 365 / window_days if sales is not None and window_days else None
+    annual_processing = Decimal(processing) * 365 / window_days if processing and window_days else None
     results = []
     for name, speed_change, fee_change in (("low", -1, -25), ("base", 1, 25), ("high", 2, 50)):
         faster = min(speed_change, elapsed) if elapsed is not None else None
         fee_delta = min(fee_change, fee) if fee is not None and fee >= 0 else None
         capital = Decimal(str(daily)) * faster if daily is not None and faster is not None else None
-        savings = annual_sales * Decimal(str(fee_delta)) / 10_000 if annual_sales is not None and fee_delta is not None else None
+        savings = (annual_processing * Decimal(str(fee_delta)) / 10_000
+                   if annual_processing is not None and fee_delta is not None else None)
         results.append(dict(name=name, status="conditional", conditions=[
             "Same channel segment, transaction mix and sales rate; no migration or fixed fees included.",
+            "Fee sensitivity covers only the observed customer-paid processing sample, not all seller sales.",
             "Working capital excludes cancelled, duplicate-capture and customer-refund orders.",
             "Speed and pricing changes are illustrative sensitivity inputs, not provider terms.",
         ], metrics={
@@ -38,6 +42,7 @@ def simulate(metrics: dict[str, dict], window_days: int | None, *,
             "baseline_settlement_days": _metric(elapsed, "calendar_days", "observed"),
             "baseline_fee_bps": _metric(fee, "bps", "observed"),
             "annual_sales_vnd": _metric(round(annual_sales) if annual_sales is not None else None, "VND/year"),
+            "processing_volume_vnd": _metric(processing, "VND", "observed"),
             "days_faster": _metric(faster, "calendar_days"),
             "fee_delta_bps": _metric(fee_delta, "bps"),
             "capital_rate": _metric(float(capital_rate), "fraction/year"),

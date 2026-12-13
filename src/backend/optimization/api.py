@@ -8,6 +8,7 @@ from backend.common.canonical import digest
 from backend.contracts import ChannelRecommendation
 from backend.financial_intelligence.context import EvaluationContext
 from backend.financial_intelligence.model import FinancialStateRelease
+from backend.knowledge.retrieval import list_alerts
 from backend.policy_catalog.vpbank import VPBankProfile, load_vpbank_profiles
 from backend.shared_state.zones import VersionConflict, ZoneStore
 
@@ -36,7 +37,7 @@ def channel_metrics(ctx: EvaluationContext, release: FinancialStateRelease) -> d
 
 def _channel_payload(store: ZoneStore, mid: str, release_id: str, channel: str, segments: list[dict],
                      context: dict, window: dict, profiles: dict[str, VPBankProfile], key: str, policy_id: str,
-                     prompt: Prompt, llm: LLM | None, mode: AiMode) -> dict:
+                     prompt: Prompt, llm: LLM | None, mode: AiMode, alerts: list[dict] | None = None) -> dict:
     options = candidates(segments, context)
     primary = segments[0]
     questions = owner_questions(primary["method"])
@@ -49,9 +50,11 @@ def _channel_payload(store: ZoneStore, mid: str, release_id: str, channel: str, 
                     vpbank_alternative=None, vpbank_comparisons=[], comparison_refs=[],
                     unknowns_for_owner=questions, conditions=["Review the restrictions before proposing another strategy."])
 
+    possible_comparisons = [result for segment in segments if (result := comparison(
+        segment, 'unranked', profiles.get(product_fit(channel, segment['method'])[0]))) is not None]
     selected, rationale, agent = choose(store, mid, prompt, options,
                                         [row["metrics"] for row in segments], context.get("goal"), key, policy_id,
-                                        llm, mode)
+                                        llm, mode, confirmed=context, alerts=alerts, comparisons=possible_comparisons)
     focus = process_segment(segments) if selected.decision == "process_change" else primary
     common["focus_segment"] = {field: focus[field] for field in ("partner", "method")}
     if selected.decision == "process_change" and focus["method"] in {"VIETQR", "TRANSFER", "QR_GATEWAY"}:
@@ -72,7 +75,7 @@ def _channel_payload(store: ZoneStore, mid: str, release_id: str, channel: str, 
                             dict(input_key=comparison_key, release_id=release_id, window=window, **result))
             comparison_refs.append(artifact_ref(entry))
     recommendation = ChannelRecommendation(mid, channel, selected.decision, rationale, focus["metrics"],
-                                           [selected.condition], owner_questions(focus["method"]),
+                                           [selected.condition], agent.payload['owner_checks'] or owner_questions(focus["method"]),
                                            next(iter(comparisons), None), scenarios)
     return dict(common, **recommendation.to_dict(), status="advisory", source=agent.source, model=agent.model,
                 prompt_version=agent.prompt_version, cache_key=agent.cache_key, trace=agent.trace,
@@ -86,10 +89,14 @@ def _recommend(store: ZoneStore, ctx: EvaluationContext, release: FinancialState
     if not release.may_activate or release.integrity.get("status") != "passed":
         raise ValueError("only current, integrity-checked releases support recommendations")
     mid, release_id, policy_id = ctx.merchant_id, release.release_id, ctx.policy.policy_id
-    prompt = load_prompt("optimization", version=1)
+    prompt = load_prompt("optimization", version=2)
     context = owner_context(store, mid)
     window = baseline["window"]
     groups = group_segments(baseline["segments"])
+    alerts = [item.to_dict() for item in list_alerts(store, mid, ctx.as_of)]
+    by_channel = {channel: [item for item in alerts if item['subject'].get('channel') == channel or
+                  (item['subject'].get('responsible_party') and item['subject']['responsible_party'] in
+                   {segment['partner'] for segment in segments})] for channel, segments in groups.items()}
     context = {channel: context.get(channel, {}) for channel in groups}
     try:
         mode = ai_mode()
@@ -99,20 +106,20 @@ def _recommend(store: ZoneStore, ctx: EvaluationContext, release: FinancialState
         mode = "off"
     model = llm.model if llm is not None else None
     settings = [release_id, policy_id, prompt.prompt_version, model, mode, window, profiles, str(DEFAULT_CAPITAL_RATE)]
-    run_key = digest([settings, groups, context])
+    run_key = digest([settings, groups, context, by_channel])
     previous = store.get("Z7a", RUN_KIND, mid, RUN_KEY)
     if previous and previous["input_key"] == run_key:
         return read_run(store, mid, previous)
 
     refs = []
     for channel, segments in groups.items():
-        key = digest([settings, segments, context[channel]])
+        key = digest([settings, segments, context[channel], by_channel[channel]])
         active = store.get_entry("Z7a", RECOMMENDATION_KIND, mid, channel)
         if active and active["payload"]["input_key"] == key:
             refs.append(artifact_ref(active))
             continue
         payload = _channel_payload(store, mid, release_id, channel, segments, context[channel], window,
-                                   profiles, key, policy_id, prompt, llm, mode)
+                                   profiles, key, policy_id, prompt, llm, mode, by_channel[channel])
         entry = publish(store, mid, "Z7a", RECOMMENDATION_KIND, channel, payload)
         refs.append(artifact_ref(entry))
     current = owner_context(store, mid)

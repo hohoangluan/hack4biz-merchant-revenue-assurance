@@ -58,13 +58,16 @@ def test_unassigned_credit_does_not_become_sales(demo_releases):
 
 def test_simulation_units_and_unknowns():
     metrics = {"daily_receipts_vnd": {"value": 100_000}, "settlement_calendar_days": {"value": 4},
-               "sales_revenue_vnd": {"value": 3_650_000}, "effective_fee_bps": {"value": 200}}
+               "sales_revenue_vnd": {"value": 3_650_000}, "processing_volume_vnd": {"value": 2_000_000},
+               "effective_fee_bps": {"value": 200}}
     cases = simulate(metrics, 365)
     assert [case["name"] for case in cases] == ["low", "base", "high"]
     base = cases[1]["metrics"]
     reduction = base["days_faster"]["value"]
     assert base["working_capital_released_vnd"]["value"] == 100_000 * reduction
     assert base["annual_capital_cost_benefit_vnd"]["value"] == 12_000 * reduction
-    assert base["annual_fee_savings_vnd"]["value"] == 365 * base["fee_delta_bps"]["value"]
+    assert base["annual_fee_savings_vnd"]["value"] == 200 * base["fee_delta_bps"]["value"]
+    assert simulate({**metrics, 'processing_volume_vnd': {'value': None}}, 365)[1]['metrics'][
+        'annual_fee_savings_vnd']['value'] is None
     assert all(metric["basis"] in {"observed", "assumed"} for case in cases for metric in case["metrics"].values())
     assert simulate({}, None)[1]["metrics"]["annual_fee_savings_vnd"]["value"] is None
