@@ -24,15 +24,19 @@ def execute(llm, *, tools=(), context=None):
 def test_buyer_pii_never_reaches_initial_or_follow_up_messages():
     context = {'customer_name': 'Nguyen Test', 'customer_phone_masked': '098***1234',
                'customer_email': 'buyer@example.test', 'customer_address': '123 Secret Street',
-               'buyer': {'name': 'Nested Buyer'}, 'repeated': 'Nguyen Test at 123 Secret Street; Nested Buyer'}
-    response = {'customer_name': 'Tool Buyer', 'summary': 'Tool Buyer, +84990123456'}
+               'buyer': {'name': 'Nested Buyer'}, 'repeated': 'Nguyen Test at 123 Secret Street; Nested Buyer',
+               'knowledge': [{'statement': 'Test Person lives at 44 Hidden Lane'}],
+               'explanation': {'owner': 'Another Person lives at 89 Private Road'}}
+    response = {'customer_name': 'Tool Buyer', 'summary': 'Tool Buyer, +84990123456',
+                'narrative': ['Unlisted Buyer lives at 23 Fictional Court']}
     tool = ReadTool('read_record', 'Read a record', ARGS, lambda mid, args: response, frozenset({'PAY-1'}))
     llm = ScriptedLLM({'test': [tool_call({'ref': 'PAY-1'}), {'status': 'ok'}]})
     assert execute(llm, tools=[tool], context=context).source == 'ai'
     assert len(llm.calls) == 2
     assert llm.calls[0]['tools'][0]['function']['description'] == 'Read a record'
     messages = json.dumps(llm.calls, ensure_ascii=False)
-    for value in (*list(context.values())[:4], 'Tool Buyer', 'Nested Buyer', '+84990123456'):
+    for value in (*list(context.values())[:4], 'Tool Buyer', 'Nested Buyer', '+84990123456',
+                  'Test Person', 'Hidden Lane', 'Private Road', 'Fictional Court'):
         assert value not in messages
     assert '[redacted]' in messages
 

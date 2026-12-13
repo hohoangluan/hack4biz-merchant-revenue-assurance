@@ -9,15 +9,45 @@ REDACTED = '[redacted]'
 _PRIVATE = re.compile(r'(?:buyer|customer|payer|recipient|sender|consignee|shipping|billing)'
                       r'(?:full)?(?:name|phone|mobile|address|email).*', re.I)
 _PERSON_FIELDS = {'buyer', 'customer', 'payer', 'recipient', 'sender', 'consignee'}
-_FREE_TEXT = {'description', 'memo', 'note', 'notes', 'latestnote', 'bankdescription'}
+# Source-system free text may hold names or addresses nobody can detect reliably: never shown to a model.
+_SOURCE_TEXT = {'description', 'memo', 'latestnote', 'bankdescription', 'customernote', 'buyernote', 'freetext',
+                'reasontext', 'failurereason', 'holdreason', 'symptom'}
+# Text written inside Finora by a named person or by an agent that only saw masked input. Omitted at the model
+# boundary by default; in 'scan' mode it is kept with known buyer values, phones and emails redacted.
+_AUTHORED_TEXT = {'note', 'notes', 'statement', 'approvalnote', 'businessnote', 'narrative', 'explanation', 'what'}
+_FREE_TEXT = _SOURCE_TEXT | _AUTHORED_TEXT
 _EMAIL = re.compile(r'[\w.%+\-]+@[\w.\-]+\.[A-Za-z]{2,}')
 _PHONE = re.compile(r'(?<![\w-])(?:\+?84[ .()-]*|0)(?:[0-9*xX][ .()-]*){8,10}[0-9*xX](?!\w)')
+
+
+_SURNAMES = ('nguyễn', 'nguyen', 'trần', 'tran', 'lê', 'phạm', 'pham', 'hoàng', 'hoang', 'huỳnh', 'huynh',
+             'phan', 'vũ', 'võ', 'đặng', 'bùi', 'bui', 'đỗ', 'ngô', 'dương', 'trương', 'truong', 'đinh', 'lương')
+_TITLE = r'[A-ZÀ-ỸĐ][a-zà-ỹđ]+'
+_PERSONAL = [
+    re.compile(r'\b(?:lives? at|living at|sống tại|ở tại|địa chỉ|address)\b', re.I),
+    re.compile(r'\b\d+[\w/-]*\s+(?:\w+\s+){0,4}?(?:street|st|road|rd|lane|drive|grove|court|avenue|ave|boulevard)\b',
+               re.I),
+    re.compile(r'\b(?:đường|phố|ngõ|ngách|hẻm|phường|quận|huyện|xã|thôn|ấp)\s+(?:số\s+)?[\wÀ-ỹ]', re.I),
+    re.compile(rf'\b(?:anh|chị|chi|em|cô|chú|bác|ông|bà|mr|mrs|ms|miss)\.?\s+{_TITLE}'),
+    re.compile(rf'\b(?:{"|".join(_SURNAMES)})\s+{_TITLE}', re.I),
+]
+
+
+def looks_personal(text: str) -> bool:
+    """Heuristic for typed text that seems to name, locate or contact a person."""
+    return bool(_EMAIL.search(text) or _PHONE.search(text) or any(rule.search(text) for rule in _PERSONAL))
 
 
 def _private(key: object) -> bool:
     name = re.sub(r'[^a-z0-9]', '', str(key).casefold())
     return name in _PERSON_FIELDS or bool(_PRIVATE.fullmatch(name)) or name.startswith((
         'phone', 'mobile', 'email', 'address', 'contactemail', 'fullname', 'contactphone', 'contactaddress'))
+
+def mask_narrative(value: str, *, known_values: Iterable[str] = ()) -> str:
+    """Keep text a named person wrote unless it looks personal; always redact known buyer values."""
+    if not value or not value.strip():
+        return ''
+    return mask_pii({'note': value}, known_values=known_values, authored='guard')['note']
 
 
 def _strings(value: object) -> set[str]:
@@ -45,16 +75,54 @@ def pii_values(value: object) -> set[str]:
     return set()
 
 
-def mask_pii(value: Any, *, known_values: Iterable[str] = ()) -> Any:
-    """Return a redacted JSON-shaped copy without changing the input."""
+def mask_pii(value: Any, *, known_values: Iterable[str] = (), authored: str = 'omit') -> Any:
+    """Return a redacted JSON-shaped copy without changing the input.
+
+    authored='omit' drops every free-text field (safest, the default). authored='scan' keeps Finora-authored
+    text (notes, statements, explanations) with known buyer values, phones and emails redacted; source-system
+    free text is still dropped. authored='guard' is 'scan' plus dropping any authored text that looks personal
+    (used for human notes and for authored text sent to a model).
+    """
+    if authored not in ('omit', 'scan', 'guard'):
+        raise ValueError("authored must be 'omit', 'scan' or 'guard'")
     sensitive = sorted(pii_values(value) | {item for item in known_values if item}, key=lambda item: (-len(item), item))
     repeats = re.compile('|'.join(re.escape(item) for item in sensitive), re.I) if sensitive else None
 
+    def omit_narrative(item: Any) -> Any:
+        if isinstance(item, Mapping):
+            return {mask(key): omit_narrative(child) for key, child in item.items()}
+        if isinstance(item, (list, tuple)):
+            return [omit_narrative(child) for child in item]
+        return None if item is None else REDACTED
+
+    def guard(item: Any) -> Any:
+        if isinstance(item, str):
+            return REDACTED if looks_personal(item) else mask(item)
+        if isinstance(item, Mapping):
+            return {mask(key): guard(child) for key, child in item.items()}
+        if isinstance(item, (list, tuple)):
+            return [guard(child) for child in item]
+        return mask(item)
+
     def mask(item: Any) -> Any:
         if isinstance(item, Mapping):
-            return {mask(key): (REDACTED if val is not None and (_private(key) or
-                    re.sub(r'[^a-z0-9]', '', str(key).casefold()) in _FREE_TEXT) else mask(val))
-                    for key, val in item.items()}
+            output = {}
+            for key, value in item.items():
+                field = re.sub(r'[^a-z0-9]', '', str(key).casefold())
+                if value is not None and _private(key):
+                    safe = REDACTED
+                elif field in _AUTHORED_TEXT and authored == 'scan':
+                    safe = mask(value)
+                elif field in _AUTHORED_TEXT and authored == 'guard':
+                    safe = guard(value)
+                elif field in _FREE_TEXT:
+                    safe = omit_narrative(value)
+                elif field == 'questionsforaccountant' and isinstance(value, (list, tuple)):
+                    safe = [mask(child) if isinstance(child, Mapping) else omit_narrative(child) for child in value]
+                else:
+                    safe = mask(value)
+                output[mask(key)] = safe
+            return output
         if isinstance(item, (list, tuple)):
             return [mask(child) for child in item]
         if isinstance(item, str):

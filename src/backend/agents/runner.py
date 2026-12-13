@@ -7,11 +7,11 @@ from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from typing import Any
 
-from backend.api.db_client import DatabaseUnavailable
+from backend.shared_state.errors import DatabaseUnavailable
 from backend.contracts import Source
 
 from .cache import AgentCache, cache_key
-from .llm import AiMode, LLM, LLMError, OpenAICompatibleLLM, ai_mode
+from .llm import AiMode, LLM, LLMError, OpenAICompatibleLLM, agent_timeout, ai_mode
 from .pii import mask_pii, pii_values
 from .prompts import Prompt
 from .schema import check_schema
@@ -77,10 +77,11 @@ def _tool_response(tool: ReadTool | None, args: dict, merchant_id: str) -> Any:
 def run_agent(prompt: Prompt, *, merchant_id: str, context: dict, schema: dict,
               fallback: Callable[[str], dict], tools: Collection[ReadTool] = (), llm: LLM | None = None,
               cache: AgentCache | None = None, case_version: str = '', knowledge_snapshot_version: str = '',
-              policy_version: str = '', mode: AiMode | None = None, timeout: float = 60.0,
+              policy_version: str = '', mode: AiMode | None = None, timeout: float | None = None,
               known_pii: Collection[str] = ()) -> AgentResult:
     """Return checked JSON or a deterministic caller-defined fallback."""
     mode = ai_mode() if mode is None else mode
+    timeout = agent_timeout() if timeout is None else timeout
     if mode not in ('cached', 'live', 'off') or not merchant_id or timeout <= 0:
         raise ValueError('invalid agent runtime configuration')
     trace: dict = {'tools': [], 'rounds': 0, 'stop_reason': ''}
@@ -89,7 +90,7 @@ def run_agent(prompt: Prompt, *, merchant_id: str, context: dict, schema: dict,
 
     def fail(reason: str) -> AgentResult:
         trace['stop_reason'] = reason
-        return AgentResult(mask_pii(fallback(reason), known_values=sensitive), 'fallback', model,
+        return AgentResult(mask_pii(fallback(reason), known_values=sensitive, authored='scan'), 'fallback', model,
                            prompt.prompt_version, key, trace)
 
     if mode == 'off':
@@ -110,7 +111,7 @@ def run_agent(prompt: Prompt, *, merchant_id: str, context: dict, schema: dict,
         try:
             hit = cache.get(merchant_id, key)
             if hit is not None and check_schema(hit['payload'], schema) and _in_scope(hit['payload'], merchant_id):
-                return AgentResult(mask_pii(hit['payload'], known_values=sensitive), 'ai', model,
+                return AgentResult(mask_pii(hit['payload'], known_values=sensitive, authored='scan'), 'ai', model,
                                    prompt.prompt_version, key, {**hit['trace'], 'stop_reason': 'cache_hit'})
         except (DatabaseUnavailable, KeyError, ValueError, TypeError):
             pass
@@ -118,7 +119,7 @@ def run_agent(prompt: Prompt, *, merchant_id: str, context: dict, schema: dict,
     if len(bounded) != len(tools):
         raise ValueError('duplicate tool names')
     definitions = [tool.definition() for tool in tools]
-    safe_context = mask_pii(context, known_values=sensitive)
+    safe_context = mask_pii(context, known_values=sensitive, authored='guard')
     messages = [{'role': 'system', 'content': prompt.system},
                 {'role': 'user', 'content': json.dumps(safe_context, ensure_ascii=False)}]
     deadline = time.monotonic() + timeout
@@ -128,17 +129,17 @@ def run_agent(prompt: Prompt, *, merchant_id: str, context: dict, schema: dict,
         if remaining <= 0:
             return fail('timeout')
         try:
-            safe_definitions = mask_pii(definitions, known_values=sensitive)
+            safe_definitions = mask_pii(definitions, known_values=sensitive, authored='scan')
             for definition, safe in zip(definitions, safe_definitions):
                 safe['function']['description'] = mask_pii(definition['function']['description'],
-                                                          known_values=sensitive)
-            reply = llm.complete(prompt.agent, mask_pii(messages, known_values=sensitive), safe_definitions,
+                                                          known_values=sensitive, authored='scan')
+            reply = llm.complete(prompt.agent, mask_pii(messages, known_values=sensitive, authored='guard'), safe_definitions,
                                  timeout=remaining)
             if time.monotonic() >= deadline:
                 return fail('timeout')
             calls = reply.get('tool_calls')
             if not calls:
-                payload = mask_pii(_object(reply.get('content')), known_values=sensitive)
+                payload = mask_pii(_object(reply.get('content')), known_values=sensitive, authored='scan')
                 if not check_schema(payload, schema) or not _in_scope(payload, merchant_id):
                     return fail('validation_failed')
                 trace['stop_reason'] = 'completed'
@@ -166,12 +167,12 @@ def run_agent(prompt: Prompt, *, merchant_id: str, context: dict, schema: dict,
                     entry['status'] = 'denied'
                     return fail('scope_denied')
                 sensitive.update(pii_values(response))
-                entry.update(status='ok', ref=mask_pii(args.get('ref'), known_values=sensitive))
-                safe_args = mask_pii(args, known_values=sensitive)
+                entry.update(status='ok', ref=mask_pii(args.get('ref'), known_values=sensitive, authored='scan'))
+                safe_args = mask_pii(args, known_values=sensitive, authored='scan')
                 safe_calls.append({'id': call['id'], 'type': 'function', 'function': {
                     'name': name, 'arguments': json.dumps(safe_args, ensure_ascii=False)}})
                 tool_messages.append({'role': 'tool', 'tool_call_id': call['id'],
-                                      'content': json.dumps(mask_pii(response, known_values=sensitive),
+                                      'content': json.dumps(mask_pii(response, known_values=sensitive, authored='guard'),
                                                             ensure_ascii=False)})
             messages += [{'role': 'assistant', 'content': None, 'tool_calls': safe_calls}, *tool_messages]
         except TimeoutError:
