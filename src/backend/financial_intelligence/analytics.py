@@ -2,11 +2,15 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from dataclasses import dataclass, field
+from datetime import date, timedelta
 
 from backend.policy_catalog import PolicySnapshot
+from backend.data_integration.models import Record
 
+from .actuals import OrderActuals
 from .diagnosis import Diagnosis
-from .forecast import primary_capture
+from .forecast import clock_time, primary_capture
 from .matching import MatchIndex
 from .model import Dim
 
@@ -89,4 +93,222 @@ def compute_metrics(ix: MatchIndex, diag: Diagnosis, policy: PolicySnapshot, as_
             non_sales[c.label]["count"] += 1
             non_sales[c.label]["amount_vnd"] += c.amount_vnd
     return {"by_provider_method": out, "non_sales_bank_lines": dict(sorted(non_sales.items())),
-            "period_costs_vnd": sum(l.get("amount_vnd") for l in ix.period_lines)}
+            "period_costs_vnd": sum(l.get("amount_vnd") for l in ix.period_lines),
+            "channel_baseline": channel_baseline(ix, diag, policy, as_of)}
+
+
+def _observed(value: int | float | None, unit: str, sample_size: int) -> dict:
+    return dict(value=value, unit=unit, basis="observed", sample_size=sample_size)
+
+
+def _rate(numerator: int, denominator: int, count: int, unit: str = "fraction", scale: int = 1) -> dict:
+    value = round(numerator * scale / denominator, 4) if denominator else None
+    return dict(_observed(value, unit, count), numerator=numerator, denominator=denominator)
+
+
+def _week(day: date) -> str:
+    return (day - timedelta(days=day.weekday())).isoformat()
+
+
+def _receipt_events(ix: MatchIndex, actual: OrderActuals, as_of: date) -> tuple[dict[date, int], list[date]]:
+    amounts: dict[date, int] = defaultdict(int)
+    paid_days = []
+    for line in actual.received_lines:
+        day = ix.settlement_bank[line.get("settlement_id")].get("booking_date")
+        if day is not None and day <= as_of:
+            amount = line.get("amount_vnd")
+            amounts[day] += amount
+            if line.get("line_type") == "sale" and amount > 0:
+                paid_days.append(day)
+    for bank in actual.transfer_credits + actual.provider_debits:
+        day = bank.get("booking_date")
+        if day is not None and day <= as_of:
+            amounts[day] += bank.get("amount_vnd")
+            if bank.get("amount_vnd") > 0:
+                paid_days.append(day)
+    return amounts, paid_days
+
+
+@dataclass
+class _Segment:
+    orders: int = 0
+    captures: int = 0
+    matched: int = 0
+    captured_value: int = 0
+    matched_value: int = 0
+    exceptions: int = 0
+    receipt_orders: int = 0
+    receipts: int = 0
+    eligible_receipts: int = 0
+    eligible_receipt_orders: int = 0
+    sales: int = 0
+    sales_orders: int = 0
+    fee_base: int = 0
+    fee: int = 0
+    fee_samples: int = 0
+    known_exposure: int = 0
+    exposure: int = 0
+    shortfall: int = 0
+    excess: int = 0
+    ageing: dict[str, int] = field(default_factory=lambda: {"0-5": 0, "6-20": 0, ">20": 0, "unknown": 0})
+    shortfall_ageing: dict[str, int] = field(default_factory=lambda: {"0-5": 0, "6-20": 0, ">20": 0, "unknown": 0})
+    excess_ageing: dict[str, int] = field(default_factory=lambda: {"0-5": 0, "6-20": 0, ">20": 0, "unknown": 0})
+    deductions: dict[str, int] = field(default_factory=lambda: defaultdict(int))
+    trend: dict[str, dict[str, int]] = field(default_factory=lambda: defaultdict(
+        lambda: dict(orders=0, exception_orders=0, sales_revenue_vnd=0, receipts_vnd=0)))
+    elapsed_business: list[int] = field(default_factory=list)
+    elapsed_calendar: list[int] = field(default_factory=list)
+    sla_days: list[int] = field(default_factory=list)
+    with_sla: int = 0
+    on_time: int = 0
+
+    def payload(self, window_days: int) -> dict:
+        return dict(metrics={
+            "order_count": _observed(self.orders, "orders", self.orders),
+            "match_rate": _rate(self.matched, self.captures, self.captures),
+            "match_rate_by_value": _rate(self.matched_value, self.captured_value, self.captures),
+            "exception_rate": _rate(self.exceptions, self.orders, self.orders),
+            "effective_fee_bps": _rate(self.fee, self.fee_base, self.fee_samples, "bps", 10000),
+            "sla_on_time_rate": _rate(self.on_time, self.with_sla, self.with_sla),
+            "settlement_business_days": _observed(_pct(self.elapsed_business, .5), "business_days",
+                                                   len(self.elapsed_business)),
+            "settlement_business_days_p90": _observed(_pct(self.elapsed_business, .9), "business_days",
+                                                       len(self.elapsed_business)),
+            "sla_business_days": _observed(_pct(self.sla_days, .5), "business_days", len(self.sla_days)),
+            "settlement_calendar_days": _observed(_pct(self.elapsed_calendar, .5), "calendar_days",
+                                                   len(self.elapsed_calendar)),
+            "sales_revenue_vnd": _observed(self.sales, "VND", self.sales_orders),
+            "receipts_vnd": _observed(self.receipts, "VND", self.receipt_orders),
+            "daily_receipts_vnd": _rate(self.receipts, window_days if self.receipt_orders else 0,
+                                        self.receipt_orders, "VND/calendar_day"),
+            "daily_eligible_receipts_vnd": _rate(self.eligible_receipts, window_days if self.eligible_receipt_orders else 0,
+                                                 self.eligible_receipt_orders, "VND/calendar_day"),
+            "open_exposure_vnd": _observed(self.exposure, "VND", self.known_exposure),
+            "open_shortfall_vnd": _observed(self.shortfall, "VND", self.known_exposure),
+            "open_excess_vnd": _observed(self.excess, "VND", self.known_exposure),
+        }, deductions_vnd=dict(sorted(self.deductions.items())), ageing_vnd=self.ageing,
+            shortfall_ageing_vnd=self.shortfall_ageing, excess_ageing_vnd=self.excess_ageing,
+            exposure_unknown_orders=self.orders - self.known_exposure,
+            trend=[dict(week_start=week, **values) for week, values in sorted(self.trend.items())])
+
+
+def _observe_deductions(segment: _Segment, ix: MatchIndex, actual: OrderActuals, captures: list[Record],
+                        as_of: date) -> None:
+    for line in actual.received_lines:
+        day = ix.settlement_bank[line.get("settlement_id")].get("booking_date")
+        amount = line.get("amount_vnd")
+        if day is not None and day <= as_of and amount < 0:
+            segment.deductions[line.get("line_type")] -= amount
+    if captures:
+        primary = captures[0]
+        rail = primary.get("provider_code"), primary.get("method_code")
+        for capture in captures:
+            if (capture.get("provider_code"), capture.get("method_code")) != rail:
+                continue
+            eligible_lines = [line for line in actual.received_lines
+                              if capture.get("provider_txn_id")
+                              and line.get("provider_txn_id") == capture.get("provider_txn_id")
+                              and (day := ix.settlement_bank[line.get("settlement_id")].get("booking_date"))
+                              and day <= as_of]
+            sale = sum(line.get("amount_vnd") for line in eligible_lines if line.get("line_type") == "sale")
+            fees = [line.get("amount_vnd") for line in eligible_lines if line.get("line_type") == "payment_fee"]
+            if sale > 0 and fees:
+                segment.fee_base += sale
+                segment.fee -= sum(fees)
+                segment.fee_samples += 1
+
+
+def channel_baseline(ix: MatchIndex, diag: Diagnosis, policy: PolicySnapshot, as_of: date) -> dict:
+    """Project C02-linked order, payout and credit observations by channel."""
+    groups: dict[tuple[str, str, str], _Segment] = defaultdict(_Segment)
+    days: set[date] = set()
+    findings = {finding.finding_key: finding for finding in diag.findings}
+    for state in diag.orders:
+        order = ix.orders[state.order_id]
+        order_time = order.get("order_time")
+        if order_time is None or order_time.date() > as_of:
+            continue
+        order_day = order_time.date()
+        days.add(order_day)
+        payment, captures = primary_capture(ix, order.key)
+        partner = payment.get("provider_code") if payment else None
+        method = payment.get("method_code") if payment else None
+        segment = groups[state.channel_code or "unknown", partner or "unknown", method or "unknown"]
+        segment.orders += 1
+        payout_eligible = bool(captures) and method != "CASH"
+        segment.captures += payout_eligible
+        week = segment.trend[_week(order_day)]
+        week["orders"] += 1
+        actual = diag.actuals[order.key]
+        cancelled = bool(order.get("cancelled_at")) or order.get("fulfillment_status") == "cancelled"
+        gross = (captures[0].get("amount_vnd") or 0) if captures else 0
+        if captures and not cancelled:
+            seller_basis = order.get("seller_basis_vnd")
+            payable = order.get("customer_payable_vnd")
+            if seller_basis is not None and payable and gross > 0:
+                sales = round(seller_basis * min(gross, payable) / payable)
+                segment.sales += sales
+                segment.sales_orders += 1
+                week["sales_revenue_vnd"] += sales
+
+        receipts, paid_days = _receipt_events(ix, actual, as_of)
+        segment.matched += bool(payout_eligible and paid_days)
+        segment.captured_value += gross if payout_eligible else 0
+        segment.matched_value += gross if payout_eligible and paid_days else 0
+        if receipts and state.attributed_receipt_vnd is not None:
+            segment.receipt_orders += 1
+            if not cancelled and state.customer_refund_gross_vnd == 0 and len(captures) == 1:
+                segment.eligible_receipt_orders += 1
+                segment.eligible_receipts += sum(receipts.values())
+            for day, amount in receipts.items():
+                days.add(day)
+                segment.receipts += amount
+                segment.trend[_week(day)]["receipts_vnd"] += amount
+        start = (clock_time(order, payment)[0] if payment else None) or order_time
+        due = state.expected.expected_payout_date
+        _observe_deductions(segment, ix, actual, captures, as_of)
+        if captures and paid_days and (paid_day := max(paid_days)) >= start.date():
+            segment.elapsed_business.append(policy.calendar.business_days_between(start.date(), paid_day))
+            segment.elapsed_calendar.append((paid_day - start.date()).days)
+            if due:
+                segment.sla_days.append(policy.calendar.business_days_between(start.date(), due))
+                segment.with_sla += 1
+                segment.on_time += paid_day <= due
+
+        exceptions = [findings[key] for key in state.finding_keys if findings[key].is_exception]
+        segment.exceptions += bool(exceptions)
+        week["exception_orders"] += bool(exceptions)
+        if state.open_exposure_vnd is not None:
+            segment.known_exposure += 1
+            segment.exposure += state.open_exposure_vnd
+            for finding in exceptions:
+                amount = finding.exposure_vnd or 0
+                segment.shortfall += max(amount, 0)
+                segment.excess += max(-amount, 0)
+                due = finding.details.get("due_with_grace")
+                late = policy.calendar.business_days_between(due, as_of) if due and due <= as_of else None
+                bucket = "unknown" if late is None else "0-5" if late <= 5 else "6-20" if late <= 20 else ">20"
+                segment.ageing[bucket] += amount
+                segment.shortfall_ageing[bucket] += max(amount, 0)
+                segment.excess_ageing[bucket] += max(-amount, 0)
+
+    non_sales: dict[str, dict[str, int]] = defaultdict(lambda: dict(count=0, amount_vnd=0))
+    for key, classification in ix.bank_class.items():
+        day = ix.bank_lines[key].get("booking_date")
+        if day is None or day > as_of or classification.amount_vnd <= 0:
+            continue
+        if classification.label == "customer_transfer" and key not in ix.bank_order:
+            label = "unidentified_credit"
+        elif not classification.is_sales:
+            label = classification.label
+        else:
+            continue
+        non_sales[label]["count"] += 1
+        non_sales[label]["amount_vnd"] += classification.amount_vnd
+
+    start, end = (min(days), max(days)) if days else (None, None)
+    window_days = (end - start).days + 1 if start and end else 0
+    return dict(window=dict(start=start.isoformat() if start else None, end=end.isoformat() if end else None,
+                            calendar_days=window_days), non_sales_credits=dict(sorted(non_sales.items())),
+                segments=[dict(channel=channel, partner=partner, method=method, **segment.payload(window_days))
+                          for (channel, partner, method), segment in sorted(groups.items())])
