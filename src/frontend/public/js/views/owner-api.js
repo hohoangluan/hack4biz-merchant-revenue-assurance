@@ -1,4 +1,4 @@
-import { projectMetrics, projectRecommendations } from './owner-projections.js';
+import { projectRecommendations } from './owner-projections.js';
 const segment = encodeURIComponent;
 export function createOwnerApi({
   mock = false,
@@ -6,7 +6,6 @@ export function createOwnerApi({
   transport = fetch,
   storage,
 } = {}) {
-  const previews = new Set();
   let fixture,
     state = {};
   const key = `finora:owner:fixture:v1:${principal}`;
@@ -25,8 +24,8 @@ export function createOwnerApi({
     }
     return structuredClone(result);
   }
-  async function request(path, body, group) {
-    if (mock || previews.has(group)) return sample(path, body);
+  async function request(path, body) {
+    if (mock) return sample(path, body);
     const response = await transport(path, {
       method: body ? 'POST' : 'GET',
       credentials: 'same-origin',
@@ -39,24 +38,13 @@ export function createOwnerApi({
       body: body && JSON.stringify(body),
     });
     const data = await response.json().catch(() => null);
-    if (
-      response.status === 404 &&
-      ['not found', 'route_not_found', 'endpoint_not_found', 'endpoint_not_implemented'].includes(
-        data?.error,
-      )
-    ) {
-      previews.add(group);
-      if (body) throw Object.assign(new Error('preview_changed'), { status: 409 });
-      return sample(path);
-    }
     if (!response.ok || !data)
       throw Object.assign(new Error(data?.error || 'unavailable'), { status: response.status });
     return data;
   }
   const shop = (mid) => `/api/merchants/${segment(mid)}`;
   return {
-    previewFor: (group, mid) =>
-      mock || previews.has(group + (['channels', 'consent'].includes(group) ? ':' + mid : '')),
+    previewFor: () => mock,
     directory: async () => {
       if (mock) return (await sample('/api/owner/dashboard?period=28d')).directory;
       const data = await request('/api/account', null, 'directory');
@@ -76,7 +64,7 @@ export function createOwnerApi({
     approve: (mid, caseKey, body) =>
       request(`${shop(mid)}/cases/${segment(caseKey)}/approvals/step-2`, body, 'approvals'),
     channels: (mid) =>
-      request(`${shop(mid)}/channels?view=owner`, null, 'channels:' + mid).then(projectMetrics),
+      request(`${shop(mid)}/channels?view=owner`, null, 'channels:' + mid),
     recommendations: (mid) =>
       request(`${shop(mid)}/recommendations?view=owner`, null, 'channels:' + mid).then(
         projectRecommendations,

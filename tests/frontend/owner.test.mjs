@@ -7,7 +7,6 @@ import { approvals } from '../../src/frontend/public/js/views/owner-approvals.js
 import { channels } from '../../src/frontend/public/js/views/owner-channels.js';
 import { consent } from '../../src/frontend/public/js/views/owner-consent.js';
 import {
-  projectMetrics,
   projectRecommendations,
 } from '../../src/frontend/public/js/views/owner-projections.js';
 const mid = 'MCH-018',
@@ -136,7 +135,7 @@ test('purpose consent is opt-in, versioned, revocable and isolated by shop', asy
     status(403),
   );
 });
-test('adapter sends identity and body, isolates endpoint fallback, never masks denial or stale writes', async () => {
+test('live adapter sends identity and body without hiding errors behind fixtures', async () => {
   const calls = [],
     responses = [
       new Response(JSON.stringify({ error: 'not found' }), { status: 404 }),
@@ -152,8 +151,8 @@ test('adapter sends identity and body, isolates endpoint fallback, never masks d
       return responses.shift();
     },
   });
-  await api.dashboard('28d');
-  assert.equal(api.previewFor('dashboard'), true);
+  await assert.rejects(api.dashboard('28d'), status(404));
+  assert.equal(api.previewFor('dashboard'), false);
   assert.deepEqual(await api.inbox(''), { items: [] });
   assert.equal(api.previewFor('approvals'), false);
   const body = { purpose: 'financing_share', action: 'grant', expected_version: 0 };
@@ -164,26 +163,9 @@ test('adapter sends identity and body, isolates endpoint fallback, never masks d
   await assert.rejects(api.consent(mid), status(404));
   await assert.rejects(api.consent(mid), status(403));
   assert.equal(api.previewFor('consent', mid), false);
-  await assert.rejects(api.setConsent(mid, body), status(409));
-  assert.equal((await api.consent(mid)).purposes[0].record, null);
+  await assert.rejects(api.setConsent(mid, body), status(404));
 });
-test('current P1 observations preserve unknowns and aggregate fee numerator and denominator', () => {
-  const baseline = {
-    merchant_id: mid,
-    window: { start: '2026-11-05', end: '2026-12-02' },
-    segments: [100, 500].map((base, idx) => ({
-      channel: 'POS',
-      metrics: {
-        effective_fee_bps: { numerator: idx ? 4 : 2, denominator: base, sample_size: 2 },
-        sales_revenue_vnd: { value: base },
-        receipts_vnd: { value: idx ? null : 90 },
-      },
-    })),
-  };
-  const result = projectMetrics(baseline).channels[0];
-  assert.equal(result.fee_bps, 100);
-  assert.equal(result.received_vnd, null);
-  assert.equal(result.fee_samples, 4);
+test('owner recommendations compatibility preserves read-only state', () => {
   assert.deepEqual(projectRecommendations({ recommendations: [] }), { version: null, items: [] });
 });
 test('templates escape untrusted copy and do not represent unknown money as zero', () => {

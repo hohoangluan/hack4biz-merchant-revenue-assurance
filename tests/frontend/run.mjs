@@ -165,3 +165,4 @@ test('frontend server answers 502 when the backend is down', async t => {
 });
 
 import './accountant.test.mjs';
+import './owner.test.mjs';

@@ -5,7 +5,9 @@
 const base = window.FINORA_API_BASE || '';
 
 async function request(path, { method = 'GET', payload } = {}) {
-  if (Finora.accountantApi?.explicit && (/^\/api\/account$/.test(path) || /\/(view|orders)(\?|$)/.test(path))) return Finora.data.accountantMock.handle(path, method, payload, Finora.identity.id);
+  if (Finora.accountantApi?.explicit) {
+    return Finora.data.accountantMock.handle(path, method, payload, Finora.identity.id);
+  }
   const headers = { 'X-Finora-Principal': Finora.identity?.id || 'ACC-LEHA', Accept: 'application/json', ...(payload && { 'Content-Type': 'application/json' }) };
   const response = await fetch(base + path, { method, headers, body: payload && JSON.stringify(payload) });
   let body = null;
