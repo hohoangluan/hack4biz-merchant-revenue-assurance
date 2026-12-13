@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -21,13 +22,14 @@ ROOT = Path(__file__).resolve().parents[1]
 DEMO_MERCHANTS = "MCH-018,MCH-011"   # the case's demo merchants, listed first in the picker
 
 
-def wait_for(url: str, name: str, proc: subprocess.Popen, timeout: float = 180.0) -> None:
+def wait_for(url: str, name: str, proc: subprocess.Popen, timeout: float = 180.0, *, token=None) -> None:
+    request = urllib.request.Request(url, headers={'Authorization': f'Bearer {token}'} if token else {})
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if proc.poll() is not None:
             raise SystemExit(f"{name} exited with code {proc.returncode}")
         try:
-            with urllib.request.urlopen(url, timeout=10) as resp:
+            with urllib.request.urlopen(request, timeout=10) as resp:
                 if resp.status == 200:
                     return
         except OSError:
@@ -42,6 +44,10 @@ def main() -> None:
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src"), "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8",
            "FINORA_DB_URL": f"http://127.0.0.1:{db_port}", "FINORA_BACKEND_URL": f"http://127.0.0.1:{api_port}"}
     env.setdefault("FINORA_FEATURED", DEMO_MERCHANTS)
+    env.setdefault("FINORA_DEMO", "1")
+    env.setdefault("FINORA_AI_MODE", "cached")
+    if not env.get('FINORA_DB_TOKEN'):
+        env['FINORA_DB_TOKEN'] = secrets.token_urlsafe(32)
     if "--refresh" in sys.argv:
         env["FINORA_REFRESH"] = "1"
     node = shutil.which("node")
@@ -51,10 +57,10 @@ def main() -> None:
     try:
         db = subprocess.Popen([sys.executable, "-B", "-m", "database.server"], cwd=ROOT, env=env)
         procs.append(db)
-        wait_for(f"http://127.0.0.1:{db_port}/health", "database", db)
+        wait_for(f"http://127.0.0.1:{db_port}/health", "database", db, token=env['FINORA_DB_TOKEN'])
         api = subprocess.Popen([sys.executable, "-B", "-m", "backend.api.server"], cwd=ROOT, env=env)
         procs.append(api)
-        wait_for(f"http://127.0.0.1:{api_port}/api/health", "backend", api)
+        wait_for(f"http://127.0.0.1:{api_port}/api/health", "backend", api, timeout=600)
         web = subprocess.Popen([node, str(ROOT / "src" / "frontend" / "server.mjs")], cwd=ROOT, env=env)
         procs.append(web)
         wait_for(f"http://127.0.0.1:{web_port}/", "frontend", web)

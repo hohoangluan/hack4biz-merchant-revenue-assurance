@@ -5,6 +5,7 @@ Run:  python -B -m database.server        (env FINORA_DB_PORT=8100, FINORA_DB_PA
 from __future__ import annotations
 
 import json
+import hmac
 import os
 import re
 import sys
@@ -95,7 +96,10 @@ def _routes(store: Store):
     ]
 
 
-def make_handler(store: Store, quiet: bool = False):
+def make_handler(store: Store, quiet: bool = False, *, token: str | None = None):
+    token = token or os.environ.get('FINORA_DB_TOKEN')
+    if not token:
+        raise ValueError('FINORA_DB_TOKEN is required for the database service')
     routes = [(method, re.compile(pattern + "$"), fn) for method, pattern, fn in _routes(store)]
 
     class Handler(BaseHTTPRequestHandler):
@@ -119,6 +123,9 @@ def make_handler(store: Store, quiet: bool = False):
         def _dispatch(self, method: str) -> None:
             url = urlsplit(self.path)
             try:
+                supplied = self.headers.get('Authorization', '')
+                if not hmac.compare_digest(supplied.encode(), f'Bearer {token}'.encode()):
+                    raise HttpError(401, 'internal service authentication required')
                 body = {}
                 if method in ('PUT', 'POST'):
                     size = int(self.headers.get("Content-Length") or 0)
@@ -139,16 +146,22 @@ def make_handler(store: Store, quiet: bool = False):
                         continue
                     matched_path = True
                     if verb == method:
-                        return self._send(200, fn(tuple(map(unquote, m.groups())), parse_qs(url.query), body))
+                        parts = tuple(map(unquote, m.groups()))
+                        if verb == 'PUT' and url.path.startswith('/artifacts/'):
+                            if self.headers.get('X-Finora-Merchant') != parts[0]:
+                                raise HttpError(403, 'artifact outside request merchant scope')
+                        return self._send(200, fn(parts, parse_qs(url.query), body))
                 raise HttpError(405 if matched_path else 404, "method not allowed" if matched_path else "not found")
             except HttpError as exc:
                 self._send(exc.status, {"error": str(exc)})
             except Conflict as exc:
                 self._send(409, {"error": str(exc)})
+            except PermissionError:
+                self._send(403, {'error': 'artifact write is not authorized'})
             except (ValueError, TypeError, KeyError):
                 self._send(400, {'error': 'invalid request data'})
-            except Exception as exc:  # pragma: no cover - last-resort guard, keeps the service up
-                self._send(500, {"error": f"{type(exc).__name__}: {exc}"})
+            except Exception:  # pragma: no cover - last-resort guard, keeps the service up
+                self._send(500, {"error": "internal database error"})
 
         def do_GET(self):  # noqa: N802
             self._dispatch("GET")
@@ -162,9 +175,15 @@ def make_handler(store: Store, quiet: bool = False):
     return Handler
 
 
-def serve(port: int, path: str | Path, host: str = "127.0.0.1", quiet: bool = False) -> ThreadingHTTPServer:
+def serve(port: int, path: str | Path, host: str = "127.0.0.1", quiet: bool = False, *,
+          token: str | None = None) -> ThreadingHTTPServer:
+    if host != '127.0.0.1':
+        raise ValueError('the database service must bind to 127.0.0.1')
+    token = token or os.environ.get('FINORA_DB_TOKEN')
+    if not token:
+        raise ValueError('FINORA_DB_TOKEN is required for the database service')
     store = Store(path)
-    httpd = ThreadingHTTPServer((host, port), make_handler(store, quiet))
+    httpd = ThreadingHTTPServer((host, port), make_handler(store, quiet, token=token))
     httpd.store = store
     return httpd
 

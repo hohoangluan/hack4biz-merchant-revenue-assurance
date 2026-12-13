@@ -11,6 +11,7 @@ from backend.knowledge.retrieval import list_items
 from backend.knowledge.settings import parameter
 from backend.knowledge.storage import instant
 from backend.shared_state.zones import ZoneStore
+from backend.presentation.accountant import alert_view
 
 from . import HttpError, Route
 
@@ -90,7 +91,7 @@ def routes(api: FinoraApi) -> list[Route]:
         if _role(principal, mid) != "accountant":
             raise PermissionError("only an accountant can escalate an alert to the owner")
         try:
-            return {"alert": knowledge.escalate(store, principal, alert_id, merchant_id=mid).to_dict()}
+            return {"alert": alert_view(knowledge.escalate(store, principal, alert_id, merchant_id=mid))}
         except KeyError as exc:
             raise HttpError(404, "active alert not found") from exc
 

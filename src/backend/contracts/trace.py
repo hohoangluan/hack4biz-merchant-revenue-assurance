@@ -19,8 +19,8 @@ def _refs(records: Iterable[Record]) -> list[str]:
 
 
 def _sum(records: Iterable[Record]) -> int | None:
-    amounts = [record.get('amount_vnd') for record in records if record.get('amount_vnd') is not None]
-    return sum(amounts) if amounts else None
+    amounts = [record.get('amount_vnd') for record in records]
+    return sum(amounts) if amounts and None not in amounts else None
 
 
 def _step(name: str, expected: int | None, actual: int | None, refs: list[str], *,
@@ -33,18 +33,19 @@ def _step(name: str, expected: int | None, actual: int | None, refs: list[str], 
 def _order_steps(state: OrderState, order: Record, payments: list[Record], lines: list[Record],
                  bank_refs: list[str], ledger: Record | None, observed_refs: list[str]) -> list[TraceStep]:
     payable = order.get('customer_payable_vnd')
-    method = payments[0].get('method_code') if payments else None
     expected = state.expected
     net = expected.contractual_net_vnd
     pending = state.money_state == 'in_transit'
     captures = [record for record in payments if record.get('status') in CAPTURE_OK]
+    rails = {(record.get('provider_code'), record.get('method_code')) for record in captures}
+    method = next(iter(rails))[1] if len(rails) == 1 else None
     payment = _sum(captures)
     settlement = _sum(lines)
     deduction = _sum(item for item in lines if item.get('line_type') in _DEDUCTIONS)
     expected_fee = (sum(value for field, value in expected.components.items() if field in _DEDUCTIONS)
                     if expected.components is not None else None)
     steps = [_step('order', payable, payable, _refs([order]))]
-    documented_collection = 0 if payments and payment is None else payment
+    documented_collection = 0 if payments and not captures else payment
     if method == 'COD' or expected.capture_basis == 'carrier_collected':
         steps += [_step('carrier_collection', payable, documented_collection, _refs(payments) + observed_refs),
                   _step('carrier_fee', expected_fee, deduction, _refs(lines), pending=pending and deduction is None,
@@ -65,7 +66,8 @@ def _order_steps(state: OrderState, order: Record, payments: list[Record], lines
         receipt = state.attributed_receipt_vnd
         steps.append(_step('bank', net, receipt if bank_refs or state.money_state in {'short', 'realized'} else None,
                            bank_refs, pending=pending and not bank_refs))
-    booked = ((ledger.get('bank_booked_vnd') or 0) + (ledger.get('cash_booked_vnd') or 0)) if ledger else None
+    booked_parts = [ledger.get(field) for field in ('bank_booked_vnd', 'cash_booked_vnd')] if ledger else []
+    booked = sum(booked_parts) if booked_parts and None not in booked_parts else None
     steps.append(_step('books', None, booked, _refs([ledger]) if ledger else [],
                        pending=state.books_state == 'pending_expected', diverged=state.books_state == 'mismatch'))
     return steps

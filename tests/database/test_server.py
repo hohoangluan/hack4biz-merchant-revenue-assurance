@@ -15,7 +15,7 @@ from database.store import Store
 
 @pytest.fixture()
 def db(tmp_path):
-    httpd = serve(0, tmp_path / "finora.sqlite", quiet=True)
+    httpd = serve(0, tmp_path / "finora.sqlite", quiet=True, token='fixture-only')
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
     yield f"http://127.0.0.1:{httpd.server_address[1]}"
@@ -26,7 +26,8 @@ def db(tmp_path):
 
 def call(base, method, path, body=None):
     data = None if body is None else json.dumps(body).encode()
-    req = urllib.request.Request(base + path, data=data, method=method, headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(base + path, data=data, method=method, headers={
+        "Content-Type": "application/json", 'Authorization': 'Bearer fixture-only'})
     try:
         with urllib.request.urlopen(req, timeout=5) as resp:
             return resp.status, json.loads(resp.read())

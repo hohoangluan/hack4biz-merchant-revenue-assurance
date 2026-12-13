@@ -1,8 +1,11 @@
 import sqlite3
+import json
+from io import BytesIO
 
 import pytest
 
 from database.store import Conflict, Store
+from database.server import make_handler
 
 
 def test_artifacts_version_history_and_scope(tmp_path):
@@ -38,5 +41,33 @@ def test_legacy_roles_migrate_without_losing_memberships(tmp_path):
         store.put_account('new', body)
         assert store.get_account('new')['merchants'] == body['merchants']
         assert store._row('SELECT access FROM account_merchants WHERE account_id=?', ('legacy',)) == ('manager',)
+    finally:
+        store.close()
+
+def test_internal_token_and_artifact_scope_are_checked_at_dispatch():
+    store = Store(':memory:')
+    handler = make_handler(store, token='fixture-only')
+
+    def dispatch(path, method, body=None, **headers):
+        request = handler.__new__(handler)
+        raw = json.dumps(body or {}).encode()
+        request.path, request.rfile = path, BytesIO(raw)
+        request.headers = {'Content-Length': str(len(raw)), **headers}
+        responses = []
+        request._send = lambda status, payload: responses.append((status, payload))
+        request._dispatch(method)
+        return responses[0][0]
+
+    try:
+        for path in ('/health', '/views', '/audit/shop', '/outbox?merchant_id=shop', '/artifacts/shop/Z9/consent/x'):
+            assert dispatch(path, 'GET') == 401
+        authorized = {'Authorization': 'Bearer fixture-only', 'X-Finora-Merchant': 'shop'}
+        path = '/artifacts/shop/Z9/consent/example'
+        assert dispatch(path, 'PUT', {'author': 'recovery', 'payload': {}}, **authorized) == 403
+        assert dispatch(path, 'PUT', {'author': 'governance', 'payload': {'nested': {'merchant_id': 'foreign'}}},
+                        **authorized) == 403
+        assert dispatch('/artifacts/foreign/Z9/consent/example', 'PUT', {'author': 'governance', 'payload': {}},
+                        **authorized) == 403
+        assert dispatch(path, 'PUT', {'author': 'governance', 'payload': {'merchant_id': 'shop'}}, **authorized) == 200
     finally:
         store.close()

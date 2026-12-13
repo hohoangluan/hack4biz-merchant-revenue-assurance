@@ -9,6 +9,8 @@ from uuid import uuid4
 from datetime import datetime, timezone
 from pathlib import Path
 
+from backend.shared_state.zones import validate_artifact_write
+
 SCHEMA = Path(__file__).with_name("schema.sql")
 
 
@@ -45,6 +47,7 @@ class Store:
         connection.execute('DROP TABLE account_merchants_legacy')
 
     def put_artifact(self, mid: str, zone: str, kind: str, key: str, body: dict) -> dict:
+        validate_artifact_write(mid, zone, body['author'], body['payload'])
         identity = (mid, zone, kind, key)
         payload = json.dumps(body['payload'], ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False)
         digest = hashlib.sha256(payload.encode()).hexdigest()
@@ -54,6 +57,8 @@ class Store:
                       'WHERE merchant_id=? AND zone=? AND kind=? AND artifact_key=?')
             version, revision = connection.execute(select, identity).fetchone() or (0, 0)
             guard = body.get('active_guard')
+            if guard and guard.get('merchant_id', mid) != mid:
+                raise PermissionError('artifact guard outside merchant scope')
             if guard is not None:
                 current = connection.execute(select, (mid, guard['zone'], guard['kind'], guard['key'])).fetchone()
                 if current is None or current[0] != guard['version']:

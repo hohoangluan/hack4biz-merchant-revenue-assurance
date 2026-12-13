@@ -12,19 +12,24 @@ import json
 import os
 import sys
 import threading
+import traceback
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from backend.cli import DEFAULT_AS_OF
 from backend.governance.authz import require
 from backend.governance.identity import PRINCIPAL_HEADER, Principal, resolve_principal
 from backend.presentation.view_model import SCHEMA, merchant_order
+from backend.orchestrator.service import Orchestrator
+from backend.financial_intelligence.context import EvaluationContext
+from backend.policy_catalog import build_policy
 
 from .account import ACCOUNT_ID, DEMO_PROFILES, DEMO_STORES, clean_contact, parse_stores
 from .db_client import DatabaseClient, DatabaseUnavailable, VersionConflict
-from .pipeline import DEFAULT_DATASET, ENGINE_VERSION, release_body, run_pipeline, snapshot_body, view_body
+from .pipeline import (DEFAULT_DATASET, ENGINE_VERSION, committed_snapshot, evaluate_snapshot, release_body,
+                       run_pipeline, snapshot_body, view_body)
 from .routes import HttpError, load_routes
 
 ORDER_FIELDS = ("id", "date", "time", "summary", "method", "payable", "moneyState", "booksState", "primaryCode",
@@ -37,16 +42,20 @@ class FinoraApi:
     """Application service behind the HTTP handler; usable in-process by tests."""
 
     def __init__(self, db: DatabaseClient, dataset: str | Path = DEFAULT_DATASET, as_of: str = DEFAULT_AS_OF,
-                 featured: tuple[str, ...] = (), account_stores: tuple[tuple[str, str], ...] = ()) -> None:
+                 featured: tuple[str, ...] = (), account_stores: tuple[tuple[str, str], ...] = (), *,
+                 llm=None, demo: bool = False) -> None:
         self.db = db
         self.account_stores = tuple(account_stores)
         self.featured = tuple(featured)
         self.dataset = Path(dataset)
         self.as_of = datetime.fromisoformat(as_of)
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._identity_lock = threading.Lock()
         self._identity_seeded = False
         self._index: dict[str, dict] = {}
+        self._releases = {}
+        self.demo = demo
+        self.workflow = Orchestrator(db, self.dataset, llm, demo=demo)
         self.last_run: dict = {}
 
     # ------------------------------------------------------------------------------------------- lifecycle
@@ -55,7 +64,7 @@ class FinoraApi:
         with self._lock:
             views = self.db.list_views()
             current = views and all(v["engine_version"] == ENGINE_VERSION for v in views)
-            if force or not current:
+            if force or not current or (self.demo and not self._releases):
                 return self._refresh_locked()
             index = {}
             for v in views:
@@ -63,6 +72,8 @@ class FinoraApi:
                 if "profile" not in payload["store"]:      # stored before the profile screen existed
                     return self._refresh_locked()
                 index[v["merchant_id"]] = self._entry(payload)
+            self._releases = {mid: entry for mid, entry in self._releases.items()
+                              if mid in index and entry.release.release_id == index[mid]['releaseId']}
             self._index = index
             self.last_run = {"mode": "loaded", "merchants": len(self._index)}
             return self.last_run
@@ -77,15 +88,40 @@ class FinoraApi:
         run = run_pipeline(self.dataset, self.as_of)
         created = 0
         index = {}
+        entries = {}
         for r in run.results:
             created += bool(self.db.put_snapshot(r.merchant_id, snapshot_body(r.snapshot))["created"])
             self.db.put_release(r.release.release_id, release_body(r.release))
             self.db.put_view(r.merchant_id, view_body(r))
             index[r.merchant_id] = self._entry(r.view)
+            entries[r.merchant_id] = r
+        self._releases = entries
         self._index = index
+        if self.demo:
+            for mid in sorted(self.principal().roles.keys() & entries.keys()):
+                self.workflow.publish(entries[mid])
         self.last_run = {"mode": "computed", "merchants": len(index), "new_snapshots": created,
                          "integrity_failures": sorted(run.failures)}
         return self.last_run
+
+    def binding(self, mid: str):
+        self._ready()
+        with self._lock:
+            entry = self._releases.get(mid)
+            if entry is None:
+                if mid not in self._index:
+                    raise HttpError(404, 'resource_not_found')
+                expected = self._index[mid]['releaseId']
+                source, committed = self.db.get_snapshot(mid), self.db.get_release(expected)
+                if not source or not committed or committed['payload']['input_versions']['snapshot_digest'] != source['snapshot_digest']:
+                    raise HttpError(409, 'stale_version')
+                snapshot = committed_snapshot(source['payload'])
+                cutoff = datetime.fromisoformat(committed['payload']['as_of'])
+                entry = evaluate_snapshot(EvaluationContext(snapshot, build_policy(snapshot), cutoff))
+                if entry.release.release_id != expected:
+                    raise HttpError(409, 'stale_version')
+                self._releases[mid] = entry
+            return entry.context, entry.release
 
     @staticmethod
     def _entry(view: dict) -> dict:
@@ -113,6 +149,8 @@ class FinoraApi:
         self._ready()
         if mid not in self._index:
             raise HttpError(404, f"unknown merchant {mid}")
+        if mid in self._releases:
+            return self._releases[mid].view
         got = self.db.get_view(mid)
         if got is None:
             raise HttpError(404, f"no view stored for {mid}")
@@ -142,6 +180,14 @@ class FinoraApi:
                     self.db.put_account(account_id, {**profile, 'merchants': [
                         {'merchant_id': mid, 'access': access if account_id == ACCOUNT_ID else 'accountant'}
                         for mid, access in stores]})
+                elif self.demo and not self.account_stores:
+                    record = self.db.get_account(account_id)
+                    existing = {row['merchant_id']: row['access'] for row in record['merchants']}
+                    additions = {mid: role if account_id == ACCOUNT_ID else 'accountant' for mid, role in DEMO_STORES
+                                 if mid in self.workflow.cases and mid not in existing}
+                    if additions:
+                        self.db.put_account(account_id, {**profile, 'merchants': [
+                            {'merchant_id': mid, 'access': role} for mid, role in (existing | additions).items()]})
             self._identity_seeded = True
 
     def principal(self, header: str | None = None) -> Principal:
@@ -205,13 +251,20 @@ class FinoraApi:
         size = max(1, min(size, MAX_PAGE_SIZE))
         pages = max(1, -(-len(rows) // size))
         page = max(1, min(page, pages))
+        shown = rows[(page - 1) * size: page * size]
+        forecasts = {row.order_id: row.expected for row in self.binding(mid)[1].orders}
+        for row in shown:
+            expected = forecasts.get(row['id'])
+            row['contractual_net_vnd'] = expected.contractual_net_vnd if expected else None
+            payout = expected.expected_payout_date if expected else None
+            row['expected_payout_date'] = payout.isoformat() if payout else None
         return {"merchant_id": mid, "total": len(rows), "page": page, "pages": pages, "size": size,
-                "rows": rows[(page - 1) * size: page * size]}
+                "rows": shown}
 
 
     def refresh_for(self, principal: Principal | None = None) -> dict:
         principal = principal or self.principal()
-        if principal.account_id != ACCOUNT_ID or 'owner' not in principal.roles.values():
+        if not principal.explicit or principal.account_id != ACCOUNT_ID or 'owner' not in principal.roles.values():
             raise PermissionError('only the demo owner can refresh shared views')
         return self.refresh()
 
@@ -224,7 +277,7 @@ def make_handler(api: FinoraApi, quiet: bool = False):
 
         def log_message(self, fmt, *args):  # noqa: N802 - stdlib name
             if not quiet:
-                sys.stderr.write("[backend] " + fmt % args + "\n")
+                sys.stderr.write(f'[backend] {self.command} request completed\n')
 
         def _send(self, status: int, body: dict) -> None:
             data = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -271,18 +324,24 @@ def make_handler(api: FinoraApi, quiet: bool = False):
                             header = self.headers.get(PRINCIPAL_HEADER)
                             principal = None if url.path == '/api/health' and header is None else api.principal(header)
                             body = self._json_body() if method in ('PUT', 'POST', 'PATCH', 'DELETE') else {}
-                            return self._send(200, fn(m.groups(), parse_qs(url.query), body, principal))
+                            with api._lock:
+                                result = fn(tuple(unquote(part) for part in m.groups()), parse_qs(url.query), body, principal)
+                            return self._send(200, result)
                 raise HttpError(405 if known else 404, "method not allowed" if known else "not found")
             except HttpError as exc:
-                self._send(exc.status, {"error": str(exc)})
+                code = {400: 'invalid_input', 409: 'stale_version', 503: 'unavailable'}.get(exc.status, str(exc))
+                self._send(exc.status, {"error": code})
             except PermissionError as exc:
-                self._send(403, {'error': str(exc)})
+                self._send(403, {'error': 'forbidden'})
             except VersionConflict as exc:
-                self._send(409, {'error': str(exc)})
+                self._send(409, {'error': 'stale_version'})
             except DatabaseUnavailable as exc:
-                self._send(503, {"error": "database unavailable", "detail": str(exc)})
+                self._send(503, {"error": "unavailable"})
             except Exception as exc:  # pragma: no cover - last-resort guard, keeps the service up
-                self._send(500, {"error": f"{type(exc).__name__}: {exc}"})
+                if not quiet:
+                    frame = traceback.extract_tb(exc.__traceback__)[-1]
+                    sys.stderr.write(f'[backend] {type(exc).__name__} in {Path(frame.filename).name}:{frame.lineno}\n')
+                self._send(500, {"error": "internal_error"})
 
         def do_GET(self):  # noqa: N802
             self._dispatch("GET")
@@ -310,7 +369,8 @@ def main() -> None:
     api = FinoraApi(DatabaseClient(os.environ.get("FINORA_DB_URL", "http://127.0.0.1:8100")),
                     os.environ.get("FINORA_DATASET", str(DEFAULT_DATASET)), os.environ.get("FINORA_AS_OF", DEFAULT_AS_OF),
                     tuple(m for m in os.environ.get("FINORA_FEATURED", "").split(",") if m),
-                    account_stores=parse_stores(os.environ.get("FINORA_ACCOUNT_STORES", "")))
+                    account_stores=parse_stores(os.environ.get("FINORA_ACCOUNT_STORES", "")),
+                    demo=os.environ.get('FINORA_DEMO') == '1')
     try:   # sync before binding the port, so "listening" means ready to answer
         api.seed_identities()
         print(f"[backend] sync: {api.sync(force=os.environ.get('FINORA_REFRESH') == '1')}", flush=True)

@@ -2,28 +2,29 @@
 from __future__ import annotations
 
 import json
+import os
 import urllib.error
 import urllib.request
 from urllib.parse import quote, urlencode
 
 
-class DatabaseUnavailable(Exception):
-    """The database service could not be reached or answered with a server error."""
-
-
-class VersionConflict(Exception):
-    """The requested write no longer matches active state."""
+from backend.shared_state.errors import DatabaseUnavailable, VersionConflict
 
 
 class DatabaseClient:
-    def __init__(self, base_url: str, timeout: float = 30.0) -> None:
+    def __init__(self, base_url: str, timeout: float = 30.0, *, token: str | None = None) -> None:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
+        self._token = token or os.environ.get('FINORA_DB_TOKEN')
 
-    def _call(self, method: str, path: str, body: dict | None = None):
+    def _call(self, method: str, path: str, body: dict | None = None, *, merchant: str | None = None):
         data = None if body is None else json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         req = urllib.request.Request(self.base_url + path, data=data, method=method,
                                      headers={"Content-Type": "application/json"})
+        if self._token:
+            req.add_unredirected_header('Authorization', f'Bearer {self._token}')
+        if merchant is not None:
+            req.add_unredirected_header('X-Finora-Merchant', merchant)
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 return json.loads(resp.read())
@@ -32,6 +33,8 @@ class DatabaseClient:
                 return None
             if exc.code == 409:
                 raise VersionConflict('database version conflict') from exc
+            if exc.code in (401, 403):
+                raise DatabaseUnavailable('database authentication failed') from exc
             detail = exc.read().decode("utf-8", "replace")
             if exc.code >= 500:
                 raise DatabaseUnavailable(f"{method} {path}: {exc.code} {detail}") from exc
@@ -44,6 +47,9 @@ class DatabaseClient:
 
     def put_snapshot(self, mid: str, body: dict) -> dict:
         return self._call("PUT", f"/snapshots/{quote(mid)}", body)
+
+    def get_snapshot(self, mid: str) -> dict | None:
+        return self._call('GET', f'/snapshots/{quote(mid)}?payload=1')
 
     def put_release(self, release_id: str, body: dict) -> dict:
         return self._call("PUT", f"/releases/{quote(release_id)}", body)
@@ -77,7 +83,7 @@ class DatabaseClient:
         return '/artifacts/' + '/'.join(quote(part, safe='') for part in (mid, zone, kind, key))
 
     def put_artifact(self, mid: str, zone: str, kind: str, key: str, body: dict) -> dict:
-        return self._call('PUT', self._artifact_path(mid, zone, kind, key), body)
+        return self._call('PUT', self._artifact_path(mid, zone, kind, key), body, merchant=mid)
 
     def get_artifact(self, mid: str, zone: str, kind: str, key: str, version: int | None = None) -> dict | None:
         suffix = '' if version is None else '?' + urlencode({'version': version})

@@ -27,6 +27,13 @@ def cause_status(finding: Finding | None, competing: Collection[object] | bool) 
     return 'verified'
 
 
+def case_order_ids(ref: CaseRef, release: FinancialStateRelease) -> list[str]:
+    if any(order.order_id == ref.case_key for order in release.orders):
+        return [ref.case_key]
+    keys = set(ref.finding_keys)
+    return sorted({item.scope_id for item in release.findings if item.finding_key in keys and item.scope_type == 'order'})
+
+
 def case_refs(release: FinancialStateRelease, ctx: EvaluationContext | None = None) -> list[CaseRef]:
     """List exception, watch and evidence-gap cases, including grouped books cases."""
     config = ctx.engine_config if ctx else EngineConfig()

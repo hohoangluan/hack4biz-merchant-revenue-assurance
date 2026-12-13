@@ -9,15 +9,31 @@ from types import MappingProxyType
 from typing import TypedDict
 from uuid import uuid4
 
-from backend.api.db_client import DatabaseClient, VersionConflict
+from .errors import VersionConflict
 
 ZONE_OWNERS = MappingProxyType({
     'Z1': 'data_integration', 'Z2': 'policy_catalog', 'Z3': 'financial_intelligence',
     'Z4a': 'investigation', 'Z4b': 'investigation', 'Z5': 'recovery', 'Z6': 'resolution',
     'Z7a': 'optimization', 'Z7b': 'optimization', 'Z7c': 'orchestrator', 'Z8': 'orchestrator',
     'Z9': 'governance', 'Z10': 'orchestrator', 'Z11': 'knowledge',
-    'AI': 'agents',
 })
+
+INTERNAL_ZONE_OWNERS = MappingProxyType({'AI': 'agents'})
+
+def validate_artifact_write(merchant_id: str, zone: str, author: str, payload: dict) -> None:
+    if not author or ZONE_OWNERS.get(zone, INTERNAL_ZONE_OWNERS.get(zone)) != author:
+        raise PermissionError('module cannot write this zone')
+    if not merchant_id or not isinstance(payload, dict):
+        raise ValueError('artifact requires a merchant and object payload')
+    pending = [payload]
+    while pending:
+        value = pending.pop()
+        if isinstance(value, dict):
+            if 'merchant_id' in value and value['merchant_id'] != merchant_id:
+                raise PermissionError('artifact payload outside merchant scope')
+            pending.extend(value.values())
+        elif isinstance(value, (list, tuple)):
+            pending.extend(value)
 
 
 class ActiveGuard(TypedDict):
@@ -34,14 +50,13 @@ def _now() -> str:
 class ZoneStore:
     """Artifact API backed by the database service."""
 
-    def __init__(self, db: DatabaseClient) -> None:
+    def __init__(self, db) -> None:
         self._db = db
 
     def put(self, zone: str, kind: str, merchant_id: str, key: str, payload: dict, author: str,
             expected_version: int | None = None, *, expected_revision: int | None = None,
             active_guard: ActiveGuard | None = None) -> dict:
-        if ZONE_OWNERS.get(zone) != author or not author:
-            raise PermissionError('module cannot write this zone')
+        validate_artifact_write(merchant_id, zone, author, payload)
         if not all(isinstance(part, str) and part for part in (merchant_id, kind, key)):
             raise ValueError('artifact identity must be nonempty')
         for expected in (expected_version, expected_revision):

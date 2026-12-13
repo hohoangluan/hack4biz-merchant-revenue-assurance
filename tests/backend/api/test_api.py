@@ -42,9 +42,9 @@ def get(base, path, method="GET"):
 def stack(tmp_path_factory):
     if not DEFAULT_DATASET.exists():
         pytest.skip("BTC dataset is not present")
-    db = serve_database(0, tmp_path_factory.mktemp("db") / "finora.sqlite", quiet=True)
+    db = serve_database(0, tmp_path_factory.mktemp("db") / "finora.sqlite", quiet=True, token='test-only')
     db_url = _start(db)
-    api = FinoraApi(DatabaseClient(db_url), featured=("MCH-018", "MCH-011"), account_stores=tuple(ACCOUNT_STORES))
+    api = FinoraApi(DatabaseClient(db_url, token='test-only'), featured=("MCH-018", "MCH-011"), account_stores=tuple(ACCOUNT_STORES))
     first = api.sync()
     web = serve(api, 0, quiet=True)
     yield {"api": api, "url": _start(web), "db_url": db_url, "first": first}
@@ -55,7 +55,7 @@ def stack(tmp_path_factory):
 
 def test_first_sync_computes_and_persists_every_merchant(stack):
     assert stack["first"] == {"mode": "computed", "merchants": 40, "new_snapshots": 40, "integrity_failures": []}
-    client = DatabaseClient(stack["db_url"])
+    client = stack['api'].db
     views = client.list_views()
     assert len(views) == 40
     rel = client.get_release(next(v["release_id"] for v in views if v["merchant_id"] == "MCH-018"))
@@ -109,7 +109,7 @@ def test_orders_cover_every_order_with_search_filter_and_paging(stack):
 def test_orders_never_expose_buyer_fields(stack):
     rows = get(stack["url"], "/api/merchants/MCH-011/orders?size=200")[1]["rows"]
     assert rows and set(rows[0]) == {"id", "date", "time", "summary", "method", "payable", "moneyState", "booksState",
-                                     "primaryCode", "received", "caseId"}
+                                     "primaryCode", "received", "caseId", "contractual_net_vnd", "expected_payout_date"}
 
 
 def test_unknown_routes_and_methods(stack):
@@ -123,7 +123,7 @@ def test_database_down_gives_503_not_a_crash():
     url = _start(web)
     try:
         status, body = get(url, "/api/merchants")
-        assert status == 503 and body["error"] == "database unavailable"
+        assert status == 503 and body["error"] == "unavailable"
         status, health = get(url, "/api/health")
         assert status == 200 and health["database"] == "unavailable" and health["status"] == "degraded"
     finally:
@@ -182,7 +182,7 @@ def test_contact_update_overrides_display_and_validates(stack):
     assert send(url, path, good, content_type="text/plain")[0] == 415
     assert get(url, "/api/merchants/MCH-003/profile")[1] == body
     # a restarted backend keeps the edit and the account
-    again = FinoraApi(DatabaseClient(stack["db_url"]))
+    again = FinoraApi(stack['api'].db)
     again.sync()
     assert again.profile("MCH-003") == body
     assert [(s["id"], s["access"]) for s in again.account()["stores"]] == ACCOUNT_STORES
@@ -257,10 +257,10 @@ def test_discovered_post_enforces_body_limit_and_maps_stale_approval_to_409(stac
 
 
 def test_views_without_profile_are_recomputed(stack, tmp_path):
-    db = serve_database(0, tmp_path / "old.sqlite", quiet=True)
-    client = DatabaseClient(_start(db))
+    db = serve_database(0, tmp_path / "old.sqlite", quiet=True, token='test-only')
+    client = DatabaseClient(_start(db), token='test-only')
     try:
-        payload = DatabaseClient(stack["db_url"]).get_view("MCH-018")["payload"]
+        payload = stack['api'].db.get_view("MCH-018")["payload"]
         payload["store"].pop("profile")
         client.put_view("MCH-018", {"release_id": payload["release_id"], "snapshot_digest": "old",
                                     "engine_version": payload["engine_version"], "payload": payload})
