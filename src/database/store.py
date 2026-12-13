@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import sqlite3
 import threading
+from uuid import uuid4
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -27,6 +29,107 @@ class Store:
             self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.executescript(SCHEMA.read_text(encoding="utf-8"))
         self._lock = threading.Lock()
+        self._tx(self._migrate_memberships)
+
+    @staticmethod
+    def _migrate_memberships(connection: sqlite3.Connection) -> None:
+        schema = connection.execute("SELECT sql FROM sqlite_master WHERE name='account_merchants'").fetchone()[0]
+        if "'accountant'" in schema:
+            return
+        connection.execute('ALTER TABLE account_merchants RENAME TO account_merchants_legacy')
+        connection.execute("CREATE TABLE account_merchants (account_id TEXT NOT NULL, merchant_id TEXT NOT NULL, "
+                           "access TEXT NOT NULL CHECK(access IN ('owner', 'manager', 'accountant')), "
+                           "position INTEGER NOT NULL, PRIMARY KEY(account_id, merchant_id))")
+        connection.execute('INSERT INTO account_merchants SELECT account_id, merchant_id, access, position '
+                           'FROM account_merchants_legacy')
+        connection.execute('DROP TABLE account_merchants_legacy')
+
+    def put_artifact(self, mid: str, zone: str, kind: str, key: str, body: dict) -> dict:
+        identity = (mid, zone, kind, key)
+        payload = json.dumps(body['payload'], ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False)
+        digest = hashlib.sha256(payload.encode()).hexdigest()
+
+        def write(connection: sqlite3.Connection) -> dict:
+            select = ('SELECT version, revision FROM active_pointers '
+                      'WHERE merchant_id=? AND zone=? AND kind=? AND artifact_key=?')
+            version, revision = connection.execute(select, identity).fetchone() or (0, 0)
+            guard = body.get('active_guard')
+            if guard is not None:
+                current = connection.execute(select, (mid, guard['zone'], guard['kind'], guard['key'])).fetchone()
+                if current is None or current[0] != guard['version']:
+                    raise Conflict('referenced artifact is no longer active')
+            for name, actual in (('expected_version', version), ('expected_revision', revision)):
+                expected = body.get(name)
+                if expected is not None:
+                    if type(expected) is not int or expected < 0:
+                        raise ValueError(f'{name} must be a nonnegative integer')
+                    if expected != actual:
+                        raise Conflict(f'{name} does not match active pointer')
+            connection.execute('INSERT INTO artifacts VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                               (*identity, version + 1, digest, body['author'], payload, _now(), version or None))
+            connection.execute('INSERT INTO active_pointers VALUES (?, ?, ?, ?, ?, ?) '
+                               'ON CONFLICT DO UPDATE SET version=excluded.version, revision=excluded.revision',
+                               (*identity, version + 1, revision + 1))
+            return {'version': version + 1, 'revision': revision + 1}
+
+        return self._tx(write)
+
+    @staticmethod
+    def _artifact(row: tuple) -> dict:
+        fields = ('merchant_id', 'zone', 'kind', 'key', 'version', 'digest', 'author', 'payload', 'created_at',
+                  'supersedes', 'revision')
+        result = dict(zip(fields, row, strict=True))
+        result['payload'] = json.loads(result['payload'])
+        return result
+
+    def get_artifact(self, mid: str, zone: str, kind: str, key: str, version: int | None = None) -> dict | None:
+        if version is None:
+            row = self._row('SELECT a.*, p.revision FROM artifacts a JOIN active_pointers p '
+                            'USING (merchant_id, zone, kind, artifact_key, version) '
+                            'WHERE a.merchant_id=? AND a.zone=? AND a.kind=? AND a.artifact_key=?',
+                            (mid, zone, kind, key))
+        else:
+            row = self._row('SELECT *, version FROM artifacts WHERE merchant_id=? AND zone=? AND kind=? '
+                            'AND artifact_key=? AND version=?', (mid, zone, kind, key, version))
+        return self._artifact(row) if row else None
+
+    def list_artifacts(self, mid: str, zone: str, kind: str, prefix: str = '') -> list[dict]:
+        return [self._artifact(row) for row in self._rows(
+            'SELECT a.*, p.revision FROM artifacts a JOIN active_pointers p '
+            'USING (merchant_id, zone, kind, artifact_key, version) WHERE a.merchant_id=? AND a.zone=? AND a.kind=? '
+            'AND substr(a.artifact_key, 1, length(?))=? ORDER BY a.artifact_key', (mid, zone, kind, prefix, prefix))]
+
+    def artifact_history(self, mid: str, zone: str, kind: str, key: str) -> list[dict]:
+        return [self._artifact(row) for row in self._rows(
+            'SELECT *, version FROM artifacts WHERE merchant_id=? AND zone=? AND kind=? AND artifact_key=? '
+            'ORDER BY version', (mid, zone, kind, key))]
+
+    def append_audit(self, body: dict) -> dict:
+        record = {'audit_id': uuid4().hex, **{key: body[key] for key in
+                  ('merchant_id', 'actor', 'action', 'subject_ref', 'detail')}, 'at': _now()}
+        self._tx(lambda connection: connection.execute('INSERT INTO audit_log VALUES (?, ?, ?, ?, ?, ?, ?)',
+                 (*tuple(record.values())[:5], json.dumps(record['detail']), record['at'])))
+        return record
+
+    def list_audit(self, mid: str, subject_ref: str | None = None) -> list[dict]:
+        rows = self._rows('SELECT * FROM audit_log WHERE merchant_id=? AND (? IS NULL OR subject_ref=?) '
+                          'ORDER BY rowid', (mid, subject_ref, subject_ref))
+        return [dict(audit_id=aid, merchant_id=mid, actor=actor, action=action, subject_ref=ref,
+                     detail=json.loads(detail), at=at) for aid, mid, actor, action, ref, detail, at in rows]
+
+    def append_outbox(self, body: dict) -> dict:
+        record = {'event_id': uuid4().hex, **{key: body[key] for key in
+                  ('event', 'merchant_id', 'subject_refs', 'attributes')}, 'committed_at': _now()}
+        self._tx(lambda connection: connection.execute('INSERT INTO outbox VALUES (?, ?, ?, ?, ?, ?)',
+                 (record['event_id'], record['event'], record['merchant_id'], json.dumps(record['subject_refs']),
+                  json.dumps(record['attributes']), record['committed_at'])))
+        return record
+
+    def list_outbox(self, mid: str, event: str | None = None) -> list[dict]:
+        rows = self._rows('SELECT * FROM outbox WHERE merchant_id=? AND (? IS NULL OR event=?) '
+                          'AND committed_at IS NOT NULL ORDER BY rowid', (mid, event, event))
+        return [dict(event_id=eid, event=name, merchant_id=mid, subject_refs=json.loads(refs),
+                     attributes=json.loads(attrs), committed_at=at) for eid, name, mid, refs, attrs, at in rows]
 
     def close(self) -> None:
         self._conn.close()

@@ -10,7 +10,7 @@ import re
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from .store import Conflict, Store
 
@@ -42,13 +42,40 @@ def _routes(store: Store):
         members = body["merchants"]
         if not isinstance(members, list) or not all(
                 isinstance(m, dict) and isinstance(m.get("merchant_id"), str)
-                and m.get("access") in ("owner", "manager") for m in members):
-            raise HttpError(400, "merchants must be a list of {merchant_id, access: owner|manager}")
+                and m.get("access") in ("owner", "manager", "accountant") for m in members):
+            raise HttpError(400, "merchants must be a list of {merchant_id, access: owner|manager|accountant}")
         if len({m["merchant_id"] for m in members}) != len(members):
             raise HttpError(400, "duplicate merchant_id")
         return body
 
+    def param(query: dict, name: str, default: str | None = None) -> str | None:
+        return query.get(name, [default])[0]
+
+    def required(query: dict, name: str) -> str:
+        value = param(query, name)
+        if not value:
+            raise HttpError(400, f'{name} is required')
+        return value
+
+    def artifacts(query: dict) -> dict:
+        scope = tuple(required(query, key) for key in ('merchant_id', 'zone', 'kind'))
+        key = param(query, 'key')
+        return {'artifacts': store.artifact_history(*scope, key) if key is not None else
+                store.list_artifacts(*scope, param(query, 'prefix', ''))}
+
+    artifact = r'/artifacts/([^/]+)/([^/]+)/([^/]+)/([^/]+)'
     return [
+        ('PUT', artifact, lambda m, q, b: store.put_artifact(*m, need(b, 'author', 'payload'))),
+        ('GET', artifact, lambda m, q, b: found(store.get_artifact(
+            *m, int(required(q, 'version')) if 'version' in q else None))),
+        ('GET', r'/artifacts', lambda m, q, b: artifacts(q)),
+        ('POST', r'/audit', lambda m, q, b: store.append_audit(
+            need(b, 'merchant_id', 'actor', 'action', 'subject_ref', 'detail'))),
+        ('GET', rf'/audit/{ID}', lambda m, q, b: {'audit': store.list_audit(m[0], param(q, 'subject_ref'))}),
+        ('POST', r'/outbox', lambda m, q, b: store.append_outbox(
+            need(b, 'merchant_id', 'event', 'subject_refs', 'attributes'))),
+        ('GET', r'/outbox', lambda m, q, b: {'events': store.list_outbox(
+            required(q, 'merchant_id'), param(q, 'event'))}),
         ("GET", r"/health", lambda m, q, b: {"status": "ok", "service": "database"}),
         ("GET", rf"/snapshots/{ID}", lambda m, q, b: found(store.get_snapshot(m[0], q.get("payload") == ["1"]))),
         ("PUT", rf"/snapshots/{ID}", lambda m, q, b: store.put_snapshot(
@@ -93,8 +120,10 @@ def make_handler(store: Store, quiet: bool = False):
             url = urlsplit(self.path)
             try:
                 body = {}
-                if method == "PUT":
+                if method in ('PUT', 'POST'):
                     size = int(self.headers.get("Content-Length") or 0)
+                    if size < 0:
+                        raise HttpError(400, 'invalid Content-Length')
                     if size > MAX_BODY:
                         raise HttpError(413, "body too large")
                     try:
@@ -110,12 +139,14 @@ def make_handler(store: Store, quiet: bool = False):
                         continue
                     matched_path = True
                     if verb == method:
-                        return self._send(200, fn(m.groups(), parse_qs(url.query), body))
+                        return self._send(200, fn(tuple(map(unquote, m.groups())), parse_qs(url.query), body))
                 raise HttpError(405 if matched_path else 404, "method not allowed" if matched_path else "not found")
             except HttpError as exc:
                 self._send(exc.status, {"error": str(exc)})
             except Conflict as exc:
                 self._send(409, {"error": str(exc)})
+            except (ValueError, TypeError, KeyError):
+                self._send(400, {'error': 'invalid request data'})
             except Exception as exc:  # pragma: no cover - last-resort guard, keeps the service up
                 self._send(500, {"error": f"{type(exc).__name__}: {exc}"})
 
@@ -124,6 +155,9 @@ def make_handler(store: Store, quiet: bool = False):
 
         def do_PUT(self):  # noqa: N802
             self._dispatch("PUT")
+
+        def do_POST(self):
+            self._dispatch('POST')
 
     return Handler
 
