@@ -2,7 +2,7 @@
 
 **Finora · Hack4Biz S1 · Round 2 · Topic 2**
 
-**Version:** 1.3 · 12/12/2026 — L2 freeze
+**Version:** 1.4 · 13/12/2026 — L2 freeze + sửa đổi vai trò và C14 (§12)
 
 **Level:** L2 — Component Architecture
 
@@ -49,7 +49,7 @@ Giảm số trường hợp Merchant Owner phải tự tra chứng từ mà khô
 | Phát hành `EvidenceProposal`, `InvestigationResult` hoặc `HumanQuestion` trong Verification State. | Không ghi `FinancialStateRelease`, `Finding`, `Obligation`, `OutcomeEvaluation`; không đổi `finding_key`/version hay trạng thái tài chính. |
 | Chuyển câu hỏi hoặc trạng thái review thủ công qua C10. | Không trả lời thay người, duyệt, chọn Recovery action, gửi claim, hoàn tiền, sửa sổ hay mở Bank Console. |
 
-C02 sở hữu financial truth và baseline quan sát, sinh `Obligation`; C05 chọn hành động hợp lệ. C08 sở hữu giả định và kịch bản mô phỏng. Giả thuyết C03 là **mệnh đề có thể kiểm tra**, không phải assumption để tính tiền. Merchant Owner là người dùng trung tâm duy nhất; C03 không có UI hay agent hội thoại riêng.
+C02 sở hữu financial truth và baseline quan sát, sinh `Obligation`; C05 chọn hành động hợp lệ. C08 sở hữu giả định và kịch bản mô phỏng. Giả thuyết C03 là **mệnh đề có thể kiểm tra**, không phải assumption để tính tiền. Kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định; hai UI theo C13 §1.4 (overview v1.2 §2); C03 không có UI hay agent hội thoại riêng.
 
 ### 1.3 Design principles
 
@@ -82,6 +82,7 @@ flowchart LR
 | Upstream | C02 | Consume `VerificationTask`, `FinancialStateRelease`, `Finding` và projection `EvidenceGraph`; pin `release_id`, `finding_key`/version nếu có. |
 | Upstream gián tiếp | C01 | Consume normalized record refs, lineage và coverage qua C09; tài liệu mới do C01 chuẩn hóa, không nạp qua C03. |
 | Hai chiều | C09 / C10 | Consume `ScopedView<T>` và `VerificationTaskBinding`; C03 author Z4a, C10 commit/route qua C09. Không ghi Z3. |
+| In / Out | C14 qua C09 | Consume `KnowledgeView` V10 của C14 (C09) theo mốc của task: hồ sơ doanh nghiệp, tri thức có tier, case tương tự, cảnh báo. Tri thức là ngữ cảnh, không phải bằng chứng; claim vẫn trỏ bản ghi nguồn. Artifact ghi `knowledge_used[]` và `knowledge_hypotheses[]`; giả thuyết chỉ thành tri thức khi người có tên xác nhận. Dùng để gợi ý nguyên nhân thay thế, dữ liệu còn thiếu và câu hỏi; không dùng tri thức để nâng trạng thái xác minh. |
 | Dependency | C11 / C12 | Consume `ValidationDecision`, PII-safe projection, `AuditTrail`, `PolicySnapshot` và `AllowedCapabilities`; wiring [OPEN]. |
 | Downstream | C02 / C04 | Proposal → engine kiểm predicate và tính lại; câu hỏi → C10 route, C04 kiểm lại, chuẩn bị câu hỏi và ghi phản hồi. |
 | Gián tiếp | C05 / C06 / C13 | Chưa xác minh chỉ hỗ trợ yêu cầu thêm chứng từ. C13 hiển thị qua workflow; không consume claim AI như nghĩa vụ hay bằng chứng thu hồi. |
@@ -426,6 +427,11 @@ Lần 3:
 - G03 — Trỏ eligibility và resume/retire về C02/C04.
 
 **Lần 4 (freeze 12/12/2026):** không đổi hợp đồng; chỉ chốt version/status.
+
+### Sửa đổi 13/12/2026 — vai trò người dùng và C14
+
+- Vai trò: kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định (overview v1.2 §2). Không đổi hợp đồng khác của file này.
+- Thêm giao tiếp với C14 (§2): đọc V10, ghi `knowledge_used[]`, `knowledge_hypotheses[]` trong `InvestigationResult`. C14 thiếu → chạy như cũ.
 
 ## 13. Sources & review limitations
 

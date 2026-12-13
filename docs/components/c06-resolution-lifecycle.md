@@ -1,7 +1,7 @@
 # C06 — Resolution Lifecycle
 
 **Finora · Hack4Biz S1 · Round 2 · Topic 2**  
-**Version:** 1.3 · 12/12/2026 — L2 freeze
+**Version:** 1.4 · 13/12/2026 — L2 freeze + sửa đổi vai trò và C14 (§12)
 **Level:** L2 — Component Architecture  
 **Status:** Đã chốt L2 (freeze 12/12/2026) theo integration review lần 1–4; chưa triển khai, chưa nghiệm thu bằng fixture liên component.  
 **Parent:** [`finora-system-overview.md`](../../finora-system-overview.md) (§5, §7, §9–§14, §16–§18); consume hợp đồng [`c02-financial-intelligence.md`](c02-financial-intelligence.md) (§4 S07, §5–§7).
@@ -42,7 +42,7 @@ Giúp Merchant Owner biết việc nào cần làm tiếp, ai chịu trách nhi�
 | Chiếu `ActionStatus` từ plan hiện hành, quyết định C11 và bằng chứng bàn giao. | Không chọn hành động, viết claim hay sinh `ResolutionPlan`, `EvidencePackage`, `FollowUpProposal` thay C05. |
 | Đặt mốc theo dõi, nhắc, yêu cầu đánh giá lại và ghi `CaseOutcome` dựa trên C02. | Không phát hành Approval/Consent/Audit thay C11; không gửi claim, hoàn tiền, phản hồi chargeback, sửa sổ hay xóa nợ. |
 
-Merchant Owner là người dùng trung tâm duy nhất. Kế toán và người duyệt thứ hai chỉ tham gia theo phạm vi được giao; không có Bank Console. C02 phát hành baseline quan sát; mọi giả định/kịch bản thuộc C08. C06 không dùng payout kỳ vọng hay lợi ích mô phỏng làm bằng chứng thực tế.
+Kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định; hai UI theo C13 §1.4 (overview v1.2 §2); mặc định kế toán duyệt lần 1, chủ doanh nghiệp duyệt lần 2, đúng phạm vi được giao; không có Bank Console. C02 phát hành baseline quan sát; mọi giả định/kịch bản thuộc C08. C06 không dùng payout kỳ vọng hay lợi ích mô phỏng làm bằng chứng thực tế.
 
 ### 1.3 Design principles
 
@@ -498,6 +498,11 @@ Lần 3:
 **Lần 4 (freeze 12/12/2026):** 
 - V4-01 — `ScopedLifecycleContext.gate_decisions_by_action[]` mang kết luận gate C11 theo exact `PlanBinding`; thiếu/lệch gate giữ nguyên phase.
 - V4-02 — khóa chống trùng chéo case/bản dùng identity ổn định cho cả `monetary` (obligation + slice) và `non_monetary` (subject/scope/capability từ C12).
+
+### Sửa đổi 13/12/2026 — vai trò người dùng và C14
+
+- Vai trò: kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định (overview v1.2 §2). Không đổi hợp đồng khác của file này.
+- Mặc định kế toán duyệt lần 1, chủ doanh nghiệp duyệt lần 2. Case/handoff/outcome Z6 là nguồn tri thức `observed` của C14 (chỉ đọc).
 
 ## 13. Sources & review limitations
 

@@ -1,7 +1,7 @@
 # C01 — Data Integration
 
 **Finora · Hack4Biz S1 · Round 2 · Topic 2**  
-**Version:** 1.3 · 12/12/2026 — L2 freeze
+**Version:** 1.4 · 13/12/2026 — L2 freeze + sửa đổi vai trò và C14 (§12)
 **Level:** L2 — Component Architecture  
 **Status:** Đã chốt L2 (freeze 12/12/2026) theo integration review lần 1–4; chưa triển khai, chưa nghiệm thu bằng fixture liên component.  
 **Parent:** [`finora-system-overview.md`](../../finora-system-overview.md) (§5–§6, §9–§14, §16–§18); [`c02-financial-intelligence.md`](c02-financial-intelligence.md) (§5–§8, §12.2).
@@ -45,7 +45,7 @@ C01 trả lời các câu hỏi về **đầu vào**, trước khi C02 kết lu�
 | Ghi nhận chứng từ mới dưới dạng source evidence, không coi nhận file là xác minh nghiệp vụ. | C03/C04 sở hữu verification proposal/decision; C06 sở hữu case/handoff/outcome lifecycle. |
 | Cung cấp dữ liệu quan sát, không tạo hành động, giả định hay kịch bản. | C05 chọn hành động; C07/C08 xây chiến lược/kịch bản; C11 kiểm quyền, consent, approval và audit. |
 
-Merchant Owner là người dùng trung tâm duy nhất. C01 không có UI hay Bank Console; trải nghiệm upload thuộc C13. Code xác lập sự thật tài chính ở C02, AI đề xuất và engine kiểm chứng; con người duyệt và thực thi **ngoài** Finora. C02 chỉ phát hành baseline quan sát, giả định/kịch bản thuộc C08.
+Kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định; hai UI theo C13 §1.4 (overview v1.2 §2). C01 không có UI hay Bank Console; trải nghiệm upload thuộc C13. Code xác lập sự thật tài chính ở C02, AI đề xuất và engine kiểm chứng; con người duyệt và thực thi **ngoài** Finora. C02 chỉ phát hành baseline quan sát, giả định/kịch bản thuộc C08.
 
 ### 1.3 Design principles
 
@@ -469,6 +469,11 @@ Lần 3:
 - G11 — Dùng operating profile C10 cho retry/timeout.
 
 **Lần 4 (freeze 12/12/2026):** không đổi hợp đồng; chỉ chốt version/status.
+
+### Sửa đổi 13/12/2026 — vai trò người dùng và C14
+
+- Vai trò: kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định (overview v1.2 §2). Không đổi hợp đồng khác của file này.
+- Hồ sơ merchant chuẩn hóa là nguồn của `BusinessProfile` C14.
 
 ## 13. Sources & review limitations
 

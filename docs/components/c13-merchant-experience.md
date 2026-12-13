@@ -1,14 +1,14 @@
 # C13 — Merchant Experience
 
 **Finora · Hack4Biz S1 · Round 2 · Topic 2**  
-**Version:** 1.3 · 12/12/2026 — L2 freeze
+**Version:** 1.4 · 13/12/2026 — L2 freeze + sửa đổi vai trò và C14 (§12)
 **Level:** L2 — Component Architecture  
 **Status:** Đã chốt L2 (freeze 12/12/2026) theo integration review lần 1–4; chưa triển khai, chưa nghiệm thu bằng fixture liên component.  
 **Parent:** `finora-system-overview.md` (§2, §5, §9–§12, §14–§18); `docs/components/c02-financial-intelligence.md` (§5–§7, hợp đồng trạng thái tài chính).
 
 ## 0. Phạm vi tài liệu
 
-C13 chuyển trạng thái đã công bố thành trải nghiệm ra quyết định của chủ shop, và chuyển ý định của người dùng thành command có scope, phiên bản và kết quả kiểm soát được. Tài liệu không chọn framework, database, transport, schema API hay cơ chế đăng nhập production.
+C13 chuyển trạng thái đã công bố thành **hai không gian người dùng**: không gian xử lý của **kế toán merchant** (người dùng chính, hằng ngày) và màn ra quyết định của **chủ doanh nghiệp** (người mua hệ thống), và chuyển ý định của người dùng thành command có scope, phiên bản và kết quả kiểm soát được. Tài liệu không chọn framework, database, transport, schema API hay cơ chế đăng nhập production.
 
 | Level | Đối tượng | Câu hỏi thiết kế |
 |---|---|---|
@@ -36,12 +36,12 @@ C13 chuyển trạng thái đã công bố thành trải nghiệm ra quyết đ�
 
 | Trong C13 | Ngoài C13 / chỉ consume |
 |---|---|
-| Ba màn chính của Merchant Owner; panel chứng từ, tìm đơn, lịch sử theo ngữ cảnh | Không có Bank Console, dashboard kế toán, màn riêng cho đối tác, POS, GL editor, kết nối thanh toán hoặc giải ngân |
+| Hai không gian người dùng (§1.4): Không gian kế toán và Màn chủ doanh nghiệp; panel chứng từ, tìm đơn, lịch sử theo ngữ cảnh; trang tri thức doanh nghiệp | Không có Bank Console, màn riêng cho đối tác, POS, GL editor, kết nối thanh toán hoặc giải ngân |
 | Chiếu `ScopedView<T>` được cấp quyền thành view model; format/điều hướng, nhãn và trạng thái tải | C01 xác lập coverage nguồn; C02 xác lập số quan sát, `Finding`, `Obligation`, `VerificationTask` và `OutcomeEvaluation`; C09 cấp read model |
 | Thu nhận lựa chọn, xác minh, duyệt, consent, cấu hình quyền, ghi nhận tiến độ qua command | C04 xác nhận câu trả lời; C05 lập plan, C06 quản lý case; C10 route/retry; C11 thực thi quyền, approval/consent/audit phía hệ thống |
 | Thu goals, constraints, priorities, feedback; chỉ phát hành MerchantContext qua command hợp lệ | C07 đề xuất, C08 tính kịch bản/giả định; C10 ghi lựa chọn strategy; C12 quản lý policy/capability. C13 không sửa baseline |
 
-Merchant Owner là người dùng trung tâm duy nhất. Accountant và Second Approver chỉ nhận nhiệm vụ giới hạn: xem gói bằng chứng đúng phạm vi, trả lời hoặc duyệt nếu được cấp quyền. Họ không kế thừa dashboard hay quyền đọc toàn shop từ đường dẫn review.
+**Kế toán merchant là người dùng chính; chủ doanh nghiệp là người mua và người quyết định** (sửa đổi 13/12/2026, thay quyết định cũ "Owner là người dùng trung tâm duy nhất"). Quyền xem và quyền duyệt do C11 cấp theo vai trò trên merchant; người được giao duyệt từ đường dẫn review chỉ nhận lát cắt được giao, không kế thừa quyền đọc toàn shop.
 
 ### 1.3 Design principles
 
@@ -51,12 +51,26 @@ Merchant Owner là người dùng trung tâm duy nhất. Accountant và Second A
 - **Nhìn nút biết hệ quả:** “Trả lời để kiểm lại”, “Gửi duyệt yêu cầu đối soát”, “Duyệt bản này”, “Ghi nhận đã xử lý bên ngoài” là các việc khác nhau.
 - **Không xác nhận thay hệ thống:** AI đề xuất, engine kiểm chứng số và bằng chứng, người duyệt có danh tính và thực thi bên ngoài Finora. C13 không có agent/tool riêng.
 
+### 1.4 Hai không gian người dùng
+
+| | **Không gian kế toán** | **Màn chủ doanh nghiệp** |
+|---|---|---|
+| Người dùng | Kế toán merchant: người dùng chính, dùng hằng ngày | Chủ doanh nghiệp: người mua, người quyết định |
+| Câu hỏi | Lệch ở đâu, vì sao, xử lý thế nào, đã từng gặp chưa? | Tiền của tôi đang ở đâu, có vấn đề gì, tôi cần làm gì? |
+| Màn chính | Hàng đợi chênh lệch (cảnh báo C14 ở đầu, sắp theo tiền khách → hạn → rủi ro → số tiền) + panel case 6 bước: **Chênh lệch → Truy vết → Điều tra → Tri thức & case tương tự → Đề xuất & duyệt → Kết quả & cập nhật tri thức** | Tiền của bạn (phải nhận, đã nhận, đang trong hạn, quá hạn/cần kiểm tra; **phải hoàn khách** hiện riêng khi > 0) · nguồn thu theo kênh · vấn đề cần quan tâm · hồ sơ chờ chủ duyệt · thu hồi có bằng chứng |
+| Trang phụ | Câu hỏi xác minh, tri thức doanh nghiệp (đã xác minh / chờ xác nhận / hết hiệu lực), chỉ số kênh chi tiết, lịch sử case | Kênh thu tiền và VPBank alternative (C07/C08), mục tiêu và ràng buộc (Z8), consent, giá trị Finora, hồ sơ doanh nghiệp |
+| Quyền mặc định [DESIGN] | Trả lời xác minh (C04); **duyệt lần 1**; ghi nhận bàn giao và tiến độ; xác nhận tri thức nghiệp vụ; báo cảnh báo lên chủ | **Duyệt lần 2** (hành động > 1.000.000 VND hoặc đổi sổ); consent; chọn chiến lược; xác nhận tri thức bối cảnh |
+| Không có | Màn tổng quan kiểu báo cáo cho chủ | Hàng đợi đối soát chi tiết; trace mặc định mở (chỉ mở khi bấm) |
+
+Hai không gian dùng chung C09 view, cùng read cut và cùng nguồn số; khác nhau ở projection, thứ tự và quyền. Quy tắc duyệt không đổi theo UI: người duyệt lần 2 phải khác người lần 1 (C11 S03). Merchant không có kế toán: chủ dùng được cả hai không gian, nhưng hành động cần hai người vẫn chờ người duyệt thứ hai hợp lệ. Bộ chọn vai trò trên UI demo chỉ là phương tiện trình diễn; backend kiểm quyền.
+
 ## 2. Component context
 
 ```mermaid
 flowchart LR
-    OWNER["Merchant Owner"] --> UX["C13: Overview / Recovery / Optimization"]
-    APPROVER["Accountant / Second Approver, theo nhiệm vụ"] --> UX
+    ACC["Kế toán merchant — người dùng chính"] --> UX["C13: Không gian kế toán / Màn chủ doanh nghiệp"]
+    OWNER["Chủ doanh nghiệp — người mua, duyệt lần 2"] --> UX
+    KN["C14: tri thức, cảnh báo, hồ sơ"] --> STATE
     SRC["C01–C08: output do từng owner phát hành"] --> STATE["C09: ScopedView<T> / History"]
     GOV["C11: quyền, validation, approval, consent, audit"] --> STATE
     STATE --> UX
@@ -76,6 +90,7 @@ flowchart LR
 | Read | C09 | `ScopedView<T>`, `ReadToken`, freshness/availability, history/lineage theo scope; không có raw get. |
 | In / out | C10 | **[DESIGN]** (chốt theo integration review G04) Dispatch, receipts và `WorkflowStatus` theo C10 §7; không cần event broker. |
 | In / out qua C10 | C11 | Authorization, ValidationDecision, ApprovalRecord, ConsentRecord, AuditTrail; cấu hình assignment do C11 kiểm soát [OPEN]. |
+| In / out qua C10 | C14 | Đọc projection tri thức, case tương tự, cảnh báo và `BusinessProfile` (V1); gửi `ConfirmKnowledge`, `RejectKnowledge`, `AddBusinessNote`, `EscalateAlert` theo C14 §7.1. Không author Z11. |
 | In | C12 qua scoped view | **[DESIGN]** (chốt theo integration review G02) `PolicySnapshot` và `AllowedCapabilities` chỉ giải thích/hiển thị descriptor đã cấp; runtime grant từ C11, không có policy editor. |
 
 ## 3. Internal Component Architecture
@@ -90,6 +105,7 @@ flowchart LR
 | S04 — Optimization & MerchantContext | Làm sao so kịch bản cùng basis và lưu mục tiêu mà không ghi đè baseline? |
 | S05 — Approval, Access & Consent | Làm sao hỗ trợ người được giao kiểm soát đúng bản, đúng phạm vi và mục đích? |
 | S06 — Interaction & Command Delivery | Làm sao gửi đúng một ý định, phản hồi đúng trạng thái và giữ thao tác có thể tiếp cận? |
+| S07 — Business Knowledge Surfaces | Làm sao kế toán dùng, xác nhận và quản lý tri thức; chủ thấy đúng cảnh báo được báo lên? |
 
 ### 3.2 Architecture overview
 
@@ -117,6 +133,7 @@ flowchart TB
 | S03 | Findings, obligations, verification và case/plan views | Chi tiết bằng chứng, input xác minh, yêu cầu xử lý, theo dõi | Xác nhận nghĩa vụ, tự chọn action, tự bàn giao hay kết luận đã thu hồi |
 | S04 | MerchantContext, recommendations, scenario/comparison views | Goals/constraints/feedback qua command hợp lệ (Z8), yêu cầu so sánh/chọn strategy | Sinh giả định tài chính, tính delta, ghi plan/selection thay C07/C08/C10 |
 | S05 | Exact review binding, policy/assignment và governance views | Bề mặt review, yêu cầu duyệt/đổi quyền/consent; chỉ biểu diễn quyền do hệ thống cấp | Phát hành ApprovalRecord, ConsentRecord, cấp quyền hay quyết đủ duyệt |
+| S07 | Projection tri thức/cảnh báo/profile từ C14 | Panel "Tri thức & case tương tự", trang tri thức, cảnh báo ở hai UI; command tri thức | Tạo/sửa tri thức trực tiếp, coi tri thức là chứng từ |
 | S06 | Ý định người dùng, scope, version, receipt | Merchant Commands / VerificationAnswer / Approval/Consent Requests; trạng thái tương tác cục bộ | Mutate Shared State ngoài Z8 qua command, tự định tuyến nghiệp vụ, tự cấp quyền |
 
 ## 4. Subsystem & Algorithm Strategy
@@ -206,6 +223,14 @@ flowchart TB
 **Phương án đã cân nhắc.** Optimistic mutation phù hợp filter/tab chứ không phù hợp nghiệp vụ nhạy cảm; dùng trạng thái chờ minh bạch cho command. Không buộc realtime; nút làm mới hoặc signal từ C10 đều có thể dùng với cùng read contract.
 
 **Edge cases.** **[DESIGN]** (chốt theo integration review G04 / G10) Nếu timeout chưa rõ kết quả, tra theo cùng key/digest và receipts C10 §7/C09 §5; không dùng key mới cho cùng command. Cache/links bị recheck theo C11 §5; có thể triển khai sync trong MVP mà không thay semantics. [OPEN] Presentation của refresh khi mạng lỗi.
+
+### S07 — Business Knowledge Surfaces
+
+**Vấn đề.** Tri thức chỉ có ích nếu kế toán thấy đúng lúc, biết mức căn cứ, và sửa được khi sai. Chủ chỉ cần thấy cảnh báo đáng quyết định, không cần toàn bộ kho tri thức.
+
+**Phương pháp [DESIGN].** Bước 4 của panel case hiển thị tri thức C14 cắt theo mốc của case, mỗi mục có nhãn tier (`chính sách` / `quan sát, n = …` / `đã xác nhận bởi …` / `giả thuyết AI — chưa dùng làm căn cứ`) và nút mở nguồn. Case tương tự hiện danh sách đặc trưng đã khớp và kết quả. Bước 6 cho kế toán: xác nhận/sửa/bác giả thuyết, đánh dấu câu trả lời xác minh "lưu làm tri thức", thêm ghi chú. Trang tri thức chia ba nhóm: đã xác minh, chờ xác nhận, hết hiệu lực/cần xem lại. Cảnh báo C14 ở đầu hàng đợi kế toán; nút "Báo chủ doanh nghiệp" gửi `EscalateAlert`. Màn chủ hiện cảnh báo đã được báo lên và sự cố lớn có tiền khách.
+
+**Edge cases.** C14 không khả dụng → panel ghi "Chưa có tri thức cho case này", không chặn luồng. Mục đã đổi phiên bản khi đang xác nhận → lỗi phiên bản, tải lại. Tri thức `hypothesis` không bao giờ hiển thị như kết luận.
 
 ## 5. Shared Domain Model & Data Flow
 
@@ -335,7 +360,7 @@ open_evidence(subject_ref, source_or_lineage_ref, view_binding, caller)
 dispatch_intent(intent: UserIntent, caller: TrustedCommandContext)
   -> Receipt | WorkflowStatus | SafeCommandError
 
-UserIntent = Merchant Command | VerificationAnswer | Approval Request | Consent Request | RecordDisposition
+UserIntent = Merchant Command | VerificationAnswer | Approval Request | Consent Request | RecordDisposition | KnowledgeCommand
 IntentBinding = { subject_refs, expected_versions, idempotency_key, selected_scope }
 ```
 
@@ -543,6 +568,12 @@ Lần 3:
 - V3-04 — C10 author event sau commit `StrategySelection`; merchant quyết định.
 
 **Lần 4 (freeze 12/12/2026):** không đổi hợp đồng; chỉ chốt version/status.
+
+### Sửa đổi 13/12/2026 — vai trò, hai UI, C14 (v1.4)
+
+- Kế toán merchant là người dùng chính; chủ doanh nghiệp là người mua và người quyết định. Thay câu "Merchant Owner là người dùng trung tâm duy nhất" (§1.2).
+- Thêm §1.4 hai không gian người dùng; ba màn Overview/Recovery/Optimization cũ trở thành nội dung của hai không gian: Overview → Màn chủ; Recovery/Verification → Không gian kế toán; Optimization → trang phụ của Màn chủ.
+- Thêm S07 và giao tiếp với C14 (§2, §3.3, §7.1). Quy tắc duyệt, consent, PII không đổi.
 
 ## 13. Sources & review limitations
 

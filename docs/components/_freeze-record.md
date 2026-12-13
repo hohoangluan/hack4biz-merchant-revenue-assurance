@@ -69,3 +69,23 @@ Các fixture liên component cần chạy khi bắt đầu L3/L4. Danh sách đ�
 3. Release mới giải quyết gap của câu hỏi đang mở; câu hỏi được retire, không hỏi lại (V3-02, V4-05).
 4. `compare` có và không có VPBank alternative; monitoring khi rollout đến sau post-release (V3-03, V4-03, M11).
 5. Replay historical không phát event xử lý hiện hành; cross-tenant read và stale approval bị chặn.
+
+## 6. Sửa đổi sau chốt — 13/12/2026
+
+**Lý do:** chốt lại người dùng và bổ sung trí nhớ nghiệp vụ của doanh nghiệp.
+
+| Thay đổi | Nội dung | File |
+|---|---|---|
+| Vai trò | Kế toán merchant là người dùng chính; chủ doanh nghiệp là người mua và người quyết định. Thay "Merchant Owner là người dùng trung tâm duy nhất" | Overview v1.2 §0–§2; C01, C03–C12 câu phạm vi; CLAUDE.md |
+| Hai UI | Không gian kế toán (hàng đợi + case 6 bước + trang tri thức) và Màn chủ doanh nghiệp (tiền, vấn đề, duyệt lần 2, kênh/VPBank, consent) | Overview §15; C13 §1.4, S07 |
+| Người duyệt mặc định | Kế toán duyệt lần 1, chủ duyệt lần 2. Quy tắc > 1.000.000 VND hoặc đổi sổ cần người thứ hai khác người thứ nhất **không đổi** | C11 A03.3; C06 |
+| C14 Business Knowledge (mới) | Rút tri thức từ state đã commit (Z1–Z9) và hồ sơ doanh nghiệp; tier policy/observed/verified/hypothesis; ba cảnh báo; truy xuất cắt thời gian; người có tên xác nhận | `c14-business-knowledge.md` v1.0 |
+| Hợp đồng mới | Zone Z11, view V10, event `KnowledgeUpdated`, command `ConfirmKnowledge` / `RejectKnowledge` / `AddBusinessNote` / `EscalateAlert`, cờ `save_as_knowledge`, `knowledge_used[]` / `knowledge_hypotheses[]`, quyền A01.5, tham số cảnh báo C12 S07 | C09, C10, C03, C04, C05, C07, C11, C12, overview §9–§10 |
+
+**Phiên bản sau sửa đổi:** C01, C03–C13 → 1.4; C02 giữ 2.3; C14 1.0; overview 1.2.
+
+**Không đổi:** sự thật tài chính chỉ do C02; quy tắc duyệt, consent, PII, cách ly merchant; mọi safety guard đã chốt. Tri thức là ngữ cảnh, không phải bằng chứng; AI không tạo được tri thức `verified`.
+
+**Fixture bổ sung:** AI không tạo `verified`; truy xuất chéo merchant bị chặn; case trước mốc H không thấy tri thức sau H; đổi hợp đồng làm tri thức liên quan `expired`; C14 lỗi thì luồng chính vẫn chạy.
+
+Sửa đổi này chưa qua integration review độc lập.

@@ -2,7 +2,7 @@
 
 **AI Merchant Revenue Assurance & Optimization**  
 Hack4Biz S1 · Round 2 · Topic 2  
-**Phiên bản:** 1.1 · 12/12/2026 · L0–L1 (Product & System Architecture) — 1.1: đồng bộ §10 (Recovery validation trước commit, handoff do Lifecycle phát) theo integration review L2  
+**Phiên bản:** 1.2 · 13/12/2026 · L0–L1 (Product & System Architecture) — 1.2: kế toán là người dùng chính, chủ doanh nghiệp là người mua; hai UI; thêm C14 Business Knowledge (§2, §4, §5, §9, §10, §13, §15). 1.1: đồng bộ §10 theo integration review L2  
 **Trạng thái:** Đặc tả thiết kế đề xuất, chưa phải báo cáo triển khai.
 
 > Understand → Resolve → Optimize. Hiểu đúng tình trạng tài chính, hỗ trợ giải quyết vấn đề hiện tại và chủ động cải thiện hiệu quả thu tiền trong tương lai.
@@ -11,7 +11,7 @@ Hack4Biz S1 · Round 2 · Topic 2
 
 Tài liệu chốt kiến trúc tổng quan, các component, trách nhiệm, input/output, quyền quyết định, luồng tương tác và ranh giới MVP. Đây là tài liệu định hướng cho Component Design và Algorithm Design, không phải đặc tả thuật toán hay implementation blueprint.
 
-Tài liệu kế thừa nguyên tắc problem-driven, financial truth, evidence-grounded AI và governance của `finora-architecture-v5.md`, đồng thời điều chỉnh ba quyết định ở cấp sản phẩm: Merchant Owner là người dùng trung tâm duy nhất của trải nghiệm chính; AI Verification là năng lực riêng trong lớp Understand; Bank Console không thuộc MVP. Khi có khác biệt về các quyết định tổng quan này, dùng tài liệu này làm định hướng cho lần cập nhật V5 tiếp theo. Không mặc nhiên coi các thuật toán V5 đã được duyệt hoặc sửa đổi bởi tài liệu này.
+Tài liệu kế thừa nguyên tắc problem-driven, financial truth, evidence-grounded AI và governance của `finora-architecture-v5.md`, đồng thời điều chỉnh ba quyết định ở cấp sản phẩm: kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định, hai UI người dùng (sửa đổi v1.2; thay quyết định cũ "Merchant Owner là người dùng trung tâm duy nhất"); AI Verification là năng lực riêng trong lớp Understand; Bank Console không thuộc MVP. Khi có khác biệt về các quyết định tổng quan này, dùng tài liệu này làm định hướng cho lần cập nhật V5 tiếp theo. Không mặc nhiên coi các thuật toán V5 đã được duyệt hoặc sửa đổi bởi tài liệu này.
 
 **Không chốt tại đây:** phương pháp matching, công thức exposure, predicate phát hiện bất thường, ngưỡng confidence, chiến lược xếp hạng, công thức mô phỏng, prompt, API schema, database schema, framework, hạ tầng hoặc cấu trúc thư mục. Các thiết kế chi tiết phải được kiểm chứng riêng. Nghiên cứu thị trường, phân khúc cụ thể và business case do BA hoàn thiện song song.
 
@@ -19,9 +19,9 @@ Tài liệu kế thừa nguyên tắc problem-driven, financial truth, evidence-
 
 Merchant thu tiền qua nhiều hệ thống. Đơn hàng, giao dịch thanh toán, quyết toán của đối tác, tiền thực nhận và sổ sách có thể phản ánh những trạng thái khác nhau của cùng một nghiệp vụ. Chênh lệch không mặc nhiên là thất thoát: có thể là tiền đang về, lỗi phân bổ, phí đúng hợp đồng, nghĩa vụ hoàn khách hoặc sai sót ghi sổ.
 
-Chủ cửa hàng cần ba năng lực liên tiếp nhưng có thể hoạt động độc lập:
+Kế toán (người xử lý) và chủ doanh nghiệp (người quyết định) cần ba năng lực liên tiếp nhưng có thể hoạt động độc lập, cộng một trí nhớ nghiệp vụ chung (Business Knowledge, C14):
 
-| Nhu cầu | Câu hỏi của Merchant Owner | Năng lực Finora |
+| Nhu cầu | Câu hỏi của kế toán / chủ doanh nghiệp | Năng lực Finora |
 |---|---|---|
 | **Understand** | Tiền của tôi đang ở đâu? Có vấn đề gì? Vì sao? | Xác lập tình trạng tài chính, phát hiện và xác minh bất thường. |
 | **Resolve** | Tôi nên làm gì bây giờ? Làm với ai, cần giấy tờ gì? | Lập phương án xử lý phù hợp bối cảnh, hỗ trợ chuẩn bị hồ sơ và theo dõi kết quả. |
@@ -33,13 +33,13 @@ Finora là trợ lý bảo vệ doanh thu và tối ưu dòng tiền, không ph�
 
 | Đối tượng | Vai trò | Phạm vi trải nghiệm MVP |
 |---|---|---|
-| Merchant Owner | Người dùng chính, cung cấp bối cảnh, xác minh khi cần, chọn phương án, consent và duyệt theo quyền. | Overview, Recovery, Optimization. |
-| Accountant / người phụ trách | Xác nhận thông tin nghiệp vụ, kiểm tra và phê duyệt hành động trong vai được giao; có thể xử lý sổ ở hệ thống bên ngoài. | Gói chứng cứ và màn duyệt dùng chung; không có dashboard riêng. |
+| **Kế toán merchant** | **Người dùng chính, hằng ngày.** Đối soát, điều tra chênh lệch, trả lời xác minh, chuẩn bị hồ sơ, duyệt lần 1, ghi nhận bàn giao/tiến độ, xác nhận tri thức nghiệp vụ. Có thể xử lý sổ ở hệ thống bên ngoài. | **Không gian kế toán**: hàng đợi chênh lệch + case 6 bước (chênh lệch → truy vết → điều tra → tri thức & case tương tự → đề xuất & duyệt → kết quả & cập nhật tri thức); trang tri thức. |
+| **Chủ doanh nghiệp (Merchant Owner)** | **Người mua hệ thống và người quyết định.** Xem tiền đang ở đâu, có vấn đề gì, cần làm gì; duyệt lần 2; consent; chọn phương án kênh; cung cấp mục tiêu/ràng buộc; xác nhận tri thức bối cảnh. | **Màn chủ doanh nghiệp**: tiền của bạn, vấn đề cần quan tâm, hồ sơ chờ duyệt; trang phụ kênh thu tiền/VPBank, consent, giá trị Finora. |
 | Second Approver | Người kiểm soát độc lập đối với hành động cần hai người duyệt. | Màn duyệt tối giản theo đúng danh tính và phạm vi. |
 | Payment provider, marketplace, carrier | Nguồn dữ liệu, đối tác có trách nhiệm nghiệp vụ, bên nhận hồ sơ. | Không có account hoặc UI riêng. |
 | VPBank | Đối tác cung cấp dịch vụ thu tiền và bên hưởng lợi từ doanh thu được xác minh. | So sánh dịch vụ, khuyến nghị, điểm ghi nhận consent trong trải nghiệm merchant; không có Bank Console riêng. |
 
-Với nghiệp vụ sửa sổ, kế toán có thể là người duyệt thứ nhất, Owner là người duyệt thứ hai. Đây là cấu hình ưu tiên khi merchant có kế toán, không phải quy tắc cứng cho mọi hành động. Người duyệt thứ nhất phải phù hợp với trách nhiệm nghiệp vụ; nếu thiếu người duyệt hợp lệ, hành động ở trạng thái chờ, không bỏ qua kiểm soát. Vai trò là quyền được giao cho danh tính, không nhất thiết là một loại tài khoản sản phẩm hay một dashboard mới.
+Hệ thống có **hai UI người dùng** dùng chung một nguồn trạng thái (§15). Mặc định kế toán duyệt lần 1, chủ doanh nghiệp duyệt lần 2 cho hành động > 1.000.000 VND hoặc đổi sổ. Đây là cấu hình mặc định khi merchant có kế toán, không phải quy tắc cứng cho mọi hành động. Người duyệt thứ nhất phải phù hợp với trách nhiệm nghiệp vụ; nếu thiếu người duyệt hợp lệ, hành động ở trạng thái chờ, không bỏ qua kiểm soát. Vai trò là quyền được giao cho danh tính, không nhất thiết là một loại tài khoản sản phẩm hay một dashboard mới.
 
 ## 3. Nguyên tắc kiến trúc
 
@@ -62,7 +62,8 @@ Ba lớp Understand – Resolve – Optimize là ba lớp **năng lực nghiệp
 
 ```mermaid
 flowchart TB
-    U[Merchant Owner] <--> UX[Merchant Experience]
+    ACC[Kế toán merchant] <--> UX[Merchant Experience: 2 UI]
+    U[Chủ doanh nghiệp] <--> UX
     A[Named Approvers] <--> UX
     UX <--> W[Workflow Orchestrator]
     subgraph L1[1. Understand]
@@ -96,6 +97,8 @@ flowchart TB
     O -->|Strategies and plans| SS
     SS -->|Financial history and context| O
     C -->|Case outcomes| SS
+    SS -->|State đã commit + hồ sơ doanh nghiệp| K[Business Knowledge]
+    K -->|Tri thức, case tương tự, cảnh báo| SS
     X[External Sources] --> I[Data Integration]
     I -->|Normalized records and coverage| D
     P[Policies and Capability Catalog] --> D
@@ -131,6 +134,7 @@ Mỗi output nghiệp vụ gắn merchant scope, nguồn/provenance khi phù h�
 | C10 Workflow Orchestrator | Commands, events, trạng thái và dependency | Điều phối thứ tự, routing, trigger, retry, invalidation, timeout và feedback | Task/Event, Workflow Status | Chỉ điều phối, không quyết số tiền, root cause, strategy hay approval. |
 | C11 Trust & Governance | Principal, scope, evidence, plan, action policy, consent | Kiểm quyền, kiểm đầu ra, phê duyệt, bảo vệ PII, audit và kiểm tra phiên bản | Validation Decision, Approval Record, Consent Record, Audit Trail | Cho phép/chặn theo policy; không thay người duyệt hoặc sửa kết luận tài chính. |
 | C12 Policy & Capability Catalog | Hợp đồng, lịch, quy tắc, action/strategy/tool definitions có nguồn | Cung cấp các extension point và chính sách có hiệu lực | Policy Snapshot, Allowed Capabilities | Không được AI tự sửa; thay đổi phải có nguồn, phiên bản, quyền và test. |
+| C14 Business Knowledge | State đã commit của các component, hồ sơ doanh nghiệp, policy, xác nhận của người dùng | Rút tri thức có nguồn, quản vòng đời, cảnh báo vấn đề lặp lại/rủi ro tập trung/sự cố lớn, truy xuất có cắt thời gian và case tương tự trong một merchant | Business Profile, Knowledge Items, Pattern Alerts, Knowledge View | Code rút và cảnh báo; AI chỉ đề xuất giả thuyết; người có tên xác nhận. Không đổi sự thật tài chính, policy hay quyền |
 | C13 Merchant Experience | Scoped State Views, questions, plans, approvals | Trình bày bằng ngôn ngữ dễ hiểu, thu nhận goals/decisions/feedback | Merchant Commands, Verification Answers, Approval/Consent Requests | Không tự tính hay sửa số liệu nguồn; quyền phải được thực thi phía hệ thống. |
 
 ## 6. Layer 1 — Understand: Financial Intelligence & Progressive Verification
@@ -240,6 +244,7 @@ Shared State cung cấp một nguồn sự thật logic thống nhất cho các 
 | Optimization State | Kịch bản, khuyến nghị, kế hoạch và baseline | Optimization Agent phát hành plan; Simulation phát hành số liệu; workflow ghi nhận quyết định merchant |
 | Merchant Context | Mục tiêu, ràng buộc, ưu tiên, phản hồi | Merchant Experience qua command hợp lệ; AI chỉ đề xuất cập nhật cần xác nhận |
 | Approval / Consent / Audit | Người duyệt, phạm vi, phiên bản, thời điểm, quyết định | Trust & Governance |
+| Business Knowledge | Hồ sơ doanh nghiệp, tri thức (policy / observed / verified / hypothesis chờ xác nhận), cảnh báo | Business Knowledge; người có tên xác nhận qua Merchant Experience |
 
 Các trạng thái mang phiên bản và scope. Mỗi plan tham chiếu các phiên bản finding, evidence, chính sách hoặc baseline liên quan. Engine xuất bản kết quả nhất quán; không để component đọc kết quả đang tính dở. Khi dependency thay đổi đáng kể, plan chuyển thành cần kiểm tra lại hoặc superseded; phê duyệt gắn bản cũ không tự áp sang bản mới. Không làm mất lịch sử hoặc giả định cũ.
 
@@ -263,6 +268,8 @@ Orchestrator nhận yêu cầu từ UI hoặc sự kiện dữ liệu, gọi đ�
 | OutcomeVerified | Engine | Lifecycle cập nhật kết quả; Optimization dùng outcome để tìm cơ hội phòng ngừa. |
 | GoalsOrConstraintsChanged | Orchestrator (sau khi commit Merchant Context do Merchant Experience author theo xác nhận của merchant) | Optimization tạo lại kịch bản liên quan; không sửa historical baseline. Merchant là người quyết định, không phải producer event. |
 | StrategySelected | Orchestrator (sau khi commit lựa chọn của merchant gửi qua Merchant Experience) | Ghi kế hoạch và baseline; Optimization/Simulation/UI cập nhật. Merchant là người quyết định, không phải producer event. |
+| KnowledgeUpdated | Business Knowledge (sau commit, phản ứng các event đã commit ở trên và PolicySnapshot mới) | UI cập nhật; Recovery/Optimization/Verification dùng ở lượt chạy sau, không tự lập lại kế hoạch. |
+| ConfirmKnowledge / RejectKnowledge / AddBusinessNote / EscalateAlert (command) | Merchant Experience | Governance kiểm quyền theo vai trò; Business Knowledge commit. AI không gửi được command này. |
 | NewMonitoringData | Integration | Orchestrator pin đủ refs (lựa chọn, rollout, release sau triển khai) rồi chạy so sánh kết quả khi có dữ liệu đủ. |
 
 **Consistency rules:** retry cùng một tác vụ không nhân đôi case, action hay approval; cập nhật đồng thời phải kiểm tra version; không kích hoạt vòng điều tra vô hạn; lỗi hoặc timeout của AI không làm mất kết quả tài chính đã công bố. Kết quả cũ còn dùng được phải hiện rõ thời điểm; không được duyệt plan lỗi thời. Orchestrator không suy luận lại nghiệp vụ hay tự ghi approval.
@@ -313,7 +320,7 @@ Có hai vòng phản hồi nghiệp vụ, không phải vòng tự huấn luyệ
 - **Recovery loop:** sau handoff, merchant có thể báo đã xử lý; khi có dữ liệu mới, Engine kiểm chứng nghĩa vụ còn lại. Lifecycle cập nhật outcome, nhắc hoặc mở lại case nếu vấn đề chưa được giải quyết.
 - **Optimization loop:** khi merchant chọn kế hoạch, lưu baseline, mục tiêu và giả định. Khi có dữ liệu phù hợp sau triển khai, so sánh chỉ số, tìm dấu hiệu tái diễn và đề xuất điều chỉnh. Nếu không có dữ liệu mới, trạng thái là chưa đo được, không tạo kết quả thực tế giả.
 
-Recovery và Optimization trao đổi thông qua Shared State, không cần agent-to-agent chat. Optimization có thể phát hiện nguyên nhân tái diễn từ history/outcome; chiến lược được chọn có thể cung cấp bối cảnh cho Recovery, nhưng không tự thay đổi hợp đồng, quy tắc hay nghĩa vụ. Thay đổi policy/AI cần review và test có phiên bản, không tự học rồi sửa hệ thống đang chạy.
+Mỗi vòng để lại tri thức cho doanh nghiệp: Business Knowledge rút kết quả quan sát được từ case/outcome, nhận xác nhận của kế toán/chủ, và trả lại cho Verification, Recovery, Optimization ở lượt sau. Recovery và Optimization trao đổi thông qua Shared State, không cần agent-to-agent chat. Optimization có thể phát hiện nguyên nhân tái diễn từ history/outcome; chiến lược được chọn có thể cung cấp bối cảnh cho Recovery, nhưng không tự thay đổi hợp đồng, quy tắc hay nghĩa vụ. Thay đổi policy/AI cần review và test có phiên bản, không tự học rồi sửa hệ thống đang chạy.
 
 ## 14. Extensibility — stable core & extension points
 
@@ -330,15 +337,14 @@ Recovery và Optimization trao đổi thông qua Shared State, không cần agen
 
 MVP chỉ cần các interface rõ ràng và dependency phù hợp, không cần xây plugin framework tổng quát. Khả năng mở rộng được chứng minh bằng thay một input adapter, thêm một policy hoặc capability độc lập và chạy regression; không tuyên bố mọi nghiệp vụ ngoài đời chỉ cần thay adapter. Production cần xác minh quyền truy cập dữ liệu, ý nghĩa nghiệp vụ nguồn, security và thử nghiệm merchant.
 
-## 15. Merchant Experience
+## 15. Merchant Experience — hai UI người dùng
 
-| Màn chính | Câu hỏi cần trả lời | Năng lực sử dụng |
-|---|---|---|
-| Overview | Đã bán/thu/nhận bao nhiêu, khoản nào đang về, đang thiếu hoặc phải hoàn, việc gì cần làm trước? | Understand, metrics và các next actions có nguồn. |
-| Recovery | Vấn đề gì, vì sao, cần làm gì, ai xử lý và đang ở bước nào? | Verification queue, Recovery Agent, case tracking và Approval. |
-| Optimization | Nên giữ hay đổi kênh, làm thế nào giảm chi phí và ngăn lỗi tái diễn? | Optimization Agent, scenario comparison, VPBank alternative và plan tracking. |
+| UI | Người dùng | Câu hỏi cần trả lời | Nội dung chính | Năng lực sử dụng |
+|---|---|---|---|---|
+| **Không gian kế toán** | Kế toán merchant (người dùng chính) | Lệch ở đâu, vì sao, xử lý thế nào, đã từng gặp chưa? | Cảnh báo ở đầu; hàng đợi chênh lệch sắp theo tiền khách → hạn → rủi ro → số tiền; case 6 bước; câu hỏi xác minh; duyệt lần 1; bàn giao/tiến độ; trang tri thức doanh nghiệp | Understand, Verification, Recovery, Lifecycle, Business Knowledge |
+| **Màn chủ doanh nghiệp** | Chủ doanh nghiệp (người mua) | Tiền của tôi đang ở đâu, có vấn đề gì, tôi cần làm gì? | Phải nhận / đã nhận / đang trong hạn / quá hạn; phải hoàn khách hiện riêng; nguồn thu theo kênh; cảnh báo được báo lên; hồ sơ chờ duyệt lần 2; trang phụ kênh thu tiền + VPBank alternative, mục tiêu, consent, giá trị Finora | Understand (metrics), Approval, Optimization, Business Knowledge (cảnh báo, hồ sơ) |
 
-Câu hỏi xác minh ưu tiên ngôn ngữ chủ shop hiểu được và có lựa chọn không biết. Thông tin kỹ thuật/kế toán mở rộng khi cần, không làm giao diện chính thành màn hình kế toán. Cài đặt quyền duyệt, consent và màn review theo action là các luồng hỗ trợ, không phải nhóm sản phẩm riêng. Dashboard và agent sử dụng cùng dữ liệu tài chính đã xuất bản.
+Hai UI dùng chung trạng thái đã công bố, cùng mốc dữ liệu và cùng nguồn số; khác nhau ở projection, thứ tự và quyền (C13 §1.4). Câu hỏi xác minh dùng ngôn ngữ dễ hiểu và có lựa chọn "không biết". Màn chủ không là màn đối soát; chi tiết kế toán chỉ mở khi bấm. Cài đặt quyền duyệt, consent và màn duyệt theo hành động là luồng hỗ trợ, không phải UI thứ ba. Không có Bank Console.
 
 ## 16. MVP scope và graceful degradation
 

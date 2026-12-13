@@ -2,7 +2,7 @@
 
 **Finora · Hack4Biz S1 · Round 2 · Topic 2**
 
-**Version:** 1.3 · 12/12/2026 — L2 freeze
+**Version:** 1.4 · 13/12/2026 — L2 freeze + sửa đổi vai trò và C14 (§12)
 
 **Level:** L2 — Component Architecture
 
@@ -50,7 +50,7 @@ Chỉ hỏi khi câu trả lời/chứng từ có thể phân biệt giả thuy�
 | Phát hành `HumanDecision` / `Attestation` / `Unresolved` trong Verification State | C05 chọn hành động dựa trên `Obligation` của C02; C06 quản case; C11 sở hữu Human Approval/Consent |
 | Xác định hiệu lực phản hồi và đề xuất bước tiếp theo | C10 điều phối trigger/retry/timeout; C09 lưu phiên bản và scoped views |
 
-Merchant Owner là người dùng trung tâm duy nhất; Accountant chỉ dùng luồng hỗ trợ theo quyền, không có dashboard riêng. Không có Bank Console. C04 không sửa nguồn, Finding, Obligation, trạng thái tài chính, case hay kịch bản. C02 chỉ phát hành baseline quan sát; giả định/kịch bản thuộc C08. C04 không hoàn tiền, ghi sổ, gửi claim hay thực thi nghiệp vụ.
+Kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định; hai UI theo C13 §1.4 (overview v1.2 §2). Không có Bank Console. C04 không sửa nguồn, Finding, Obligation, trạng thái tài chính, case hay kịch bản. C02 chỉ phát hành baseline quan sát; giả định/kịch bản thuộc C08. C04 không hoàn tiền, ghi sổ, gửi claim hay thực thi nghiệp vụ.
 
 ### 1.3 Design principles
 
@@ -180,7 +180,7 @@ Các mã dưới đây là design inventory. L3 phải chốt input/output, deci
 | Algorithm ID | Phương pháp đề xuất | Đầu ra |
 |---|---|---|
 | A03.1 | Consume quyền xem, trả lời, đính kèm, sửa/rút từ C11 theo principal, merchant, mục đích và loại dữ kiện. Kiểm lúc render, submit và trước commit | Eligible scope hoặc deny |
-| A03.2 | Ưu tiên Owner cho sự kiện vận hành họ biết, Accountant cho chứng từ/sổ được phân quyền. Chỉ chuyển người nếu còn đúng quyền và phù hợp | Routing có provenance, không đồng nghĩa vai trò duyệt |
+| A03.2 | Mặc định gửi kế toán (người dùng chính) cho chứng từ, sổ và đối soát; gửi chủ doanh nghiệp cho sự kiện vận hành hoặc bối cảnh kinh doanh chỉ chủ biết. Chỉ chuyển người nếu còn đúng quyền và phù hợp | Routing có provenance, không đồng nghĩa vai trò duyệt |
 | A03.3 | Dùng deadline C10 và scoped view đã mask; C13 hiện “Trả lời câu hỏi”, “Gửi chứng từ”, “Không biết” | View và assignment cho lượt hỏi |
 
 **Phương án:** broadcast nhanh hơn nhưng làm lộ dữ liệu và tăng xung đột phản hồi. Chọn một người phụ trách mỗi lượt; chuyển giao có guard và budget.
@@ -229,7 +229,7 @@ Các mã dưới đây là design inventory. L3 phải chốt input/output, deci
 |---|---|
 | `VerificationTaskBinding` | Lõi duy nhất ở C10 §5, dùng task sub-ref C02 §5; `escalation_ref` nằm riêng ngoài lõi, chỉ có khi chuyển từ C03. |
 | `VerificationQuestion` | `question_key`, `question_version`, fact discriminator, subject, fact time/window, template revision, options gồm `unknown`, evidence request, task bindings, assignment ref/revision, current status và deadline ref; không phải Z4a `HumanQuestion` |
-| `VerificationAnswer` | Command từ C13: question/version, option, typed value, source basis, attachment refs, idempotency key; principal/thời điểm nhận do hệ thống xác lập |
+| `VerificationAnswer` | Command từ C13: question/version, option, typed value, source basis, attachment refs, cờ `save_as_knowledge` (tùy chọn, C14 tạo candidate), idempotency key; principal/thời điểm nhận do hệ thống xác lập |
 | `HumanDecision` | Kết quả ghi nhận `attested`, `abstained`, `evidence_submitted`, `revised`, `withdrawn` hoặc `unresolved`; kèm refs, question revision, actor, timestamps, lineage và reason |
 | `Attestation` | Mệnh đề/giá trị đã khai, basis, principal ref, `recorded_at`, `occurred_at` nếu biết, scope và binding; provenance `human_confirmed`, không phải xác nhận tài chính |
 | `Unresolved` | Mệnh đề còn thiếu hoặc contested, reason, affected refs, last attempt/revision; abstention có actor nhưng không xác nhận fact |
@@ -468,6 +468,12 @@ Lần 3:
 
 **Lần 4 (freeze 12/12/2026):** 
 - V4-05 — `DataSnapshotReady` không route trực tiếp tới C04; câu hỏi chỉ recheck gián tiếp qua release C02.
+
+### Sửa đổi 13/12/2026 — vai trò người dùng và C14
+
+- Vai trò: kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định (overview v1.2 §2). Không đổi hợp đồng khác của file này.
+- A03.2: routing mặc định theo vai trò mới.
+- `VerificationAnswer` thêm cờ `save_as_knowledge`; C14 đọc `HumanDecisionRecorded` và tạo candidate. Cờ không đổi giá trị bằng chứng của câu trả lời.
 
 ## 13. Sources & review limitations
 

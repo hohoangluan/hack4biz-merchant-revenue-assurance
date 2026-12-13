@@ -2,7 +2,7 @@
 
 **Finora · Hack4Biz S1 · Round 2 · Topic 2**
 
-**Version:** 1.3 · 12/12/2026 — L2 freeze
+**Version:** 1.4 · 13/12/2026 — L2 freeze + sửa đổi vai trò và C14 (§12)
 
 **Level:** L2 — Component Architecture
 
@@ -48,7 +48,7 @@ C07 trả lời cho Merchant Owner:
 | Phát hành `StrategyRecommendation` và `ImprovementPlan` có phiên bản | Merchant Owner xác nhận goals/constraints, chọn hoặc không chọn; C10 ghi quyết định merchant |
 | Đặc tả cách đo và đề xuất điều chỉnh khi có quan sát mới | C11 kiểm quyền, approval, consent, audit; người có thẩm quyền triển khai ngoài Finora |
 
-C07 không đợi toàn bộ case đóng mới phân tích, nhưng không được dùng tiền của khách làm doanh thu hoặc đánh đổi nghĩa vụ hiện tại lấy lợi ích tương lai. Không sửa policy, hợp đồng, sổ hoặc payout; không mở case/claim thay C05–C06. Merchant Owner là người dùng trung tâm duy nhất; không có Bank Console, trợ lý marketing hoặc dự báo doanh số tổng quát trong MVP.
+C07 không đợi toàn bộ case đóng mới phân tích, nhưng không được dùng tiền của khách làm doanh thu hoặc đánh đổi nghĩa vụ hiện tại lấy lợi ích tương lai. Không sửa policy, hợp đồng, sổ hoặc payout; không mở case/claim thay C05–C06. Kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định; hai UI theo C13 §1.4 (overview v1.2 §2); không có Bank Console, trợ lý marketing hoặc dự báo doanh số tổng quát trong MVP.
 
 ### 1.3 Design principles
 
@@ -83,6 +83,7 @@ Mũi tên là hợp đồng logic; gọi công cụ qua boundary có kiểm quy�
 | In | C02 qua C09 | Release đã commit: `release_id`, `as_of`, `MerchantChannelMetrics`, `Finding` với `finding_key/version`, coverage/traces, `OutcomeEvaluation`; `Obligation`/`VerificationTask` là read-only context nếu được cấp. |
 | In | C06 qua C09 | Consume ResolutionCase, ActionStatus, CaseOutcome; chỉ coi outcome tiền đã kiểm chứng khi truy được về C02. |
 | In | C13 / C10 | Consume goals, constraints, preferences, quyết định và feedback của merchant; `StrategySelection`/`RolloutRecord` theo C10 §5. |
+| In / Out | C14 qua C09 | Consume `KnowledgeView` V10 của C14 (C09) theo mốc của task: hồ sơ doanh nghiệp, tri thức có tier, case tương tự, cảnh báo. Tri thức là ngữ cảnh, không phải bằng chứng; claim vẫn trỏ bản ghi nguồn. Artifact ghi `knowledge_used[]` và `knowledge_hypotheses[]`; giả thuyết chỉ thành tri thức khi người có tên xác nhận. Cảnh báo vấn đề lặp lại và rủi ro tập trung theo kênh là đầu vào tìm cơ hội phòng ngừa; phương án chủ đã bác không đề xuất lại khi bối cảnh không đổi. |
 | In | C12 qua C10 | Consume `PolicySnapshot`, `AllowedCapabilities`, profile refs có nguồn và hiệu lực; [OPEN] registry/projection chi tiết. |
 | In / Out | C08 | Gửi `ScenarioRequest`; consume `ScenarioResult`, `Trade-offs`, `Assumptions`, `VPBankComparison` và MonitoringComparison của C08. |
 | In / Out | C11 / C10 / C09 | Quyền đọc/gọi tool, ValidationDecision, trace; C07 phát hành artifact vùng của mình, workflow ghi selection. C01 báo dữ liệu mới qua C10, không cấp raw data trực tiếp cho C07. |
@@ -477,6 +478,11 @@ Lần 3:
 
 **Lần 4 (freeze 12/12/2026):** 
 - V3-03 — thêm `ComparisonCriteriaSpec` bất biến do C07 author; `criteria_ref` là exact sub-ref/version/digest.
+
+### Sửa đổi 13/12/2026 — vai trò người dùng và C14
+
+- Vai trò: kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định (overview v1.2 §2). Không đổi hợp đồng khác của file này.
+- Thêm giao tiếp với C14 (§2): đọc V10, ghi `knowledge_used[]`, `knowledge_hypotheses[]` trong recommendation.
 
 ## 13. Sources & review limitations
 

@@ -1,7 +1,7 @@
 # C12 — Policy & Capability Catalog
 
 **Finora · Hack4Biz S1 · Round 2 · Topic 2**  
-**Version:** 1.3 · 12/12/2026 — L2 freeze
+**Version:** 1.4 · 13/12/2026 — L2 freeze + sửa đổi vai trò và C14 (§12)
 **Level:** L2 — Component Architecture  
 **Status:** Đã chốt L2 (freeze 12/12/2026) theo integration review lần 1–4; chưa triển khai, chưa nghiệm thu bằng fixture liên component.  
 **Parent:** `finora-system-overview.md` (§5, §9–§12, §14, §16–§18); `docs/components/c02-financial-intelligence.md` (§4, S01–S05; §5–§8).
@@ -41,7 +41,7 @@ C12 cung cấp chính sách và năng lực có nguồn, phiên bản và hiệu
 | Khai báo tool, action, strategy, service profile và yêu cầu kiểm soát | C03 điều tra; C05 chọn hành động; C07 đề xuất chiến lược; C08 sở hữu assumptions và scenario |
 | Kiểm nguồn, validity, conflicts và điều kiện phát hành | C11 kiểm quyền, consent, audit, người duyệt và approval binding; C10 điều phối; C06 quản case/handoff |
 
-C12 không có UI riêng, không Bank Console. Merchant Owner là người dùng trung tâm duy nhất; quản trị catalog là trách nhiệm kiểm soát cấu hình, không phải persona sản phẩm mới. Code xác lập sự thật tài chính, AI đề xuất, engine kiểm chứng; người có thẩm quyền duyệt và thực thi bên ngoài Finora. C02 chỉ phát hành baseline quan sát; assumptions và kịch bản thuộc C08.
+C12 không có UI riêng, không Bank Console. Kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định; hai UI theo C13 §1.4 (overview v1.2 §2); quản trị catalog là trách nhiệm kiểm soát cấu hình, không phải persona sản phẩm mới. Code xác lập sự thật tài chính, AI đề xuất, engine kiểm chứng; người có thẩm quyền duyệt và thực thi bên ngoài Finora. C02 chỉ phát hành baseline quan sát; assumptions và kịch bản thuộc C08.
 
 ### 1.3 Design principles
 
@@ -210,6 +210,10 @@ C12 cấp capability/profile refs; C07 chọn candidate và C08 đánh giá so s
 | G5 — Activation | Kiểm base revision; publish snapshot và activation metadata nguyên tử trong scope; audit provenance và change set; C10 recheck dependencies |
 
 **Cân nhắc:** Không sửa inplace. Tách immutable release và activation; rollback nội dung hợp lệ qua revision mới, kiểm quyền và regression tương ứng. Không khôi phục rule đã thu hồi hoặc consent/approval hết hiệu lực. **[OPEN]** Quyền quản trị/bootstrap, separation of duties, retention và suspend khẩn cấp cần C11/C09/C10 chốt. Quản trị catalog khác approval nghiệp vụ.
+
+### S07 — Knowledge Alert Parameters
+
+Ngưỡng cảnh báo của C14 (vấn đề lặp lại: số case và cửa sổ ngày; rủi ro tập trung: cỡ mẫu tối thiểu và phương pháp khoảng tin cậy; sự cố lớn: số tiền) là tham số có phiên bản, nguồn và lý do trong C12. PolicySnapshot mới chạm `subject` của tri thức → C14 đánh `expired` (C14 §4 S03). C12 không lưu tri thức.
 
 ## 5. Shared Domain Model & Data Flow
 
@@ -420,6 +424,11 @@ Lần 3:
 
 **Lần 4 (freeze 12/12/2026):** 
 - V4-02 — descriptor khai báo `action_family` và alias identity `non_monetary` cho guard chống trùng C06.
+
+### Sửa đổi 13/12/2026 — vai trò người dùng và C14
+
+- Vai trò: kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định (overview v1.2 §2). Không đổi hợp đồng khác của file này.
+- Thêm S07: tham số ngưỡng cảnh báo cho C14.
 
 ## 13. Sources & review limitations
 

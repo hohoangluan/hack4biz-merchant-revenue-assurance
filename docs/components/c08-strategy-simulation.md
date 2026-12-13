@@ -1,7 +1,7 @@
 # C08 — Strategy & Simulation
 
 **Finora · Hack4Biz S1 · Round 2 · Topic 2**  
-**Version:** 1.3 · 12/12/2026 — L2 freeze
+**Version:** 1.4 · 13/12/2026 — L2 freeze + sửa đổi vai trò và C14 (§12)
 **Level:** L2 — Component Architecture  
 **Status:** Đã chốt L2 (freeze 12/12/2026) theo integration review lần 1–4; chưa triển khai, chưa nghiệm thu bằng fixture liên component.  
 **Parent:** [`finora-system-overview.md`](../../finora-system-overview.md) (§5, §8–§14, §16–§18) và [`c02-financial-intelligence.md`](c02-financial-intelligence.md) (§4 S06–S07, §5, §7).
@@ -44,7 +44,7 @@ Trong lớp **Optimize**, C08 trả lời các câu hỏi sau bằng cùng một
 | Đánh giá feasibility và điều kiện VPBank tốt hơn theo tiêu chí đã khai báo | C12 cấp policy/capability; C11 xác thực quyền, policy gate, approval, consent và audit; không tự cập nhật hồ sơ dịch vụ |
 | So sánh số liệu quan sát trước/sau, báo mức tương thích và giới hạn quy kết | C01 tiếp nhận dữ liệu mới; C02 xác lập observed metrics mới; C06 quản lifecycle Recovery; C05 chọn hành động từ nghĩa vụ, không phải C08 |
 
-C08 là **công cụ tất định**, không gọi LLM và không vận hành agent loop. AI sinh candidate ở C07, code tính và kiểm chứng, người có thẩm quyền duyệt và thực thi **ngoài Finora**. Understand → Resolve → Optimize là ba năng lực; Optimize không cần chờ đóng mọi case, nhưng không được bỏ qua ràng buộc bảo vệ tiền khách. Merchant Owner là người dùng trung tâm duy nhất; không có Bank Console.
+C08 là **công cụ tất định**, không gọi LLM và không vận hành agent loop. AI sinh candidate ở C07, code tính và kiểm chứng, người có thẩm quyền duyệt và thực thi **ngoài Finora**. Understand → Resolve → Optimize là ba năng lực; Optimize không cần chờ đóng mọi case, nhưng không được bỏ qua ràng buộc bảo vệ tiền khách. Kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định; hai UI theo C13 §1.4 (overview v1.2 §2); không có Bank Console.
 
 ### 1.3 Design principles
 
@@ -444,6 +444,10 @@ Lần 3:
 
 **Lần 4 (freeze 12/12/2026):** 
 - V4-03 — monitoring lấy KPI/target từ `ImprovementPlan.target_specs[]`, cohort/window/mốc từ `RolloutRecord`; định nghĩa `comparison_spec`.
+
+### Sửa đổi 13/12/2026 — vai trò người dùng và C14
+
+- Vai trò: kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định (overview v1.2 §2). Không đổi hợp đồng khác của file này.
 
 ## 13. Sources & review limitations
 

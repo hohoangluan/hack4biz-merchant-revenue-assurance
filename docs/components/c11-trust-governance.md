@@ -1,7 +1,7 @@
 # C11 — Trust & Governance
 
 **Finora · Hack4Biz S1 · Round 2 · Topic 2**
-**Version:** 1.3 · 12/12/2026 — L2 freeze
+**Version:** 1.4 · 13/12/2026 — L2 freeze + sửa đổi vai trò và C14 (§12)
 **Level:** L2 — Component Architecture
 **Status:** Đã chốt L2 (freeze 12/12/2026) theo integration review lần 1–4; chưa triển khai, chưa nghiệm thu bằng fixture liên component.
 **Parent:** `finora-system-overview.md` (§5, §9–§12, §14–§18); `c02-financial-intelligence.md` (§5–§8, hợp đồng facts, verification và outcome).
@@ -43,7 +43,7 @@ Tài liệu đặc tả cách C11 quyết định **ai được làm gì, trên 
 | Ghi consent, kiểm mục đích sử dụng và bảo vệ PII | Không cấp tín dụng, gửi claim, xuất dữ liệu tự động cho đối tác, hoàn tiền, ghi sổ hay xóa nợ. |
 | Phát hành artifacts trong Approval / Consent / Audit theo C09 Z9 | Không sửa `NormalizedDataSnapshot`, `FinancialStateRelease`, verification Z4, `ResolutionPlan`/`ResolutionCase`, optimization Z7, `MerchantContext` hay `PolicySnapshot`. |
 
-Merchant Owner là người dùng trung tâm duy nhất. Accountant và Second Approver chỉ dùng gói chứng cứ/màn duyệt theo nhiệm vụ, không có dashboard riêng; không có Bank Console trong MVP (overview §2, §15).
+Kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định; hai UI theo C13 §1.4 (overview v1.2 §2); người duyệt được giao từ đường dẫn review chỉ nhận lát cắt được giao; không có Bank Console trong MVP (overview §2, §15).
 
 ### 1.3 Design principles
 
@@ -138,6 +138,7 @@ Các signature và reason code bên dưới là khái niệm [DESIGN]; không ch
 | A01.2 | Giao scope đơn cho mỗi request/task. Buộc scope nhất quán giữa context đã xác thực, assignment, ref, từng record/join, projection và CAS guard. Lọc tại query/storage trước khi tổng hợp; cache/index/cursor mang scope và purpose, không dùng chung kết quả ngoài quyền. |
 | A01.3 | Tại UI chỉ hiện view đã lọc; tại API kiểm mọi request; tại query và C09 kiểm lại trước đọc/ghi, kể cả history, lineage, search, aggregate và error. Export/đường tải kiểm người nhận, purpose, masking và revision hiện hành tại lần tải, không dùng link như quyền. |
 | A01.4 | Tool capability là giao của scope task, quyền principal khởi tạo đã ủy quyền, operation của workload và `AllowedCapabilities` hiện hành. Kiểm allowlist tool + schema args + refs + purpose trước gọi; lọc response trước đưa vào model. Không có tool thực thi tài chính, cấp quyền, approval/consent hoặc truy cập dữ liệu thô tùy ý. |
+| A01.5 | Command tri thức C14 (`ConfirmKnowledge`, `RejectKnowledge`, `AddBusinessNote`, `EscalateAlert`) chỉ nhận từ principal người có assignment trên merchant. Mặc định: kế toán xác nhận tri thức nghiệp vụ và báo cảnh báo; chủ doanh nghiệp xác nhận tri thức bối cảnh. Principal AI/workload không gửi được. Mỗi lần xác nhận/bác ghi `AuditTrail`. |
 
 **Edge cases.** Một người có nhiều role vẫn chỉ một danh tính; đổi merchant phải resolve assignment mới. Thiếu scope, scope lẫn nhau, role hết hạn, tool ngoài task hoặc quyền thu hồi giữa các vòng đều chặn; response không xác nhận tài nguyên merchant khác có tồn tại. Service principal có thể route/commit đúng owner, không thể đóng vai người duyệt.
 
@@ -189,7 +190,7 @@ Với `non_monetary`: resolve exact `subject_refs[]`/`evidence_refs[]`, kiểm `
 |---|---|
 | A03.1 | Tạo `ActionBinding` trên exact action/group version và digest gồm manifest typed, plan/`EvidencePackage`, line/ref identities, amount/`MoneyBasis` khi có, hiệu ứng sổ, đích và dependency revisions. `GateDecision` trả amount xét duyệt có basis hoặc `not_applicable` đã validate, slot/assignment requirements và trạng thái cho C06/C13; không chọn action thay C05. |
 | A03.2 | Ghi lựa chọn approve/reject do người đã xác thực chủ động gửi cho exact binding, kiểm assignment và slot. Mỗi `person_id` chỉ đóng góp tối đa một lượt; retry, đổi role, nhiều account cùng người hoặc khác tên hiển thị không tạo lượt hai. |
-| A03.3 | Một lượt hợp lệ có thể do Owner hoặc Accountant được giao đúng quyền. Với sửa sổ ưu tiên Accountant duyệt thứ nhất, Owner (đủ quyền kiểm soát độc lập) duyệt thứ hai. Second Approver phải được chỉ định có tên, khác người thứ nhất; không ngầm cấp quyền từ nhãn “Owner”/“Accountant”. Không tự chọn một người thay nếu thiếu slot. |
+| A03.3 | Một lượt hợp lệ có thể do Owner hoặc Accountant được giao đúng quyền. Mặc định kế toán duyệt lần 1, chủ doanh nghiệp duyệt lần 2 cho hành động > 1.000.000 VND hoặc đổi sổ (overview v1.2 §2). Second Approver phải được chỉ định có tên, khác người thứ nhất; không ngầm cấp quyền từ nhãn “Owner”/“Accountant”. Không tự chọn một người thay nếu thiếu slot. |
 | A03.4 | Đếm distinct approvals còn hiệu lực cho binding; nếu có reject hợp lệ, chặn bản đó. Thiếu người hợp lệ → `pending`; đổi trọng yếu → bản cũ `stale`, giữ history, không chuyển chữ ký; role thu hồi/hết hiệu lực làm mất eligibility cho handoff chưa commit [DESIGN]. |
 | A03.5 | Recheck binding, policy hiện hành, access, consent nếu liên quan và đủ người tại cổng C06 commit handoff. Package ghép chỉ bàn giao khi mọi action qua gate; chỉ tách khi phạm vi thật sự độc lập và không né ngưỡng. C06 vẫn chịu trách nhiệm điều kiện lifecycle và chống bàn giao lặp. |
 
@@ -539,6 +540,12 @@ Lần 3:
 - G10 — Gom fixture allowlist/retention và revoke theo sink.
 
 **Lần 4 (freeze 12/12/2026):** không đổi hợp đồng; chỉ chốt version/status.
+
+### Sửa đổi 13/12/2026 — vai trò người dùng và C14
+
+- Vai trò: kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định (overview v1.2 §2). Không đổi hợp đồng khác của file này.
+- A03.3: người duyệt mặc định theo vai trò mới; quy tắc hai người khác nhau không đổi.
+- A01.5: quyền gửi command tri thức C14; AI không có quyền này.
 
 ## 13. Sources & review limitations
 

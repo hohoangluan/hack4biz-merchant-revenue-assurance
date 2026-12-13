@@ -1,7 +1,7 @@
 # C05 — Recovery Agent
 
 Finora · Hack4Biz S1 · Round 2 · Topic 2 — AI Merchant Revenue Assurance & Optimization\
-**Version:** 1.3 · 12/12/2026 — L2 freeze
+**Version:** 1.4 · 13/12/2026 — L2 freeze + sửa đổi vai trò và C14 (§12)
 **Level:** L2 — Component Architecture\
 **Status:** Đã chốt L2 (freeze 12/12/2026) theo integration review lần 1–4; chưa triển khai, chưa nghiệm thu bằng fixture liên component.\
 **Parent:** `finora-system-overview.md` §3, §5, §7, §9–14, §16–18; [`C02 — Financial Intelligence Engine`](c02-financial-intelligence.md) §4–8, §10.
@@ -81,6 +81,7 @@ flowchart LR
 | In | C02 qua C09/C10 | Consume `FinancialStateRelease` → `Finding`, `Obligation`, evidence trace, coverage, `VerificationTask`, `OutcomeEvaluation`; không đọc candidate C02 đang tính. |
 | In | C06 qua C09/C10 | Consume ResolutionCase, ActionStatus, CaseOutcome: phạm vi đã bàn giao/đang xử lý, lần tra soát, phản hồi, số còn mở **dẫn từ C02**; ghi chú thủ công không chứng minh tiền đã dịch chuyển. |
 | In | C13 qua C09/C10 | Consume MerchantContext: mục tiêu, ưu tiên, ràng buộc và phản hồi có nguồn; yêu cầu sửa/chọn qua workflow, không ghi thẳng vào draft. |
+| In / Out | C14 qua C09 | Consume `KnowledgeView` V10 của C14 (C09) theo mốc của task: hồ sơ doanh nghiệp, tri thức có tier, case tương tự, cảnh báo. Tri thức là ngữ cảnh, không phải bằng chứng; claim vẫn trỏ bản ghi nguồn. Artifact ghi `knowledge_used[]` và `knowledge_hypotheses[]`; giả thuyết chỉ thành tri thức khi người có tên xác nhận. Ví dụ: kết quả quan sát của case tương tự với cùng đối tác giúp đề xuất chờ đến ngày cụ thể thay vì đòi ngay; tri thức `observed` cỡ mẫu nhỏ không dùng để đề xuất chờ. Số tiền vẫn lấy từ `Obligation` C02. |
 | In | C12 / C11 | Consume PolicySnapshot và AllowedCapabilities theo hiệu lực; C11 kiểm quyền, scope và ValidationDecision. Danh tính/assignment dùng view có quyền của workflow/C11, không nằm trong MerchantContext [OPEN]. |
 | In/Out | C10 / C09 | Consume task, `as_of`, consistent scoped views; trả candidate đã kiểm local hoặc trạng thái dừng. C05 là owner nội dung vùng ResolutionPlan; C10/C09 điều phối lưu/publication qua gate. |
 | Out | C11 / C06 | Produce ResolutionPlan, EvidencePackage, FollowUpProposal có exact refs. C11 validate; C06 chỉ tạo bản chờ duyệt cho action sau gate, hoặc watch/no-action không duyệt. |
@@ -485,6 +486,11 @@ Lần 3:
 - G07 — Đồng bộ shape theo descriptor C12 và gate C11.
 
 **Lần 4 (freeze 12/12/2026):** không đổi hợp đồng; chỉ chốt version/status.
+
+### Sửa đổi 13/12/2026 — vai trò người dùng và C14
+
+- Vai trò: kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định (overview v1.2 §2). Không đổi hợp đồng khác của file này.
+- Thêm giao tiếp với C14 (§2): `ResolutionPlan` trích tri thức đã dùng trong lý do, ghi `knowledge_used[]`, `knowledge_hypotheses[]`. Không tự lập lại plan khi có `KnowledgeUpdated`.
 
 ## 13. Sources & review limitations
 

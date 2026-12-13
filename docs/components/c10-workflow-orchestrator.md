@@ -1,7 +1,7 @@
 # C10 — Workflow Orchestrator
 
 **Finora · Hack4Biz S1 · Round 2 · Topic 2**  
-**Version:** 1.3 · 12/12/2026 — L2 freeze
+**Version:** 1.4 · 13/12/2026 — L2 freeze + sửa đổi vai trò và C14 (§12)
 **Level:** L2 — Component Architecture  
 **Status:** Đã chốt L2 (freeze 12/12/2026) theo integration review lần 1–4; chưa triển khai, chưa nghiệm thu bằng fixture liên component.  
 **Parent:** `finora-system-overview.md` (§5, §9–§12, §14, §16–§18); `docs/components/c02-financial-intelligence.md` (§5–§8).
@@ -42,7 +42,7 @@ C10 điều phối **Understand → Resolve → Optimize** ở application level
 | Chuyển yêu cầu kiểm lại; ghi lựa chọn merchant hợp lệ và baseline refs theo overview §9 | C13 phát hành MerchantContext qua command hợp lệ; C07 phát hành khuyến nghị/plan, C08 sở hữu giả định và số mô phỏng |
 | Theo dõi delivery lỗi, yêu cầu owner recheck, giữ link audit | Không tính tiền, suy luận root cause, xác nhận outcome, chọn strategy, ghi approval hoặc thực thi tiền/sổ/claim |
 
-Merchant Owner là người dùng trung tâm duy nhất. Người duyệt có tên tham gia bước hỗ trợ theo quyền; không có Bank Console trong MVP. Bàn giao là mốc có kiểm soát, không phải Finora đã thực thi; con người thực hiện ngoài Finora.
+Kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định; hai UI theo C13 §1.4 (overview v1.2 §2). Người duyệt có tên tham gia bước hỗ trợ theo quyền; không có Bank Console trong MVP. Bàn giao là mốc có kiểm soát, không phải Finora đã thực thi; con người thực hiện ngoài Finora.
 
 ### 1.3 Design principles
 
@@ -330,6 +330,9 @@ Ghi receipt và task đầu tiên trong cùng ranh giới bền, hoặc ghi inte
 | `GoalsOrConstraintsChanged` | Intent theo xác nhận merchant qua C13, phát qua C10 sau commit Z8 | C07 tạo lại kịch bản liên quan với C08 theo `MerchantContext` đã commit; không sửa historical baseline. |
 | `StrategySelected` | Event — C10 theo quyết định merchant qua C13 | Tách command chọn với event hậu commit `StrategySelection`; C07/C08/C13 đọc refs, C11 guard quyền/version. Không phải rollout, approval hay handoff. |
 | `NewMonitoringData` | Event — C01 | Điều phối C02 khi cần post-release; giữ pending đến đủ `RolloutRecord`, baseline/selection và committed post-release. Route C07/C08, C13 chỉ đọc projection; không suy rollout từ thứ tự event. |
+| `KnowledgeUpdated` | Event — C14 sau commit Z11 | Route C13 refresh. Không route C05/C07 lập lại plan; tri thức mới dùng ở lượt chạy sau. |
+| Gọi C14 | Sau commit `FindingsPublished`, `FindingChanged`, `HumanDecisionRecorded`, `HandoffRecorded`, `OutcomeVerified`, `GoalsOrConstraintsChanged`, `StrategySelected`, `ResolutionPlanProposed`, `EvidenceProposed`, PolicySnapshot mới | Truyền exact committed refs; idempotent theo (merchant, ref, version). C14 lỗi không chặn luồng chính. |
+| `ConfirmKnowledge` / `RejectKnowledge` / `AddBusinessNote` / `EscalateAlert` | Command — người dùng qua C13 | C11 kiểm quyền (A01.5) rồi gọi C14 commit Z11. |
 | `RecordDisposition` | Command — merchant qua C13 | C11 author Z9; lưu intent cùng commit Z9, enqueue C02 sau commit theo §5. Không tạo event L1. |
 | `RecordRollout` | Command — merchant qua C13 | C10 ghi Z7c sau C11 guard, C07/C08 đọc exact `RolloutRecord`; có thể giải phóng pending monitoring. |
 | `VerificationAnswer` / `DocumentSubmission` / `HumanQuestion` | Input lần lượt từ C13 / C04 / C03 | C10 route C04 / C01 / C04 theo scope; không phải ba event mới. |
@@ -525,6 +528,11 @@ Lần 3:
 - V4-01 — lấy `GateDecision` C11 cho `ApprovalRecorded` và lấy lại tại `RequestHandoff`.
 - V4-03 — map `MonitoringContext.comparison_spec` từ plan target_specs + RolloutRecord.
 - V4-05 — bỏ route trực tiếp `DataSnapshotReady` → C04.
+
+### Sửa đổi 13/12/2026 — vai trò người dùng và C14
+
+- Vai trò: kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định (overview v1.2 §2). Không đổi hợp đồng khác của file này.
+- §7.1: thêm route tới C14, event `KnowledgeUpdated`, command tri thức.
 
 ## 13. Sources & review limitations
 
