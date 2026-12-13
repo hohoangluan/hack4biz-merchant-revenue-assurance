@@ -48,7 +48,7 @@ function renderPanel(type, key) {
       const entries = state.audit.filter(entry => entry.shop === state.store);
       return basicPanel('Nhật ký kiểm soát', storeName(), entries.length ? `<section class="drawer-box">${timeline(entries.map(entry => [entry.at, entry.message, `${entry.actor}${entry.reference ? ` · ${entry.reference}` : ''}`, 'audit']))}</section>` : '<p class="empty">Thao tác xác minh, duyệt và theo dõi sẽ xuất hiện ở đây.</p>');
     }
-    case 'role': return basicPanel('Danh tính demo', storeName(), `<div class="drawer-box"><h3>Chọn người đang thao tác</h3>${Object.entries(people).map(([id, [name, role, initials]]) => `<button type="button" class="row" data-action="role:${id}"><span class="avatar">${initials}</span><span class="row-copy"><strong>${name}</strong><small>${role}</small></span>${id === state.role ? pill('Đang dùng', 'info') : ic('chev')}</button>`).join('')}</div><div class="callout">Mỗi lượt duyệt trong bản mẫu được ghi theo danh tính được giao. Kế toán duyệt hồ sơ liên quan đến sổ trước, chủ cửa hàng duyệt tiếp.</div>`);
+    case 'role': return basicPanel('Danh tính demo', storeName(), `<div class="drawer-box"><h3>Chọn người đang thao tác</h3>${Object.entries(people).filter(([id]) => Finora.demoPrincipals.some(person => person.account_id === Finora.identity.ids[id])).map(([id, [name, role, initials]]) => `<button type="button" class="row" data-action="role:${id}"><span class="avatar">${initials}</span><span class="row-copy"><strong>${name}</strong><small>${role}</small></span>${id === state.role ? pill('Đang dùng', 'info') : ic('chev')}</button>`).join('')}</div><div class="callout">Mỗi lượt duyệt trong bản mẫu được ghi theo danh tính được giao. Kế toán duyệt hồ sơ liên quan đến sổ trước, chủ cửa hàng duyệt tiếp.</div>`);
     case 'run': return runPanel();
     case 'assumptions': return basicPanel('Giả định mô phỏng', storeName(), `<section class="drawer-box"><h3>Phạm vi mô phỏng</h3><p class="small muted">Chuyển một phần giao dịch đủ điều kiện từ ${s.expensive} sang QR. Doanh số giữ nguyên. Phí lấy theo tỷ lệ trên mẫu hiện tại. Thời gian tiền về, phụ phí trong phương án nhận sớm và trần tỷ trọng là giả định demo.</p></section><div class="callout">Kết quả mô phỏng sẽ được so lại với dữ liệu triển khai khi có ảnh chốt mới.</div>`);
     case 'vpbank': {
@@ -83,8 +83,8 @@ let orderRequest = 0;
 
 function orderRow(o) {
   const [label, tone] = moneyStates[o.moneyState] || [o.moneyState, 'neutral'];
-  const copy = `<span class="row-copy"><strong>${o.id} · ${esc(o.summary)}</strong><small>${o.date} ${o.time} · ${esc(o.method)}</small></span><span class="row-meta"><span class="row-amount num">${money(o.payable)}</span>${pill(label, tone)}</span>`;
-  return o.caseId ? `<button type="button" class="row" data-action="case:${o.caseId}">${copy}${ic('chev')}</button>` : `<div class="row static">${copy}</div>`;
+  const copy = `<span class="row-copy"><strong>${esc(o.id)} · ${esc(o.summary)}</strong><small>${esc(o.date)} ${esc(o.time)} · ${esc(o.method)}</small><small>Phải nhận sau phí: ${Number.isSafeInteger(o.contractual_net_vnd) ? money(o.contractual_net_vnd) : 'Chưa có số liệu'} · Dự kiến: ${o.expected_payout_date ? esc(o.expected_payout_date.slice(0,10).split('-').reverse().join('/')) : 'Chưa có ngày'}</small></span><span class="row-meta"><span class="row-amount num">${money(o.payable)}</span>${pill(label, tone)}</span>`;
+  return o.caseId ? `<button type="button" class="row" data-action="case:${esc(o.caseId)}">${copy}${ic('chev')}</button>` : `<div class="row static">${copy}</div>`;
 }
 
 async function loadOrders(patch = {}) {

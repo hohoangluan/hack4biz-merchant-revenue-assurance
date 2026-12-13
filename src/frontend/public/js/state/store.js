@@ -15,7 +15,7 @@ const requestedStore = new URLSearchParams(location.search).get('shop');
 const loaded = Object.keys(Finora.data.fixtures.stores);
 const state = {
   paymentStatus: 'transit',
-  store: loaded.includes(requestedStore) ? requestedStore : loaded[0], profileStore: null, role: 'owner', view: 'overview', filter: 'all', query: '',
+  store: loaded.includes(requestedStore) ? requestedStore : loaded[0], profileStore: null, role: Finora.identity.roleKey, view: 'overview', filter: 'all', query: '',
   cases: saved.cases || {}, goals: saved.goals || {}, consent: saved.consent || {}, audit: saved.audit || [],
   focus: null, dialog: null, scenario: { goal: 'fees', share: 20, from: 0, target: null }, progress: null, degraded: false,
 };

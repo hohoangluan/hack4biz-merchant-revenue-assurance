@@ -163,3 +163,5 @@ test('frontend server answers 502 when the backend is down', async t => {
   assert.equal(response.status, 502);
   assert.match((await response.json()).error, /backend unavailable/);
 });
+
+import './accountant.test.mjs';

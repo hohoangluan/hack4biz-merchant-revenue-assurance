@@ -1,8 +1,8 @@
 (function (Finora) {
 'use strict';
 
-const accessNames = { owner: 'Chủ cửa hàng', manager: 'Quản lý' };
-const groupNames = { owner: 'Bạn làm chủ', manager: 'Bạn quản lý' };
+const accessNames = { owner: 'Chủ cửa hàng', manager: 'Quản lý', accountant: 'Kế toán' };
+const groupNames = { owner: 'Bạn làm chủ', manager: 'Bạn quản lý', accountant: 'Bạn phụ trách' };
 
 const fold = text => String(text).normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase().trim();
 
@@ -17,5 +17,6 @@ function groupStores(directory, query = '') {
     .filter(group => group.stores.length);
 }
 
-Finora.lib.stores = { accessNames, groupStores, initials };
+Finora.lib.stores = { fold, accessNames, groupStores, initials };
 })(window.Finora);
+

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "MCH-018",
+    "name": "Organic Góc Bếp",
+    "access": "owner",
+    "location": "Tạp hóa · Đà Nẵng"
+  },
+  {
+    "id": "MCH-011",
+    "name": "Denim Dust Studio",
+    "access": "owner",
+    "location": "Thời trang · TP. Hồ Chí Minh"
+  },
+  {
+    "id": "MCH-003",
+    "name": "Cơm Tấm Sài Gòn Xưa",
+    "access": "manager",
+    "location": "Ẩm thực · TP. Hồ Chí Minh"
+  },
+  {
+    "id": "MCH-005",
+    "name": "Bánh Mì 1986",
+    "access": "manager",
+    "location": "Ẩm thực · Đà Nẵng"
+  }
+]

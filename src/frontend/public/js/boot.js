@@ -10,7 +10,7 @@ const modules = [
   'components/scenario-charts', 'components/scenario-chat',
   'views/overview', 'views/recovery', 'views/optimize', 'views/profile',
   'components/drawer', 'components/overlays',
-  'state/router', 'core/events', 'main',
+  'views/accountant-case', 'views/accountant', 'state/router', 'core/events', 'main',
 ];
 
 function loadScript(name) {
@@ -30,6 +30,11 @@ function showError(error) {
 }
 
 async function boot() {
+  if (/^#owner(?:-(?:approvals|channels|consent))?$/.test(location.hash)) {
+    return (await import('./views/owner.js')).mountOwner();
+  }
+  const { principals } = await Finora.accountantApi.request('/api/principals');
+  Finora.demoPrincipals = principals;
   const { stores } = await Finora.api.account();
   if (!stores.length) throw new Error('Tài khoản chưa có cửa hàng nào.');
   const requested = new URLSearchParams(location.search).get('shop');

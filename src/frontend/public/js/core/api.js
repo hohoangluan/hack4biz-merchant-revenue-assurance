@@ -5,11 +5,12 @@
 const base = window.FINORA_API_BASE || '';
 
 async function request(path, { method = 'GET', payload } = {}) {
-  const headers = { Accept: 'application/json', ...(payload && { 'Content-Type': 'application/json' }) };
+  if (Finora.accountantApi?.explicit && (/^\/api\/account$/.test(path) || /\/(view|orders)(\?|$)/.test(path))) return Finora.data.accountantMock.handle(path, method, payload, Finora.identity.id);
+  const headers = { 'X-Finora-Principal': Finora.identity?.id || 'ACC-LEHA', Accept: 'application/json', ...(payload && { 'Content-Type': 'application/json' }) };
   const response = await fetch(base + path, { method, headers, body: payload && JSON.stringify(payload) });
   let body = null;
   try { body = await response.json(); } catch { /* body không phải JSON */ }
-  if (!response.ok) throw new Error(body?.error ? `${body.error}${body.detail ? ` (${body.detail})` : ''}` : `HTTP ${response.status}`);
+  if (!response.ok) throw Object.assign(new Error(response.status === 403 ? 'Bạn không có quyền trên cửa hàng hoặc thao tác này.' : response.status === 409 ? 'Hồ sơ vừa thay đổi. Tải lại trước khi xử lý tiếp.' : `Không thể tải dữ liệu (HTTP ${response.status}).`), {status:response.status, code:body?.error});
   return body;
 }
 

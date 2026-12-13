@@ -86,6 +86,7 @@ const actions = {
   'orders-page'(page) { loadOrders({ page: Number(page) }); },
   degraded() { beginRun(true); },
   case(id) {
+    if (state.role !== 'owner' || state.view === 'workspace') { Finora.views.accountant.selectCase(id); closePanel(); setView('workspace'); return; }
     if (!ownsCase(id)) return;
     state.focus = { kind: 'case', id };
     if (state.view === 'recovery') { closePanel(); render(); } else setView('recovery');
@@ -94,11 +95,12 @@ const actions = {
   channel(index) { if (shop().channels[index]) openPanel('channel', index); },
   role(id) {
     if (!people[id]) return;
-    state.role = id;
-    log(`Chuyển danh tính demo sang ${people[id][0]}`);
-    renderChrome();
-    closePanel();
-    render();
+    Finora.identity.select(id);
+    const url = new URL(location.href);
+    url.searchParams.set('principal', Finora.identity.id);
+    url.hash = id === 'owner' ? 'owner' : 'workspace';
+    location.assign(url.href);
+    if (url.href === location.href) location.reload();
   },
   filter(id) {
     if (!filters[id]) return;
