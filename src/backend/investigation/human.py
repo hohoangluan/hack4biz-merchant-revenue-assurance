@@ -5,7 +5,7 @@ from collections.abc import Collection
 from datetime import datetime, timezone
 from typing import Literal
 
-from backend.agents.pii import mask_pii
+from backend.agents.pii import mask_narrative
 from backend.common.canonical import digest
 from backend.contracts.models import CaseRef, HumanDisposition, InvestigationReport
 from backend.governance.audit import record_audit
@@ -83,7 +83,7 @@ def record_disposition(store: ZoneStore, principal: Principal, case_key: str, di
             raise ValueError('correction must use a known cause code')
     elif corrected_code is not None:
         raise ValueError('corrected_code requires a corrected disposition')
-    result = HumanDisposition(case_key, disposition, corrected_code, mask_pii(note.strip(), known_values=known_pii),
+    result = HumanDisposition(case_key, disposition, corrected_code, mask_narrative(note),
                               principal.account_id, datetime.now(timezone.utc).isoformat(), save_as_knowledge)
     current = store.get_entry('Z4b', DISPOSITION_KIND, mid, case_key)
     payload = {**result.to_dict(), 'release_id': release_id, 'evidence_basis': 'human_confirmed'}

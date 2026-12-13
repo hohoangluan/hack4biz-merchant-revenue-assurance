@@ -52,10 +52,10 @@ def _knowledge_version(store: ZoneStore, merchant_id: str) -> str:
 
 def run_investigation(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRelease, case_key: str,
                       llm: LLM | None, as_of: AsOf, *, mode: AiMode | str | None = None,
-                      force: bool = False) -> InvestigationReport:
+                      force: bool = False, use_knowledge: bool = True) -> InvestigationReport:
     """Publish one C03 report for a trusted, pinned C02 release."""
     scope = CaseScope(ctx, release, case_key)
-    prompt = load_prompt('investigation', 1)
+    prompt = load_prompt('investigation', 3)
     mid = scope.case.merchant_id
     ablation = mode == 'fallback'
     if ablation:
@@ -71,7 +71,7 @@ def run_investigation(store: ZoneStore, ctx: EvaluationContext, release: Financi
         except (ValueError, OSError):
             mode = 'off'
     model = llm.model if llm is not None and mode != 'off' else 'none'
-    knowledge_version = _knowledge_version(store, mid)
+    knowledge_version = _knowledge_version(store, mid) if use_knowledge else 'unavailable'
     case_version = digest([mid, case_key, release.release_id, sorted((item.finding_key, item.version)
                            for item in scope.findings), to_plain(as_of)])
     policy_version = digest([ctx.policy.policy_id, [_playbook(code) for code in scope.codes]])
@@ -83,7 +83,9 @@ def run_investigation(store: ZoneStore, ctx: EvaluationContext, release: Financi
         stable_fallback = report.trace.get('stop_reason') in ('disabled', 'ablation', 'no_valid_claims')
         if report.cache_key == key and (report.source == 'ai' or stable_fallback):
             return report
-    tools = InvestigationTools(scope, ctx.policy, _knowledge_reads(store, scope, as_of), _playbook,
+    reads = _knowledge_reads(store, scope, as_of) if use_knowledge else KnowledgeReads(
+        lambda subject: [], lambda: [], lambda: [])
+    tools = InvestigationTools(scope, ctx.policy, reads, _playbook,
                                snapshot_pii(scope, ctx.snapshot))
     report = investigate(tools, prompt, f'INV-{uuid4().hex}', key, llm, mode, force_fallback=ablation)
     store.put('Z4a', REPORT_KIND, mid, artifact_key, report.to_dict(), 'investigation',

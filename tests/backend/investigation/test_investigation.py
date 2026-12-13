@@ -97,7 +97,7 @@ def test_relations_projection_and_engine_authority(btc):
     assert 'customer_name' not in llm.calls[-1]['messages'][-1]['content']
     assert [item['reason'] for item in report.rejected_claims] == [
         'ref_not_allowed', 'field_not_allowed', 'relation_not_supported', 'engine_amount_mismatch',
-        'engine_status_upgrade',
+        'engine_status_mismatch',
     ]
     assert report.cause_status != 'verified' and report.amount_at_stake_vnd == scope.case.amount_at_stake_vnd
 
@@ -142,8 +142,10 @@ def test_questions_retire_and_disposition_is_not_financial_truth(btc):
              {'ref': ref, 'field': 'cod_amount_vnd', 'what': 'Số tiền COD là bao nhiêu?', 'holder': 'carrier'}]
     report, _ = run(store, ctx, release, key, tool('read_records', ref_list=[ref], fields=['remitted_at', 'cod_amount_vnd']),
                     {'claims': [claim(ref, 'remitted_at', None, 'missing')], 'questions_for_accountant': hints})
-    assert report.questions_for_accountant == [hints[0]['what']]
-    assert [item['what'] for item in get_questions(scope, report) if item['source'] == 'ai_hint'] == [hints[0]['what']]
+    # the grounded AI wording is kept; the question about an already-known field is dropped
+    expected_question = 'Ngày chuyển COD theo hãng vận chuyển là ngày nào?'
+    assert report.questions_for_accountant == [expected_question]
+    assert [item['what'] for item in get_questions(scope, report) if item['source'] == 'ai_hint'] == [expected_question]
     next_scope = CaseScope(ctx, replace(release, release_id='new-release'), key)
     assert not any(item['source'] == 'ai_hint' for item in get_questions(next_scope, report))
 
@@ -157,6 +159,23 @@ def test_questions_retire_and_disposition_is_not_financial_truth(btc):
     with pytest.raises(PermissionError):
         record_disposition(store, unrelated_owner, key, 'confirmed', None, '', False, case=scope.case)
 
+
+@pytest.mark.dataset
+def test_unrelated_capture_cannot_refute_overdue_remittance_or_supply_owner_prose(btc):
+    ctx, release = btc['MCH-018']
+    key = 'ORD-00047'
+    scope = CaseScope(ctx, release, key)
+    ref = next(ref for ref, row in scope.records.items() if row.collection == 'payments')
+    evidence = claim(ref, 'status', scope.records[ref].get('status'))
+    result, _ = run(InMemoryZoneStore(), ctx, release, key, tool('read_records', ref_list=[ref], fields=['status']),
+                    {'claims': [evidence, {**evidence, 'stance': 'contradicting'}], 'cause_status': 'suspected',
+                     'ai_assessment': 'alternative_suspected',
+                     'explanation': {'owner': 'The carrier already paid everything.', 'accountant': 'No gap.'}})
+    assert result.cause_status == 'verified' and result.ai_assessment == 'insufficient'
+    assert result.prompt_version == 'v3'
+    assert 'paid everything' not in result.explanation['owner']
+    assert {issue['reason'] for issue in result.rejected_claims} == {
+        'no_validated_conflicting_proposition', 'engine_status_mismatch'}
 
 def _dispatch(handler, method, path, principal, body=None):
     request = handler.__new__(handler)
@@ -181,7 +200,11 @@ def test_in_process_routes(btc, monkeypatch):
     store = InMemoryZoneStore()
     db = store._db
     db.get_view = lambda merchant_id: {'payload': {'release_id': release.release_id}} if merchant_id == mid else None
-    api = SimpleNamespace(db=db, dataset=DEFAULT_DATASET, as_of=ctx.as_of, principal=principals.__getitem__)
+    from backend.orchestrator.service import Orchestrator
+    from threading import RLock
+
+    api = SimpleNamespace(db=db, dataset=DEFAULT_DATASET, as_of=ctx.as_of, principal=principals.__getitem__,
+                          binding=lambda _: (ctx, release), workflow=Orchestrator(db, DEFAULT_DATASET), _lock=RLock())
     handler = make_handler(api, quiet=True)
     prefix = f'/api/merchants/{mid}/cases/{key}'
     assert _dispatch(handler, 'GET', prefix + '/investigation', 'accountant')[0] == 404

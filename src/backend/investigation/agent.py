@@ -24,7 +24,7 @@ def investigate(tools: InvestigationTools, prompt: Prompt, report_id: str, key: 
                                                         if order.expected.contract_id}),
                                 'task_kinds': sorted({task.kind for task in scope.tasks})},
                        schema=SCHEMA, fallback=lambda reason: {}, tools=tools.definitions(),
-                       known_pii=tools.sensitive, timeout=15.0)
+                       known_pii=tools.sensitive)
     trace = {**result.trace, 'tools': [*tools.calls, *result.trace['tools'][len(tools.calls):]]}
     if tools.calls and tools.calls[-1]['status'] == 'tool_limit':
         trace['stop_reason'] = 'tool_limit'
