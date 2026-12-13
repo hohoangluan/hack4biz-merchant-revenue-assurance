@@ -46,20 +46,29 @@ def _channel_payload(store: ZoneStore, mid: str, release_id: str, channel: str, 
                   primary_segment={field: primary[field] for field in ("partner", "method")}, window=window)
     if not options:
         return dict(**common, status="blocked", decision=None, source="fallback", scenarios=[], scenario_refs=[],
-                    rationale="No strategy remains within the confirmed constraints and rejections.",
+                    rationale="Không còn phương án phù hợp với các giới hạn và lựa chọn đã xác nhận.",
                     vpbank_alternative=None, vpbank_comparisons=[], comparison_refs=[],
-                    unknowns_for_owner=questions, conditions=["Review the restrictions before proposing another strategy."])
+                    unknowns_for_owner=questions, conditions=["Xem lại các giới hạn trước khi đề xuất phương án khác."])
 
     possible_comparisons = [result for segment in segments if (result := comparison(
         segment, 'unranked', profiles.get(product_fit(channel, segment['method'])[0]))) is not None]
-    selected, rationale, agent = choose(store, mid, prompt, options,
-                                        [row["metrics"] for row in segments], context.get("goal"), key, policy_id,
-                                        llm, mode, confirmed=context, alerts=alerts, comparisons=possible_comparisons)
-    focus = process_segment(segments) if selected.decision == "process_change" else primary
+    process_focus = process_segment(segments)
+    focus_by_decision = {item.decision: dict(method=row['method'], partner=row['partner'])
+                         for item in options for row in [process_focus if item.decision == 'process_change' else primary]}
+    primary_scenarios = simulate(primary['metrics'], window['calendar_days'])
+    process_scenarios = primary_scenarios if process_focus is primary else simulate(
+        process_focus['metrics'], window['calendar_days'])
+    scenarios_by_decision = {item.decision: process_scenarios if item.decision == 'process_change' else primary_scenarios
+                             for item in options}
+    selected, rationale, agent = choose(store, mid, prompt, options, segments, context.get('goal'), key, policy_id,
+                                        llm, mode, confirmed=context, alerts=alerts, comparisons=possible_comparisons,
+                                        scenarios=scenarios_by_decision, window=window, channel=channel,
+                                        focus_by_decision=focus_by_decision)
+    focus = process_focus if selected.decision == 'process_change' else primary
     common["focus_segment"] = {field: focus[field] for field in ("partner", "method")}
     if selected.decision == "process_change" and focus["method"] in {"VIETQR", "TRANSFER", "QR_GATEWAY"}:
         common["strategy_sources"] = ["Hack4Biz Topic 2 Case, Appendix C: banking practice notes"]
-    scenarios = simulate(focus["metrics"], window["calendar_days"])
+    scenarios = scenarios_by_decision[selected.decision]
     scope = dict(release_id=release_id, channel=channel, method=focus["method"], partner=focus["partner"],
                  window_start=window["start"], window_end=window["end"])
     scenario_refs = [artifact_ref(publish(store, mid, "Z7b", "ScenarioResult", f"{channel}:{key}:{scenario['name']}",
@@ -75,12 +84,13 @@ def _channel_payload(store: ZoneStore, mid: str, release_id: str, channel: str, 
                             dict(input_key=comparison_key, release_id=release_id, window=window, **result))
             comparison_refs.append(artifact_ref(entry))
     recommendation = ChannelRecommendation(mid, channel, selected.decision, rationale, focus["metrics"],
-                                           [selected.condition], agent.payload['owner_checks'] or owner_questions(focus["method"]),
+                                           [selected.condition], agent.payload['questions_for_owner_vi'],
                                            next(iter(comparisons), None), scenarios)
     return dict(common, **recommendation.to_dict(), status="advisory", source=agent.source, model=agent.model,
                 prompt_version=agent.prompt_version, cache_key=agent.cache_key, trace=agent.trace,
                 benefit=selected.benefit, drawback=selected.drawback, scenario_refs=scenario_refs,
-                vpbank_comparisons=comparisons, comparison_refs=comparison_refs)
+                vpbank_comparisons=comparisons, comparison_refs=comparison_refs,
+                tradeoffs_vi=agent.payload['tradeoffs_vi'], vpbank_note_vi=agent.payload['vpbank_note_vi'])
 
 
 def _recommend(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRelease,
@@ -89,7 +99,7 @@ def _recommend(store: ZoneStore, ctx: EvaluationContext, release: FinancialState
     if not release.may_activate or release.integrity.get("status") != "passed":
         raise ValueError("only current, integrity-checked releases support recommendations")
     mid, release_id, policy_id = ctx.merchant_id, release.release_id, ctx.policy.policy_id
-    prompt = load_prompt("optimization", version=2)
+    prompt = load_prompt("optimization", version=3)
     context = owner_context(store, mid)
     window = baseline["window"]
     groups = group_segments(baseline["segments"])

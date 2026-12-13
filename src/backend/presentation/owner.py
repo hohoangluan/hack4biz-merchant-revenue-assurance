@@ -115,6 +115,8 @@ def recommendations(store, release):
                      for field, label in FIELDS.items()]
         items.append(dict(channel=channel, decision=row['decision'], source=row['source'], rationale=row['rationale'],
                           benefit=row.get('benefit'), drawback=row.get('drawback'),
+                          narrative=row.get('trace', {}).get('narrative', {}), tradeoffs_vi=row.get('tradeoffs_vi', []),
+                          questions_for_owner_vi=row.get('unknowns_for_owner', []), vpbank_note_vi=row.get('vpbank_note_vi'),
                           condition=' '.join(row['conditions']), vpbank=alt, questions=questions, options=options,
                           selected=selection.get('decision') if selection.get('decision') in options else None))
     version = strategy_version(store, mid)

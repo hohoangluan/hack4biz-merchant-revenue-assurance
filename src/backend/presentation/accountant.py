@@ -63,6 +63,11 @@ def dossier(store, ctx, release, key, principal):
     report = get_report(store, mid, key)
     disposition = get_disposition(store, mid, key)
     proposal = ResolutionProposal.from_dict(row['proposal']).to_dict() if row['proposal'] else None
+    if proposal is not None:
+        proposal.update(rejected_vi=row['proposal'].get('rejected_vi', []),
+                        checklist_additions_vi=row['proposal'].get('checklist_additions_vi', []),
+                        deadline=row['proposal'].get('deadline'), deadline_basis=row['proposal'].get('deadline_basis'),
+                        narrative=row['proposal'].get('trace', {}).get('narrative', {}))
     case = case_row(ctx, release, row)
     similar = knowledge.find_similar_cases(store, mid, key, ctx.as_of, 5)
     items = knowledge.search_knowledge(store, mid, {'code': case['primary_code']}, ctx.as_of, 5)

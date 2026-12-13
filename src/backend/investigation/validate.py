@@ -1,13 +1,11 @@
 """Translate a candidate into advice grounded in exposed evidence."""
 from __future__ import annotations
 
-import re
 from dataclasses import replace
-from datetime import date
 
 from backend.agents.pii import REDACTED
 from backend.contracts.models import Claim, InvestigationReport
-from backend.governance.validation import validate_amounts, validate_claims
+from backend.governance.validation import check_narrative, grounded_facts, validate_amounts, validate_claims
 
 from .tools import TEXT, InvestigationTools, bounded_list, object_schema
 
@@ -39,76 +37,17 @@ _RELATIONS_VI = {'eq': 'bằng', 'gt': 'lớn hơn', 'lt': 'nhỏ hơn', 'before
 _AGAINST_VI = {'engine_cause': 'nguyên nhân engine', 'knowledge': 'tri thức', 'similar_case': 'case tương tự',
                'expected_step': 'bước kỳ vọng'}
 
-# Narrative guard: AI prose may explain, never assert an action or relabel money.
-_DATE = re.compile(r'(?<![\w/])(?:(\d{4})-(\d{2})-(\d{2})|(\d{1,2})/(\d{1,2})(?:/(\d{4}))?)(?![\w/])')
-_NUMBER = re.compile(r'(?<![\w/\-.,])(\d{1,3}(?:[.,]\d{3})+|\d+)(?![\w/\-]|[.,]\d)')
-_SMALL = 100   # counts, days and percentages are not money facts
-_ACTIONS_DONE = ('đã thu hồi', 'đã duyệt', 'đã gửi yêu cầu', 'đã gửi hồ sơ', 'đã ghi sổ', 'đã xóa nợ',
-                 'finora đã', 'đã được duyệt', 'recovered', 'approved', 'has been sent')
-_LOSS_WORDS = ('thất thoát', 'mất tiền', 'bị mất', 'lost money')
-_PAID_WORDS = ('đã nhận đủ', 'đã trả đủ', 'đã nộp đủ', 'paid in full', 'paid everything')
-
-
 def _statement(claim: Claim) -> str:
     suffix = '' if claim.relation in {'present', 'missing'} else f' {claim.value}'
     return f'{claim.ref} — {claim.field}: {_RELATIONS_VI[claim.relation]}{suffix}.'
 
 
-def _facts(base: InvestigationReport, tools: InvestigationTools) -> tuple[set[int], set[tuple[int, int, int | None]]]:
-    """Numbers and dates the model has seen or the engine published."""
-    numbers: set[int] = set()
-    dates: set[tuple[int, int, int | None]] = set()
+def _facts(base: InvestigationReport, tools: InvestigationTools):
+    return grounded_facts(*tools.allowed_records.values(), [step.to_dict() for step in tools.scope.trace],
+                          base.amount_at_stake_vnd)
 
-    def add(value: object) -> None:
-        if isinstance(value, bool) or value is None:
-            return
-        if isinstance(value, int):
-            numbers.add(abs(value))
-        elif isinstance(value, str):
-            text = value.strip()
-            if text.lstrip('-').isdigit():
-                numbers.add(abs(int(text)))
-            try:
-                day = date.fromisoformat(text[:10])
-            except ValueError:
-                return
-            dates.update({(day.day, day.month, day.year), (day.day, day.month, None)})
-        elif isinstance(value, dict):
-            for item in value.values():
-                add(item)
-        elif isinstance(value, (list, tuple)):
-            for item in value:
-                add(item)
-
-    for fields in tools.allowed_records.values():
-        add(fields)
-    for step in tools.scope.trace:
-        add(step.to_dict())
-    add(base.amount_at_stake_vnd)
-    return numbers, dates
-
-
-def narrative_issue(text: str, facts: tuple[set[int], set], *, in_transit: bool, settled: bool) -> str | None:
-    """Return why AI prose is unsafe to show, or None when every money/date fact is grounded."""
-    numbers, dates = facts
-    lowered = text.casefold()
-    if any(word in lowered for word in _ACTIONS_DONE):
-        return 'asserts_action_taken'
-    if in_transit and any(word in lowered for word in _LOSS_WORDS):
-        return 'labels_in_transit_as_loss'
-    if not settled and any(word in lowered for word in _PAID_WORDS):
-        return 'contradicts_engine_money_state'
-    for match in _DATE.finditer(text):
-        y, m, d, dd, mm, yy = match.groups()
-        key = (int(d), int(m), int(y)) if y else (int(dd), int(mm), int(yy) if yy else None)
-        if key not in dates:
-            return 'ungrounded_date'
-    for match in _NUMBER.finditer(_DATE.sub(' ', text)):
-        value = int(re.sub(r'[.,]', '', match.group(1)))
-        if value >= _SMALL and value not in numbers:
-            return 'ungrounded_number'
-    return None
-
+def narrative_issue(text: str, facts: tuple[set, set], *, in_transit: bool, settled: bool) -> str | None:
+    return check_narrative(text, *facts, in_transit=in_transit, settled=settled)
 
 def _against(item: dict, tools: InvestigationTools) -> str | None:
     """Label of the checkable proposition a contradicting claim argues against."""

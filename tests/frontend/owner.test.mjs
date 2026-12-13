@@ -82,7 +82,7 @@ test('channel context updates the recommendation and invalidates stale or disall
     'Phương án VPBank',
     'Điều Finora không biết',
     'Giả định',
-    'Nguồn: quy tắc dự phòng',
+    'Quy tắc',
     'Chưa có báo giá',
   ])
     assert.ok(view.includes(label));

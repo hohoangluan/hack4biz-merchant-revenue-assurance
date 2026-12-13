@@ -4,13 +4,13 @@ from backend.governance.validation import validate_amounts
 from .actions import Option
 
 RATIONALES = {
-    'customer_first': 'Protect the customer before recovering merchant funds.',
-    'inside_window': 'The payout remains within its verified window; recheck instead of chasing.',
-    'observed_arrival': 'Comparable verified independent arrivals support one short recheck, not a new payout deadline.',
-    'evidence_ready': 'Use the verified obligation and evidence available for this action.',
-    'deadline_risk': 'Prioritize review of the response window and available evidence.',
-    'missing_evidence': 'Collect the missing evidence before taking a financial action.',
-    'no_action': 'No new executable action is supported by the current evidence.',
+    'customer_first': 'Ưu tiên xem xét hoàn khoản thu thừa cho khách; đối chiếu tiền của cửa hàng riêng.',
+    'inside_window': 'Khoản tiền vẫn trong hạn đối soát. Chờ đến ngày kiểm tra lại thay vì khiếu nại ngay.',
+    'observed_arrival': 'Hồ sơ tương tự có chứng từ tiền tự về cho phép kiểm tra lại một lần; đây không phải hạn thanh toán mới.',
+    'evidence_ready': 'Chuẩn bị xử lý theo nghĩa vụ đã xác minh và chứng từ hiện có của hồ sơ.',
+    'deadline_risk': 'Ưu tiên kiểm tra hạn phản hồi và tập hợp chứng từ hiện có.',
+    'missing_evidence': 'Bổ sung chứng từ còn thiếu trước khi đề xuất xử lý tiền hoặc sửa sổ.',
+    'no_action': 'Chứng từ hiện tại chưa cho thấy cần thực hiện thêm hành động.',
 }
 
 
@@ -39,7 +39,7 @@ def verify(candidate: dict, options: list[Option], knowledge_ids: set[str], rele
     if (option is None or candidate['amount_basis'] != option.action.basis
             or not validate_amounts({'recoverable_vnd': candidate['recoverable_vnd']},
                                     {'recoverable_vnd': option.amount_vnd})
-            or candidate['rationale'] not in reasons_for(option)
+            or ('rationale' in candidate and candidate['rationale'] not in reasons_for(option))
             or not set(candidate['knowledge_cited']) <= knowledge_ids):
         return None
     return option

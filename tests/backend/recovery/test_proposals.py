@@ -72,7 +72,7 @@ def test_agent_cannot_select_unlisted_action_or_change_amount(demo, monkeypatch,
     ctx, release = demo['MCH-018']
     baseline = propose_and_drain(store, ctx, release, 'ORD-00047', ScriptedLLM({}))
     output = dict(action_code='invalid' if invalid_action else baseline.action_code,
-                  recoverable_vnd=amount, amount_basis='net', rationale='evidence_ready',
+                  recoverable_vnd=amount, amount_basis='net',
                   knowledge_cited=[])
     llm = ScriptedLLM({'recovery': [output]})
     result = propose_and_drain(store, ctx, release, 'ORD-00047', llm)

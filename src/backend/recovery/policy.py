@@ -31,8 +31,13 @@ def _steps(playbook: Playbook | None, action_code: str) -> tuple[dict, ...]:
     return tuple(dict(step) for step in playbook['steps'] if step['action_code'] == action_code) if playbook else ()
 
 
+def deadline_review(code: str) -> str:
+    return ('Hạn phản hồi của ngân hàng chưa xác minh — xác nhận hạn với ngân hàng và trình hồ sơ sớm.'
+            if code == 'CHARGEBACK' else
+            'Hạn khiếu nại của sàn chưa xác minh — xác nhận hạn với sàn và trình hồ sơ sớm.')
+
 def _prerequisites(code: str, action: Action, context: RecoveryContext, findings: tuple[Finding, ...],
-                   records: tuple[Record, ...], obligations: tuple[Obligation, ...], deadline: date | None) -> bool:
+                   records: tuple[Record, ...], obligations: tuple[Obligation, ...]) -> bool:
     if action.kind == 'request_data':
         return True
     if not records or not findings:
@@ -50,10 +55,12 @@ def _prerequisites(code: str, action: Action, context: RecoveryContext, findings
                        and row.get('carrier') == obligations[0].counterparty and row.get('tracking_no')
                        and row.get('delivered_at') and row.get('cod_amount_vnd', 0) > 0 for row in records)
                    for finding in findings)
-    if code == 'PAYOUT_NETTING':
-        return deadline is not None and deadline >= context.cut.date()
+    if code in {'PAYOUT_NETTING', 'CHARGEBACK'} and any(
+            day is not None and day < context.cut.date()
+            for day, _ in (response_deadline((finding,)) for finding in findings)):
+        return False
     if code == 'CHARGEBACK':
-        return deadline is not None and any(row.collection == 'bank_statement' for row in records)
+        return any(row.collection == 'bank_statement' for row in records)
     return True
 
 
@@ -118,6 +125,8 @@ def options_for(ctx: EvaluationContext, context: RecoveryContext, blocked: set[t
             continue
         finding_keys = {key for obligation in obligations for key in obligation.finding_keys}
         findings = tuple(item for item in context.findings if item.finding_key in finding_keys)
+        action_deadline, action_tracked = response_deadline(findings)
+        action_risk = deadline_at_risk(action_deadline, context.cut.date(), ctx.policy.calendar, tracked=action_tracked)
         refs = tuple(sorted({ref for item in findings for ref in item.evidence if ref in scoped_records}))
         if code == 'ORDER_MAPPING_ERROR' and sum(ref.startswith('payments:') for ref in refs) < len(obligations):
             continue
@@ -136,11 +145,13 @@ def options_for(ctx: EvaluationContext, context: RecoveryContext, blocked: set[t
                 continue
             action = _action(spec)
             steps = _steps(playbook, spec.action_code)
-            if (not steps or not permitted(action, kind, context, _basis(kind), deadline)
-                    or not _prerequisites(code, action, context, findings, records, obligations, deadline)):
+            if (not steps or not permitted(action, kind, context, _basis(kind), action_deadline)
+                    or not _prerequisites(code, action, context, findings, records, obligations)):
                 continue
             checklist = tuple(dict.fromkeys(playbook['evidence_checklist'] + (profile.required_ids if profile else ())))
-            deadline_checks = ('review_deadline_unknown',) if tracked and deadline is None else ()
+            deadline_checks = ('review_deadline_unknown',) if action_tracked and action_deadline is None else ()
+            if deadline_checks:
+                checklist += (deadline_review(code),)
             if review:
                 deadline_checks += ('recheck_on_is_assumption_not_partner_deadline',)
             checks = playbook['preconditions'] + deadline_checks
@@ -148,7 +159,8 @@ def options_for(ctx: EvaluationContext, context: RecoveryContext, blocked: set[t
                                         ('tracking_no', 'expected_remit_date', 'provider_txn_id', 'settlement_id')
                                         if (value := row.get(field)) is not None}))
             sources = playbook['sources'] + ((profile.source,) if profile else ())
-            choices.append(Option(action, obligations, party, recheck_on=review, deadline=deadline, deadline_risk=risk,
+            choices.append(Option(action, obligations, party, recheck_on=review, deadline=action_deadline,
+                                  deadline_risk=action_risk,
                                   evidence_refs=refs, checklist=checklist, preconditions=checks,
                                   steps=steps, contact=profile.contact_channel if profile else None,
                                   identifiers=identifiers, sources=sources,

@@ -62,11 +62,11 @@ def test_owner_context_changes_decision_and_keeps_rejections(demo_releases):
 
 def test_valid_ai_choice_uses_vetted_explanation(demo_releases):
     ctx, release = demo_releases[0]
-    options = [{"decision": "keep", "lead_with": "drawback"}] * len({row.channel_code for row in release.orders})
+    rationale = "Giữ phương thức thu hiện tại trong lúc kiểm tra chất lượng bảng kê."
+    options = [{"decision": "keep", "rationale_vi": rationale}] * len({row.channel_code for row in release.orders})
     llm = ScriptedLLM({"optimization": options})
     rows = recommend(InMemoryZoneStore(), ctx, release, llm)
-    assert all(row["decision"] == "keep" and row["source"] == "ai"
-               and row["rationale"].startswith(row["drawback"]) for row in rows)
+    assert all(row["decision"] == "keep" and row["source"] == "ai" and row["rationale"] == rationale for row in rows)
     assert all(not call["tools"] and ctx.merchant_id not in call["messages"][-1]["content"] for call in llm.calls)
 
 

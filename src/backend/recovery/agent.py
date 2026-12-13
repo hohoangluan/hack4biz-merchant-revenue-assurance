@@ -13,9 +13,10 @@ from backend.common.canonical import digest
 from backend.shared_state.zones import ZoneStore
 
 from .actions import Action, Option
-from .checks import reasons_for, verify
+from .checks import verify
 from .context import RecoveryContext
 from .fallback import fallback
+from .narrative import reviewed
 
 def relevant_knowledge(context: RecoveryContext, option: Option, item: dict) -> bool:
     subject = item.get('subject', {})
@@ -50,54 +51,57 @@ def select(store: ZoneStore, context: RecoveryContext, options: list[Option], ll
             options = [*options, replace(claim, action=Action('wait_and_recheck', 'wait_and_recheck', 'watch', 'none', False),
                                          recheck_on=context.cut.date() + timedelta(days=1),
                                          preconditions=('historical_recheck',), steps=())]
-    gaps = {f"{row['ref']}:{row['field']}": row for row in (report or {}).get('trace', {}).get('question_gaps', [])
-            if row.get('ref') and row.get('field')}
+    gaps = [{key: row[key] for key in ('ref', 'field', 'holder', 'what') if key in row}
+            for row in (report or {}).get('trace', {}).get('question_gaps', []) if row.get('ref') and row.get('field')]
     option_views = [dict(option_id=item.selection_id(release_id), action_code=item.action.code,
                          action_kind=item.action.kind, counterparty=item.responsible_party,
                          recoverable_vnd=item.amount_vnd, amount_basis=item.action.basis,
                          deadline=item.deadline.isoformat() if item.deadline else None,
+                         deadline_basis=('source' if item.deadline else 'review'
+                                         if 'review_deadline_unknown' in item.preconditions else None),
                          recheck_on=item.recheck_on.isoformat() if item.recheck_on else None,
                          evidence_checklist=list(item.checklist), preconditions=list(item.preconditions),
-                         rationale_choices=reasons_for(item), allowed_citations=[entry['item_id'] for entry in knowledge
+                         record_ids=[value for _, value in item.identifiers], evidence_refs=list(item.evidence_refs),
+                         allowed_citations=[entry['item_id'] for entry in knowledge
                              if relevant_knowledge(context, item, entry)]) for item in options]
     by_id = {item.selection_id(release_id): item for item in options}
     by_knowledge = {item['item_id']: item for item in knowledge}
     schema = dict(type='object', additionalProperties=False,
-                  required=['action_code', 'recoverable_vnd', 'amount_basis', 'rationale', 'knowledge_cited'],
+                  required=['option_id', 'action_code', 'recoverable_vnd', 'amount_basis', 'knowledge_cited'],
                   properties=dict(action_code={'type': 'string'}, recoverable_vnd={'type': 'integer'},
                                   amount_basis={'type': 'string', 'enum': ['net', 'gross', 'none']},
-                                  rationale={'type': 'string'}, knowledge_cited={
+                                  knowledge_cited={
                                       'type': 'array', 'maxItems': 5, 'items': {'type': 'string'}},
-                                  option_id={'type': 'string', 'enum': list(by_id)}, gap_ids={
-                                      'type': 'array', 'maxItems': 5, 'items': {'type': 'string'}},
-                                  considered_option_ids={'type': 'array', 'maxItems': 12, 'items': {'type': 'string'}}))
+                                  option_id={'type': 'string'}, rationale_vi={}, rejected_vi={},
+                                  checklist_additions_vi={}, draft_message_vi={}))
+    relevant = [item for item in knowledge if any(relevant_knowledge(context, option, item) for option in options)]
+    investigation = {key: report[key] for key in ('explanation', 'claims', 'cause_codes', 'cause_status',
+                                                  'missing_data') if report and key in report}
+    input_context = dict(case=context.ref.to_dict(), as_of=context.cut.isoformat(), order_ids=context.order_ids,
+                         trace=[step.to_dict() for step in context.trace], options=option_views,
+                         investigation=investigation, knowledge=relevant, similar_cases=similar,
+                         investigation_gaps=gaps)
+    known_pii = tuple(known_pii)
     default = fallback(options, release_id)
-    result = run_agent(load_prompt('recovery', 2), merchant_id=context.ref.merchant_id,
-                       context=dict(case=context.ref.to_dict(), trace=[step.to_dict() for step in context.trace],
-                                    options=option_views, investigation=report, knowledge=knowledge, similar_cases=similar,
-                                    investigation_gaps=gaps),
+    result = run_agent(load_prompt('recovery', 3), merchant_id=context.ref.merchant_id, context=input_context,
                        schema=schema, fallback=lambda _: default, llm=llm, cache=AgentCache(store),
-                       case_version=digest([context.ref.to_dict(), option_views, report]),
-                       knowledge_snapshot_version=digest([knowledge, similar]), policy_version=policy_version,
-                       known_pii=tuple(known_pii))
+                       case_version=digest(input_context), policy_version=policy_version, known_pii=known_pii)
     option = verify(result.payload, options, set(by_knowledge), release_id)
     cited = result.payload['knowledge_cited']
-    gap_ids = result.payload.get('gap_ids', [])
-    compared = result.payload.get('considered_option_ids', [])
-    if (option is not None and all(relevant_knowledge(context, option, by_knowledge[key]) for key in cited)
-            and set(gap_ids) <= gaps.keys() and set(compared) <= by_id.keys()
-            and ('historical_recheck' not in option.preconditions or
-                 any(by_knowledge[key].get('can_suggest_wait') for key in cited))):
-        followups = tuple(f"Verify {gaps[key]['field']} on {gaps[key]['ref']} ({gaps[key]['holder']})."
-                          for key in dict.fromkeys(gap_ids))
-        alternatives = [f"{other.action.code} ({other.responsible_party or 'internal'}): " +
-                        ('would leave the next review unscheduled.' if other.action.kind == 'no_action' else
-                         'would escalate before the checked recheck window.' if option.action.kind == 'wait_and_recheck' else
-                         'would defer evidence follow-up.' if other.action.kind == 'wait_and_recheck' else
-                         'requires a separate decision for its own obligation and evidence.')
-                        for key in dict.fromkeys(compared) if (other := by_id[key]) != option]
-        payload = {**result.payload, 'alternatives': alternatives, 'valid_actions': [item.action.code for item in options]}
-        return replace(option, checklist=option.checklist + followups), replace(result, payload=payload)
-    result = replace(result, payload=default, source='fallback',
-                     trace={**result.trace, 'stop_reason': 'recovery_validation_failed'})
-    return by_id[default['option_id']], result
+    reason = None
+    if result.source == 'ai':
+        if result.payload['option_id'] not in by_id:
+            reason = 'invalid_option_id'
+        elif not set(cited) <= by_knowledge.keys():
+            reason = 'invalid_citation'
+        elif option is None:
+            reason = 'option_facts_mismatch'
+        elif (not all(relevant_knowledge(context, option, by_knowledge[key]) for key in cited)
+              or ('historical_recheck' in option.preconditions and
+                  not any(by_knowledge[key].get('can_suggest_wait') for key in cited))):
+            reason = 'invalid_citation'
+    if reason:
+        result = replace(result, payload=default, source='fallback', trace={**result.trace, 'stop_reason': reason})
+    if result.source == 'fallback':
+        option = by_id[default['option_id']]
+    return option, reviewed(context, option, by_id, result, input_context, known_pii)

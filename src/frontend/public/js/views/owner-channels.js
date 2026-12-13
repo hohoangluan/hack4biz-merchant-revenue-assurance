@@ -5,7 +5,6 @@ import {
   date,
   icon,
   badge,
-  source,
   head,
   card,
   empty,
@@ -41,13 +40,15 @@ export function channels(metrics, recs, key, shopName) {
     );
   const decision = decisions[item.decision] || 'Chưa có chiến lược hợp lệ',
     alt = item.vpbank;
-  const recommendation = `<section class="ow-card"><div class="ow-section"><h2>Phương án đề xuất</h2>${source(item.source)}</div><h3 class="ow-title">${esc(decision)}</h3><p>${esc(item.rationale)}</p><div class="ow-trade"><div><strong>Lợi ích có thể đạt</strong><p>${esc(item.benefit)}</p></div><div><strong>Điều phải đánh đổi</strong><p>${esc(item.drawback)}</p></div></div><p class="ow-foot">${badge('Giả định', 'amber')} ${esc(item.condition)}</p></section>`;
+  const proseSource = (key) => badge(item.narrative?.[key]?.source === 'ai' ? 'AI' : 'Quy tắc');
+  const proseList = (rows, key) => (rows || []).map((value, idx) => `<p>${proseSource(`${key}.${idx}`)} ${esc(value)}</p>`).join('');
+  const recommendation = `<section class="ow-card"><div class="ow-section"><h2>Phương án đề xuất</h2>${proseSource('rationale_vi')}</div><h3 class="ow-title">${esc(decision)}</h3><p>${esc(item.rationale)}</p><div class="ow-trade"><div><strong>Lợi ích có thể đạt</strong><p>${esc(item.benefit)}</p></div><div><strong>Điều phải đánh đổi</strong><p>${esc(item.drawback)}</p>${proseList(item.tradeoffs_vi, 'tradeoffs_vi')}</div></div><p class="ow-foot">${badge('Giả định', 'amber')} ${esc(item.condition)}</p></section>`;
   const alternative = alt
-    ? `<section class="ow-card ow-bank"><div class="ow-section"><h2>Phương án VPBank</h2>${badge('Chưa có báo giá')}</div><h3>${esc(alt.product || 'Chưa xác định sản phẩm tương đương')}</h3><p>${esc(alt.comparison)}</p><p><strong>Khi nào phù hợp hơn?</strong> ${esc(alt.when_better)}</p><small>Nguồn: ${alt.sources.map(esc).join('; ')}. Phí và thời gian tiền về chưa được xác nhận.</small></section>`
+    ? `<section class="ow-card ow-bank"><div class="ow-section"><h2>Phương án VPBank</h2>${badge('Chưa có báo giá')}</div><h3>${esc(alt.product || 'Chưa xác định sản phẩm tương đương')}</h3><p>${esc(alt.comparison)}</p><p><strong>Khi nào phù hợp hơn?</strong> ${esc(alt.when_better)}</p>${item.vpbank_note_vi ? `<p>${proseSource('vpbank_note_vi')} ${esc(item.vpbank_note_vi)}</p>` : ''}<small>Nguồn: ${alt.sources.map(esc).join('; ')}. Phí và thời gian tiền về chưa được xác nhận.</small></section>`
     : card('Phương án VPBank', empty('Chưa có phương án thay thế có thể so sánh cho kênh này.'));
   const questions = card(
     'Điều Finora không biết',
-    `<form id="ow-context"><p class="ow-sub">Câu trả lời của bạn chỉ cập nhật đề xuất cho kênh ${esc(metric.label)}.</p>${item.questions.map((question, idx) => `<label class="ow-field">${esc(question.label)}<select name="answer-${idx}"><option value="">Chưa xác nhận</option>${question.choices.map((choice, index) => `<option value="${index}" ${choice.value === question.answer ? 'selected' : ''}>${esc(choice.label)}</option>`).join('')}</select></label>`).join('')}<button class="ow-btn" ${!item.questions.length || recs.version == null ? 'disabled' : ''}>Cập nhật đề xuất</button></form>`,
+    `${proseList(item.questions_for_owner_vi, 'questions_for_owner_vi')}<form id="ow-context"><p class="ow-sub">Câu trả lời của bạn chỉ cập nhật đề xuất cho kênh ${esc(metric.label)}.</p>${item.questions.map((question, idx) => `<label class="ow-field">${esc(question.label)}<select name="answer-${idx}"><option value="">Chưa xác nhận</option>${question.choices.map((choice, index) => `<option value="${index}" ${choice.value === question.answer ? 'selected' : ''}>${esc(choice.label)}</option>`).join('')}</select></label>`).join('')}<button class="ow-btn" ${!item.questions.length || recs.version == null ? 'disabled' : ''}>Cập nhật đề xuất</button></form>`,
   );
   const selection = card(
     'Chiến lược của cửa hàng',

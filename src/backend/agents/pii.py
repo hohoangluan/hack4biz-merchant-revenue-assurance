@@ -14,7 +14,9 @@ _SOURCE_TEXT = {'description', 'memo', 'latestnote', 'bankdescription', 'custome
                 'reasontext', 'failurereason', 'holdreason', 'symptom'}
 # Text written inside Finora by a named person or by an agent that only saw masked input. Omitted at the model
 # boundary by default; in 'scan' mode it is kept with known buyer values, phones and emails redacted.
-_AUTHORED_TEXT = {'note', 'notes', 'statement', 'approvalnote', 'businessnote', 'narrative', 'explanation', 'what'}
+_AUTHORED_TEXT = {'note', 'notes', 'statement', 'approvalnote', 'businessnote', 'narrative', 'explanation', 'what',
+                  'rationalevi', 'reasonvi', 'checklistadditionsvi', 'draftmessagevi', 'tradeoffsvi',
+                  'questionsforownervi', 'vpbanknotevi'}
 _FREE_TEXT = _SOURCE_TEXT | _AUTHORED_TEXT
 _EMAIL = re.compile(r'[\w.%+\-]+@[\w.\-]+\.[A-Za-z]{2,}')
 _PHONE = re.compile(r'(?<![\w-])(?:\+?84[ .()-]*|0)(?:[0-9*xX][ .()-]*){8,10}[0-9*xX](?!\w)')

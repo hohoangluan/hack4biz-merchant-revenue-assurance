@@ -22,7 +22,9 @@ ALLOWED = {
     'recovery': {'agents', 'common', 'contracts', 'data_integration', 'financial_intelligence',
                  'governance', 'investigation', 'knowledge', 'policy_catalog', 'resolution', 'shared_state'},
     'resolution': {'agents', 'common', 'contracts', 'financial_intelligence', 'governance', 'policy_catalog', 'shared_state'},
-    'optimization': {'agents', 'common', 'contracts', 'financial_intelligence', 'knowledge', 'policy_catalog', 'shared_state'},
+    # C11 S02 validates advisory AI output for C07 as well as C03 and C05.
+    'optimization': {'agents', 'common', 'contracts', 'financial_intelligence', 'governance',
+                     'knowledge', 'policy_catalog', 'shared_state'},
     'shared_state': {'common', 'data_integration'},
     'orchestrator': {'agents', 'common', 'data_integration', 'financial_intelligence', 'governance',
                      'investigation', 'knowledge', 'optimization', 'recovery', 'resolution', 'shared_state'},

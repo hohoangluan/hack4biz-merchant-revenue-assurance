@@ -31,10 +31,10 @@ def simulate(metrics: dict[str, dict], window_days: int | None, *,
         savings = (annual_processing * Decimal(str(fee_delta)) / 10_000
                    if annual_processing is not None and fee_delta is not None else None)
         results.append(dict(name=name, status="conditional", conditions=[
-            "Same channel segment, transaction mix and sales rate; no migration or fixed fees included.",
-            "Fee sensitivity covers only the observed customer-paid processing sample, not all seller sales.",
-            "Working capital excludes cancelled, duplicate-capture and customer-refund orders.",
-            "Speed and pricing changes are illustrative sensitivity inputs, not provider terms.",
+            "Giữ nguyên phân khúc, cơ cấu giao dịch và tốc độ bán; chưa tính phí cố định hoặc chi phí chuyển đổi.",
+            "Mức thay đổi phí chỉ áp dụng cho mẫu giao dịch khách đã trả, không áp dụng cho toàn bộ doanh số.",
+            "Vốn lưu động không tính đơn hủy, giao dịch thu trùng và đơn cần hoàn tiền.",
+            "Thay đổi về tốc độ và phí chỉ là giả định kịch bản, không phải điều khoản của nhà cung cấp.",
         ], metrics={
             "calendar_days_observed": _metric(window_days, "calendar_days", "observed"),
             "daily_receipts_vnd": _metric(daily, "VND/calendar_day", "observed"),

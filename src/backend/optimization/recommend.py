@@ -44,41 +44,41 @@ def candidates(segments: list[dict], context: dict[str, Any]) -> list[Candidate]
     known = methods - {"unknown"}
     focus = process_segment(segments)["method"]
     if focus == "COD":
-        change = Candidate("process_change", "Match carrier remittances to shipment references on a regular schedule.",
-                           "Someone must review incomplete remittance files and exceptions.",
-                           "Confirm that the carrier provides shipment-level remittance references.")
+        change = Candidate("process_change", "Đối chiếu định kỳ khoản hãng chuyển về theo mã vận đơn.",
+                           "Cần người rà soát bảng kê nhận thiếu và các dòng bị lệch.",
+                           "Xác nhận hãng cung cấp mã vận đơn trên bảng kê chuyển tiền.")
     elif focus in {"VIETQR", "TRANSFER", "QR_GATEWAY"}:
-        change = Candidate("process_change", "Use an order-specific VietQR reference or virtual account for matching.",
-                           "Integration and reference exceptions still need review.",
-                           "Verify the service returns a stable order reference on the merchant statement.")
+        change = Candidate("process_change", "Dùng mã VietQR theo đơn hoặc tài khoản định danh để đối chiếu.",
+                           "Vẫn cần tích hợp và rà soát các giao dịch thiếu mã.",
+                           "Kiểm tra sao kê có trả về mã đơn ổn định.")
     else:
-        change = Candidate("process_change", "Match order, collection and settlement references on a regular schedule.",
-                           "Staff must maintain the checklist and review unmatched items.",
-                           "Verify that the existing checkout or cash process can produce usable references.")
+        change = Candidate("process_change", "Đối chiếu định kỳ mã đơn, giao dịch thu và dòng quyết toán.",
+                           "Nhân viên cần duy trì danh sách kiểm tra và rà soát các dòng chưa khớp.",
+                           "Kiểm tra quy trình thu hiện tại có thể cung cấp mã để đối chiếu.")
     options: dict[str, Candidate] = {
-        "keep": Candidate("keep", "Preserve customer acceptance and avoid migration work.",
-                          "Existing fees and matching gaps may continue.",
-                          "Monitor the observed fee, receipt timing and exceptions before changing the setup."),
+        "keep": Candidate("keep", "Giữ cách thanh toán quen thuộc của khách, không tốn công chuyển đổi.",
+                          "Phí hiện tại và các khoản khó đối chiếu có thể tiếp tục phát sinh.",
+                          "Theo dõi phí thực tế, thời gian tiền về và các khoản lệch trước khi thay đổi."),
     }
     if known and context.get("allow_process_changes", True):
         options["process_change"] = change
     if known - {"CASH"} and context.get("allow_provider_change", False):
         options["change_provider"] = Candidate(
-            "change_provider", "Compare a like-for-like provider against the observed collection baseline.",
-            "Migration can add setup costs or reduce acceptance and reconciliation coverage.",
-            "Pilot only after verifying the quote, settlement terms and feature parity on the same cohort.")
+            "change_provider", "So sánh nhà cung cấp tương đương với số liệu thu tiền thực tế.",
+            "Chuyển đổi có thể phát sinh chi phí hoặc giảm khả năng nhận thanh toán và đối chiếu.",
+            "Chỉ thử sau khi xác minh báo giá, kỳ chuyển tiền và tính năng trên cùng nhóm giao dịch.")
     if known and context.get("allow_new_channel", False):
-        options["add"] = Candidate("add", "Pilot an additional collection rail without removing existing choices.",
-                                   "Extra rails increase onboarding and reconciliation effort.",
-                                   "Confirm unmet customer demand and required reconciliation data before piloting.")
+        options["add"] = Candidate("add", "Thử thêm phương thức thu mà vẫn giữ lựa chọn hiện tại.",
+                                   "Thêm phương thức làm tăng công thiết lập và đối chiếu.",
+                                   "Xác nhận nhu cầu chưa đáp ứng và dữ liệu đối chiếu cần có trước khi thử.")
     obligations_clear = all(row["metrics"][key]["value"] == 0 for row in segments
                             for key in ("open_shortfall_vnd", "open_excess_vnd"))
     if (obligations_clear and all(not row["exposure_unknown_orders"] for row in segments)
             and len(known) == 1 and "unknown" not in methods and context.get("allow_drop", False)
             and context.get("replacement_confirmed", False)):
-        options["drop"] = Candidate("drop", "Consider retiring the rail after confirming a suitable replacement.",
-                                    "Customers could lose a way to pay and outstanding payouts still need tracking.",
-                                    "Preserve acceptance, confirm that obligations remain trackable and review a pilot.")
+        options["drop"] = Candidate("drop", "Cân nhắc ngừng phương thức hiện tại sau khi xác nhận lựa chọn thay thế.",
+                                    "Khách có thể mất một cách thanh toán; cửa hàng vẫn phải theo dõi các khoản chưa về.",
+                                    "Giữ khả năng nhận thanh toán, bảo đảm theo dõi được nghĩa vụ còn lại và đánh giá kết quả thử.")
 
     goal = context.get("goal")
     recurring = any(row["metrics"]["exception_rate"]["numerator"] >= 3
@@ -91,9 +91,9 @@ def candidates(segments: list[dict], context: dict[str, Any]) -> list[Candidate]
 
 
 def owner_questions(method: str) -> list[str]:
-    questions = ["Which payment methods must stay available to customers?",
-                 "What is your acceptable cost and effort to change the collection setup?",
-                 "Can you share a comparable quote, settlement terms and a sample reconciliation export?"]
+    questions = ["Những phương thức thanh toán nào khách vẫn cần dùng?",
+                 "Cửa hàng có thể dành bao nhiêu chi phí và công sức để đổi cách thu?",
+                 "Có thể lấy báo giá trọn gói, kỳ chuyển tiền và bảng kê mẫu trên cùng nhóm giao dịch không?"]
     if method == "COD":
-        questions.append("Can the carrier export remittances with shipment references?")
+        questions.append("Hãng vận chuyển có xuất bảng kê chuyển tiền theo mã vận đơn không?")
     return questions

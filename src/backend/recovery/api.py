@@ -24,9 +24,8 @@ from backend.shared_state.zones import ZoneStore
 
 from .actions import Disposition
 from .agent import select
-from .checks import RATIONALES
 from .context import bind_context
-from .draft import render, scopes
+from .draft import scopes
 from .policy import options_for
 PROPOSAL_KIND = 'proposal'
 
@@ -116,12 +115,8 @@ def propose(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRel
                               known, allow_historical_recheck=option_id is None)
     action = option.action
     version = active.version + 1 if active else 1
-    rationale = RATIONALES[selected.payload['rationale']]
+    rationale = selected.payload['rationale_vi']
     citations = list(dict.fromkeys(selected.payload['knowledge_cited']))
-    if citations:
-        rationale += ' Consulted merchant knowledge: ' + ', '.join(citations) + ' (context, not evidence).'
-    if selected.payload.get('alternatives'):
-        rationale += ' Compared but not selected: ' + ' '.join(selected.payload['alternatives'])
     proposal = ResolutionProposal(
         proposal_id='RPL-' + digest([mid, case_key])[:24], case_key=case_key, version=version,
         action_code=action.code, action_kind=action.kind, recheck_on=option.recheck_on.isoformat()
@@ -129,7 +124,7 @@ def propose(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRel
         knowledge_cited=citations, responsible_party=option.responsible_party,
         evidence_checklist=list(option.checklist), recoverable_vnd=option.amount_vnd,
         amount_basis=action.basis, priority_rank=priority_rank(context.ref, option.deadline_risk),
-        preconditions=list(option.preconditions), approval_requirement={}, draft_package=render(context, option, known),
+        preconditions=list(option.preconditions), approval_requirement={}, draft_package=selected.payload['draft_package'],
         source=selected.source, valid_actions=list(dict.fromkeys(selected.payload.get(
             'valid_actions', [item.action.code for item in options]))),
         involves_books=action.involves_books or any(item.involves_books for item in option.obligations))
@@ -139,6 +134,8 @@ def propose(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRel
     scope_subjects, scope_key = scopes(context, option)
     send = any(step.get('kind') == 'send' for step in option.steps)
     payload = {**proposal.to_dict(), 'family': action.family, 'scope_subjects': scope_subjects, 'scope_key': scope_key,
+               'rejected_vi': selected.payload['rejected_vi'],
+               'checklist_additions_vi': selected.payload['checklist_additions_vi'],
                'proposed_by': actor, 'selected_option_id': option.selection_id(release.release_id),
                'scoped_options': [dict(option_id=item.selection_id(release.release_id), action_code=item.action.code,
                                        counterparty=item.responsible_party, amount_vnd=item.amount_vnd,
@@ -148,6 +145,8 @@ def propose(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRel
                'obligation_kind': option.obligations[0].kind if option.obligations else None,
                'release_id': release.release_id, 'release_as_of': release.as_of, 'policy_id': ctx.policy.policy_id,
                'deadline': option.deadline.isoformat() if option.deadline else None, 'deadline_risk': option.deadline_risk,
+               'deadline_basis': ('source' if option.deadline else 'review'
+                                  if 'review_deadline_unknown' in option.preconditions else None),
                'steps': list(option.steps), 'evidence_refs': list(option.evidence_refs),
                'policy_sources': list(option.sources), 'workflow_owner': option.workflow_owner,
                'handoff_mode': 'send' if send and action.kind == 'claim' else 'do_elsewhere',

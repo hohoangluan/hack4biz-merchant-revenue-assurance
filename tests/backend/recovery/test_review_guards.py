@@ -1,12 +1,14 @@
 from datetime import date, datetime
 from types import SimpleNamespace
 
+import pytest
+
 from backend.agents.fake import ScriptedLLM
 from backend.recovery.actions import Action, Option, eligible_options, permitted
 from backend.recovery.agent import select
 from backend.recovery.checks import unique_options, verify
 from backend.recovery.context import RecoveryContext
-from backend.recovery.draft import render
+from backend.recovery.policy import _prerequisites
 from backend.shared_state.zones import InMemoryZoneStore
 
 
@@ -15,7 +17,7 @@ def context(**values):
                             'money_state': 'short', 'primary_code': 'SETTLEMENT_LATE', 'cause_status': 'verified',
                             'customer_money': False, 'first_divergence_step': 'bank', **values})
     ref.to_dict = lambda: {key: value for key, value in vars(ref).items() if key != 'to_dict'}
-    return RecoveryContext(ref, (), (), (SimpleNamespace(channel_code='WEB', expected=SimpleNamespace(
+    return RecoveryContext(ref, (), (), (SimpleNamespace(order_id='ORD-DEMO', channel_code='WEB', expected=SimpleNamespace(
         due_with_grace=date(2026, 12, 4))),), (),
                            datetime.fromisoformat('2026-12-05T12:00:00+07:00'), None, frozenset())
 
@@ -28,11 +30,25 @@ def test_customer_obligation_blocks_merchant_claim_even_without_refund():
     assert eligible_options(context(customer_money=True), [Option(CLAIM), review], set()) == [review]
 
 
-def test_chargeback_requires_documented_unexpired_deadline():
+def test_chargeback_allows_unknown_but_not_expired_deadline():
     action = Action('dispute', 'chargeback_response', 'dispute', 'net', False)
-    assert not permitted(action, 'dispute_debit', context(), 'net', None)
+    assert permitted(action, 'dispute_debit', context(), 'net', None)
     assert not permitted(action, 'dispute_debit', context(), 'net', date(2026, 12, 4))
     assert permitted(action, 'dispute_debit', context(), 'net', date(2026, 12, 5))
+
+@pytest.mark.parametrize('code,kind,field,collection', [
+    ('CHARGEBACK', 'chargeback_response', 'acquirer_response_deadline', 'bank_statement'),
+    ('PAYOUT_NETTING', 'claim', 'claim_deadline', 'settlement_lines'),
+])
+def test_dispute_prerequisites_block_known_expiry_even_with_other_unknown_windows(code, kind, field, collection):
+    action = Action('dispute', kind, 'dispute', 'net', False)
+    record = SimpleNamespace(collection=collection)
+    unknown = SimpleNamespace(code=code, details={})
+    expired = SimpleNamespace(code=code, details={field: '2026-12-04'})
+    assert _prerequisites(code, action, context(), (unknown,), (record,), ())
+    assert not _prerequisites(code, action, context(), (unknown, expired), (record,), ())
+    if code == 'CHARGEBACK':
+        assert not _prerequisites(code, action, context(), (unknown,), (SimpleNamespace(collection='payments'),), ())
 
 
 def test_same_code_options_require_exact_group_selection():
@@ -49,15 +65,21 @@ def test_same_code_options_require_exact_group_selection():
 def test_reasoning_adds_checked_draft_gap_and_rejects_unrelated_citation(monkeypatch):
     monkeypatch.setenv('FINORA_AI_MODE', 'off')
     current = context()
-    claim = Option(CLAIM, responsible_party='gateway', checklist=('payment_ref',))
+    claim = Option(CLAIM, (SimpleNamespace(obligation_id='OBL-1', amount_vnd=450000),),
+                   responsible_party='gateway', checklist=('payment_ref',), evidence_refs=('settlement_lines:row',))
     idle = Option(Action('no_action', 'no_action', 'review', 'none', False))
     gap = {'ref': 'settlement_lines:row', 'field': 'payout_ref', 'holder': 'payment_provider'}
     report = {'trace': {'question_gaps': [gap]}}
     knowledge = [dict(item_id='wrong', subject={'code': 'SETTLEMENT_LATE', 'partner': 'different'}),
                  dict(item_id='right', subject={'code': 'SETTLEMENT_LATE', 'partner': 'gateway', 'channel': 'WEB'})]
-    payload = dict(action_code='claim', recoverable_vnd=0, amount_basis='net', rationale='evidence_ready',
-                   knowledge_cited=['right'], gap_ids=['settlement_lines:row:payout_ref'],
-                   considered_option_ids=[idle.selection_id('release')])
+    rationale = 'Đề nghị đối chiếu khoản 450.000 VND tại ngày 05/12/2026 trước khi nhắc thanh toán.'
+    alternative = 'Không theo dõi sẽ bỏ qua bảng kê còn thiếu mã chuyển tiền.'
+    addition = 'Xác minh payout_ref trên settlement_lines:row với bên đối soát.'
+    draft = 'Kính đề nghị kiểm tra hồ sơ case và settlement_lines:row cho khoản 450.000 VND sau khấu trừ.'
+    payload = dict(option_id=claim.selection_id('release'), action_code='claim', recoverable_vnd=450000,
+                   amount_basis='net', knowledge_cited=['right'], rationale_vi=rationale,
+                   rejected_vi=[dict(option_id=idle.selection_id('release'), reason_vi=alternative)],
+                   checklist_additions_vi=[addition], draft_message_vi=draft)
     store = InMemoryZoneStore()
     fallback_option, baseline = select(store, current, [claim, idle], None, 'policy', report, knowledge, [], ())
     assert baseline.source == 'fallback' and fallback_option.checklist == ('payment_ref',)
@@ -65,8 +87,38 @@ def test_reasoning_adds_checked_draft_gap_and_rejects_unrelated_citation(monkeyp
     options = [claim, idle]
     selected, result = select(store, current, options, ScriptedLLM({'recovery': [payload]}), 'policy', report,
                               knowledge, [], ())
-    assert result.source == 'ai' and result.prompt_version == 'v2' and result.payload['alternatives']
-    assert 'payout_ref' in render(current, selected, ())['body']
+    assert result.source == 'ai' and result.prompt_version == 'v3'
+    assert result.payload['rationale_vi'] == rationale
+    assert result.payload['rejected_vi'][0]['reason_vi'] == alternative
+    assert result.payload['checklist_additions_vi'] == [addition]
+    assert result.payload['draft_package']['body'] == draft
+    assert all(row['source'] == 'ai' for row in result.trace['narrative'].values())
     _, rejected = select(store, current, options, ScriptedLLM({'recovery': [{**payload, 'knowledge_cited': ['wrong']}]}),
                          'policy', report, knowledge, [], ())
     assert rejected.source == 'fallback'
+    assert rejected.trace['stop_reason'] == 'invalid_citation'
+    _, tampered = select(store, current, options, ScriptedLLM({'recovery': [{**payload, 'recoverable_vnd': 1}]}),
+                         'policy', report, knowledge, [], ())
+    assert tampered.trace['stop_reason'] == 'option_facts_mismatch'
+    assert tampered.payload['rationale_vi'].startswith('Chuẩn bị xử lý')
+    assert all(row['source'] == 'fallback' for row in tampered.trace['narrative'].values())
+
+@pytest.mark.parametrize('text,reason', [
+    ('Khoản 123.456 VND còn phải theo dõi.', 'ungrounded_number'),
+    ('Kiểm tra lại ngày 06/12/2026.', 'ungrounded_date'),
+    ('Finora đã gửi yêu cầu đối chiếu.', 'asserts_action_taken'),
+    ('Khoản tiền đang về bị thất thoát.', 'labels_in_transit_as_loss'),
+])
+def test_unsafe_recovery_rationale_falls_back_per_field(monkeypatch, text, reason):
+    monkeypatch.setenv('FINORA_AI_MODE', 'live')
+    current = context(money_state='in_transit')
+    wait = Option(Action('wait', 'wait_and_recheck', 'watch', 'none', False))
+    idle = Option(Action('idle', 'no_action', 'review', 'none', False))
+    comparison = 'Chờ sao kê tốt hơn bỏ theo dõi.'
+    model = ScriptedLLM({'recovery': [dict(option_id=wait.selection_id('release'), action_code='wait',
+        recoverable_vnd=0, amount_basis='none', knowledge_cited=[], rationale_vi=text,
+        rejected_vi=[dict(option_id=idle.selection_id('release'), reason_vi=comparison)])]})
+    _, result = select(InMemoryZoneStore(), current, [wait, idle], model, 'policy', None, [], [], ())
+    assert result.payload['rationale_vi'].startswith('Khoản tiền vẫn trong hạn')
+    assert result.trace['narrative']['rationale_vi'] == {'source': 'fallback', 'reason': reason}
+    assert result.payload['rejected_vi'][0]['reason_vi'] == comparison

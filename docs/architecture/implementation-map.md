@@ -21,6 +21,7 @@
 
 ## Thu gọn chủ động và phần còn thiếu
 - Ba tiến trình HTTP + SQLite, không broker/scheduler hay gửi tiền/chứng từ thật. C10 xử lý tuần tự theo merchant; tiến trình đơn và CAS theo phiên bản giữ scope. Registry phân biệt intent trong release, lệnh đồng bộ, projection đọc và outbox có receipt. Lỗi tri thức có thể retry; fallback AI không thay đổi release.
+- C11 §4 S02: `governance/validation.py` dùng chung cho C03, C05 và C07 để kiểm tra diễn giải AI với dữ kiện đã chốt; không cấp quyền thực hiện.
 - C06 bind một đề xuất đang active cho mỗi case, giữ lịch sử Z6 và `proposal_version` tương thích. Commit Z5 và outbox hiện là hai ghi, retry sửa publication thiếu; chưa có transaction đa zone hoặc `ValidationDecision` pin digest/use riêng như L2. C11 duyệt lại exact version trước handoff.
 - C03/C04 và C07/C08 dùng chung package nhưng tách zone. Disposition không biến thành evidence hay tự chạy lại engine; demo chọn case cấu hình và ưu tiên, chưa có hàng đợi verification theo từng task. Chưa có vòng `EvidenceProposed`/`HumanDecisionRecorded` → C02 và monitor sau rollout (`NewMonitoringData`). Strategy không tự rollout.
 - Các màn legacy vẫn giữ phép cộng/biểu đồ và máy tính giả định phía client để tương thích demo cũ. Hai UI chính lấy số tiền, tỷ lệ phí và kịch bản từ backend.

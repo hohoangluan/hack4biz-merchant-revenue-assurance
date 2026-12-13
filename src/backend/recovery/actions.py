@@ -90,7 +90,7 @@ def permitted(action: Action, kind: str, context: RecoveryContext, basis: Basis,
     if action.kind == 'book_correction':
         return kind in {'correct_books', 'allocate_receipt'}
     if action.kind == 'chargeback_response':
-        return kind == 'dispute_debit' and deadline is not None and deadline >= context.cut.date()
+        return kind == 'dispute_debit' and (deadline is None or deadline >= context.cut.date())
     if action.kind == 'claim':
         return (kind in {'collect_from_partner', 'collect_from_customer'}
                 and (deadline is None or deadline >= context.cut.date()))

@@ -150,11 +150,14 @@
     const proposal = data.proposal;
     if (!proposal)
       return `<p>Chưa có đề xuất cho hồ sơ này.</p>${btn('propose', 'Lập đề xuất và yêu cầu duyệt', 'ac-primary')}`;
+    const proseSource = (key) => proposal.narrative?.[key]?.source === 'ai' ? chip('AI', 'blue') : chip('Quy tắc');
+    const alternatives = (proposal.rejected_vi || []).map((row) => `<li>${proseSource(`rejected_vi.${row.option_id}`)} <b>${label(row.action_code)}</b>${row.counterparty ? ` · ${text(row.counterparty)}` : ''}: ${text(row.reason_vi)}</li>`);
+    const additions = (proposal.checklist_additions_vi || []).map((value, idx) => `<li>${proseSource(`checklist_additions_vi.${idx}`)} ${text(value)}</li>`);
     const approved = data.approvals || [],
       need = proposal.approval_requirement.approvers_required;
-    return `<div class="ac-rowhead"><h4>${label(proposal.action_kind)} · bản ${text(proposal.version)}</h4>${source(proposal)}</div><p>${text(proposal.rationale)}</p><div class="ac-pair"><div><small>${proposal.action_kind === 'refund' ? 'Khoản phải hoàn khách' : proposal.action_kind === 'book_correction' ? 'Khoản cần rà soát sổ' : proposal.action_kind === 'wait_and_recheck' ? 'Thu hồi từ can thiệp' : 'Số tiền có thể thu hồi'}</small><b>${money(proposal.recoverable_vnd)}</b><small>${label(proposal.amount_basis)}</small></div><div><small>Bên phụ trách</small><b>${text(proposal.responsible_party)}</b></div></div><h4>Hành động hợp lệ</h4><div class="ac-meta">${proposal.valid_actions.map((action) => chip(label(action))).join('')}</div><h4>Chứng từ cần có</h4>${list(proposal.evidence_checklist)}${proposal.recheck_on ? `<p>Kiểm tra lại ngày <b>${date(proposal.recheck_on)}</b>.</p>` : ''}${
+    return `<div class="ac-rowhead"><h4>${label(proposal.action_kind)} · bản ${text(proposal.version)}</h4>${proseSource('rationale_vi')}</div><p>${text(proposal.rationale)}</p><div class="ac-pair"><div><small>${proposal.action_kind === 'refund' ? 'Khoản phải hoàn khách' : proposal.action_kind === 'book_correction' ? 'Khoản cần rà soát sổ' : proposal.action_kind === 'wait_and_recheck' ? 'Thu hồi từ can thiệp' : 'Số tiền có thể thu hồi'}</small><b>${money(proposal.recoverable_vnd)}</b><small>${label(proposal.amount_basis)}</small></div><div><small>Bên phụ trách</small><b>${text(proposal.responsible_party)}</b></div></div><h4>Hành động hợp lệ</h4><div class="ac-meta">${proposal.valid_actions.map((action) => chip(label(action))).join('')}</div>${alternatives.length ? `<h4>Phương án không chọn</h4><ul class="ac-list">${alternatives.join('')}</ul>` : ''}<h4>Chứng từ cần có</h4>${list(proposal.evidence_checklist)}${additions.length ? `<ul class="ac-list">${additions.join('')}</ul>` : ''}${proposal.recheck_on ? `<p>Kiểm tra lại ngày <b>${date(proposal.recheck_on)}</b>.</p>` : ''}${
       proposal.draft_package
-        ? `<details class="ac-fold"><summary>Đọc hồ sơ nháp</summary>${Object.values(proposal.draft_package)
+        ? `<details class="ac-fold"><summary>Đọc hồ sơ nháp ${proseSource('draft_message_vi')}</summary>${Object.values(proposal.draft_package)
             .map((part) => `<p>${text(part)}</p>`)
             .join('')}</details>`
         : ''
