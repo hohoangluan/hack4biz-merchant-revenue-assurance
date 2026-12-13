@@ -39,13 +39,16 @@ def compute_metrics(ix: MatchIndex, diag: Diagnosis, policy: PolicySnapshot, as_
         pay, ok = primary_capture(ix, oid)
         if pay is None:
             continue
-        g = groups[f"{pay.get('provider_code')}/{pay.get('method_code')}"]
+        provider, method = _capture_rail(ok or [pay])
+        g = groups[f"{provider or 'unknown'}/{method or 'unknown'}"]
         st = state_by_order[oid]
         a = diag.actuals[oid]
         f = diag.expected[oid]
         g["orders"] += 1
-        g["captured_vnd"] += pay.get("amount_vnd") or 0
-        if a.received_lines:
+        g['captured_vnd'] += sum(row.get('amount_vnd') or 0 for row in ok)
+        receipts, _first_days = _receipt_events(ix, a, as_of)
+        paid_day = _full_receipt_day(receipts, f.contractual_net_vnd) if len(ok) == 1 else None
+        if paid_day is not None and st.attributed_receipt_vnd is not None and not st.customer_refund_gross_vnd:
             g["received_orders"] += 1
             comps = a.components()
             g["received_vnd"] += sum(comps.values())
@@ -53,14 +56,12 @@ def compute_metrics(ix: MatchIndex, diag: Diagnosis, policy: PolicySnapshot, as_
             # fee base = every capture whose money is in the received lines (duplicates included)
             g["fee_base_vnd"] += sum(p.get("amount_vnd") or 0 for p in a.ok_captures
                                      if p.key in a.components_by_payment) or (pay.get("amount_vnd") or 0)
-            paid_days = sorted({ix.settlements[l.get("settlement_id")].get("settlement_date")
-                                for l in a.received_lines if l.get("settlement_id") in ix.settlements} - {None})
             t = pay.get("completed_at") or pay.get("initiated_at")
-            if paid_days and t:
-                g["durations"].append(cal.business_days_between(t.date(), paid_days[0]))
+            if t and paid_day >= t.date():
+                g["durations"].append(cal.business_days_between(t.date(), paid_day))
                 if f.due_with_grace:
                     g["with_due"] += 1
-                    g["on_time"] += paid_days[0] <= f.due_with_grace
+                    g["on_time"] += paid_day <= f.due_with_grace
         fs = [fin_by_key[k] for k in st.finding_keys]
         if any(x.is_exception for x in fs):
             g["exception_orders"] += 1
@@ -128,6 +129,22 @@ def _receipt_events(ix: MatchIndex, actual: OrderActuals, as_of: date) -> tuple[
                 paid_days.append(day)
     return amounts, paid_days
 
+def _full_receipt_day(receipts: dict[date, int], expected_net: int | None) -> date | None:
+    if expected_net is None or expected_net <= 0:
+        return None
+    balance, fully_covered = 0, None
+    for day, amount in sorted(receipts.items()):
+        balance += amount
+        if balance < expected_net:
+            fully_covered = None
+        elif fully_covered is None:
+            fully_covered = day
+    return fully_covered
+
+def _capture_rail(captures: list[Record]) -> tuple[str | None, str | None]:
+    rails = {(row.get('provider_code'), row.get('method_code')) for row in captures}
+    return next(iter(rails)) if len(rails) == 1 else (None, None)
+
 
 @dataclass
 class _Segment:
@@ -138,6 +155,7 @@ class _Segment:
     matched_value: int = 0
     exceptions: int = 0
     receipt_orders: int = 0
+    partial_receipt_orders: int = 0
     receipts: int = 0
     eligible_receipts: int = 0
     eligible_receipt_orders: int = 0
@@ -169,6 +187,8 @@ class _Segment:
             "match_rate_by_value": _rate(self.matched_value, self.captured_value, self.captures),
             "exception_rate": _rate(self.exceptions, self.orders, self.orders),
             "effective_fee_bps": _rate(self.fee, self.fee_base, self.fee_samples, "bps", 10000),
+            "processing_volume_vnd": _observed(self.fee_base, "VND", self.fee_samples),
+            "partial_receipt_orders": _observed(self.partial_receipt_orders, "orders", self.captures),
             "sla_on_time_rate": _rate(self.on_time, self.with_sla, self.with_sla),
             "settlement_business_days": _observed(_pct(self.elapsed_business, .5), "business_days",
                                                    len(self.elapsed_business)),
@@ -212,8 +232,9 @@ def _observe_deductions(segment: _Segment, ix: MatchIndex, actual: OrderActuals,
                               and day <= as_of]
             sale = sum(line.get("amount_vnd") for line in eligible_lines if line.get("line_type") == "sale")
             fees = [line.get("amount_vnd") for line in eligible_lines if line.get("line_type") == "payment_fee"]
-            if sale > 0 and fees:
-                segment.fee_base += sale
+            paid = capture.get('amount_vnd')
+            if sale > 0 and fees and paid is not None and paid > 0:
+                segment.fee_base += paid
                 segment.fee -= sum(fees)
                 segment.fee_samples += 1
 
@@ -221,6 +242,7 @@ def _observe_deductions(segment: _Segment, ix: MatchIndex, actual: OrderActuals,
 def channel_baseline(ix: MatchIndex, diag: Diagnosis, policy: PolicySnapshot, as_of: date) -> dict:
     """Project C02-linked order, payout and credit observations by channel."""
     groups: dict[tuple[str, str, str], _Segment] = defaultdict(_Segment)
+    daily = defaultdict(lambda: defaultdict(int))
     days: set[date] = set()
     findings = {finding.finding_key: finding for finding in diag.findings}
     for state in diag.orders:
@@ -229,10 +251,16 @@ def channel_baseline(ix: MatchIndex, diag: Diagnosis, policy: PolicySnapshot, as
         if order_time is None or order_time.date() > as_of:
             continue
         order_day = order_time.date()
+        cohort = daily[order_day, state.channel_code or 'unknown']
+        net = state.expected.contractual_net_vnd
+        if net is not None:
+            cohort['due_vnd'] += net
+        cohort['within_vnd'] += state.transit_vnd
+        cohort['overdue_vnd'] += max(0, state.open_exposure_vnd or 0) if state.money_state == 'short' else 0
+        cohort['refund_vnd'] += state.customer_refund_gross_vnd
         days.add(order_day)
         payment, captures = primary_capture(ix, order.key)
-        partner = payment.get("provider_code") if payment else None
-        method = payment.get("method_code") if payment else None
+        partner, method = _capture_rail(captures or ([payment] if payment else []))
         segment = groups[state.channel_code or "unknown", partner or "unknown", method or "unknown"]
         segment.orders += 1
         payout_eligible = bool(captures) and method != "CASH"
@@ -241,33 +269,43 @@ def channel_baseline(ix: MatchIndex, diag: Diagnosis, policy: PolicySnapshot, as
         week["orders"] += 1
         actual = diag.actuals[order.key]
         cancelled = bool(order.get("cancelled_at")) or order.get("fulfillment_status") == "cancelled"
-        gross = (captures[0].get("amount_vnd") or 0) if captures else 0
+        gross = sum(row.get('amount_vnd') or 0 for row in captures) if len(captures) != 1 else (
+            captures[0].get('amount_vnd') or 0)
         if captures and not cancelled:
             seller_basis = order.get("seller_basis_vnd")
             payable = order.get("customer_payable_vnd")
             if seller_basis is not None and payable and gross > 0:
                 sales = round(seller_basis * min(gross, payable) / payable)
+                cohort['sales_vnd'] += sales
                 segment.sales += sales
                 segment.sales_orders += 1
                 week["sales_revenue_vnd"] += sales
 
         receipts, paid_days = _receipt_events(ix, actual, as_of)
-        segment.matched += bool(payout_eligible and paid_days)
+        paid_day = (_full_receipt_day(receipts, net) if len(captures) == 1 and
+                    state.attributed_receipt_vnd is not None and not cancelled and
+                    state.customer_refund_gross_vnd == 0 else None)
+        segment.matched += bool(payout_eligible and paid_day)
+        segment.partial_receipt_orders += bool(payout_eligible and paid_days and paid_day is None)
         segment.captured_value += gross if payout_eligible else 0
-        segment.matched_value += gross if payout_eligible and paid_days else 0
+        segment.matched_value += gross if payout_eligible and paid_day else 0
         if receipts and state.attributed_receipt_vnd is not None:
             segment.receipt_orders += 1
-            if not cancelled and state.customer_refund_gross_vnd == 0 and len(captures) == 1:
+            if paid_day is not None:
                 segment.eligible_receipt_orders += 1
                 segment.eligible_receipts += sum(receipts.values())
             for day, amount in receipts.items():
                 days.add(day)
                 segment.receipts += amount
                 segment.trend[_week(day)]["receipts_vnd"] += amount
+                daily[day, state.channel_code or 'unknown']['received_vnd'] += amount
         start = (clock_time(order, payment)[0] if payment else None) or order_time
         due = state.expected.expected_payout_date
-        _observe_deductions(segment, ix, actual, captures, as_of)
-        if captures and paid_days and (paid_day := max(paid_days)) >= start.date():
+        fee_before, base_before = segment.fee, segment.fee_base
+        _observe_deductions(segment, ix, actual, captures if paid_day and method else [], as_of)
+        cohort['fee_vnd'] += segment.fee - fee_before
+        cohort['fee_base_vnd'] += segment.fee_base - base_before
+        if paid_day is not None and paid_day >= start.date():
             segment.elapsed_business.append(policy.calendar.business_days_between(start.date(), paid_day))
             segment.elapsed_calendar.append((paid_day - start.date()).days)
             if due:
@@ -305,10 +343,13 @@ def channel_baseline(ix: MatchIndex, diag: Diagnosis, policy: PolicySnapshot, as
             continue
         non_sales[label]["count"] += 1
         non_sales[label]["amount_vnd"] += classification.amount_vnd
+        daily[day, 'unknown']['non_sales_vnd'] += classification.amount_vnd
 
     start, end = (min(days), max(days)) if days else (None, None)
     window_days = (end - start).days + 1 if start and end else 0
-    return dict(window=dict(start=start.isoformat() if start else None, end=end.isoformat() if end else None,
+    return dict(daily=[dict(day=day.isoformat(), channel=channel, **amounts)
+                       for (day, channel), amounts in sorted(daily.items())],
+                window=dict(start=start.isoformat() if start else None, end=end.isoformat() if end else None,
                             calendar_days=window_days), non_sales_credits=dict(sorted(non_sales.items())),
                 segments=[dict(channel=channel, partner=partner, method=method, **segment.payload(window_days))
                           for (channel, partner, method), segment in sorted(groups.items())])

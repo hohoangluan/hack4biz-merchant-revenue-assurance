@@ -14,6 +14,7 @@ from .diagnosis import diagnose
 from .integrity import check_integrity
 from .matching import build_index
 from .model import FinancialStateRelease, IntegrityFailure, RunMode
+from .outcomes import close_outcomes
 from .verification import build_tasks
 
 
@@ -86,7 +87,7 @@ def evaluate(ctx: EvaluationContext) -> FinancialStateRelease:
 
     rid = _release_id(ctx)
     findings = sorted(diag.findings, key=lambda f: f.finding_key)
-    return FinancialStateRelease(
+    release = FinancialStateRelease(
         release_id=rid, run_mode=ctx.run_mode, may_activate=ctx.run_mode is RunMode.CURRENT,
         as_of=ctx.as_of.isoformat(), merchant_id=ctx.merchant_id,
         input_versions={"snapshot_digest": snap.snapshot_digest, "semantic_digest": snap.semantic_digest,
@@ -107,3 +108,5 @@ def evaluate(ctx: EvaluationContext) -> FinancialStateRelease:
         event_intents=_event_intents(ctx, rid, findings, tasks),
         traces=_traces(diag),
     )
+    release.event_intents.extend(close_outcomes(ctx, release, diag))
+    return release

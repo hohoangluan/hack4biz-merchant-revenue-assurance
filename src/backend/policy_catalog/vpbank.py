@@ -61,7 +61,7 @@ def parse_vpbank_snapshot(markdown: str, *, source: str = VPBANK_SOURCE) -> dict
 
 def load_vpbank_profiles(dataset: str | Path | None = None) -> dict[str, VPBankProfile]:
     if dataset is None:
-        from backend.api.pipeline import DEFAULT_DATASET
+        from backend.common.paths import DEFAULT_DATASET
 
         dataset = os.environ.get('FINORA_DATASET') or DEFAULT_DATASET
     return parse_vpbank_snapshot((Path(dataset) / VPBANK_SOURCE).read_text(encoding='utf-8-sig'))

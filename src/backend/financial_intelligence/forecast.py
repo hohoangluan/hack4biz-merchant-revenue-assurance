@@ -6,7 +6,7 @@ withholding). Verified against the 50-row practice set.
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from backend.common.money import bps_fee
 from backend.data_integration.models import Record
@@ -51,6 +51,9 @@ def payout_dates(policy: PolicySnapshot, pay: Record, c: ContractTerm, t) -> tup
     expected = cal.add_business_days(cal.base_day(t, c.cutoff_hour), sla)
     grace = policy.grace(pay.get("provider_code"), pay.get("method_code"))
     return expected, (cal.add_business_days(expected, grace) if grace is not None else None)
+
+def first_overdue_date(grace_end: date) -> date:
+    return grace_end + timedelta(days=1)
 
 
 def primary_capture(ix: MatchIndex, order_id: str) -> tuple[Record | None, list[Record]]:

@@ -18,7 +18,7 @@ from backend.policy_catalog import PolicySnapshot
 
 from .actuals import OrderActuals, order_actuals
 from .context import EvaluationContext
-from .forecast import expected_components, forecast_order, primary_capture
+from .forecast import expected_components, first_overdue_date, forecast_order, primary_capture
 from .matching import MatchIndex
 from .model import Dim, ExpectedFacts, Finding, ImpactItem, Obligation, OrderState
 
@@ -299,7 +299,7 @@ def diagnose(ctx: EvaluationContext, policy: PolicySnapshot, ix: MatchIndex, cap
             if not has[need]:
                 unknown([need], "cannot tell in-transit from received with current coverage")
                 continue
-            recheck = cal.next_business_day(due)
+            recheck = first_overdue_date(due)
             bk.add(*scope, "IN_TRANSIT", "DX-TRANSIT-01", "payout not due yet (within SLA + grace)",
                    ev_order + [f"payments:{pay.key}"], [(Dim.TRANSIT, net, "expected_net", "expected net")], 0,
                    f.assumptions, ("watch", pay.get("provider_code"), net, False, False),
@@ -338,7 +338,7 @@ def _held(bk: _Book, ctx, ix: MatchIndex, o: Record, f: ExpectedFacts, a: OrderA
         if not has["payout_absence"]:
             unknown(["payout_absence"], "cannot tell in-transit from received with current coverage")
             return
-        recheck = cal.next_business_day(due)
+        recheck = first_overdue_date(due)
         bk.add("order", oid, "IN_TRANSIT", "DX-TRANSIT-02", "held capture still inside internal schedule + grace",
                ev, [(Dim.TRANSIT, net or 0, "held_net", "internal schedule net")], 0, f.assumptions,
                ("watch", pay.get("provider_code"), net, False, False),

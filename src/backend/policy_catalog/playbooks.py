@@ -147,7 +147,7 @@ def _playbook(row: dict[str, str]) -> Playbook:
 
 def get_playbook(code: str, *, dataset: str | Path | None = None) -> Playbook | None:
     if dataset is None:
-        from backend.api.pipeline import DEFAULT_DATASET
+        from backend.common.paths import DEFAULT_DATASET
 
         dataset = os.environ.get('FINORA_DATASET') or DEFAULT_DATASET
     try:
