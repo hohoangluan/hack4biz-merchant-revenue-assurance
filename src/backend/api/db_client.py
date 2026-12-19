@@ -33,6 +33,8 @@ class DatabaseClient:
                 return None
             if exc.code == 409:
                 raise VersionConflict('database version conflict') from exc
+            if exc.code == 403 and path.startswith(('/publications/', '/accounts/')):
+                raise PermissionError('not authorized for this merchant') from exc
             if exc.code in (401, 403):
                 raise DatabaseUnavailable('database authentication failed') from exc
             detail = exc.read().decode("utf-8", "replace")
@@ -44,6 +46,12 @@ class DatabaseClient:
 
     def health(self) -> dict:
         return self._call("GET", "/health")
+
+    def active_release(self, mid: str) -> dict | None:
+        return self._call('GET', f'/active/{quote(mid)}')
+
+    def publish(self, mid: str, body: dict) -> dict:
+        return self._call('POST', f'/publications/{quote(mid)}', body, merchant=mid)
 
     def put_snapshot(self, mid: str, body: dict) -> dict:
         return self._call("PUT", f"/snapshots/{quote(mid)}", body)
@@ -69,6 +77,15 @@ class DatabaseClient:
     def get_account(self, account_id: str) -> dict | None:
         return self._call("GET", f"/accounts/{quote(account_id)}")
 
+    def store_access(self, owner_id: str, accountants: tuple[str, ...], change: dict | None = None) -> dict:
+        query = urlencode({'accountant': accountants}, doseq=True)
+        path = f'/accounts/{quote(owner_id, safe="")}/store-access?{query}'
+        result = self._call('GET' if change is None else 'POST', path, change,
+                            merchant=change['store_id'] if change is not None else None)
+        if result is None:
+            raise DatabaseUnavailable('store access unavailable')
+        return result
+
     def put_contact(self, mid: str, body: dict) -> dict:
         return self._call("PUT", f"/contacts/{quote(mid)}", body)
 
@@ -83,6 +100,12 @@ class DatabaseClient:
         return '/artifacts/' + '/'.join(quote(part, safe='') for part in (mid, zone, kind, key))
 
     def put_artifact(self, mid: str, zone: str, kind: str, key: str, body: dict) -> dict:
+        # Pin model outputs in SQLite's insert transaction, including C03 and
+        # individual C07 channels (the final run pointer alone is insufficient).
+        if zone in {'Z4a', 'Z5', 'Z7a', 'Z7b'}:
+            release_id = body['payload'].get('release_id')
+            if release_id and body.get('expected_release_id') is None:
+                body = dict(body, expected_release_id=release_id)
         return self._call('PUT', self._artifact_path(mid, zone, kind, key), body, merchant=mid)
 
     def get_artifact(self, mid: str, zone: str, kind: str, key: str, version: int | None = None) -> dict | None:

@@ -172,7 +172,7 @@ def test_unrelated_capture_cannot_refute_overdue_remittance_or_supply_owner_pros
                      'ai_assessment': 'alternative_suspected',
                      'explanation': {'owner': 'The carrier already paid everything.', 'accountant': 'No gap.'}})
     assert result.cause_status == 'verified' and result.ai_assessment == 'insufficient'
-    assert result.prompt_version == 'v3'
+    assert result.prompt_version == 'v4'
     assert 'paid everything' not in result.explanation['owner']
     assert {issue['reason'] for issue in result.rejected_claims} == {
         'no_validated_conflicting_proposition', 'engine_status_mismatch'}
@@ -187,6 +187,39 @@ def _dispatch(handler, method, path, principal, body=None):
     request._send = lambda status, payload: response.append((status, payload))
     request._dispatch(method)
     return response[0]
+
+
+@pytest.mark.dataset
+def test_second_review_reloads_sources_and_separates_contract_and_playbook(btc, monkeypatch):
+    from backend.governance import output_guard
+    scores = iter([0.4, 0.01])
+    monkeypatch.setattr(output_guard, '_score', lambda data, questions: dict.fromkeys(questions, next(scores)))
+    ctx, release = btc['MCH-018']
+    key = 'ORD-00047'
+    attempt = [tool('read_trace', case_key=key), {'claims': [claim('trace:1', 'status', 'ok')]}]
+    result, llm = run(InMemoryZoneStore(), ctx, release, key, *attempt, *attempt)
+    assert result.source == 'ai' and len(llm.calls) == 4
+    assert result.trace['previous_review']['verdict'] == 'review'
+    assert result.trace['decision_review']['verdict'] == 'pass'
+    assert json.loads(llm.calls[2]['messages'][1]['content'])['review_feedback']
+    definitions = {r['function']['name']: r['function']['parameters'] for r in llm.calls[0]['tools']}
+    assert 'read_policy' not in definitions
+    assert definitions['read_contract']['required'] == ['contract_id']
+    assert definitions['read_playbook']['required'] == ['code']
+
+
+@pytest.mark.dataset
+@pytest.mark.parametrize('risk,verdict,calls', [(1.0, 'block', 2), (0.5, 'review', 4)])
+def test_investigation_holds_after_at_most_one_correction(btc, monkeypatch, risk, verdict, calls):
+    from backend.governance import output_guard
+    monkeypatch.setattr(output_guard, '_score', lambda data, questions: dict.fromkeys(questions, risk))
+    ctx, release = btc['MCH-018']
+    key = 'ORD-00047'
+    attempt = [tool('read_trace', case_key=key), {'claims': [claim('trace:1', 'status', 'ok')]}]
+    result, llm = run(InMemoryZoneStore(), ctx, release, key, *attempt, *attempt)
+    assert result.source == 'fallback' and len(llm.calls) == calls
+    assert result.trace['decision_review']['verdict'] == verdict
+    assert not result.claims and not result.proposed_hypotheses
 
 
 @pytest.mark.dataset

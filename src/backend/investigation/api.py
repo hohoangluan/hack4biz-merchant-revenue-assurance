@@ -12,8 +12,13 @@ from backend.common.canonical import digest, to_plain
 from backend.contracts.models import InvestigationReport
 from backend.financial_intelligence.context import EvaluationContext
 from backend.financial_intelligence.model import FinancialStateRelease
+from backend.governance import agreements, evidence
+from backend.governance.output_guard import guard_version
+from backend.shared_state.locking import merchant_lock
 from backend.shared_state.zones import ZoneStore
 
+from backend.policy_agent import service as policy_agent
+from backend.policy_agent.projections import investigation_view, investigation_playbook as _playbook
 from .agent import investigate
 from .scope import CaseScope
 from .tools import InvestigationTools, KnowledgeReads, snapshot_pii
@@ -26,28 +31,37 @@ AsOf = date | datetime | str
 def get_report(store: ZoneStore, merchant_id: str, case_key: str) -> InvestigationReport | None:
     """Read the latest committed normal-mode report; no model is called."""
     payload = store.get('Z4a', REPORT_KIND, merchant_id, case_key)
+    if payload:
+        binding = payload['trace'].get('review_binding', {})
+        if (evidence.stale(store, merchant_id, dict(binding, case_key=case_key))
+                or agreements.stale(store, merchant_id, binding)):
+            return None
     return InvestigationReport.from_dict(payload) if payload is not None else None
 
 
-def _playbook(code: str) -> dict | None:
-    from backend.policy_catalog.playbooks import get_playbook
-
-    return to_plain(get_playbook(code))
-
-
-def _knowledge_reads(store: ZoneStore, scope: CaseScope, as_of: AsOf) -> KnowledgeReads:
-    from backend.knowledge.api import find_similar_cases, list_alerts, search_knowledge
+def _knowledge_reads(store: ZoneStore, scope: CaseScope, as_of: AsOf,
+                     ctx: EvaluationContext, release: FinancialStateRelease) -> KnowledgeReads:
+    from backend.knowledge.api import case_subject, find_similar_cases, list_alerts, search_knowledge
 
     mid = scope.case.merchant_id
-    return KnowledgeReads(lambda subject: search_knowledge(store, mid, subject, as_of, 5),
+    bound = case_subject(ctx, release, scope.case.case_key)
+
+    def search(subject: dict) -> list[dict]:
+        if not bound or any(bound.get(name) != value for name, value in subject.items()):
+            return []
+        return search_knowledge(store, mid, bound, as_of, 5)
+
+    return KnowledgeReads(search,
                           lambda: find_similar_cases(store, mid, scope.case, as_of, 5),
-                          lambda: list_alerts(store, mid, as_of))
+                          lambda: [row for row in list_alerts(store, mid, as_of)
+                                   if row.merchant_id == mid and scope.case.case_key in row.case_keys])
 
 
 def _knowledge_version(store: ZoneStore, merchant_id: str) -> str:
     entries = [entry for kind in ('item', 'release_view', 'negative_transfer')
                for entry in store.list('Z11', kind, merchant_id)]
-    return digest(sorted((item['kind'], item['key'], item['version'], item['digest']) for item in entries))
+    return digest(['scoped-context-v2', sorted((item['kind'], item['key'], item['version'], item['digest'])
+                                               for item in entries)])
 
 
 def run_investigation(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRelease, case_key: str,
@@ -55,8 +69,13 @@ def run_investigation(store: ZoneStore, ctx: EvaluationContext, release: Financi
                       force: bool = False, use_knowledge: bool = True) -> InvestigationReport:
     """Publish one C03 report for a trusted, pinned C02 release."""
     scope = CaseScope(ctx, release, case_key)
-    prompt = load_prompt('investigation', 3)
+    prompt = load_prompt('investigation', 4)
     mid = scope.case.merchant_id
+    policy = policy_agent.test_hypothesis(store, ctx, release, case_key)
+    scope.review_binding = dict(policy['binding'],
+                                human_review=evidence.human_review(store, mid, case_key), case_key=case_key)
+    scope.policy_paths = policy['review_paths']
+    scope.check_hypotheses(policy['hypothesis_tests'], ctx.as_of)
     ablation = mode == 'fallback'
     if ablation:
         mode = 'off'
@@ -74,7 +93,10 @@ def run_investigation(store: ZoneStore, ctx: EvaluationContext, release: Financi
     knowledge_version = _knowledge_version(store, mid) if use_knowledge else 'unavailable'
     case_version = digest([mid, case_key, release.release_id, sorted((item.finding_key, item.version)
                            for item in scope.findings), to_plain(as_of)])
-    policy_version = digest([ctx.policy.policy_id, [_playbook(code) for code in scope.codes]])
+    policy_version = digest([ctx.policy.policy_id, [_playbook(code) for code in scope.codes],
+                             guard_version(), 'counterevidence-v2', scope.review_binding])
+    if scope.hypothesis_tests:
+        policy_version = digest([policy_version, scope.hypothesis_tests])
     key = cache_key(prompt.agent, case_version, knowledge_version, policy_version, prompt.prompt_version, model)
     artifact_key = case_key if not ablation else f'{case_key}/fallback'
     current = store.get_entry('Z4a', REPORT_KIND, mid, artifact_key)
@@ -83,13 +105,18 @@ def run_investigation(store: ZoneStore, ctx: EvaluationContext, release: Financi
         stable_fallback = report.trace.get('stop_reason') in ('disabled', 'ablation', 'no_valid_claims')
         if report.cache_key == key and (report.source == 'ai' or stable_fallback):
             return report
-    reads = _knowledge_reads(store, scope, as_of) if use_knowledge else KnowledgeReads(
+    reads = _knowledge_reads(store, scope, as_of, ctx, release) if use_knowledge else KnowledgeReads(
         lambda subject: [], lambda: [], lambda: [])
-    tools = InvestigationTools(scope, ctx.policy, reads, _playbook,
+    tools = InvestigationTools(scope, investigation_view(ctx, scope), reads, _playbook,
                                snapshot_pii(scope, ctx.snapshot))
     report = investigate(tools, prompt, f'INV-{uuid4().hex}', key, llm, mode, force_fallback=ablation)
-    store.put('Z4a', REPORT_KIND, mid, artifact_key, report.to_dict(), 'investigation',
-              current['version'] if current is not None else 0)
+    if policy['guidance']:
+        # Local evidence reminders never become model input, findings or financial facts.
+        report.trace['policy_evidence'] = policy['guidance']
+    with merchant_lock(mid):
+        agreements.require_current(store, mid, scope.review_binding)
+        store.put('Z4a', REPORT_KIND, mid, artifact_key, report.to_dict(), 'investigation',
+                  current['version'] if current is not None else 0)
     if not ablation:
         store.emit('InvestigationCompleted', mid, [case_key, report.report_id], {
             'case_key': case_key, 'report_id': report.report_id, 'release_id': release.release_id,

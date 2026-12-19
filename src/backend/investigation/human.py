@@ -9,9 +9,11 @@ from backend.agents.pii import mask_narrative
 from backend.common.canonical import digest
 from backend.contracts.models import CaseRef, HumanDisposition, InvestigationReport
 from backend.governance.audit import record_audit
+from backend.governance.evidence import human_review
 from backend.governance.authz import require
 from backend.governance.identity import Principal
 from backend.shared_state.zones import ZoneStore
+from backend.shared_state.locking import merchant_lock
 
 from .api import get_report
 from .scope import RECORD_FIELDS, CaseScope
@@ -57,7 +59,8 @@ def get_disposition(store: ZoneStore, merchant_id: str, case_key: str) -> HumanD
 def record_disposition(store: ZoneStore, principal: Principal, case_key: str, disposition: Disposition,
                        corrected_code: str | None, note: str, save_as_knowledge: bool, *,
                        case: CaseRef | None = None, allowed_codes: Collection[str] | None = None,
-                       known_pii: Collection[str] = ()) -> HumanDisposition:
+                       known_pii: Collection[str] = (), evidence_status: str | None = None,
+                       reviewed_version: int | None = None) -> HumanDisposition:
     """Append scoped human context, never replace C02 findings or evidence."""
     if case is not None:
         mid = case.merchant_id
@@ -83,14 +86,29 @@ def record_disposition(store: ZoneStore, principal: Principal, case_key: str, di
             raise ValueError('correction must use a known cause code')
     elif corrected_code is not None:
         raise ValueError('corrected_code requires a corrected disposition')
-    result = HumanDisposition(case_key, disposition, corrected_code, mask_narrative(note),
+    if evidence_status is not None and not (
+            evidence_status == 'reported_remittance' and case and case.primary_code == 'COD_NOT_REMITTED'
+            and disposition == 'rejected' or evidence_status == 'reviewed_original' and disposition == 'confirmed'
+            and note.strip()):
+        raise ValueError('invalid evidence status')
+    result = HumanDisposition(case_key, disposition, corrected_code, mask_narrative(note, known_values=known_pii),
                               principal.account_id, datetime.now(timezone.utc).isoformat(), save_as_knowledge)
-    current = store.get_entry('Z4b', DISPOSITION_KIND, mid, case_key)
-    payload = {**result.to_dict(), 'release_id': release_id, 'evidence_basis': 'human_confirmed'}
-    receipt = store.put('Z4b', DISPOSITION_KIND, mid, case_key, payload, 'investigation',
-                        current['version'] if current else 0)
+    with merchant_lock(mid):
+        current = store.get_entry('Z4b', DISPOSITION_KIND, mid, case_key)
+        previous = human_review(store, mid, case_key)
+        if evidence_status == 'reviewed_original':
+            if (type(reviewed_version) is not int or reviewed_version != previous.get('version')
+                    or previous['status'] == 'reviewed_original'):
+                raise ValueError('check the current evidence before releasing the hold')
+        elif disposition == 'confirmed' and previous:
+            evidence_status = previous['status']
+        payload = {**result.to_dict(), 'release_id': release_id, 'evidence_basis': 'human_confirmed',
+                   'evidence_status': evidence_status}
+        receipt = store.put('Z4b', DISPOSITION_KIND, mid, case_key, payload, 'investigation',
+                            current['version'] if current else 0)
     details = {'case_key': case_key, 'release_id': release_id, 'version': receipt['version'],
                'disposition': disposition, 'corrected_code': corrected_code, 'actor': result.actor,
+               'evidence_status': evidence_status,
                'role': role, 'at': result.at, 'save_as_knowledge': save_as_knowledge, 'evidence_basis': 'human_confirmed'}
     record_audit(store, mid, principal, 'HumanDispositionRecorded', case_key, details)
     store.emit('HumanDispositionRecorded', mid, [case_key], details)

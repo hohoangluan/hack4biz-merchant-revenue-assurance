@@ -34,6 +34,9 @@ def routes(api: FinoraApi) -> list[Route]:
         evaluate_outcomes(store, release, ctx=ctx)
         try:
             def ensure_current():
+                if hasattr(api.db, 'active_release'):
+                    store.require_active_release(mid, release.release_id)
+                    return True
                 return bind(mid)[1].release_id == release.release_id
 
             proposal = api.workflow.propose(ctx, release, case_key, principal=principal,
@@ -44,4 +47,5 @@ def routes(api: FinoraApi) -> list[Route]:
             raise HttpError(409, str(exc)) from exc
         return {'proposal': proposal.to_dict()}
 
+    handle.model_work = True
     return [('POST', r'/api/merchants/([^/]+)/cases/([^/]+)/propose', handle)]

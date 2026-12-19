@@ -1,11 +1,13 @@
 """Z11 identity, time fences and compare-and-swap helpers."""
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time
+from zoneinfo import ZoneInfo
 
 from backend.common.canonical import digest
 from backend.shared_state.zones import ZoneStore
 
 ZONE = "Z11"
 AUTHOR = "knowledge"
+BUSINESS_ZONE = ZoneInfo("Asia/Ho_Chi_Minh")
 AsOf = str | date | datetime
 
 
@@ -13,20 +15,24 @@ def instant(value: AsOf) -> datetime:
     if isinstance(value, str):
         value = date.fromisoformat(value) if len(value) == 10 else datetime.fromisoformat(value)
     if not isinstance(value, datetime):
-        return datetime.combine(value, time.max, timezone.utc)
+        return datetime.combine(value, time.max, BUSINESS_ZONE)
     if value.tzinfo is None:
         raise ValueError("as_of must be offset-aware")
     return value
 
 
 def starts_after(value: str, cutoff: datetime) -> bool:
-    return date.fromisoformat(value) > cutoff.date() if len(value) == 10 else instant(value) > cutoff
+    if len(value) == 10:
+        return date.fromisoformat(value) > cutoff.astimezone(BUSINESS_ZONE).date()
+    return instant(value) > cutoff
 
 
 def expired_at(value: str | None, cutoff: datetime) -> bool:
     if value is None:
         return False
-    return date.fromisoformat(value) < cutoff.date() if len(value) == 10 else instant(value) <= cutoff
+    if len(value) == 10:
+        return date.fromisoformat(value) < cutoff.astimezone(BUSINESS_ZONE).date()
+    return instant(value) <= cutoff
 
 
 def identity(prefix: str, *parts: object) -> str:
@@ -49,16 +55,34 @@ def _write(store: ZoneStore, kind: str, merchant_id: str, key: str, payload: dic
     return payload
 
 
+def effective_at(payload: dict) -> datetime | None:
+    """Old outcome items recorded the release cut only in valid_from. Never guess for other records."""
+    value = payload.get("_effective_at")
+    if (value is None and payload.get("tier") == "observed" and payload.get("created_by") == "resolution"
+            and isinstance(payload.get("subject"), dict) and payload["subject"].get("topic") == "case_outcome"):
+        value = payload.get("valid_from")
+    try:
+        return instant(value) if isinstance(value, str) else None
+    except ValueError:
+        return None
+
+
 def at_time(store: ZoneStore, kind: str, merchant_id: str, key: str, as_of: AsOf,
             entry: dict | None = None) -> dict | None:
     cutoff = instant(as_of)
     active = entry or store.get_entry(ZONE, kind, merchant_id, key)
-    if active is None:
+    if active is None or (stamp := effective_at(active["payload"])) is None:
         return None
-    if instant(active["payload"]["_effective_at"]) <= cutoff:
+    if stamp <= cutoff:
         return active["payload"]
-    return next((row["payload"] for row in reversed(store.history(ZONE, kind, merchant_id, key))
-                 if instant(row["payload"]["_effective_at"]) <= cutoff), None)
+    # A corrupt revision might have withdrawn the previous one. Do not revive it.
+    for row in reversed(store.history(ZONE, kind, merchant_id, key)):
+        stamp = effective_at(row["payload"])
+        if stamp is None:
+            return None
+        if stamp <= cutoff:
+            return row["payload"]
+    return None
 
 
 def public(payload: dict) -> dict:

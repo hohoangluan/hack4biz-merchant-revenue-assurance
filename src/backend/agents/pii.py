@@ -49,7 +49,7 @@ def mask_narrative(value: str, *, known_values: Iterable[str] = ()) -> str:
     """Keep text a named person wrote unless it looks personal; always redact known buyer values."""
     if not value or not value.strip():
         return ''
-    return mask_pii({'note': value}, known_values=known_values, authored='guard')['note']
+    return REDACTED if looks_personal(value) else mask_pii(value, known_values=known_values)
 
 
 def _strings(value: object) -> set[str]:
@@ -113,6 +113,8 @@ def mask_pii(value: Any, *, known_values: Iterable[str] = (), authored: str = 'o
                 field = re.sub(r'[^a-z0-9]', '', str(key).casefold())
                 if value is not None and _private(key):
                     safe = REDACTED
+                elif authored == 'guard' and field in {'note', 'notes', 'approvalnote', 'businessnote'}:
+                    safe = omit_narrative(value)
                 elif field in _AUTHORED_TEXT and authored == 'scan':
                     safe = mask(value)
                 elif field in _AUTHORED_TEXT and authored == 'guard':

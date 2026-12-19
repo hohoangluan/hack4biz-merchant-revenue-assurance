@@ -30,7 +30,7 @@ class Store:
         if str(path) != ":memory:":
             self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.executescript(SCHEMA.read_text(encoding="utf-8"))
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._tx(self._migrate_memberships)
 
     @staticmethod
@@ -56,6 +56,13 @@ class Store:
             select = ('SELECT version, revision FROM active_pointers '
                       'WHERE merchant_id=? AND zone=? AND kind=? AND artifact_key=?')
             version, revision = connection.execute(select, identity).fetchone() or (0, 0)
+            # Check the financial pin inside the same transaction as the artifact
+            # insert, including when another backend publishes a release.
+            if body.get('expected_release_id') is not None:
+                active = connection.execute('SELECT release_id FROM active_release WHERE merchant_id=?',
+                                            (mid,)).fetchone()
+                if not active or active[0] != body['expected_release_id']:
+                    raise Conflict('financial evidence changed, reload the case')
             guard = body.get('active_guard')
             if guard and guard.get('merchant_id', mid) != mid:
                 raise PermissionError('artifact guard outside merchant scope')
@@ -141,6 +148,10 @@ class Store:
 
     def _tx(self, fn):
         with self._lock:
+            # A publication composes the normal writes on this same connection.
+            # Only the outer caller can commit, and a failing inner write propagates.
+            if self._conn.in_transaction:
+                return fn(self._conn)
             self._conn.execute("BEGIN IMMEDIATE")
             try:
                 out = fn(self._conn)
@@ -158,6 +169,82 @@ class Store:
     def _row(self, sql: str, args: tuple = ()):
         rows = self._rows(sql, args)
         return rows[0] if rows else None
+
+    def active_release(self, mid: str) -> dict | None:
+        """Small compare-and-swap token for the active projection and source head."""
+        row = self._row(
+            'SELECT a.release_id, a.revision, s.snapshot_digest, s.snapshot_version, '
+            "EXISTS(SELECT 1 FROM active_pointers p WHERE p.merchant_id=a.merchant_id "
+            "AND p.zone='Z1' AND p.kind IN ('refund_csv','source_bundle')) "
+            'FROM active_release a LEFT JOIN source_snapshots s ON s.merchant_id=a.merchant_id '
+            'WHERE a.merchant_id=? ORDER BY s.snapshot_version DESC LIMIT 1', (mid,))
+        if row:
+            return dict(merchant_id=mid, release_id=row[0], revision=row[1], snapshot_digest=row[2],
+                        snapshot_version=row[3], has_receipts=bool(row[4]))
+
+    def publish(self, mid: str, body: dict) -> dict:
+        """Atomically activate a release, its input and view, and any new receipt."""
+        source, release, view = body['snapshot'], body['release'], body['view']
+        digest, rid = source['snapshot_digest'], view['release_id']
+        if (any(part['payload']['merchant_id'] != mid for part in (source, release, view))
+                or release['merchant_id'] != mid):
+            raise PermissionError('publication outside merchant scope')
+        if (release['may_activate'] is not True or release['run_mode'] != 'current'
+                or rid != release['payload']['release_id'] or rid != view['payload']['release_id']
+                or digest != source['payload']['snapshot_digest'] or digest != release['snapshot_digest']
+                or digest != release['payload']['input_versions']['snapshot_digest']
+                or digest != view['snapshot_digest']):
+            raise ValueError('inconsistent publication')
+
+        def commit(connection):
+            head = self.active_release(mid)
+            if body['expected'] != head:
+                raise Conflict('source or release changed')
+            receipt = body.get('receipt')
+            if receipt is not None:
+                if not head or head['release_id'] != receipt['base_release_id']:
+                    raise Conflict('receipt bound to another release')
+                role = connection.execute('SELECT access FROM account_merchants WHERE account_id=? AND merchant_id=?',
+                                          (receipt['actor'], mid)).fetchone()
+                if not role or role[0] not in ('owner', 'accountant'):
+                    raise PermissionError('membership changed')
+                bundle = 'bundle' in receipt
+                kind = 'source_bundle' if bundle else 'refund_csv'
+                sha = hashlib.sha256(receipt['bundle' if bundle else 'csv'].encode('utf-8')).hexdigest()
+                if (sha != receipt['sha256'] or receipt['release_id'] != rid
+                        or receipt['snapshot_version'] != head['snapshot_version'] + 1
+                        or not any(a['sha256'] == sha and a['receipt_id'] == receipt['receipt_id']
+                                   for a in source['payload']['artifacts'])):
+                    raise ValueError('receipt does not match snapshot')
+                self.put_artifact(mid, 'Z1', kind, sha, dict(
+                    author='data_integration', payload=receipt, expected_version=0))
+                if bundle:
+                    for mapping in receipt['mappings']:
+                        self.put_artifact(mid, 'Z1', 'column_mapping', mapping['key'], dict(
+                            author='data_integration', payload=mapping))
+                connection.execute('INSERT INTO intake_receipts VALUES (?, ?, ?, ?)',
+                                   (receipt['receipt_id'], mid, sha, receipt['received_at']))
+                detail = dict(sha256=sha, base_release_id=head['release_id'], release_id=rid,
+                              snapshot_digest=digest, changes=receipt['changes'])
+                action = 'source_bundle_applied' if bundle else 'refund_receipt_applied'
+                self.append_audit(dict(merchant_id=mid, actor=receipt['actor'], action=action,
+                                       subject_ref=receipt['receipt_id'], detail=detail))
+                self.append_outbox(dict(merchant_id=mid, event='DataSnapshotReady',
+                                        subject_refs=[receipt['receipt_id']], attributes=detail))
+            if head and head['has_receipts']:
+                artifacts = {item['sha256'] for item in source['payload']['artifacts']}
+                if any(sha not in artifacts for sha, in connection.execute(
+                        "SELECT artifact_key FROM active_pointers WHERE merchant_id=? "
+                        "AND zone='Z1' AND kind IN ('refund_csv','source_bundle')", (mid,))):
+                    raise Conflict('publication drops committed receipts')
+            result = self.put_snapshot(mid, digest, source['semantic_digest'], source['payload'])
+            if receipt is not None and (not result['created'] or result['snapshot_version'] != receipt['snapshot_version']):
+                raise Conflict('receipt did not produce the expected snapshot')
+            self.put_release(rid, release)
+            self.put_view(mid, view)
+            return result
+
+        return self._tx(commit)
 
     # ---------------------------------------------------------------------------------------------- snapshots
     def put_snapshot(self, mid: str, snapshot_digest: str, semantic_digest: str, payload) -> dict:
@@ -212,14 +299,30 @@ class Store:
                 "as_of": row[3], "snapshot_digest": row[4], "payload": json.loads(row[5])}
 
     # ---------------------------------------------------------------------------------------------- accounts
+    @staticmethod
+    def _bump_store_access(c, mid):
+        # Each owner sees only changes to their own stores, including changes by a co-owner.
+        c.execute("INSERT INTO store_access_versions (owner_id, version) "
+                  "SELECT account_id, 1 FROM account_merchants WHERE merchant_id=? AND access='owner' "
+                  "ON CONFLICT (owner_id) DO UPDATE SET version=version+1", (mid,))
+
     def put_account(self, account_id: str, body: dict) -> dict:
         def run(c):
+            before = set(c.execute("SELECT merchant_id, access FROM account_merchants WHERE account_id=?",
+                                   (account_id,)))
+            after = {(m['merchant_id'], m['access']) for m in body['merchants']}
+            # Remove an owner's stale matrix version while that owner is still in scope.
+            removed = {mid for mid, role in before - after if role == 'owner'}
+            for mid in removed:
+                self._bump_store_access(c, mid)
             c.execute("INSERT INTO accounts (account_id, name, email) VALUES (?,?,?) "
                       "ON CONFLICT (account_id) DO UPDATE SET name=excluded.name, email=excluded.email",
                       (account_id, body["name"], body["email"]))
             c.execute("DELETE FROM account_merchants WHERE account_id=?", (account_id,))
             c.executemany("INSERT INTO account_merchants (account_id, merchant_id, access, position) VALUES (?,?,?,?)",
                           [(account_id, m["merchant_id"], m["access"], i) for i, m in enumerate(body["merchants"])])
+            for mid in {mid for mid, _ in before ^ after} - removed:
+                self._bump_store_access(c, mid)
             return {"account_id": account_id}
         return self._tx(run)
 
@@ -231,6 +334,57 @@ class Store:
                              "ORDER BY position", (account_id,))
         return {"account_id": account_id, "name": row[0], "email": row[1],
                 "merchants": [{"merchant_id": m, "access": a} for m, a in members]}
+
+    def store_access(self, owner_id: str, accountants, change: dict | None = None) -> dict:
+        """Read or change a single assignment against one consistent, owner-scoped matrix."""
+        def run(c):
+            owner = self.get_account(owner_id)
+            owned = [m['merchant_id'] for m in owner['merchants'] if m['access'] == 'owner'] if owner else []
+            if not owned:
+                raise PermissionError('owner required')
+            row = c.execute('SELECT version FROM store_access_versions WHERE owner_id=?', (owner_id,)).fetchone()
+            version = row[0] if row else 0
+            people = {}
+            for account_id in accountants:
+                record = self.get_account(account_id)
+                if not record:
+                    continue
+                members = [m for m in record['merchants'] if m['merchant_id'] in owned]
+                if any(m['access'] != 'accountant' for m in members):
+                    continue
+                people[account_id] = {'name': record['name'], 'stores': {m['merchant_id'] for m in members}}
+
+            if change is not None:
+                if (set(change) != {'account_id', 'store_id', 'granted', 'expected_version'}
+                        or type(change['granted']) is not bool or type(change['expected_version']) is not int
+                        or change['expected_version'] < 0):
+                    raise ValueError('invalid assignment')
+                target, mid, grant = change['account_id'], change['store_id'], change['granted']
+                if target not in people or mid not in owned:
+                    raise PermissionError('assignment outside owner scope')
+                if version != change['expected_version']:
+                    raise Conflict('stale assignment version')
+                assigned = people[target]['stores']
+                if grant != (mid in assigned):
+                    if grant:
+                        c.execute("INSERT INTO account_merchants (account_id, merchant_id, access, position) "
+                                  "SELECT ?, ?, 'accountant', COALESCE(MAX(position), -1)+1 "
+                                  "FROM account_merchants WHERE account_id=?", (target, mid, target))
+                        assigned.add(mid)
+                    else:
+                        c.execute("DELETE FROM account_merchants WHERE account_id=? AND merchant_id=? "
+                                  "AND access='accountant'", (target, mid))
+                        assigned.remove(mid)
+                    self._bump_store_access(c, mid)
+                    version += 1
+                    self.append_audit({'merchant_id': mid, 'actor': owner_id, 'subject_ref': target,
+                                       'action': 'store_access_granted' if grant else 'store_access_revoked',
+                                       'detail': {'access': 'accountant', 'version': version}})
+            return {'version': version, 'store_ids': owned,
+                    'accountants': [{'account_id': key, 'name': person['name'],
+                                     'store_ids': [mid for mid in owned if mid in person['stores']]}
+                                    for key, person in people.items()]}
+        return self._tx(run)
 
     # ---------------------------------------------------------------------------------------------- contacts
     def put_contact(self, mid: str, body: dict) -> dict:

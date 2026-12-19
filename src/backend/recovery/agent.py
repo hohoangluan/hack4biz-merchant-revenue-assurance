@@ -3,13 +3,14 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import replace
-from datetime import timedelta
 
+from backend.agents.board import VERSION, board_prompt, checked_board
 from backend.agents.cache import AgentCache
 from backend.agents.llm import LLM
 from backend.agents.prompts import load_prompt
 from backend.agents.runner import AgentResult, run_agent
 from backend.common.canonical import digest
+from backend.common.calendar import BusinessCalendar
 from backend.shared_state.zones import ZoneStore
 
 from .actions import Action, Option
@@ -17,6 +18,31 @@ from .checks import verify
 from .context import RecoveryContext
 from .fallback import fallback
 from .narrative import reviewed
+
+
+def _local_options(views: list[dict]) -> dict[str, str]:
+    """Give the model short, exact choices. Keep the full release-specific IDs server-side."""
+    choices = {}
+    for index, view in enumerate(views, 1):
+        full = view['option_id']
+        short = f'OPT-{index}-{full[:6]}'
+        choices[short] = full
+        view['option_id'] = short
+    return choices
+
+
+def _restore_ids(payload: dict, choices: dict[str, str]) -> dict:
+    """No fuzzy matching or guessing the only option. verify() still checks the full identity and facts."""
+    def restore(row):
+        if not isinstance(row, dict) or not isinstance(row.get('option_id'), str):
+            return row
+        return {**row, 'option_id': choices.get(row['option_id'], row['option_id'])}
+
+    restored = restore(payload)
+    if isinstance(payload.get('rejected_vi'), list):
+        restored['rejected_vi'] = [restore(row) for row in payload['rejected_vi']]
+    return restored
+
 
 def relevant_knowledge(context: RecoveryContext, option: Option, item: dict) -> bool:
     subject = item.get('subject', {})
@@ -36,7 +62,8 @@ def relevant_knowledge(context: RecoveryContext, option: Option, item: dict) -> 
 
 def select(store: ZoneStore, context: RecoveryContext, options: list[Option], llm: LLM | None,
            policy_version: str, report: dict | None, knowledge: list[dict], similar: list[dict],
-           known_pii: Iterable[str], *, allow_historical_recheck: bool = True) -> tuple[Option, AgentResult]:
+           known_pii: Iterable[str], *, allow_historical_recheck: bool = True,
+           source_records: dict | None = None, calendar: BusinessCalendar | None = None) -> tuple[Option, AgentResult]:
     release_id = context.ref.release_id
     claims = [item for item in options if item.action.kind == 'claim']
     if (allow_historical_recheck and context.ref.money_state == 'short' and context.ref.cause_status == 'verified'
@@ -46,10 +73,11 @@ def select(store: ZoneStore, context: RecoveryContext, options: list[Option], ll
         proven = [item for item in knowledge if relevant_knowledge(context, claim, item)
                   and item.get('can_suggest_wait') and item.get('median_arrival_business_days') is not None]
         due_dates = {row.expected.due_with_grace for row in context.orders}
-        if proven and len(due_dates) == 1 and (due := next(iter(due_dates))) and any(
-                item['median_arrival_business_days'] >= (context.cut.date() - due).days for item in proven):
+        if calendar and proven and len(due_dates) == 1 and (due := next(iter(due_dates))) and any(
+                item['median_arrival_business_days'] >= calendar.business_days_between(due, context.cut.date())
+                for item in proven):
             options = [*options, replace(claim, action=Action('wait_and_recheck', 'wait_and_recheck', 'watch', 'none', False),
-                                         recheck_on=context.cut.date() + timedelta(days=1),
+                                         recheck_on=calendar.next_business_day(context.cut.date()),
                                          preconditions=('historical_recheck',), steps=())]
     gaps = [{key: row[key] for key in ('ref', 'field', 'holder', 'what') if key in row}
             for row in (report or {}).get('trace', {}).get('question_gaps', []) if row.get('ref') and row.get('field')]
@@ -65,6 +93,7 @@ def select(store: ZoneStore, context: RecoveryContext, options: list[Option], ll
                          allowed_citations=[entry['item_id'] for entry in knowledge
                              if relevant_knowledge(context, item, entry)]) for item in options]
     by_id = {item.selection_id(release_id): item for item in options}
+    choices = _local_options(option_views)
     by_knowledge = {item['item_id']: item for item in knowledge}
     schema = dict(type='object', additionalProperties=False,
                   required=['option_id', 'action_code', 'recoverable_vnd', 'amount_basis', 'knowledge_cited'],
@@ -73,19 +102,20 @@ def select(store: ZoneStore, context: RecoveryContext, options: list[Option], ll
                                   knowledge_cited={
                                       'type': 'array', 'maxItems': 5, 'items': {'type': 'string'}},
                                   option_id={'type': 'string'}, rationale_vi={}, rejected_vi={},
-                                  checklist_additions_vi={}, draft_message_vi={}))
+                                  checklist_additions_vi={}, draft_message_vi={}, advisory_sections={}, board={}))
     relevant = [item for item in knowledge if any(relevant_knowledge(context, option, item) for option in options)]
     investigation = {key: report[key] for key in ('explanation', 'claims', 'cause_codes', 'cause_status',
                                                   'missing_data') if report and key in report}
     input_context = dict(case=context.ref.to_dict(), as_of=context.cut.isoformat(), order_ids=context.order_ids,
                          trace=[step.to_dict() for step in context.trace], options=option_views,
                          investigation=investigation, knowledge=relevant, similar_cases=similar,
-                         investigation_gaps=gaps)
+                         investigation_gaps=gaps, source_records=source_records or {})
     known_pii = tuple(known_pii)
     default = fallback(options, release_id)
-    result = run_agent(load_prompt('recovery', 3), merchant_id=context.ref.merchant_id, context=input_context,
+    result = run_agent(board_prompt(load_prompt('recovery', 5)), merchant_id=context.ref.merchant_id, context=input_context,
                        schema=schema, fallback=lambda _: default, llm=llm, cache=AgentCache(store),
-                       case_version=digest(input_context), policy_version=policy_version, known_pii=known_pii)
+                       case_version=digest([VERSION, input_context, choices]), policy_version=policy_version, known_pii=known_pii)
+    result = replace(result, payload=_restore_ids(result.payload, choices))
     option = verify(result.payload, options, set(by_knowledge), release_id)
     cited = result.payload['knowledge_cited']
     reason = None
@@ -104,4 +134,7 @@ def select(store: ZoneStore, context: RecoveryContext, options: list[Option], ll
         result = replace(result, payload=default, source='fallback', trace={**result.trace, 'stop_reason': reason})
     if result.source == 'fallback':
         option = by_id[default['option_id']]
+    board, status = checked_board(result.payload.get('board'), option.action.kind, result.source,
+                                  records=source_records or {})
+    result = replace(result, payload={**result.payload, 'board': board}, trace={**result.trace, VERSION: status})
     return option, reviewed(context, option, by_id, result, input_context, known_pii)

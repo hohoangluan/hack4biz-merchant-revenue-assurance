@@ -172,6 +172,7 @@ class ResolutionProposal(JsonContract):
     source: Source
     valid_actions: list[str]
     involves_books: bool = False
+    decision_review: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -184,6 +185,7 @@ class ApprovalRecord(JsonContract):
     note: str
     at: str
     step: Literal[1, 2]
+    refund_verification: dict | None = None
 
 
 @dataclass(frozen=True)

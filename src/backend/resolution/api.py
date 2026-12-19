@@ -10,9 +10,13 @@ from backend.contracts import ApprovalRecord, CaseRef, ResolutionProposal
 from backend.contracts.cases import case_order_ids, case_refs
 from backend.financial_intelligence.context import EvaluationContext
 from backend.financial_intelligence.model import FinancialStateRelease
+from backend.governance import agreements, decision_review
+from backend.governance.approval import DuplicateSigner, check_obligations
 from backend.governance.approval import approval_requirement, list_approvals, publish_approval, record_approval
 from backend.governance.authz import require
 from backend.governance.identity import Principal
+from backend.governance.lineage import finding_links, proposal_links, signers
+from backend.governance.refund import checked_refund
 from backend.policy_catalog.case_priority import priority_key, response_deadline
 from backend.shared_state.errors import VersionConflict
 from backend.shared_state.locking import merchant_lock
@@ -53,6 +57,7 @@ def sync_cases(store: ZoneStore, release: FinancialStateRelease) -> list[dict]:
     by_key = {item.finding_key: item for item in release.findings}
     rows = []
     current_keys = set()
+    balances = {o.order_id: o.refund_balance for o in release.orders if o.refund_balance}
     cut = datetime.fromisoformat(release.as_of)
     with merchant_lock(release.merchant_id):
         for ref in case_refs(release):
@@ -62,7 +67,24 @@ def sync_cases(store: ZoneStore, release: FinancialStateRelease) -> list[dict]:
             current_keys.add(ref.case_key)
             order_ids = case_order_ids(ref, release)
             due = deadline.isoformat() if deadline else None
-            entry = open_case(store, ref, order_ids, deadline=due, deadline_risk=tracked)
+            entry = open_case(store, ref, order_ids, deadline=due, deadline_risk=tracked,
+                              lineage=finding_links(by_key[k] for k in ref.finding_keys))
+            plan = entry['payload']
+            balance = balances.get(ref.case_key)
+            if (balance and balance.get('refund_allocations') and ref.customer_money
+                    and not plan.get('refund_origin') and not plan.get('proposal_version')):
+                # Positive receipts can arrive before anyone drafts a plan. Preserve the charge identity.
+                plan = dict(plan, refund_origin=dict(release_id=release.release_id, release_as_of=release.as_of,
+                            obligation_kind='refund_customer', obligation_ids=ref.obligation_ids,
+                            refund_remaining_vnd=balance['remaining_vnd'],
+                            refund_allocations=[{k: part[k] for k in ('payment_id', 'original_vnd', 'remaining_vnd')}
+                                                for part in balance['refund_allocations']]))
+                receipt = store.put('Z6', CASE_KIND, release.merchant_id, ref.case_key, plan, 'resolution',
+                                    entry['version'])
+                entry = {**entry, **receipt, 'payload': plan}
+            if plan.get('proposal_version') and plan['release_id'] == release.release_id and plan.get('deadline'):
+                due = min(due or plan['deadline'], plan['deadline'])
+                tracked = tracked or plan.get('deadline_risk', False)
             current = dict(case_ref=ref.to_dict(), order_ids=order_ids, deadline=due, deadline_risk=tracked)
             rows.append(_refresh_projection(store, entry, cut, current))
         for entry in store.list('Z6', CASE_KIND, release.merchant_id):
@@ -80,10 +102,11 @@ def _refresh_projection(store: ZoneStore, entry: dict, cut: datetime, current: d
         store.put('Z6', CASE_KIND, entry['merchant_id'], entry['key'], payload, 'resolution', entry['version'])
     return payload
 
-def queue(store: ZoneStore, merchant_id: str) -> list[dict]:
+def queue(store: ZoneStore, merchant_id: str, *, include_closed=False) -> list[dict]:
     rows = [item['payload'] for item in store.list('Z6', CASE_KIND, merchant_id)]
     live = [{**row, **(row.get('current_financial') or {}), 'binding_release_id': row['release_id']}
-            for row in rows if row['status'] != 'resolved' and row.get('current_financial', True) is not None]
+            for row in rows if (include_closed and row['status'] == 'resolved') or
+            (row['status'] != 'resolved' and row.get('current_financial', True) is not None)]
     return sorted(live, key=lambda row: priority_key(
         CaseRef.from_dict(row['case_ref']), row['deadline'], row['deadline_risk']))
 
@@ -127,31 +150,38 @@ def _approval_count(store: ZoneStore, mid: str, principal: Principal, proposal: 
 
 
 def _decide(store: ZoneStore, mid: str, principal: Principal, case_key: str, version: int,
-            decision: Literal['approve', 'reject'], note: str) -> ApprovalRecord:
+            decision: Literal['approve', 'reject'], note: str, *, release: FinancialStateRelease | None = None,
+            refund_verification: dict | None = None) -> ApprovalRecord:
     require(principal, mid, 'approve_1')
     if type(version) is not int or version < 1:
         raise ValueError('valid proposal version required')
     with merchant_lock(mid):
         case = _case(store, mid, case_key)
         proposal = _active_proposal(store, case, version)
+        if decision == 'approve':
+            store.require_active_release(mid, case['payload']['release_id'])
         existing = next((record for record in list_approvals(store, mid, principal, case_key, version)
                          if record.actor == principal.account_id and record.decision == decision
-                         and record.note == mask_narrative(note)), None)
+                         and record.note == mask_narrative(note)
+                         and record.refund_verification == refund_verification), None)
         if existing is not None:
+            if decision == 'approve' and proposal.action_kind == 'refund' and existing.step == 1:
+                checked_refund(mid, store.get('Z5', PROPOSAL_KIND, mid, case_key, version), release, refund_verification)
             completed = any(row['subject_refs'] == [case_key, proposal.proposal_id]
                             and row['attributes'].get('proposal_version') == version
                             and row['attributes'].get('step') == existing.step
                             for row in store.outbox(mid, 'ApprovalRecorded'))
             if (completed and case['payload']['status'] == 'awaiting_approval' and decision == 'approve'
                     and _approval_count(store, mid, principal, proposal) < approval_requirement(proposal)['approvers_required']):
-                raise PermissionError('second approver must be a different person')
+                raise DuplicateSigner('second approver must be a different person')
             publish_approval(store, mid, principal, case_key, existing)
             if case['payload']['status'] in {'approved', 'rejected'}:
                 repair_transition_audit(store, case)
                 return existing
         if case['payload']['status'] != 'awaiting_approval':
             raise InvalidTransition('case is not awaiting approval')
-        record = existing or record_approval(store, mid, principal, case_key, version, decision, note)
+        record = existing or record_approval(store, mid, principal, case_key, version, decision, note,
+                                             release=release, refund_verification=refund_verification)
         enough = _approval_count(store, mid, principal, proposal) >= approval_requirement(proposal)['approvers_required']
         if decision == 'reject' or enough:
             advance(store, case, 'rejected' if decision == 'reject' else 'approved', principal.account_id,
@@ -160,8 +190,10 @@ def _decide(store: ZoneStore, mid: str, principal: Principal, case_key: str, ver
 
 
 def approve(store: ZoneStore, merchant_id: str, principal: Principal, case_key: str, version: int,
-            note: str = '') -> ApprovalRecord:
-    return _decide(store, merchant_id, principal, case_key, version, 'approve', note)
+            note: str = '', *, release: FinancialStateRelease | None = None,
+            refund_verification: dict | None = None) -> ApprovalRecord:
+    return _decide(store, merchant_id, principal, case_key, version, 'approve', note, release=release,
+                   refund_verification=refund_verification)
 
 
 def reject(store: ZoneStore, merchant_id: str, principal: Principal, case_key: str, version: int,
@@ -208,7 +240,7 @@ def decide_step_two(store: ZoneStore, release: FinancialStateRelease, principal:
                 approval_requirement(proposal)['approvers_required'] != 2 or len(approvals) != 1 or
                 approvals[0].decision != 'approve'):
             raise VersionConflict('approval state changed')
-        return _decide(store, mid, principal, key, version, decision, note)
+        return _decide(store, mid, principal, key, version, decision, note, release=release)
 
 
 def record_simulated_outcome(store, mid, key, outcome, expected_version):
@@ -221,8 +253,15 @@ def record_simulated_outcome(store, mid, key, outcome, expected_version):
         store.emit('CaseOutcomeRecorded', mid, [key], outcome)
 
 
+class ApprovalRequired(InvalidTransition):
+    def __init__(self, signed, required):
+        super().__init__('handoff requires all named approvals')
+        self.signed, self.required = signed, required
+
+
 def handoff(store: ZoneStore, merchant_id: str, principal: Principal, case_key: str,
             release: FinancialStateRelease, *, at: datetime | None = None,
+            expected_proposal: tuple[str, int] | None = None,
             resolve_approver: Callable[[str], Principal] | None = None) -> HandoffRecord:
     require(principal, merchant_id, 'handoff')
     if release.merchant_id != merchant_id:
@@ -231,13 +270,19 @@ def handoff(store: ZoneStore, merchant_id: str, principal: Principal, case_key: 
         case = _case(store, merchant_id, case_key)
         state = case['payload']
         proposal = _active_proposal(store, case)
+        # A delayed request must not pick up a replacement that has since been signed.
+        # Check before returning any existing receipt, including idempotent retries.
+        if (proposal.case_key != case_key or proposal.version != state['proposal_version']
+                or (expected_proposal is not None and expected_proposal != (proposal.proposal_id, proposal.version))):
+            raise VersionConflict('handoff does not match the active proposal')
         if state['release_id'] != release.release_id or not release.may_activate:
             raise VersionConflict('refresh the proposal against the current release before handoff')
+        required = approval_requirement(proposal)['approvers_required']
+        signed = _approval_count(store, merchant_id, principal, proposal)
+        if state['status'] in {'awaiting_approval', 'approved', *MONITORING} and signed < required:
+            raise ApprovalRequired(signed, required)
         if state['status'] not in {'approved', *MONITORING}:
             raise InvalidTransition('handoff requires an approved proposal')
-        required = approval_requirement(proposal)['approvers_required']
-        if _approval_count(store, merchant_id, principal, proposal) < required:
-            raise InvalidTransition('handoff requires all named approvals')
         identity = handoff_id(merchant_id, proposal)
         existing = store.get('Z6', HANDOFF_KIND, merchant_id, identity)
         if existing and state['handoff_id'] == identity:
@@ -246,37 +291,62 @@ def handoff(store: ZoneStore, merchant_id: str, principal: Principal, case_key: 
             return HandoffRecord.from_dict(existing)
         if state['status'] != 'approved' or not proposal.draft_package:
             raise InvalidTransition('no approved draft available for handoff')
+        approvals = list_approvals(store, merchant_id, principal, case_key, proposal.version)
         if resolve_approver is not None:
-            for approval in list_approvals(store, merchant_id, principal, case_key, proposal.version):
+            for approval in approvals:
                 approver = resolve_approver(approval.actor)
                 role = require(approver, merchant_id, f'approve_{approval.step}')
                 if approver.account_id != approval.actor or role != approval.role:
                     raise PermissionError('approval assignment has changed; re-propose before handoff')
         payload = store.get('Z5', PROPOSAL_KIND, merchant_id, case_key, proposal.version)
+        # An existing receipt may still need its lifecycle transition replayed.
+        if existing is None:
+            check_obligations(merchant_id, payload, release)
+            store.require_active_release(merchant_id, release.release_id)
+            agreements.require_current(store, merchant_id, payload)
+        if existing is None and decision_review.blocks(payload):
+            raise decision_review.ReviewBlocked('decision review blocks handoff of this proposal version')
+        package = mask_pii(proposal.draft_package)
+        if existing is None and proposal.action_kind == 'refund':
+            package['refund_verification'] = checked_refund(merchant_id, payload, release,
+                                                             approvals[0].refund_verification)
         instant = datetime.fromisoformat(existing['at']) if existing else at or datetime.now(timezone.utc)
         if instant.tzinfo is None or instant < datetime.fromisoformat(release.as_of):
             raise ValueError('handoff time must follow the financial cut')
         if proposal.action_kind == 'chargeback_response' and not payload.get('deadline'):
             raise InvalidTransition('chargeback response requires a documented deadline')
-        if (payload.get('deadline') and instant.astimezone(datetime.fromisoformat(release.as_of).tzinfo).date().isoformat()
+        # The expired date is evidence for this inquiry. It still bars the underlying claim.
+        late_inquiry = (proposal.action_kind == 'request_data' and proposal.action_code == 'request_evidence'
+                        and 'check_late_exception' in proposal.preconditions and proposal.amount_basis == 'none'
+                        and proposal.recoverable_vnd == 0 and not proposal.involves_books
+                        and not payload['obligation_ids'] and payload['handoff_mode'] == 'do_elsewhere')
+        if (payload.get('deadline') and not late_inquiry
+                and instant.astimezone(datetime.fromisoformat(release.as_of).tzinfo).date().isoformat()
                 > payload['deadline']):
             raise InvalidTransition('the documented response deadline has elapsed')
         mode = 'sent_simulated' if payload['handoff_mode'] == 'send' else 'handed_off'
         record = HandoffRecord(identity, merchant_id, case_key, proposal.proposal_id, proposal.version,
                                payload['scope_key'], principal.account_id, instant.isoformat(), mode,
-                               SIMULATION_LABEL, True, mask_pii(proposal.draft_package))
+                               SIMULATION_LABEL, True, package)
         guard = proposal_guard(case_key, proposal.version)
         if existing:
             record = HandoffRecord.from_dict(existing)
             mode = record.mode
         else:
             store.put('Z6', HANDOFF_KIND, merchant_id, identity, record.to_dict(), 'resolution', expected_version=0,
-                      active_guard=guard)
+                      active_guard=guard, expected_release_id=release.release_id)
         advance(store, case, mode, principal.account_id, guard=guard, changes={'handoff_id': identity})
         _publish_handoff(store, merchant_id, case_key, record)
         return record
 
 def _publish_handoff(store: ZoneStore, merchant_id: str, case_key: str, record: HandoffRecord) -> None:
+    if not any(row['action'] == 'handoff_recorded' and row['detail'].get('handoff_id') == record.handoff_id
+               for row in store.audit_trail(merchant_id, case_key)):
+        details = proposal_links(store, merchant_id, case_key, record.proposal_version)
+        records = signers(store, merchant_id, case_key, record.proposal_version, record.proposal_id)
+        details.update(handoff_id=record.handoff_id, simulated=True, signers=records,
+                       approver_names=[r['name'] for r in records if r['decision'] == 'approve'])
+        store.audit(merchant_id, record.actor, 'handoff_recorded', case_key, details)
     refs = [case_key, record.handoff_id]
     if not any(row['subject_refs'] == refs for row in store.outbox(merchant_id, 'HandoffRecorded')):
         store.emit('HandoffRecorded', merchant_id, refs,
@@ -302,8 +372,41 @@ def report_progress(store: ZoneStore, merchant_id: str, principal: Principal, ca
         if state['status'] != 'awaiting_response':
             advance(store, case, 'awaiting_response', principal.account_id)
         store.audit(merchant_id, principal.account_id, 'progress_reported', case_key,
-                    {'status': status, 'handoff_id': state['handoff_id'], 'simulated': True})
+                    {'status': status, 'handoff_id': state['handoff_id'], 'simulated': True,
+                     'proposal_version': state['proposal_version']})
         return record
+
+
+def _follow_refund(store, entry, ctx, release, proposal):
+    """Track the exact pending receipts. Retrying a failed attempt requires a fresh, signed plan."""
+    state, key, mid = entry['payload'], entry['key'], entry['merchant_id']
+    balance = next((o.refund_balance for o in release.orders if o.order_id == key and o.merchant_id == mid), None)
+    if not balance or not balance.get('remaining_vnd'):
+        return None
+    expected = {r['payment_id']: r['original_vnd'] for r in proposal.get('refund_allocations', ())}
+    if not expected or expected != {r['payment_id']: r['original_vnd'] for r in balance['refund_allocations']}:
+        return None
+    receipts = {rid for part in balance['refund_allocations'] for rid in part['refund_ids']}
+    statuses = {r.key: r.get('status') for r in ctx.snapshot.records('refunds')
+                if r.merchant_id == mid and r.key in receipts and r.get('order_id') == key}
+    pending = sorted(rid for rid, status in statuses.items() if status == 'pending')
+    # One handoff may have several receipts whose final results arrive in different imports.
+    tracked = set(state.get('tracked_refund_ids', state.get('pending_refund_ids', ())))
+    failed = tracked.intersection(balance['failed_refund_ids'])
+    if (failed and not pending and all(statuses.get(rid) in ('completed', 'failed') for rid in tracked) and
+            balance['max_new_request_vnd'] == balance['remaining_vnd']):
+        changes = dict(handoff_id=None, pending_refund_ids=[], tracked_refund_ids=[], recheck_on=None,
+                       prior_handoffs=[*state.get('prior_handoffs', []), state['handoff_id']])
+        result = advance(store, entry, 'reopened', 'resolution', changes=changes)
+        store.emit('CaseReopened', mid, [key], dict(release_id=release.release_id,
+                   reason='refund_failed', failed_ids=sorted(failed), prior_handoff_id=state['handoff_id']))
+        return result['payload']
+    due = state.get('recheck_on') or ctx.policy.calendar.next_business_day(ctx.as_of_date).isoformat()
+    refreshed = dict(state, pending_refund_ids=pending, tracked_refund_ids=sorted(tracked.union(pending)),
+                     recheck_on=due, follow_up_owner='accountant')
+    if refreshed != state:
+        store.put('Z6', CASE_KIND, mid, key, refreshed, 'resolution', entry['version'])
+    return None
 
 
 def evaluate_outcomes(store: ZoneStore, release: FinancialStateRelease, *,
@@ -318,13 +421,13 @@ def evaluate_outcomes(store: ZoneStore, release: FinancialStateRelease, *,
     cut = datetime.fromisoformat(release.as_of)
     open_obligations = {item.obligation_id for item in release.obligations if item.status == 'open'
                         and item.kind != 'watch' and item.amount_vnd not in (None, 0)}
+    pending_refunds = {o.order_id for o in release.orders if (o.refund_balance or {}).get('pending_vnd')}
     with merchant_lock(mid):
         for entry in store.list('Z6', CASE_KIND, mid):
             state, key = entry['payload'], entry['key']
             version = state['proposal_version']
-            if version is None:
-                continue
-            proposal = store.get('Z5', PROPOSAL_KIND, mid, key, version)
+            proposal = (store.get('Z5', PROPOSAL_KIND, mid, key, version) if version
+                        else state.get('refund_origin'))
             if (not proposal or release.release_id == state['release_id'] or
                     cut < datetime.fromisoformat(proposal['release_as_of'])):
                 continue
@@ -353,8 +456,13 @@ def evaluate_outcomes(store: ZoneStore, release: FinancialStateRelease, *,
                 updated.append(advance(store, entry, 'resolved', 'resolution', changes={
                     'outcome': outcome, 'outcome_attribution': attribution})['payload'])
                 store.emit('CaseOutcomeRecorded', mid, [key], outcome)
+            elif (ctx and state['status'] in MONITORING and state.get('handoff_id')
+                  and proposal.get('obligation_kind') == 'refund_customer'):
+                reopened = _follow_refund(store, entry, ctx, release, proposal)
+                if reopened:
+                    updated.append(reopened)
             elif (recheck_due(state['status'], state['recheck_on'], cut.date()) or
-                  state['status'] == 'watching' and any(
+                  state['status'] == 'watching' and key not in pending_refunds and any(
                       ref.case_key == key and ref.money_state != 'in_transit' for ref in case_refs(release))):
                 updated.append(advance(store, entry, 'reopened', 'resolution', changes={'recheck_on': None})['payload'])
                 store.emit('CaseReopened', mid, [key], {'release_id': release.release_id, 'reason': 'recheck_due'})

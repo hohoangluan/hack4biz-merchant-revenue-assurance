@@ -15,7 +15,7 @@ from .harvest import catalog_items, contract_items, historical_cohort, observati
 from .lifecycle import expire_due, expire_on_policy_change
 from .profile import build_profile, policy_dependencies
 from .settings import parameter
-from .storage import AsOf, ZONE, identity, instant, save
+from .storage import AsOf, ZONE, effective_at, identity, instant, save
 
 
 def _day_end(value: AsOf, ctx: EvaluationContext) -> datetime:
@@ -47,8 +47,10 @@ def _build(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRele
     release_time = instant(release.as_of).astimezone(requested.tzinfo)
     cutoff = min(requested, release_time)
     verified_history = tuple(row['attributes'] for row in store.outbox(mid, 'CaseOutcomeRecorded')
-                             if instant(row['attributes']['as_of']) <= cutoff)
-    key = identity("KBUILD", release.release_id, cutoff.isoformat(), verified_history)
+                             if row['attributes'].get("simulated") is False
+                             and row['attributes'].get("evidence_refs")
+                             and instant(row['attributes']['as_of']) <= cutoff)
+    key = identity("KBUILD", "scoped-v2", release.release_id, cutoff.isoformat(), verified_history)
     previous = store.get(ZONE, "release_view", mid, "current")
     if previous and previous["build_key"] == key:
         return _publish(store, mid, previous)
@@ -72,6 +74,15 @@ def _build(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRele
                    if dependencies.get(scope) != old.get(scope)]
         expire_on_policy_change(store, mid, ctx.policy.policy_id,
                                 changed_subjects=changed, as_of=cutoff, build_key=key)
+        # A newly scoped cohort must not leave its former, broader aggregate in agent searches.
+        active_ids = {item["item_id"] for item in observations_items}
+        for entry in store.list(ZONE, "item", mid):
+            prior = entry["payload"]
+            if (prior.get("tier") == "observed" and prior.get("created_by") == "knowledge"
+                    and prior.get("status") == "active" and entry["key"] not in active_ids
+                    and (stamp := effective_at(prior)) and stamp <= cutoff):
+                save(store, "item", mid, entry["key"], {**prior, "status": "superseded",
+                     "_effective_at": cutoff.isoformat()}, entry["version"])
     expire_due(store, mid, cutoff)
     for item in items:
         existing = store.get(ZONE, "item", mid, item["item_id"])

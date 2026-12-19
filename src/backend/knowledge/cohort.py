@@ -3,10 +3,49 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 
-from backend.contracts.cases import BOOKS_CODES, case_refs
+from backend.contracts.cases import BOOKS_CODES, case_order_ids, case_refs
 from backend.financial_intelligence.context import EvaluationContext
 from backend.financial_intelligence.matching import CAPTURE_OK
 from backend.financial_intelligence.model import FinancialStateRelease
+
+
+def case_subject(ctx: EvaluationContext, release: FinancialStateRelease, case_key: str) -> dict[str, str]:
+    """Bind a search to one release. A grouped case inherits only shared, known dimensions."""
+    mid = ctx.merchant_id
+    if (mid != release.merchant_id or mid != ctx.policy.merchant_id or ctx.as_of.isoformat() != release.as_of
+            or release.input_versions.get("policy_id") != ctx.policy.policy_id
+            or release.input_versions.get("snapshot_digest") != ctx.snapshot.snapshot_digest):
+        return {}
+    case = next((row for row in case_refs(release, ctx) if row.case_key == case_key), None)
+    if not case:
+        return {}
+    subject = {"code": case.primary_code}
+    if case.first_divergence_step:
+        subject["step"] = case.first_divergence_step
+    ids = set(case_order_ids(case, release))
+    terms = {term.contract_id: term for term in ctx.policy.contracts if term.merchant_id == mid}
+    orders = [row for row in release.orders if row.order_id in ids and row.merchant_id == mid]
+    if not orders or len(orders) != len(ids):
+        return {**subject, "case_key": case_key}
+    contracts = [terms.get(row.expected.contract_id) for row in orders]
+    dimensions = {
+        "channel": {row.channel_code for row in orders},
+        "partner": {term.provider_code if term else None for term in contracts},
+        "method": {term.method_code if term else None for term in contracts},
+        "rail": {row.expected.rail_code if row.expected.rail_basis in {"single_rail", "fee_match"} else None
+                 for row in orders},
+    }
+    for name, values in dimensions.items():
+        if len(values) == 1 and (value := next(iter(values))):
+            subject[name] = value
+    stores = {row.get("store_id") for row in ctx.snapshot.records("sales_orders")
+              if row.merchant_id == mid and row.key in ids}
+    if len(stores) == 1 and (store_id := next(iter(stores))):
+        subject["store_id"] = store_id
+    if "partner" not in subject or "channel" not in subject or len(stores) > 1:
+        # Never turn a note on an ambiguous or mixed case into a shop-wide rule.
+        subject["case_key"] = case_key
+    return subject
 
 
 @dataclass(frozen=True)
@@ -24,10 +63,15 @@ class CaseObservation:
     customer_money: bool
     source_refs: list[str]
     is_exception: bool = True
+    store_id: str | None = None
+    method: str | None = None
+    rail: str | None = None
 
     @property
     def subject(self) -> dict[str, str | None]:
-        return {"code": self.code, "partner": self.partner, "channel": self.channel, "step": self.step}
+        dimensions = {"store_id": self.store_id, "method": self.method, "rail": self.rail}
+        return {"code": self.code, "partner": self.partner, "channel": self.channel, "step": self.step,
+                **{name: value for name, value in dimensions.items() if value}}
 
 
 def observations(ctx: EvaluationContext, release: FinancialStateRelease) -> list[CaseObservation]:
@@ -87,5 +131,7 @@ def observations(ctx: EvaluationContext, release: FinancialStateRelease) -> list
                 state.channel_code if state else None, case.first_divergence_step or primary.loss_stage,
                 owner, payout_day, case.amount_at_stake_vnd, case.customer_money,
                 [f"finding:{item.finding_key}@{item.version}" for item in group], primary.is_exception,
+                store_id=order.get("store_id") if order else None, method=term.method_code if term else None,
+                rail=state.expected.rail_code if state and state.expected.rail_basis in {"single_rail", "fee_match"} else None,
             ))
     return result

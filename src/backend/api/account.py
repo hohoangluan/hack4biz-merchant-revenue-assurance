@@ -5,7 +5,8 @@ import re
 from pathlib import Path
 
 ACCOUNT_ID = "ACC-LEHA"
-# Identity seeded once into the database. The dataset has no user accounts and there is no login;
+DEMO_ACCOUNTANTS = ('ACC-MAI', 'ACC-KHOA')
+# Identity seeded once into the database. The dataset has no user accounts of its own;
 # which stores it owns or manages is deployment configuration (FINORA_ACCOUNT_STORES).
 DEMO_PROFILE = {"name": "Lê Hà", "email": "leha@merchant.example"}
 DEMO_PROFILES = {

@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 from backend.governance.authz import require
 from backend.governance.identity import Principal
+from backend.governance.lineage import case_audit
 from backend.resolution import api as lifecycle
 from backend.resolution.binding import PROPOSAL_KIND
 from backend.resolution.lifecycle import InvalidTransition
@@ -37,7 +38,9 @@ def routes(api: FinoraApi) -> list[Route]:
                     lifecycle.sync_cases(store, release)
                     return {'queue': lifecycle.queue(store, mid)}
                 if operation in {'approve', 'reject'}:
-                    if (set(body) - {'version', 'note'} or type(body.get('version')) is not int
+                    if (set(body) - {'version', 'note', 'refund_verification'} or type(body.get('version')) is not int
+                            or ('refund_verification' in body and (operation != 'approve'
+                                or not isinstance(body['refund_verification'], dict)))
                             or body['version'] < 1 or not isinstance(body.get('note', ''), str)):
                         raise HttpError(400, 'provide an integer version and an optional text note')
                     item = next((entry for entry in store.list('Z5', PROPOSAL_KIND, mid)
@@ -48,15 +51,22 @@ def routes(api: FinoraApi) -> list[Route]:
                     lifecycle.evaluate_outcomes(store, release, ctx=ctx)
                     if item['payload']['release_id'] != release.release_id:
                         raise HttpError(409, 'proposal release is no longer current')
-                    command = lifecycle.approve if operation == 'approve' else lifecycle.reject
-                    return {'approval': command(store, mid, principal, item['key'], body['version'],
-                                                body.get('note', '')).to_dict()}
+                    args = (store, mid, principal, item['key'], body['version'], body.get('note', ''))
+                    if operation == 'approve':
+                        record = lifecycle.approve(*args, release=release,
+                                                   refund_verification=body.get('refund_verification'))
+                    else:
+                        record = lifecycle.reject(*args)
+                    return {'approval': record.to_dict()}
                 if operation == 'handoff':
-                    if body:
-                        raise HttpError(400, 'handoff uses the approved package; body must be empty')
+                    proposal_id, version = body.get('proposal_id'), body.get('version')
+                    if (set(body) != {'proposal_id', 'version'} or not isinstance(proposal_id, str)
+                            or not proposal_id.strip() or type(version) is not int or version < 1):
+                        raise HttpError(400, 'provide the approved proposal ID and version')
                     ctx, release = bind(mid)
                     lifecycle.evaluate_outcomes(store, release, ctx=ctx)
                     return {'handoff': lifecycle.handoff(store, mid, principal, case_key, release,
+                                                         expected_proposal=(proposal_id, version),
                                                          resolve_approver=api.principal).to_dict()}
                 if operation == 'get':
                     ctx, release = bind(mid)
@@ -66,7 +76,11 @@ def routes(api: FinoraApi) -> list[Route]:
                 if case is None:
                     raise HttpError(404, 'case not found')
                 if operation == 'audit':
-                    return {'audit': store.audit_trail(mid, case_key)}
+                    values = query.get('version')
+                    if query and (set(query) != {'version'} or len(values) != 1 or not values[0].isdecimal()
+                                  or len(values[0]) > 9 or int(values[0]) < 1):
+                        raise HttpError(400, 'invalid audit version')
+                    return {'audit': case_audit(store, mid, case_key, int(values[0]) if values else None)}
                 if operation == 'progress':
                     if (set(body) - {'status', 'note'} or not isinstance(body.get('status'), str)
                             or not isinstance(body.get('note', ''), str)):
@@ -76,6 +90,10 @@ def routes(api: FinoraApi) -> list[Route]:
                 return {'case': case}
             except KeyError as exc:
                 raise HttpError(404, 'case not found') from exc
+            except lifecycle.ApprovalRequired as exc:
+                role = 'accountant' if not exc.signed and exc.required == 2 else 'owner_or_accountant'
+                raise HttpError(409, 'approval_required', public=dict(error='approval_required', signed=exc.signed,
+                                                                     required=exc.required, next_role=role)) from exc
             except InvalidTransition as exc:
                 raise HttpError(409, str(exc)) from exc
             except ValueError as exc:

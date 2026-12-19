@@ -12,7 +12,7 @@ _PERMISSIONS = {
 
 
 def require(principal: Principal, merchant_id: str, permission: str) -> Role:
-    if permission in {'approve_1', 'approve_2', 'consent'} and not principal.explicit:
+    if permission in {'approve_1', 'approve_2', 'handoff', 'consent'} and not principal.explicit:
         raise PermissionError('explicit demo principal header required')
     role = principal.roles.get(merchant_id)
     if not principal.account_id or not principal.name or role not in _PERMISSIONS.get(permission, ()):

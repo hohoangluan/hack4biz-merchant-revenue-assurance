@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS ui_views (
     PRIMARY KEY (merchant_id, release_id)
 );
 
--- User account and the stores it owns or manages (demo identity; there is no login).
+-- Sign-in identities and their current store assignments.
 CREATE TABLE IF NOT EXISTS accounts (
     account_id TEXT PRIMARY KEY NOT NULL,
     name TEXT NOT NULL,
@@ -77,6 +77,11 @@ CREATE TABLE IF NOT EXISTS account_merchants (
     access TEXT NOT NULL CHECK (access IN ('owner', 'manager', 'accountant')),
     position INTEGER NOT NULL,
     PRIMARY KEY (account_id, merchant_id)
+);
+
+CREATE TABLE IF NOT EXISTS store_access_versions (
+    owner_id TEXT PRIMARY KEY NOT NULL,
+    version INTEGER NOT NULL CHECK (version >= 0)
 );
 
 -- Contact details edited in the app. Source snapshots stay untouched; this only overrides what is displayed.

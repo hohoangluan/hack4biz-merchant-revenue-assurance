@@ -28,8 +28,7 @@ class Principal:
         return dict(account_id=self.account_id, name=self.name, roles=dict(self.roles))
 
 
-def resolve_principal(db: AccountReader, header: str | None, default_account_id: str) -> Principal:
-    account_id = default_account_id if header is None else header.strip()
+def resolve_principal(db: AccountReader, account_id: str | None) -> Principal:
     if not account_id or not account_id.isascii() or not all(
             character.isalnum() or character in '-_.' for character in account_id):
         raise PermissionError('unknown principal')
@@ -38,4 +37,4 @@ def resolve_principal(db: AccountReader, header: str | None, default_account_id:
         raise PermissionError('unknown principal')
     roles = {member['merchant_id']: member['access'] for member in record['merchants']
              if member['access'] in ('owner', 'manager', 'accountant')}
-    return Principal(account_id, record['name'], roles, explicit=header is not None)
+    return Principal(account_id, record['name'], roles)

@@ -42,6 +42,35 @@ def recheck_due(status: str, recheck_on: str | None, as_of: date) -> bool:
     return status in {'watching', 'no_action'} and bool(recheck_on and date.fromisoformat(recheck_on) <= as_of)
 
 
+def _settled_refund(ctx, release, case, proposal, cut):
+    """A late receipt may complete an old refund at the same financial cut."""
+    if len(case['order_ids']) != 1:
+        return None
+    oid = case['order_ids'][0]
+    state = next((row for row in release.orders if row.order_id == oid and
+                  row.merchant_id == release.merchant_id), None)
+    balance = state.refund_balance if state else None
+    if not balance or balance.get('status') != 'settled' or balance.get('remaining_vnd') != 0:
+        return None
+    current = balance['refund_allocations']
+    previous = proposal.get('refund_allocations', ())
+    expected = {row['payment_id']: row['original_vnd'] for row in previous}
+    if not expected or expected != {row['payment_id']: row['original_vnd'] for row in current}:
+        return None
+    remaining = sum(row['remaining_vnd'] for row in previous)
+    if not remaining or remaining != proposal.get('refund_remaining_vnd'):
+        return None
+    links = {ref: row['payment_id'] for row in current for ref in row['refund_ids']}
+    receipts = [r for r in ctx.snapshot.records('refunds') if r.merchant_id == release.merchant_id
+                and r.get('order_id') == oid and r.key in links and links[r.key] == r.get('payment_id')
+                and r.get('status') == 'completed' and r.get('completed_at') and r.get('completed_at') <= cut]
+    if any(sum(r.get('amount_vnd') for r in receipts if r.get('payment_id') == pid) != amount
+           for pid, amount in expected.items()):
+        return None
+    return VerifiedOutcome(remaining, max(r.get('completed_at') for r in receipts),
+                           evidence_refs=tuple(sorted(f'refunds:{r.key}' for r in receipts)), upper_bound=cut)
+
+
 def verified_outcome(release: FinancialStateRelease, case: dict, proposal: dict, *,
                      ctx: EvaluationContext | None = None) -> VerifiedOutcome | None:
     """Use explicit exact-binding evaluations or positive, settled bank allocations."""
@@ -56,7 +85,11 @@ def verified_outcome(release: FinancialStateRelease, case: dict, proposal: dict,
             or ctx.snapshot.snapshot_digest != release.input_versions.get('snapshot_digest')
             or ctx.as_of != cut
             or not release.may_activate or not obligation_ids or release.release_id == case_ref['release_id']
-            or cut <= prior):
+            or cut < prior):
+        return None
+    if proposal.get('obligation_kind') == 'refund_customer' and proposal.get('refund_allocations'):
+        return _settled_refund(ctx, release, case, proposal, cut)
+    if cut == prior:
         return None
     findings = {item.finding_key: item for item in release.findings}
     if any(item.status == 'open' and item.amount_vnd != 0 and

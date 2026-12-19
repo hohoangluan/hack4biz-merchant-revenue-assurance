@@ -17,9 +17,10 @@ Route = tuple[str, str, RouteHandler]
 
 
 class HttpError(Exception):
-    def __init__(self, status: int, message: str) -> None:
+    def __init__(self, status: int, message: str, *, public: dict | None = None) -> None:
         super().__init__(message)
         self.status = status
+        self.public = public
 
 
 def load_routes(api: FinoraApi) -> list[tuple[str, re.Pattern[str], RouteHandler]]:

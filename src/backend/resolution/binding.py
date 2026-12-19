@@ -1,5 +1,6 @@
 """Bind Z6 to exact active Z5 proposals and track open action scope."""
 from backend.contracts import CaseRef, ResolutionProposal
+from backend.governance import decision_review
 from backend.shared_state.zones import ActiveGuard, ZoneStore
 
 from .lifecycle import advance, open_case, repair_transition_audit
@@ -13,7 +14,7 @@ def proposal_guard(key: str, version: int) -> ActiveGuard:
 
 def bind_proposal(store: ZoneStore, ref: CaseRef, order_ids: list[str], payload: dict, actor: str) -> dict:
     proposal = ResolutionProposal.from_dict(payload)
-    current = open_case(store, ref, order_ids)
+    current = open_case(store, ref, order_ids, lineage=payload.get('lineage'))
     guard = proposal_guard(ref.case_key, proposal.version)
     if current['payload']['proposal_version'] != proposal.version:
         current = advance(store, current, 'proposed', actor, guard=guard, changes=dict(
@@ -26,5 +27,7 @@ def bind_proposal(store: ZoneStore, ref: CaseRef, order_ids: list[str], payload:
     if current['payload']['status'] == 'proposed':
         target = {'wait_and_recheck': 'watching', 'no_action': 'no_action'}.get(proposal.action_kind,
                                                                              'awaiting_approval')
+        if target == 'no_action' and decision_review.blocks(payload):
+            target = 'reopened'
         current = advance(store, current, target, actor, guard=guard)
     return current

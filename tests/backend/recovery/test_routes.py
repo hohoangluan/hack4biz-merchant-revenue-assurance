@@ -12,6 +12,7 @@ from backend.shared_state.zones import InMemoryZoneStore
 
 def test_route_handlers_use_scoped_principal_and_exact_proposal_binding(demo, monkeypatch):
     monkeypatch.setenv('FINORA_AI_MODE', 'off')
+    monkeypatch.setenv('FINORA_DECISION2_MODE', 'off')
     ctx, release = demo['MCH-018']
     mid, case_key = ctx.merchant_id, 'ORD-00047'
     accountant = Principal('acc-first', 'First Accountant', {mid: 'accountant'})
@@ -28,7 +29,8 @@ def test_route_handlers_use_scoped_principal_and_exact_proposal_binding(demo, mo
     proposal_id = result['proposal_id']
     approval = handlers['approve']((mid, proposal_id), {}, {'version': result['version']}, accountant)['approval']
     assert approval['proposal_id'] == proposal_id
-    handoff = handlers['handoff']((mid, case_key), {}, {}, accountant)['handoff']
+    target = {'proposal_id': proposal_id, 'version': result['version']}
+    handoff = handlers['handoff']((mid, case_key), {}, target, accountant)['handoff']
     assert handoff['simulated'] is True
     audit = handlers['audit']((mid, case_key), {}, {}, accountant)['audit']
     assert {row['action'] for row in audit} >= {'approval_recorded', 'proposal_validated', 'case_transition'}

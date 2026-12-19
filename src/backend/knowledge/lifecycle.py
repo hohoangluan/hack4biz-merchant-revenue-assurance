@@ -11,12 +11,13 @@ from backend.governance.authz import require
 from backend.governance.identity import Principal
 from backend.shared_state.zones import ZoneStore
 
-from .storage import AsOf, ZONE, at_time, expired_at, identity, instant, public, save, starts_after
+from .storage import AsOf, ZONE, at_time, effective_at, expired_at, identity, instant, public, save, starts_after
 
 _SUBJECT_FIELDS = frozenset({"channel", "partner", "code", "fee_type", "account", "step", "method", "rail",
-                             "topic", "category"})
+                             "topic", "category", "store_id", "case_key"})
 _REF = re.compile(r"[A-Za-z0-9_:./@#|+-]{1,256}")
 _OWNER_TOPICS = frozenset({"business_context", "goal", "constraint", "channel_decision"})
+_CONSENT_TOPICS = frozenset({"consent", "financing_share", "bank_service_offer"})
 
 
 def _clock() -> datetime:
@@ -28,15 +29,24 @@ def _input(candidate: Mapping) -> tuple[dict, str, list[str]]:
     statement = candidate.get("statement")
     refs = candidate.get("source_refs", [])
     if (not isinstance(subject, Mapping) or not subject or set(subject) - _SUBJECT_FIELDS
-            or any(value is not None and (not isinstance(value, str) or not _REF.fullmatch(value))
+            or any(not isinstance(value, str) or not _REF.fullmatch(value)
                    for value in subject.values()) or not any(subject.values())):
         raise ValueError("subject must contain supported structured fields")
+    if any(subject.get(field, "").lower() in _CONSENT_TOPICS for field in ("category", "topic")):
+        raise ValueError("consent is a separate owner decision")
     if not isinstance(statement, str) or not statement.strip() or len(statement) > 4000:
         raise ValueError("statement must be 1 to 4000 characters")
     if (not isinstance(refs, list) or len(refs) > 100
             or any(not isinstance(ref, str) or not _REF.fullmatch(ref) for ref in refs)):
         raise ValueError("source_refs must contain structured references")
-    return mask_pii(dict(subject)), mask_narrative(statement), sorted(set(mask_pii(refs)))
+    return mask_pii(dict(subject)), mask_narrative(statement.strip()), sorted(set(mask_pii(refs)))
+
+
+def _valid_to(fields: Mapping, now: datetime) -> str | None:
+    until = fields.get("valid_to")
+    if until is not None and (not isinstance(until, str) or expired_at(until, now)):
+        raise ValueError("valid_to must be a future ISO date or timestamp")
+    return until
 
 
 def _persist_item(store: ZoneStore, merchant_id: str, payload: dict, expected: int | None = None) -> KnowledgeItem:
@@ -55,21 +65,23 @@ def submit_candidate(store: ZoneStore, merchant_id: str, candidate: Mapping | Kn
         fields["source_refs"] = fields["refs"]
     subject, statement, refs = _input(fields)
     author = mask_pii(author.strip())
-    key = identity("KNW", "candidate", merchant_id, subject, statement, refs, author)
+    now = _clock()
+    until = _valid_to(fields, now)
+    parts = ("candidate", merchant_id, subject, statement, refs, author)
+    key = identity("KNW", *parts, until) if until else identity("KNW", *parts)
     existing = store.get(ZONE, "item", merchant_id, key)
     if existing:
         return KnowledgeItem.from_dict(existing)
-    now = _clock().isoformat()
     item = KnowledgeItem(key, merchant_id, "hypothesis", subject, statement, "record_backed", refs,
-                         author, None, "pending", 0, now).to_dict()
+                         author, None, "pending", 0, now.isoformat(), until).to_dict()
     try:
-        return _persist_item(store, merchant_id, {**item, "_effective_at": now}, 0)
+        return _persist_item(store, merchant_id, {**item, "_effective_at": now.isoformat()}, 0)
     except VersionConflict:
         return KnowledgeItem.from_dict(store.get(ZONE, "item", merchant_id, key))
 
 
 def _human(principal: Principal, merchant_id: str, subject: Mapping | None = None) -> str:
-    if not isinstance(principal, Principal):
+    if not isinstance(principal, Principal) or not principal.explicit:
         raise PermissionError("a named human principal is required")
     role = require(principal, merchant_id, "confirm_knowledge")
     if subject is not None:
@@ -102,12 +114,24 @@ def confirm(store: ZoneStore, principal: Principal, item_id: str, version: int, 
 
 def _confirm_item(store: ZoneStore, principal: Principal, mid: str, item: dict, version: int,
                   edits: Mapping | None, action: str) -> KnowledgeItem:
-    subject, statement, refs = _input({**item, **(edits or {})})
+    if edits is not None and set(edits) - {"subject", "statement", "valid_to"}:
+        raise ValueError("only the scope, statement and expiry may be edited")
+    fields = {**item, **(edits or {})}
+    subject, statement, refs = _input(fields)
     _human(principal, mid, subject)
-    now = _clock().isoformat()
+    if not refs or statement == "[redacted]":
+        raise ValueError("a source and a non-personal statement are required")
+    if any(subject.get(name) != value for name, value in item["subject"].items()):
+        raise ValueError("withdraw the original note before changing its scope")
+    stamp = _clock()
+    if expired_at(item.get("valid_to"), stamp):
+        raise VersionConflict("knowledge item expired")
+    until = _valid_to(fields, stamp)
+    now = stamp.isoformat()
     result = _persist_item(store, mid, {**item, "tier": "verified", "subject": subject, "statement": statement,
                            "source_refs": refs, "confirmed_by": principal.account_id, "status": "active",
-                           "evidence_basis": "human_confirmed", "valid_from": now, "invalidated_by": None,
+                           "evidence_basis": "human_confirmed", "valid_from": now, "valid_to": until,
+                           "invalidated_by": None,
                            "_effective_at": now, "_supersedes_content": action == "ReviseKnowledge"}, version)
     record_audit(store, mid, principal, action, result.item_id, {"version": result.version})
     return result
@@ -119,24 +143,40 @@ def reject(store: ZoneStore, principal: Principal, item_id: str, version: int, r
     if item["version"] != version or item["status"] != "pending":
         raise VersionConflict("knowledge candidate is no longer pending at this version")
     result = _persist_item(store, mid, {**item, "status": "rejected", "_effective_at": _clock().isoformat()}, version)
-    record_audit(store, mid, principal, "RejectKnowledge", item_id, {"version": result.version, "reason": reason})
+    record_audit(store, mid, principal, "RejectKnowledge", item_id,
+                 {"version": result.version, "reason": mask_narrative(reason)})
     return result
 
 
 def add_business_note(store: ZoneStore, principal: Principal, merchant_id: str, note: Mapping) -> KnowledgeItem:
+    """A typed note is an attributed proposal. Only confirm() authorizes reuse."""
     subject, statement, refs = _input(note)
     _human(principal, merchant_id, subject)
     now = _clock()
-    until = note.get("valid_to")
-    if until is not None and (not isinstance(until, str) or expired_at(until, now)):
-        raise ValueError("valid_to must be a future ISO date or timestamp")
+    until = _valid_to(note, now)
+    if statement == "[redacted]":
+        raise ValueError("remove personal information from the note")
     key = identity("KNW", "note", merchant_id, principal.account_id, subject, statement, refs, until)
     existing = store.get(ZONE, "item", merchant_id, key)
     if existing:
         return KnowledgeItem.from_dict(existing)
-    item = KnowledgeItem(key, merchant_id, "verified", subject, statement, "human_confirmed", refs,
-                         principal.account_id, principal.account_id, "active", 0, now.isoformat(), until)
-    return _confirm_item(store, principal, merchant_id, item.to_dict(), 0, None, "AddBusinessNote")
+    item = KnowledgeItem(key, merchant_id, "hypothesis", subject, statement, "record_backed",
+                         refs or [f"note:{key}@1"], principal.account_id, None, "pending", 0,
+                         now.isoformat(), until)
+    result = _persist_item(store, merchant_id, {**item.to_dict(), "_effective_at": now.isoformat()}, 0)
+    record_audit(store, merchant_id, principal, "AddBusinessNote", key, {"version": result.version})
+    return result
+
+
+def withdraw(store: ZoneStore, principal: Principal, item_id: str, version: int, *,
+             merchant_id: str | None = None) -> KnowledgeItem:
+    mid, item = _target(store, principal, item_id, merchant_id)
+    if item["version"] != version or item["status"] != "active" or item["tier"] != "verified":
+        raise VersionConflict("verified knowledge is no longer active at this version")
+    result = _persist_item(store, mid, {**item, "status": "expired", "invalidated_by": "withdrawn",
+                                        "_effective_at": _clock().isoformat()}, version)
+    record_audit(store, mid, principal, "WithdrawKnowledge", item_id, {"version": result.version})
+    return result
 
 
 def revise(store: ZoneStore, principal: Principal, item_id: str, version: int, edits: Mapping, *,
@@ -173,14 +213,20 @@ def _expire(store: ZoneStore, merchant_id: str, as_of: AsOf | None, reason: str,
     expired = 0
     for entry in store.list(ZONE, "item", merchant_id):
         item = entry["payload"]
-        if item["status"] != "active" or instant(item["_effective_at"]) > cutoff:
+        stamp = effective_at(item)
+        if item.get("status") not in {"active", "pending"} or stamp is None or stamp > cutoff:
             continue
         if build_key and item.get("_build_key") == build_key:
             continue
         if reason == "valid_to":
-            matched = expired_at(item.get("valid_to"), cutoff)
+            try:
+                matched = expired_at(item.get("valid_to"), cutoff)
+            except (TypeError, ValueError):
+                continue
         else:
-            subject = item["subject"]
+            subject = item.get("subject")
+            if not isinstance(subject, dict):
+                continue
             matched = any(
                 (common := {field for field in scope if subject.get(field) is not None})
                 and ("partner" not in scope or "partner" in common)
@@ -199,6 +245,14 @@ def record_disposition(store: ZoneStore, principal: Principal, merchant_id: str,
     """Flag contradictions against the exact knowledge versions used on a case."""
     if _human(principal, merchant_id) != "accountant" or disposition.actor != principal.account_id:
         raise PermissionError("the assigned accountant must record the correction")
+    return record_correction(store, merchant_id, disposition, knowledge_used)
+
+
+def record_correction(store: ZoneStore, merchant_id: str, disposition: HumanDisposition | Mapping,
+                      knowledge_used: Collection[str]) -> list[str]:
+    """Consume the committed, already authorized disposition from C04."""
+    if isinstance(disposition, Mapping):
+        disposition = HumanDisposition.from_dict(disposition)
     if disposition.disposition != "corrected" or not disposition.corrected_code:
         return []
     flagged = []
@@ -209,13 +263,13 @@ def record_disposition(store: ZoneStore, principal: Principal, merchant_id: str,
         cutoff = instant(disposition.at)
         used = (store.get(ZONE, "item", merchant_id, key, int(version)) if sep
                 else at_time(store, "item", merchant_id, key, cutoff))
-        if (not used or used["status"] != "active" or instant(used["_effective_at"]) > cutoff
-                or starts_after(used["valid_from"], cutoff) or expired_at(used["valid_to"], cutoff)):
+        if (not used or used.get("status") != "active" or not (stamp := effective_at(used)) or stamp > cutoff
+                or starts_after(used["valid_from"], cutoff) or expired_at(used.get("valid_to"), cutoff)):
             continue
         code = used["subject"].get("code")
         if not code or code == disposition.corrected_code:
             continue
-        identity_key = identity("NEG", key, disposition.case_key)
+        identity_key = identity("NEG", key, used["version"], disposition.case_key)
         save(store, "negative_transfer", merchant_id, identity_key,
              {"item_id": key, "item_version": used["version"], "case_key": disposition.case_key,
               "corrected_code": disposition.corrected_code, "_effective_at": disposition.at})

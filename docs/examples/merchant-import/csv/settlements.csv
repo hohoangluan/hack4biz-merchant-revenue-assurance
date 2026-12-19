@@ -1,0 +1,2 @@
+﻿settlement_id;merchant_id;provider_code;settlement_date;status;gross_credit_vnd;gross_debit_vnd;net_vnd;bank_reference;paid_out_at
+DEMO-IMPORT-BATCH-01;MCH-011;SHOPEE;2026-12-01;paid;440000;44000;396000;DEMOIMPORTBANK01;2026-12-01T16:00:00

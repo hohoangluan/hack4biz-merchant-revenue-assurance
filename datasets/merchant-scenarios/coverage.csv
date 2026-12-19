@@ -1,0 +1,21 @@
+﻿metric,btc,synthetic
+Đơn hàng,2400,56
+Đơn có nhiều giao dịch thành công khác nhau,15,11
+Đơn trả nhiều phần vừa đủ tiền,0,3
+Mã giao dịch thành công lặp lại,0,1
+Đơn có nhiều lần thu thành công và có bản ghi hoàn,0,6
+Đơn hủy có bản ghi hoàn,0,5
+Bản ghi hoàn đang chờ,0,2
+Bản ghi hoàn thất bại,0,2
+Bản ghi hoàn thành công nhỏ hơn tiền đã thu,0,9
+Lần thu có nhiều mã hoàn thành công khác nhau,0,2
+Mã hoàn lặp lại,0,1
+Lô quyết toán,1695,41
+Lô có nhiều dòng sao kê cùng tham chiếu,0,4
+Lô có cả báo có và báo nợ cùng tham chiếu,0,2
+Lô có tổng chi tiết khác tiêu đề,0,2
+Lô có tiêu đề khác tổng sao kê,0,7
+Lô bù trừ về 0 và không phát sinh sao kê,0,1
+Kỳ kiểm quỹ,202,4
+Kỳ đếm thừa quỹ,0,1
+Kỳ có cột chênh lệch sai phép tính,0,1

@@ -96,5 +96,10 @@ def view_body(result: MerchantResult) -> dict:
             "engine_version": result.view["engine_version"], "payload": result.view}
 
 
+def publication_body(result: MerchantResult, expected: dict | None, receipt: dict | None = None) -> dict:
+    return dict(expected=expected, snapshot=snapshot_body(result.snapshot), release=release_body(result.release),
+                view=view_body(result), receipt=receipt)
+
+
 __all__ = ["DEFAULT_DATASET", "ENGINE_VERSION", "MerchantResult", "PipelineRun", "release_body", "run_pipeline",
            "snapshot_body", "view_body"]

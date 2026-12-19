@@ -34,8 +34,6 @@ SCHEMA = object_schema({
 
 _RELATIONS_VI = {'eq': 'bằng', 'gt': 'lớn hơn', 'lt': 'nhỏ hơn', 'before': 'trước', 'after': 'sau',
                  'missing': 'chưa có giá trị', 'present': 'có giá trị'}
-_AGAINST_VI = {'engine_cause': 'nguyên nhân engine', 'knowledge': 'tri thức', 'similar_case': 'case tương tự',
-               'expected_step': 'bước kỳ vọng'}
 
 def _statement(claim: Claim) -> str:
     suffix = '' if claim.relation in {'present', 'missing'} else f' {claim.value}'
@@ -49,25 +47,101 @@ def _facts(base: InvestigationReport, tools: InvestigationTools):
 def narrative_issue(text: str, facts: tuple[set, set], *, in_transit: bool, settled: bool) -> str | None:
     return check_narrative(text, *facts, in_transit=in_transit, settled=settled)
 
-def _against(item: dict, tools: InvestigationTools) -> str | None:
-    """Label of the checkable proposition a contradicting claim argues against."""
+
+def _counted_capture(scope, ref: str) -> bool:
+    # The trace can include failed attempts. Only the retained capture operands
+    # of the released finding may challenge its original gross excess.
+    for finding in scope.findings:
+        if finding.code != 'DUPLICATE_CAPTURE' or ref not in finding.evidence:
+            continue
+        order = scope.records.get(f'sales_orders:{finding.scope_id}')
+        refs = {key for key in finding.evidence if key.startswith('payments:')}
+        amounts = [scope.records[key].get('amount_vnd') for key in refs if key in scope.records]
+        if not order or len(amounts) != len(refs) or not all(type(n) is int and n > 0 for n in amounts):
+            continue
+        payable = order.get('customer_payable_vnd')
+        total = sum(amounts)
+        if (type(payable) is int and total > payable and total - payable == finding.details.get('original_vnd')
+                and any(step.step == 'payment' and refs <= set(step.source_refs)
+                        and step.expected_vnd == payable and step.actual_vnd == total for step in scope.trace)):
+            return True
+    return False
+
+
+def _against(item: dict, tools: InvestigationTools) -> dict | None:
+    """A valid ID alone proves neither relevance nor the direction of a contradiction."""
     against = item.get('against') or {}
     kind, target = against.get('kind'), against.get('target')
-    valid = {'engine_cause': set(tools.scope.codes), 'knowledge': set(tools.knowledge_refs),
-             'similar_case': set(tools.similar_cases), 'expected_step': {step.step for step in tools.scope.trace}}
-    if kind in valid and target in valid[kind]:
-        return f'{_AGAINST_VI[kind]} {target}'
+    scope = tools.scope
+    ref, field, relation = item['ref'], item['field'], item['relation']
+    record = scope.records.get(ref)
+    if not record:
+        return None
+    if (kind == 'engine_cause' and target == 'DUPLICATE_CAPTURE' and record.collection == 'payments'
+            and field == 'status' and relation == 'eq' and item['value'] == record.get(field) == 'failed'
+            and _counted_capture(scope, ref)):
+        return against
+    cod = record.collection == 'cod_shipments' and any(
+        finding.code == 'COD_NOT_REMITTED' and ref in finding.evidence for finding in scope.findings)
+    if kind == 'engine_cause' and target == 'COD_NOT_REMITTED' and cod:
+        if ((field == 'remitted_at' and relation in {'present', 'eq'} and record.get(field) is not None)
+                or (field == 'remittance_status' and relation == 'eq' and item['value'] == 'remitted')):
+            return against
+    # A missing remittance challenges the expected flow, not the overdue finding.
+    # Context retrieved from another case cannot independently refute a current fact.
+    if kind != 'expected_step':
+        return None
+    for step in scope.trace:
+        if step.step != target:
+            continue
+        if (cod and field == 'remitted_at' and relation == 'missing'
+                and target in {'carrier_remittance', 'bank', 'books'} and step.actual_vnd in (0, None)):
+            return against
+        if (ref not in step.source_refs or step.status != 'diverged' or step.expected_vnd is None
+                or step.actual_vnd is None or step.actual_vnd == step.expected_vnd):
+            continue
+        if field != 'amount_vnd' or relation != 'eq':
+            continue
+        if (step.source_refs == [ref] and step.actual_vnd == item['value']
+                or record.get('line_type') == 'penalty' and step.actual_vnd - step.expected_vnd == item['value']):
+            return against
     return None
 
 
-def _gaps(payload: list[dict], tools: InvestigationTools) -> list[dict]:
-    unique = {}
+def _questions(base: InvestigationReport, payload: list[dict], tools: InvestigationTools) -> list[dict]:
+    """The model can clarify an open question. It cannot invent one from an arbitrary null."""
+    hints = {(gap['ref'], gap['field']): gap for gap in payload}
+    result = []
+    for question in base.trace['question_gaps']:
+        ref, field = question['ref'], question['field']
+        hint = hints.get((ref, field))
+        fields = tools.allowed_records.get(ref, {})
+        row = dict(question)
+        wording = hint['what'].strip().casefold() if hint else ''
+        if (hint and hint['holder'] == question['holder'] and field in fields and fields[field] is None
+                and field == 'remitted_at' and wording.endswith('?')
+                and any(word in wording for word in ('ngày', 'thời điểm', 'khi nào'))
+                and any(word in wording for word in ('chuyển', 'nộp'))):
+            row['ai_what'] = hint['what']
+        result.append(row)
+    return result
+
+
+def _missing_data(base: InvestigationReport, payload: list[dict], tools: InvestigationTools) -> list[dict]:
+    """Describe a documented gap once. Only outstanding engine tasks may add other null fields."""
+    missing = list(base.missing_data)
+    if tools.scope.case.money_state == 'in_transit':
+        return missing
+    unresolved = {ref for task in tools.scope.tasks for ref in (task.target, *task.candidates)}
+    known = {(q['ref'], q['field']) for q in base.trace['question_gaps']}
     for gap in payload:
         ref, field = gap['ref'], gap['field']
         fields = tools.allowed_records.get(ref, {})
-        if ref in tools.scope.records and field in fields and fields[field] is None:
-            unique.setdefault((ref, field), {**gap, 'ai_what': gap['what'], 'what': f'Bổ sung {field} cho {ref}.'})
-    return list(unique.values())
+        if (ref in unresolved and ref in tools.scope.records and (ref, field) not in known
+                and field in fields and fields[field] is None):
+            missing.append(dict(what=f'Chứng từ {ref} chưa có thông tin {field}.', holder=gap['holder']))
+            known.add((ref, field))
+    return missing
 
 
 def checked_report(base: InvestigationReport, payload: dict, tools: InvestigationTools,
@@ -91,11 +165,11 @@ def checked_report(base: InvestigationReport, payload: dict, tools: Investigatio
         if claim.relation in {'present', 'missing'}:
             claim = replace(claim, value=None)
         if claim.stance == 'contradicting':
-            label = _against(item, tools)
-            if label is None or claim.ref not in tools.scope.records:
+            target = _against(item, tools)
+            if target is None:
                 rejected.append({'claim': claim.to_dict(), 'reason': 'no_validated_conflicting_proposition'})
                 continue
-            targets[claim] = label
+            targets[claim] = target
         candidates.append(claim)
     allowed = {ref: {key: value for key, value in fields.items() if value != REDACTED}
                for ref, fields in tools.allowed_records.items()}
@@ -116,12 +190,22 @@ def checked_report(base: InvestigationReport, payload: dict, tools: Investigatio
                        trace={**base.trace, 'stop_reason': 'no_valid_claims'})
 
     # Prose is trusted only when the model left engine facts alone and most of its evidence checked out.
-    trusted = not tampered and len(invalid) <= max(1, len(accepted) // 3)
+    trusted = not tampered and not any(
+        row.get('claim', {}).get('stance') == 'contradicting' for row in rejected
+    ) and len(invalid) <= max(1, len(accepted) // 3)
+    # Several individually true amounts coexist here. Free text can reverse their roles while
+    # passing a numeric allowlist. Preserve checked evidence, render the decision from M1.
+    sensitive_review = any(row['kind'] != 'refund' or row['receipts']
+                           for row in base.trace['counterevidence'])
+    if sensitive_review:
+        narrative['decision'] = 'engine_review_facts'
     shown = []
     for claim in dict.fromkeys(accepted):
-        text = prose(claim.statement if trusted else None, _statement(claim), f'claim:{claim.ref}:{claim.field}')
+        text = prose(claim.statement if trusted and not sensitive_review and claim not in targets else None,
+                     _statement(claim), f'claim:{claim.ref}:{claim.field}')
         if claim in targets:
-            text = f'{text} (mâu thuẫn với {targets[claim]})'
+            label = 'nhận định' if targets[claim]['kind'] == 'engine_cause' else 'bước kỳ vọng'
+            text = f"{text} (mâu thuẫn với {label} {targets[claim]['target']})"
         shown.append(replace(claim, statement=text))
 
     knowledge = sorted({tools.knowledge_refs[key] for key in payload.get('knowledge_used', [])
@@ -133,30 +217,36 @@ def checked_report(base: InvestigationReport, payload: dict, tools: Investigatio
     hypotheses = [{**item, 'statement': prose(item['statement'], f"Kiểm tra khả năng {item['code']} dựa trên các hồ sơ liên kết.",
                                               f"hypothesis:{item['code']}")}
                   for item in payload.get('proposed_hypotheses', [])
-                  if trusted and item['code'] in tools.policy.root_causes and item['refs']
+                  if trusted and not sensitive_review and item['code'] in tools.policy.root_causes and item['refs']
                   and set(item['refs']) <= checked_refs]
-    contradicts = bool(targets.keys() & set(accepted))
-    if assessment == 'alternative_suspected' and not (contradicts or (hypotheses and (knowledge or similar))):
+    conflicts = [dict(ref=claim.ref, field=claim.field, against=targets[claim])
+                 for claim in dict.fromkeys(accepted) if claim in targets]
+    disputes_cause = any(row['against']['kind'] == 'engine_cause' for row in conflicts)
+    if assessment == 'alternative_suspected' and not (disputes_cause or (hypotheses and (knowledge or similar))):
         assessment = 'insufficient'
-    questions = _gaps(payload.get('questions_for_accountant', []), tools) if trusted else []
-    gaps = _gaps(payload.get('missing_data', []), tools) if trusted else []
-    for gap, source in [(gap, 'question') for gap in questions] + [(gap, 'gap') for gap in gaps]:
-        gap['what'] = prose(gap.get('ai_what'), gap['what'], f"{source}:{gap['ref']}:{gap['field']}")
+    questions = _questions(base, payload.get('questions_for_accountant', []) if trusted else [], tools)
+    missing = _missing_data(base, payload.get('missing_data', []) if trusted else [], tools)
+    for gap in questions:
+        gap['what'] = prose(gap.pop('ai_what', None), gap['what'], f"question:{gap['ref']}:{gap['field']}")
     explanation = dict(base.explanation)
-    ai_explanation = payload.get('explanation') if trusted else None
+    recheck = any(row['against'] == {'kind': 'engine_cause', 'target': 'DUPLICATE_CAPTURE'} for row in conflicts)
+    if recheck:
+        warning = 'Giao dịch đã tính vào tổng thu báo thất bại. Cần đối chiếu lại với cổng trước khi hoàn tiền.'
+        explanation = {audience: warning for audience in explanation}
+        assessment = 'alternative_suspected'
+    ai_explanation = payload.get('explanation') if trusted and not sensitive_review and not conflicts else None
     for audience in ('accountant', 'owner'):
         if ai_explanation and audience in explanation:
             explanation[audience] = prose(ai_explanation.get(audience), explanation[audience], f'explanation:{audience}')
     used_prose = any(narrative.get(f'explanation:{a}') == 'ai' for a in ('accountant', 'owner'))
-    no_new = base.cause_status == 'verified' and not (contradicts or questions or gaps or hypotheses)
+    no_new = base.cause_status == 'verified' and not (conflicts or questions or missing or hypotheses or sensitive_review)
     if no_new and not used_prose:
         for audience, text in explanation.items():
             if 'AI không có thêm phát hiện.' not in text:
                 explanation[audience] = text + ' AI không có thêm phát hiện.'
     return replace(base, source='ai', model=model, claims=shown, rejected_claims=rejected,
-                   ai_assessment=assessment, explanation=explanation,
-                   missing_data=base.missing_data + [{key: gap[key] for key in ('what', 'holder')} for gap in gaps],
+                   ai_assessment=assessment, explanation=explanation, missing_data=missing,
                    knowledge_used=knowledge, similar_cases=similar, questions_for_accountant=[gap['what'] for gap in questions],
                    proposed_hypotheses=hypotheses,
-                   trace={**base.trace, 'question_gaps': [{k: v for k, v in gap.items() if k != 'ai_what'}
-                                                          for gap in questions], 'narrative': narrative})
+                   trace={**base.trace, 'question_gaps': questions, 'checked_conflicts': conflicts, 'narrative': narrative,
+                          'recheck_before_refund': recheck})

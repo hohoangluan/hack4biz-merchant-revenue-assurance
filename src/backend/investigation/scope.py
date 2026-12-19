@@ -1,70 +1,137 @@
-"""Bind evidence to one case and one engine evaluation."""
+"""Investigation checks over a shared, case-scoped financial evidence view."""
 from __future__ import annotations
 
-from backend.contracts.cases import case_refs
-from backend.contracts.trace import case_trace
+from datetime import datetime
+
+from backend.contracts.released_case import RECORD_FIELDS, ReleasedCase
 from backend.financial_intelligence.context import EvaluationContext
 from backend.financial_intelligence.model import FinancialStateRelease
+from .remittance import scan_cod
 
 
-RECORD_FIELDS = {
-    'sales_orders': 'channel_code fulfillment_status oms_payment_status oms_settlement_status order_time '
-                    'cancelled_at customer_payable_vnd oms_paid_amount_vnd currency',
-    'payments': 'provider_code method_code initiated_at completed_at status amount_vnd fee_vnd net_vnd',
-    'refunds': 'requested_at completed_at status amount_vnd',
-    'cod_shipments': 'carrier delivered_at cod_amount_vnd carrier_fee_vnd expected_remit_date '
-                     'remittance_status remitted_at',
-    'settlements': 'provider_code settlement_date status gross_credit_vnd gross_debit_vnd net_vnd paid_out_at',
-    'settlement_lines': 'provider_code line_type amount_vnd',
-    'bank_statement': 'booking_date value_date amount_vnd',
-    'ar_subledger': 'bank_booked_vnd cash_booked_vnd',
-}
-
-
-class CaseScope:
-    """Resolve the case and its released evidence neighborhood."""
-
+class CaseScope(ReleasedCase):
     def __init__(self, ctx: EvaluationContext, release: FinancialStateRelease, case_key: str) -> None:
-        if (ctx.merchant_id != release.merchant_id or ctx.policy.merchant_id != release.merchant_id
-                or ctx.snapshot.snapshot_digest != release.input_versions.get('snapshot_digest')
-                or ctx.policy.policy_id != release.input_versions.get('policy_id')
-                or ctx.as_of.isoformat() != release.as_of):
-            raise ValueError('investigation context does not match release')
-        case = next((item for item in case_refs(release, ctx) if item.case_key == case_key), None)
-        if case is None:
-            raise KeyError('case not found')
-        self.case = case
-        self.findings = [item for item in release.findings if item.merchant_id == case.merchant_id
-                         and item.finding_key in case.finding_keys]
-        self.trace = case_trace(ctx, release, case_key)
-        order_ids = {item.scope_id for item in self.findings if item.scope_type == 'order'}
-        order_ids.update(item.order_id for item in release.orders if item.order_id == case_key)
-        self.orders = [item for item in release.orders if item.order_id in order_ids]
-        merchant_records = {record.ref.short(): record for collection in RECORD_FIELDS
-                            for record in ctx.snapshot.records(collection)
-                            if record.merchant_id == case.merchant_id}
-        seeds = {ref for item in self.findings for ref in item.evidence}
-        seeds.update(ref for step in self.trace for ref in step.source_refs)
-        seeds.update(f'sales_orders:{order_id}' for order_id in order_ids)
-        seeds.update(ref for ref, record in merchant_records.items()
-                     if record.collection in {'refunds', 'cod_shipments', 'ar_subledger'}
-                     and record.get('order_id') in order_ids)
-        seeds.intersection_update(merchant_records)
-        links = [link for link in release.links if str(link.source) in merchant_records
-                 and str(link.target) in merchant_records]
-        neighborhood = seeds | {ref for link in links if str(link.source) in seeds or str(link.target) in seeds
-                                for ref in (str(link.source), str(link.target))}
-        self.tasks = [task for task in release.verification_tasks if task.merchant_id == case.merchant_id
-                      and (task.target in neighborhood or neighborhood.intersection(task.candidates))]
-        neighborhood.update(ref for task in self.tasks for ref in (task.target, *task.candidates)
-                            if ref in merchant_records)
-        self.links = [link for link in links if str(link.source) in neighborhood and str(link.target) in neighborhood
-                      and (link.status != 'confirmed' or str(link.source) in seeds or str(link.target) in seeds)]
-        self.records = {ref: merchant_records[ref] for ref in sorted(neighborhood)}
+        super().__init__(ctx, release, case_key)
+        self.review_binding = {}
+        self.policy_paths = {}
+        self.hypothesis_tests = []
+        self.cod_checks = {f.scope_id:scan_cod(ctx, release, f) for f in self.findings if f.code == 'COD_NOT_REMITTED'}
+        merchant_records = {r.ref.short(): r for coll in RECORD_FIELDS
+                            for r in ctx.snapshot.records(coll) if r.merchant_id == ctx.merchant_id} if self.cod_checks else {}
+        # Do not expand a possible credit into unrelated transactions via the link graph.
+        self.records.update({ref: merchant_records[ref] for check in self.cod_checks.values()
+                             for ref in check['source_refs'] if ref in merchant_records})
 
-    @property
-    def codes(self) -> list[str]:
-        return list(dict.fromkeys([self.case.primary_code, *sorted(item.code for item in self.findings)]))
+    def check_hypotheses(self, tests: list[dict], as_of: datetime) -> None:
+        """Compare like events on the released transaction. Never infer handover from delivery."""
+        self.hypothesis_tests = []
+        for test in tests:
+            for finding in self.findings:
+                if finding.code != test['code']:
+                    continue
+                ref = f'sales_orders:{finding.scope_id}'
+                order = self.records.get(ref) if ref in finding.evidence else None
+                actual = promised = None
+                # There is no verified carrier handover source in the current adapter.
+                if test['hypothesis'] == 'late_delivery' and order is not None:
+                    actual, promised = order.get('delivered_at'), order.get('promise_deliver_by')
+                observed, refs, comparison = 'unknown', [], None
+                required = test['required_evidence']
+                missing = [label for label, value in zip(required, (actual, promised))
+                           if not isinstance(value, datetime) or value.tzinfo is None]
+                if required[0] not in missing and actual > as_of:
+                    missing.append(required[0])
+                if not missing:
+                    observed = 'late' if actual > promised else 'on_time'
+                    refs = [ref]
+                    comparison = dict(actual=actual.isoformat(), promised=promised.isoformat())
+                result = test['applicability']
+                if result == 'applicable':
+                    result = {'late': 'supported', 'on_time': 'contradicted', 'unknown': 'insufficient'}[observed]
+                self.hypothesis_tests.append(dict(test, observed=observed, result=result,
+                                                  comparison=comparison, source_refs=refs, missing_evidence=missing))
+
+    def review_facts(self) -> list[dict]:
+        """Expose the operands of an M1 decision, never recompute it from neighboring records."""
+        facts = []
+        seen = set()
+        for finding in self.findings:
+            details = finding.details
+            refs = [ref for ref in finding.evidence if ref in self.records]
+            if finding.code in {'DUPLICATE_CAPTURE', 'CANCEL_NOT_REFUNDED'} and 'max_new_request_vnd' in details:
+                # The retained IDs exclude replay notifications. Keep distinct refunds even at the same amount.
+                refs = [ref for ref in refs if ref.startswith(('payments:', 'refunds:', 'sales_orders:'))]
+                receipts = {ref: self.records[ref].get('status') for ref in refs if ref.startswith('refunds:')}
+                facts.append(dict(kind='refund', source_refs=refs, receipts=receipts, **{key: details[key] for key in (
+                    'original_vnd', 'settled_vnd', 'pending_vnd', 'remaining_vnd', 'max_new_request_vnd')}))
+            elif finding.code == 'ENG_COVERAGE_UNKNOWN' and any(
+                    order.order_id == finding.scope_id and (order.refund_balance or {}).get('status') == 'unverified'
+                    for order in self.orders):
+                facts.append(dict(kind='unverified_refund', source_refs=refs))
+            elif (finding.code == 'ORDER_MAPPING_ERROR' and details.get('payment_id')
+                  and details['payment_id'] not in seen):
+                # Both accounting legs refer to a single reallocation.
+                payment = f"payments:{details['payment_id']}"
+                before = f"sales_orders:{details['from_order_id']}"
+                after = f"sales_orders:{details['to_order_id']}"
+                if {payment, before, after} <= set(refs):
+                    facts.append(dict(kind='mapping', source_refs=[payment, before, after],
+                                      payment=payment, oms_order=before, gateway_order=after))
+                    seen.add(details['payment_id'])
+            elif finding.code == 'COD_NOT_REMITTED':
+                check = self.cod_checks[finding.scope_id]
+                if check['blocked']:
+                    facts.append(dict(kind='reported_remittance', **check))
+            elif finding.code == 'PAYOUT_NETTING':
+                for ref in refs:
+                    record = self.records[ref]
+                    if record.collection == 'settlement_lines' and record.get('line_type') == 'penalty':
+                        step = next((item for item in self.trace if ref in item.source_refs
+                                     and item.step in {'platform_settlement', 'settlement'}), None)
+                        path = self.policy_paths.get(finding.code, {})
+                        decision = {k: path[k] for k in ('deadline', 'deadline_answer', 'deadline_state',
+                                    'agreement_status', 'penalty_basis') if k in path}
+                        facts.append(dict(kind='penalty', source_refs=[ref], amount_vnd=record.get('amount_vnd'),
+                                          **decision,
+                                          expected_vnd=step.expected_vnd if step else None,
+                                          actual_vnd=step.actual_vnd if step else None))
+            elif finding.code in {'ENG_BATCH_HEADER_GAP', 'ENG_BATCH_BANK_GAP', 'ENG_PAYOUT_REVERSAL'}:
+                facts.append(dict(kind='batch', source_refs=refs, **{key: details[key] for key in (
+                    'stage', 'lines_vnd', 'header_vnd', 'bank_vnd')}))
+        human = self.review_binding.get('human_review', {})
+        if human.get('status') in ('disputed', 'reported_remittance'):
+            facts.append(dict(kind='human_objection', source_refs=[], signal=human['status'],
+                              disposition_version=human['version']))
+        return facts
+
+    def decision_gaps(self) -> list[dict]:
+        """Only unresolved source fields whose answer changes the next verification step."""
+        if self.review_binding.get('human_review', {}).get('status') == 'reported_remittance':
+            return []
+        gaps = {}
+        for finding in self.findings:
+            for ref in finding.evidence:
+                row = self.records.get(ref)
+                if row is None:
+                    continue
+                if (finding.code == 'COD_NOT_REMITTED' and row.collection == 'cod_shipments'
+                        and not self.cod_checks[finding.scope_id]['blocked']):
+                    field, holder = 'remitted_at', 'carrier'
+                    question = f'Chứng từ của hãng ghi ngày chuyển tiền nào cho vận đơn {row.key}?'
+                    missing = f'Ngày chuyển tiền trên chứng từ của hãng cho vận đơn {row.key}.'
+                    impact = 'Nếu có, đối chiếu sao kê trước khi yêu cầu hãng chuyển tiền.'
+                elif (finding.code in {'DUPLICATE_CAPTURE', 'CANCEL_NOT_REFUNDED'} and finding.details.get('pending_vnd')
+                      and row.collection == 'refunds' and row.get('status') == 'pending'):
+                    field, holder = 'completed_at', 'payment_provider'
+                    question = f'Đối tác đã xác nhận kết quả cuối cùng của yêu cầu hoàn {row.key} chưa?'
+                    missing = f'Biên nhận kết quả cuối cùng của yêu cầu hoàn {row.key}.'
+                    impact = 'Chờ biên nhận và tính lại số còn phải hoàn trước khi lập yêu cầu mới.'
+                else:
+                    continue
+                if field in row.fields and row.fields[field] is None:
+                    gaps[ref, field] = dict(ref=ref, field=field, what=question, holder=holder, impact=impact,
+                                            missing=missing)
+        return list(gaps.values())
 
     @property
     def responsible_party(self) -> str | None:

@@ -1,15 +1,16 @@
 """Coordinate release consumers and replayable merchant-local events."""
+from datetime import datetime
 from pathlib import Path
 
 from backend.agents.llm import ai_mode
 from backend.governance import consent
 from backend.governance.authz import require
-from backend.investigation.api import get_report, run_investigation
+from backend.investigation.api import REPORT_KIND, get_report, run_investigation
 from backend.investigation.human import DISPOSITION_KIND
 from backend.knowledge import api as knowledge
-from backend.optimization.api import recommend
-from backend.optimization.owner import apply_owner_context, recommendation_options, validate_owner_context
-from backend.recovery.api import propose
+from backend.prevention.api import recommend
+from backend.prevention.owner import apply_owner_context, recommendation_options, validate_owner_context
+from backend.recovery.api import propose, revise
 from backend.resolution import api as resolution
 from backend.shared_state.errors import VersionConflict
 from backend.shared_state.locking import merchant_lock
@@ -17,6 +18,7 @@ from backend.shared_state.zones import ZoneStore
 
 
 from .events import EVENTS
+from .progress import Progress
 from .strategy import strategy_version
 
 def demo_cases():
@@ -32,43 +34,80 @@ class Orchestrator:
         self.llm = llm
         self.cases = demo_cases() if demo else {}
         self.degraded = {}
+        self.progress = Progress()
+        self._projected = {}
+
+    def seed_pending(self, roles):
+        marker = self.store.get('Z10', 'demo_seed', min(roles), 'current') if roles else None
+        return bool(marker and marker['pending'])
+
+    def mark_seed(self, roles, pending):
+        if roles and self.seed_pending(roles) != pending:
+            self.store.put('Z10', 'demo_seed', min(roles), 'current', {'pending': pending}, 'orchestrator')
+
+    def ensure_cases(self, release):
+        mid = release.merchant_id
+        if self._projected.get(mid) == release.release_id:
+            return
+        with merchant_lock(mid):
+            if self._projected.get(mid) != release.release_id:
+                self.store.require_active_release(mid, release.release_id)
+                resolution.sync_cases(self.store, release)
+                self._projected[mid] = release.release_id
 
     def publish(self, entry):
         ctx, release = entry.context, entry.release
         mid = release.merchant_id
         store = self.store
-        self.degraded[mid] = set()
-        try:
-            result = knowledge.build_knowledge(store, ctx, release, ctx.as_of, dataset=self.dataset)
-        except Exception:
-            result = {'status': 'degraded'}
-        if result.get('status') == 'degraded':
-            self.degraded[mid].add('knowledge')
-        resolution.evaluate_outcomes(store, release, ctx=ctx)
-        cases = resolution.sync_cases(store, release)
+        with merchant_lock(mid):
+            store.require_active_release(mid, release.release_id)
+            self.degraded[mid] = set()
+            try:
+                result = knowledge.build_knowledge(store, ctx, release, ctx.as_of, dataset=self.dataset)
+            except Exception:
+                result = {'status': 'degraded'}
+            if result.get('status') == 'degraded':
+                self.degraded[mid].add('knowledge')
+            resolution.evaluate_outcomes(store, release, ctx=ctx)
+            self.ensure_cases(release)
+            cases = resolution.queue(store, mid)
         configured = self.cases.get(mid, ())
-        priorities = [row['case_ref']['case_key'] for row in resolution.queue(store, mid)][:1]
+        priorities = [row['case_ref']['case_key'] for row in cases[:1]]
         active = {row['case_ref']['case_key']: row for row in cases}
         keys = [key for key in dict.fromkeys((*configured, *priorities)) if key in active]
         for key in keys:
-            report = get_report(store, mid, key)
-            if report and report.release_id == release.release_id and key not in configured:
+            # The foreground may have completed this case since the worker started.
+            try:
+                with self.progress.operation(release, 'case', key) as job:
+                    store.require_active_release(mid, release.release_id)
+                    latest = store.get('Z6', 'CaseLifecycle', mid, key)
+                    if not latest or latest['status'] not in ('open', 'reopened'):
+                        continue
+                    report = get_report(store, mid, key)
+                    if not report or report.release_id != release.release_id or key in configured:
+                        self._investigate(ctx, release, key, mode=None if key in configured else 'off')
+                    self.drain(ctx, release)
+                    job['source'] = self._propose(ctx, release, key).source
+            except VersionConflict:
+                store.require_active_release(mid, release.release_id)
                 continue
-            self.investigate(ctx, release, key, mode=None if key in configured else 'off')
         self.drain(ctx, release)
-        for key in keys:
-            if active[key]['status'] in ('open', 'reopened'):
-                self.propose(ctx, release, key)
-        rows = recommend(store, ctx, release, self.llm, dataset=self.dataset)
+        rows = self.recommend(ctx, release)
         if ai_mode() != 'off' and any(row['source'] == 'fallback' for row in rows):
-            self.degraded[mid].add('optimization_ai')
+            self.degraded[mid].add('prevention_ai')
 
     def investigate(self, ctx, release, key, *, mode=None):
+        with self.progress.operation(release, 'investigation', key) as job:
+            report = self._investigate(ctx, release, key, mode=mode)
+            job['source'] = report.source
+            return report
+
+    def _investigate(self, ctx, release, key, *, mode=None):
         mid = release.merchant_id
         try:
             report = run_investigation(self.store, ctx, release, key, self.llm, ctx.as_of,
                                        mode=mode or ai_mode())
-        except (KeyError, ValueError):
+        except (KeyError, ValueError, VersionConflict):
             raise
         except Exception:
             self.degraded.setdefault(mid, set()).add('investigation_ai')
@@ -79,11 +118,31 @@ class Orchestrator:
         return report
 
     def propose(self, ctx, release, key, **kwargs):
+        with self.progress.operation(release, 'case', key) as job:
+            proposal = self._propose(ctx, release, key, **kwargs)
+            job['source'] = proposal.source
+            return proposal
+
+    def _propose(self, ctx, release, key, **kwargs):
         proposal = propose(self.store, ctx, release, key, self.llm, ctx.as_of, dataset=self.dataset, **kwargs)
         self.drain(ctx, release)
         if ai_mode() != 'off' and proposal.source == 'fallback':
             self.degraded.setdefault(release.merchant_id, set()).add('recovery_ai')
         return proposal
+
+    def revise(self, ctx, release, key, version, message, body, *, principal):
+        with self.progress.operation(release, 'case', key) as job:
+            proposal = revise(self.store, ctx, release, key, version, message, body, principal=principal)
+            self.drain(ctx, release)
+            job['source'] = proposal.source
+            return proposal
+
+    def recommend(self, ctx, release):
+        with self.progress.operation(release, 'channels', None) as job:
+            rows = recommend(self.store, ctx, release, self.llm, dataset=self.dataset)
+            if rows:
+                job['source'] = 'ai' if all(r['source'] == 'ai' for r in rows) else 'fallback'
+            return rows
 
     def decide_step_two(self, release, principal, key, proposal_id, version, decision, note):
         record = resolution.decide_step_two(self.store, release, principal, key, proposal_id, version, decision, note)
@@ -139,6 +198,8 @@ class Orchestrator:
     def drain(self, ctx, release):
         mid, store = release.merchant_id, self.store
         with merchant_lock(mid):
+            if ctx is not None:
+                store.require_active_release(mid, release.release_id)
             handled = {row['key'] for row in store.list('Z10', 'event_receipt', mid)}
             for event in store.outbox(mid):
                 name, event_id = event['event'], event['event_id']
@@ -161,25 +222,51 @@ class Orchestrator:
     def _bind_plan(self, ctx, release, event):
         if event['attributes']['release_id'] == release.release_id:
             resolution.consume_plan_proposed(self.store, release.merchant_id, event)
+            # A new plan may bring a deadline forward on the same release.
+            self._projected.pop(release.merchant_id, None)
 
     def _apply_approval(self, ctx, release, event):
         resolution.consume_approval_recorded(self.store, release.merchant_id, event)
 
     def _harvest_investigation(self, ctx, release, event):
-        for hypothesis in event['attributes']['proposed_hypotheses']:
-            knowledge.submit_candidate(self.store, release.merchant_id, hypothesis, 'investigation')
+        fields = event['attributes']
+        if fields['release_id'] != release.release_id or not fields['proposed_hypotheses']:
+            return
+        subject = knowledge.case_subject(ctx, release, fields['case_key'])
+        if not subject:
+            return
+        for hypothesis in fields['proposed_hypotheses']:
+            knowledge.submit_candidate(self.store, release.merchant_id, {
+                **hypothesis, 'subject': {**subject, 'code': hypothesis['code']}}, 'investigation')
 
     def _harvest_disposition(self, ctx, release, event):
         fields, mid = event['attributes'], release.merchant_id
-        if not fields['save_as_knowledge']:
+        if (fields['release_id'] != release.release_id or fields['role'] != 'accountant'
+                or (not fields['save_as_knowledge'] and fields['disposition'] != 'corrected')):
             return
         key = event['subject_refs'][0]
         disposition = self.store.get('Z4b', DISPOSITION_KIND, mid, key, fields['version'])
-        report = get_report(self.store, mid, key)
-        if disposition and disposition['disposition'] != 'rejected':
-            code = disposition['corrected_code'] or (report.cause_codes[0] if report and report.cause_codes else None)
-            knowledge.submit_candidate(self.store, mid, dict(subject={'code': code} if code else {'topic': 'case_review'},
-                statement=disposition['note'] or 'Case reviewed by accountant.', source_refs=[]), fields['actor'])
+        if (not disposition or disposition['case_key'] != key or disposition['actor'] != fields['actor']
+                or disposition['release_id'] != release.release_id or disposition['disposition'] == 'rejected'):
+            return
+        if disposition['disposition'] == 'corrected':
+            # A delayed event must not flag a report generated after the human correction.
+            reports = self.store.history('Z4a', REPORT_KIND, mid, key)
+            cutoff = datetime.fromisoformat(disposition['at'])
+            report = next((row['payload'] for row in reversed(reports)
+                           if datetime.fromisoformat(row['created_at']) <= cutoff
+                           and row['payload']['release_id'] == release.release_id), None)
+            if report:
+                knowledge.record_correction(self.store, mid, disposition, report['knowledge_used'])
+        if not fields['save_as_knowledge'] or not disposition['save_as_knowledge'] or not disposition['note']:
+            return
+        subject = knowledge.case_subject(ctx, release, key)
+        if not subject:
+            return
+        if disposition['corrected_code']:
+            subject['code'] = disposition['corrected_code']
+        knowledge.submit_candidate(self.store, mid, dict(subject=subject, statement=disposition['note'],
+            source_refs=[f"disposition:{key}@{fields['version']}"]), fields['actor'])
 
     def _harvest_outcome(self, ctx, release, event):
         knowledge.record_case_outcome(self.store, release.merchant_id, event['subject_refs'][0], event['attributes'])
@@ -187,10 +274,11 @@ class Orchestrator:
     def _apply_context(self, ctx, release, event):
         store, mid, fields = self.store, release.merchant_id, event['attributes']
         state = store.get_entry('Z8', 'owner_context', mid, 'current')
-        if not state or state['payload']['event_id'] != event['event_id']:
-            store.put('Z8', 'owner_context', mid, 'current', {**fields, 'event_id': event['event_id']},
+        if not state or state['payload'].get('event_id') != event['event_id']:
+            # Z7a also contains earlier answers that legacy Z8 patches omitted.
+            merged = apply_owner_context(store, mid, fields['answers'])
+            store.put('Z8', 'owner_context', mid, 'current', {**fields, 'answers': merged, 'event_id': event['event_id']},
                       'orchestrator', state['version'] if state else 0)
-        apply_owner_context(store, mid, fields['answers'])
         recommend(store, ctx, release, self.llm, dataset=self.dataset)
 
     def _project_selection(self, ctx, release, event):

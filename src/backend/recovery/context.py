@@ -9,6 +9,7 @@ from backend.contracts.cases import case_order_ids, case_refs, case_trace
 from backend.financial_intelligence.context import EvaluationContext
 from backend.financial_intelligence.forecast import first_overdue_date
 from backend.financial_intelligence.model import FinancialStateRelease, Finding, Obligation, OrderState
+from backend.investigation.remittance import scan_cod
 
 
 @dataclass(frozen=True)
@@ -21,6 +22,7 @@ class RecoveryContext:
     cut: datetime
     recheck_on: date | None
     competing_targets: frozenset[str]
+    cod_checks: tuple = ()
 
     @property
     def order_ids(self) -> list[str]:
@@ -53,4 +55,5 @@ def bind_context(ctx: EvaluationContext, release: FinancialStateRelease, case_ke
     rechecks = [first_overdue_date(order.expected.due_with_grace) if order.expected.due_with_grace else order.recheck_on
                 for order in orders if order.recheck_on or order.expected.due_with_grace]
     competing = frozenset(item.target for item in release.verification_tasks if len(item.candidates) > 1)
-    return RecoveryContext(ref, findings, obligations, orders, trace, cut, min(rechecks, default=None), competing)
+    checks = tuple(scan_cod(ctx, release, f) for f in findings if f.code == 'COD_NOT_REMITTED')
+    return RecoveryContext(ref, findings, obligations, orders, trace, cut, min(rechecks, default=None), competing, checks)

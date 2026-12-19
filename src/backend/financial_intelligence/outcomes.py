@@ -35,11 +35,22 @@ def close_outcomes(ctx, current: FinancialStateRelease, diag) -> list[dict]:
         if not actual or not state or not case_key or (oid, obligation.kind) in blocked:
             continue
         amount = abs(obligation.amount_vnd)
-        if obligation.kind == 'refund_customer' and finding.code == 'CANCEL_NOT_REFUNDED':
-            payment_ids = {ref.partition(':')[2] for ref in finding.evidence if ref.startswith('payments:')}
-            refs = [row for row in actual.refunds_completed if row.get('payment_id') in payment_ids
+        if obligation.kind == 'refund_customer' and finding.code in {'CANCEL_NOT_REFUNDED', 'DUPLICATE_CAPTURE'}:
+            if state.money_state == 'unknown' or state.customer_refund_gross_vnd:
+                continue
+            bound = {p['payment_id']: p['remaining_vnd'] for p in finding.details.get('refund_allocations', ())
+                     if p['remaining_vnd']}
+            if not bound:
+                # Legacy cancellation releases had exactly one original charge.
+                ids = [ref.partition(':')[2] for ref in finding.evidence if ref.startswith('payments:')]
+                if len(ids) != 1 or finding.code != 'CANCEL_NOT_REFUNDED':
+                    continue
+                bound = {ids[0]: amount}
+            refs = [row for row in actual.refunds_completed if row.get('payment_id') in bound
                     and (at := row.get('completed_at')) and since < at <= ctx.as_of]
-            if len(payment_ids) != 1 or not refs or sum(row.get('amount_vnd') or 0 for row in refs) != amount:
+            if not refs or sum(bound.values()) != amount or any(
+                    sum(row.get('amount_vnd') for row in refs if row.get('payment_id') == pid) != expected
+                    for pid, expected in bound.items()):
                 continue
             effective_at = max(row.get('completed_at') for row in refs)
         elif obligation.kind == 'correct_books' and state.books_state == 'consistent' and state.money_state == 'received':

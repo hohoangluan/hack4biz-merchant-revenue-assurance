@@ -18,6 +18,7 @@ from backend.policy_catalog import PolicySnapshot
 
 from .actuals import OrderActuals, order_actuals
 from .context import EvaluationContext
+from .customer_balance import RefundBalance, customer_balance
 from .forecast import expected_components, first_overdue_date, forecast_order, primary_capture
 from .matching import MatchIndex
 from .model import Dim, ExpectedFacts, Finding, ImpactItem, Obligation, OrderState
@@ -57,7 +58,8 @@ class _Book:
     def add(self, scope_type: str, scope_id: str, code: str, rule_id: str, summary: str, evidence,
             impacts: list[tuple[Dim, int, str, str]] = (), exposure: int | None = 0, assumptions=(),
             obligation: tuple[str, str, int | None, bool, bool] | None = None, details: dict | None = None,
-            suffix: str = "", certainty: str = "record_backed") -> Finding:
+            suffix: str = "", certainty: str = "record_backed", refund: RefundBalance | None = None,
+            exception: bool = False) -> Finding:
         rc = self.policy.root_causes.get(code)
         fkey = f"{self.mid}:{scope_type}:{scope_id}:{code}" + (f":{suffix}" if suffix else "")
         order_id = scope_id if scope_type == "order" else None
@@ -67,31 +69,127 @@ class _Book:
             items.append(ImpactItem(ik, order_id, self.mid, dim, amount, basis, component, tuple(sorted(evidence)),
                                     certainty))
         f = Finding(fkey, "", self.mid, scope_type, scope_id, code, rc is not None,
-                    bool(rc.is_exception) if rc else False, rc.loss_stage if rc else "engine",
+                    bool(rc.is_exception) if rc else exception, rc.loss_stage if rc else "engine",
                     rc.default_owner if rc else None, rule_id, summary, tuple(sorted(set(evidence))),
                     tuple(i.impact_key for i in items), exposure, "record_backed" if certainty == "record_backed"
                     else certainty, tuple(assumptions), (), dict(details or {}))
+        f.version = digest({"code": code, "exposure": exposure, "impacts": [(i.dimension, i.amount_vnd) for i in items],
+                            "evidence": f.evidence, "assumptions": f.assumptions, "details": f.details})[:16]
         if obligation:
             kind, counterparty, amount, customer_money, books = obligation
             oid = "OBL-" + digest([fkey, kind])[:16]
             self.d.obligations.append(Obligation(oid, self.mid, kind, counterparty, amount, f"{code}:{rule_id}",
                                                  (fkey,), f.impact_keys, customer_money, books,
-                                                 details.get("due_basis") if details else None))
+                                                 details.get("due_basis") if details else None,
+                                                 original_vnd=refund.original_vnd if refund else None,
+                                                 settled_vnd=refund.settled_vnd if refund else None,
+                                                 pending_vnd=refund.pending_vnd if refund else None,
+                                                 max_new_request_vnd=refund.max_new_request_vnd if refund else None,
+                                                 version=f.version))
             f.obligation_ids = (oid,)
-        f.version = digest({"code": code, "exposure": exposure, "impacts": [(i.dimension, i.amount_vnd) for i in items],
-                            "evidence": f.evidence, "assumptions": f.assumptions})[:16]
         self.d.findings.append(f)
         self.d.impacts.extend(items)
         self.by_scope[f"{scope_type}:{scope_id}"].append(f)
         return f
 
 
-def _net(comps: dict[str, int] | None) -> int | None:
-    return sum(comps.values()) if comps else None
+def _mapping_corrections(bk: _Book, ix: MatchIndex) -> set[str]:
+    """Two signed allocation entries, one economic correction for the source payment."""
+    misallocated = set()
+    for pid, (oms, gw) in sorted(ix.pay_conflict.items()):
+        if pid in ix.payment_alias:
+            continue
+        amount = ix.payments[pid].get("amount_vnd")
+        misallocated.add(oms)
+        findings = []
+        for oid, sign in ((oms, -1), (gw, 1)):
+            f = bk.add("order", oid, "ORDER_MAPPING_ERROR", "DX-MAP-01",
+                       "OMS order id and gateway order reference point to different orders; gateway reference wins",
+                       [f"payments:{pid}", f"sales_orders:{oms}", f"sales_orders:{gw}"],
+                       [(Dim.ALLOCATION, sign * amount, "payment_allocation", "gateway_ref_precedence")]
+                       if amount is not None else [], suffix=pid,
+                       details=dict(payment_id=pid, from_order_id=oms, to_order_id=gw))
+            findings.append(f)
+        key = "OBL-" + digest([ix.merchant_id, "correct_mapping", pid])[:16]
+        for finding in findings:
+            finding.obligation_ids = (key,)
+        bk.d.obligations.append(Obligation(
+            key, ix.merchant_id, "correct_books", "merchant_finance", amount, "ORDER_MAPPING_ERROR:DX-MAP-01",
+            tuple(f.finding_key for f in findings), tuple(k for f in findings for k in f.impact_keys),
+            False, True, version=digest([f.version for f in findings])[:16]))
+    return misallocated
+
+
+def _customer_refund(bk: _Book, ix: MatchIndex, order: Record, a: OrderActuals, balance: RefundBalance,
+                     cancelled: bool, st: dict) -> None:
+    """Keep a gross customer obligation separate from the associated net merchant excess."""
+    if cancelled:
+        code, rule, component = "CANCEL_NOT_REFUNDED", "DX-CANC-02", "cancelled"
+        summary = "cancelled order with a remaining customer balance"
+    else:
+        code, rule, component = "DUPLICATE_CAPTURE", "DX-DUP-02", "duplicate"
+        summary = "successful captures exceed the payable amount after completed refunds"
+    refs = [f"sales_orders:{order.key}"] + [f"payments:{p.key}" for p in a.ok_captures]
+    refs.extend(f"refunds:{rf.key}" for rf in ix.refunds_by_order.get(order.key, ()))
+    refs.extend(f"settlement_lines:{line.key}" for line in a.lines)
+    gross = balance.remaining_vnd
+    net = 0
+    for part in balance.allocations:
+        received = a.received_for_payment(part["payment_id"])
+        if received is None:
+            # Gross remains payable regardless of whether the processor has paid the merchant.
+            st["unknown"] = True
+            bk.d.uncertainties.append(Uncertainty("coverage_gap", f"sales_orders:{order.key}",
+                                                  "no receipt bound to excess capture"))
+            continue
+        applied = part["captured_vnd"] - part["original_vnd"]
+        net += max(0, min(part["remaining_vnd"], received - applied))
+    impacts = [(Dim.CUSTOMER_REFUND, gross, component + "_gross", "original gross less completed refunds")]
+    if not st["unknown"]:
+        impacts.append((Dim.EXCESS, net, component + "_net", "net receipt for outstanding excess"))
+    bk.add("order", order.key, code, rule, summary, refs, impacts, None if st["unknown"] else -net,
+           obligation=("refund_customer", "customer", gross, True, True), details=balance.details(), refund=balance)
+    st.update(refund_gross=gross, money="excess")
 
 
 def _paid_status(ctx: EvaluationContext, order: Record) -> bool:
     return (order.get("oms_payment_status") or "") in ctx.engine_config.oms_collected_statuses
+
+
+def _settlement_gaps(bk: _Book, ix: MatchIndex, has: dict) -> set[str]:
+    """Retain the two signed differences independently, without pro-rating a batch to orders."""
+    affected = set()
+    for sid in sorted(ix.unbalanced_settlements):
+        lines, header, bank = ix.settlement_amounts(sid)
+        order_ids = sorted({ix.line_order[row.key] for row in ix.lines_by_settlement[sid]} - {None})
+        movements = ix.bank_by_settlement.get(sid, ())
+        refs = [f"settlements:{sid}"] + [f"settlement_lines:{row.key}" for row in ix.lines_by_settlement[sid]]
+        refs.extend(f"bank_statement:{row.key}" for row in movements)
+        details = dict(order_ids=order_ids, lines_vnd=lines, header_vnd=header, bank_vnd=bank)
+        partner = ix.settlements[sid].get("provider_code")
+        gaps = []
+        if lines is not None and lines != header and has["settlement_components"]:
+            gaps.append(("ENG_BATCH_HEADER_GAP", "detail_minus_header", lines - header))
+        if bank is not None and header != bank and has["bank_absence"]:
+            gaps.append(("ENG_BATCH_BANK_GAP", "header_minus_bank", header - bank))
+        for code, stage, gap in gaps:
+            dim = Dim.SHORTFALL if gap > 0 else Dim.EXCESS
+            target = ("settlement", sid)
+            suffix = ""
+            if (stage == "header_minus_bank" and bank == 0 and header == lines and header > 0
+                    and any(ix.bank_class[row.key].rule_id == "BK-REVERSAL" for row in movements)
+                    and (oid := ix.sole_order(sid))):
+                # Both the credit and its reversal bind to a single order. Never
+                # report this again as a late payment or as a second batch loss.
+                target, suffix, code = ("order", oid), sid, "ENG_PAYOUT_REVERSAL"
+            affected.update(order_ids)
+            bk.add(*target, code, "DX-BATCH-01", "settlement requires reconciliation: " + stage, refs,
+                   [(dim, abs(gap), stage, stage)], gap, details={**details, "stage": stage, "settlement_id": sid},
+                   obligation=("verify_settlement", partner, abs(gap), False, False), suffix=suffix,
+                   certainty="provisional", exception=True)
+            bk.d.uncertainties.append(Uncertainty("unexplained_residual", f"settlements:{sid}", stage,
+                                                  candidates=tuple(refs)))
+    return affected
 
 
 def _books_cash(ar: Record | None) -> int:
@@ -121,10 +219,8 @@ def diagnose(ctx: EvaluationContext, policy: PolicySnapshot, ix: MatchIndex, cap
     money_usable = has["settlement_components"] and has["bank_receipt"]
     missing = {k: v.reasons for k, v in caps.items() if not v.available}
 
-    conflict_orders: dict[str, tuple[str, str, Record]] = {}
-    for pid, (oms, gw) in ix.pay_conflict.items():
-        conflict_orders[oms] = (oms, gw, ix.payments[pid])
-        conflict_orders[gw] = (oms, gw, ix.payments[pid])
+    misallocated = _mapping_corrections(bk, ix)
+    batch_review = _settlement_gaps(bk, ix, has)
 
     states: dict[str, dict] = {}
     for oid in sorted(ix.orders):
@@ -141,7 +237,7 @@ def diagnose(ctx: EvaluationContext, policy: PolicySnapshot, ix: MatchIndex, cap
 
         if f.rail_basis == "domestic_fallback":
             bk.d.uncertainties.append(Uncertainty("rail_unverified", f"sales_orders:{oid}",
-                                                  "observed fee matches no contracted rail"))
+                                                  "observed fees do not establish a unique rail"))
 
         def unknown(gap_caps: list[str], why: str) -> None:
             gaps = tuple(g for c in gap_caps for g in missing.get(c, ()))
@@ -150,20 +246,9 @@ def diagnose(ctx: EvaluationContext, policy: PolicySnapshot, ix: MatchIndex, cap
             bk.d.uncertainties.append(Uncertainty("coverage_gap", f"sales_orders:{oid}", why, gaps))
             st["unknown"] = True
 
-        # ---------------------------------------------------------------- order mapping conflict
-        if oid in conflict_orders:
-            oms, gw, p = conflict_orders[oid]
-            amount = p.get("amount_vnd") or 0
-            sign = 1 if oid == gw else -1
-            bk.add(*scope, "ORDER_MAPPING_ERROR", "DX-MAP-01",
-                   "OMS order id and gateway order reference point to different orders; gateway reference wins",
-                   [f"payments:{p.key}", f"sales_orders:{oms}", f"sales_orders:{gw}"],
-                   [(Dim.ALLOCATION, sign * amount, "payment_allocation", "gateway_ref_precedence")], 0,
-                   ("exposure kept at 0 while the allocation is corrected (C02 O1 open)",),
-                   ("correct_books", "merchant_finance", amount, False, True))
-            if oid == oms and not a.ok_captures:
-                st["money"] = "misallocated"
-                continue
+        if oid in misallocated and not a.ok_captures:
+            st["money"] = "misallocated"
+            continue
 
         # ---------------------------------------------------------------- no successful capture
         if not a.ok_captures:
@@ -214,40 +299,27 @@ def diagnose(ctx: EvaluationContext, policy: PolicySnapshot, ix: MatchIndex, cap
             continue
 
         # ---------------------------------------------------------------- successful capture(s)
-        extra = [p for p in a.ok_captures[1:] if p.get("provider_txn_id") != a.ok_captures[0].get("provider_txn_id")]
-        excluded = {p.key for p in extra}
-        if extra:
-            gross = sum(p.get("amount_vnd") or 0 for p in extra)
-            got, assum = 0, []
-            for p in extra:
-                rcv = a.received_for_payment(p.key)
-                if rcv is None:
-                    rcv = f.investigation_net_vnd or 0
-                    assum.append(f"payments:{p.key} not yet paid out; expected net used")
-                got += rcv
-            bk.add(*scope, "DUPLICATE_CAPTURE", "DX-DUP-01", "two successful captures for one order",
-                   ev_order + [f"payments:{p.key}" for p in a.ok_captures],
-                   [(Dim.EXCESS, got, "duplicate_net", "net of the extra capture"),
-                    (Dim.CUSTOMER_REFUND, gross, "duplicate_gross", "gross of the extra capture")], -got, assum,
-                   ("refund_customer", "customer", gross, True, True))
-            st["refund_gross"] += gross
-            st["money"] = "excess"
-
-        if (o.get("fulfillment_status") or "") in cfg.cancelled_statuses and not a.refunds_completed:
-            if not has["refund_absence"]:
-                unknown(["refund_absence"], "cannot confirm that no refund exists")
-            else:
-                got = _net(a.components(excluded)) if a.received_lines else None
-                assum = ()
-                if got is None:
-                    got, assum = f.investigation_net_vnd or 0, ("payout not yet received; expected net used",)
-                gross = pay.get("amount_vnd") or 0
-                bk.add(*scope, "CANCEL_NOT_REFUNDED", "DX-CANC-01", "order cancelled, money received, no refund",
-                       ev_order + [f"payments:{pay.key}"], [(Dim.EXCESS, got, "cancelled_net", "net received"),
-                                                            (Dim.CUSTOMER_REFUND, gross, "cancelled_gross", "captured")],
-                       -got, assum, ("refund_customer", "customer", gross, True, True))
-                st["refund_gross"] += gross
-                st["money"] = "excess"
+        balance = customer_balance(ctx, ix, oid)
+        if balance.conflict or (balance.original_vnd and not (has["refund_absence"] and has["capture_absence"])):
+            ev_order.extend(sorted(ix.money_conflicts.get(oid, ())))
+            ev_order.extend(f"payments:{p.key}" for p in a.ok_captures)
+            ev_order.extend(f"refunds:{row.key}" for row in ix.refunds_by_order.get(oid, ()))
+            ev_order.extend(f"settlement_lines:{line.key}" for line in a.lines if line.get("line_type") == "refund")
+            st["refund_balance"] = dict(original_vnd=None, settled_vnd=None, pending_vnd=None, remaining_vnd=None,
+                                        max_new_request_vnd=0, status="unverified")
+            unknown([] if balance.conflict else ["refund_absence", "capture_absence"],
+                    balance.conflict or "cannot confirm outstanding customer refund")
+            continue
+        if balance.original_vnd:
+            st["refund_balance"] = balance.details()
+        cancelled = o.get("fulfillment_status") in cfg.cancelled_statuses
+        excluded = {part["payment_id"] for part in balance.allocations
+                    if not cancelled and part["original_vnd"] == part["captured_vnd"]}
+        if balance.remaining_vnd:
+            _customer_refund(bk, ix, o, a, balance, cancelled, st)
+        if not cancelled:
+            st["excess_sale"] = sum(part["original_vnd"] for part in balance.allocations
+                                    if part["payment_id"] not in excluded)
 
         for b in a.provider_debits:
             amt = -(b.get("amount_vnd") or 0)
@@ -266,10 +338,16 @@ def diagnose(ctx: EvaluationContext, policy: PolicySnapshot, ix: MatchIndex, cap
             continue
 
         if a.received_lines:
+            if oid in batch_review:
+                st["money"] = st["money"] or "batch_review"
             _reconcile_received(bk, ctx, policy, ix, o, f, a, excluded, st)
             continue
 
         # ---------------------------------------------------------------- nothing received yet
+        if any(line.get("settlement_id") in ix.ambiguous_settlements | ix.unbalanced_settlements
+               for line in a.pending_lines):
+            unknown([], "settlement references or totals require verification before attributing cash")
+            continue
         due = f.due_with_grace
         net = f.investigation_net_vnd
         is_cod = method in cfg.carrier_methods
@@ -293,7 +371,8 @@ def diagnose(ctx: EvaluationContext, policy: PolicySnapshot, ix: MatchIndex, cap
                        "successful capture, no payout line after due date + grace, not on hold",
                        ev_order + [f"payments:{pay.key}"], [(Dim.SHORTFALL, net, "expected_net", f.rail_basis or "")],
                        net, f.assumptions, ("collect_from_partner", pay.get("provider_code"), net, False, False),
-                       details={"due_with_grace": due})
+                       details={"due_with_grace": due},
+                       certainty="assumed" if f.rail_basis == "domestic_fallback" else "record_backed")
             st["money"] = st["money"] or "short"
         else:
             if not has[need]:
@@ -366,7 +445,7 @@ def _reconcile_received(bk: _Book, ctx, policy, ix, o: Record, f: ExpectedFacts,
     residual: dict[str, int] = {}
 
     # sale: shipping omitted is an exact, evidence-backed shape of the delta
-    d_sale = act.get("sale", 0) - exp["sale"]
+    d_sale = act.get("sale", 0) - exp["sale"] - st.get("excess_sale", 0)
     ship = o.get("shipping_customer_vnd") or 0
     if d_sale == -ship and ship > 0 and exp["sale"] != 0:
         bk.add("order", oid, "SHIPPING_OMITTED", "DX-SHIP-01", "sale line lacks exactly the customer shipping fee",
@@ -378,7 +457,17 @@ def _reconcile_received(bk: _Book, ctx, policy, ix, o: Record, f: ExpectedFacts,
 
     for comp in ("platform_subsidy",):
         d = act.get(comp, 0) - exp[comp]
-        if d:
+        if d < 0:
+            bk.add("order", oid, "ENG_UNEXPLAINED_RESIDUAL", "DX-SUB-01",
+                   "expected platform subsidy missing from the settlement; verify eligibility", ev,
+                   [(Dim.SHORTFALL, -d, comp, "expected subsidy - settled subsidy")], -d,
+                   obligation=("verify_settlement", prov, -d, False, False),
+                   details={"residual_by_component": {comp: d}, "total": d}, suffix=comp,
+                   certainty="provisional", exception=True)
+            bk.d.uncertainties.append(Uncertainty("unexplained_residual", f"sales_orders:{oid}",
+                                                  "verify eligibility and settlement of the platform subsidy"))
+            st["money"] = st["money"] or "short"
+        elif d:
             residual[comp] = d
 
     for comp in FEE_COMPONENTS:
@@ -494,26 +583,30 @@ def _cash_drawer(bk: _Book, ctx, ix: MatchIndex, has, missing) -> None:
             t = pay.get("completed_at") or pay.get("initiated_at")
             by_day[t.date()].append(o)
     for day, rec in sorted(ix.cash_days.items()):
-        var = rec.get("variance_vnd")
-        if var is None or var >= 0:
+        expected, counted = rec.get("expected_cash_vnd"), rec.get("counted_cash_vnd")
+        if expected is None or counted is None:
+            continue
+        var = counted - expected
+        if not var:
             continue
         if not has["cash_drawer"]:
             continue
         orders = by_day.get(day, [])
         ev = [f"cash_drawer_daily:{rec.key}"]
+        scope = "merchant_day", f"{ix.merchant_id}:{day.isoformat()}"
         if orders:
-            # sandbox reporting convention: largest payable, tie -> largest order id
+            # Sandbox reporting anchor only. The economic scope remains this drawer day.
             target = max(orders, key=lambda o: (o.get("customer_payable_vnd") or 0, o.key))
-            bk.add("order", target.key, "CASH_DRAWER_SHORT", "DX-CASH-01",
-                   f"cash count short on {day.isoformat()}; reported on the largest cash order of the day",
-                   ev + [f"sales_orders:{target.key}"], [(Dim.SHORTFALL, -var, "cash_drawer", "|variance|")], -var,
-                   obligation=("recover_cash_shortage", "store", -var, False, True),
-                   details={"business_date": day, "merchant_day": True})
-        else:
-            bk.add("merchant_day", f"{ix.merchant_id}:{day.isoformat()}", "CASH_DRAWER_SHORT", "DX-CASH-02",
-                   "cash count short on a day without cash orders", ev,
-                   [(Dim.SHORTFALL, -var, "cash_drawer", "|variance|")], -var,
-                   obligation=("recover_cash_shortage", "store", -var, False, True))
+            scope = "order", target.key
+            ev.append(f"sales_orders:{target.key}")
+        short = var < 0
+        bk.add(*scope, "CASH_DRAWER_SHORT" if short else "ENG_CASH_DRAWER_EXCESS", "DX-CASH-01",
+               f"cash count differs from expected drawer balance on {day.isoformat()}", ev,
+               [(Dim.SHORTFALL if short else Dim.EXCESS, abs(var), "cash_drawer", "counted - expected")], -var,
+               obligation=("recover_cash_shortage" if short else "verify_cash_drawer", "store", abs(var), False, True),
+               details={"business_date": day, "merchant_day": True, "reported_variance_vnd": rec.get("variance_vnd"),
+                        "counted_vnd": counted, "expected_vnd": expected, "computed_variance_vnd": var},
+               certainty="record_backed" if short else "provisional", exception=True)
 
 
 # ---------------------------------------------------------------------------- order states
@@ -531,6 +624,8 @@ def _finalize_states(bk: _Book, ix: MatchIndex, states: dict[str, dict], has) ->
         if "CHARGEBACK" in codes or "CASH_DRAWER_SHORT" in codes:
             if st["money"] not in ("excess",):
                 st["money"] = "realized_loss" if not st["unknown"] else st["money"]
+        if "ENG_CASH_DRAWER_EXCESS" in codes:
+            st["money"] = "excess"
         money = "unknown" if st["unknown"] else (st["money"] or "no_capture")
         exp = None
         if not st["unknown"]:
@@ -551,9 +646,10 @@ def _finalize_states(bk: _Book, ix: MatchIndex, states: dict[str, dict], has) ->
             books = "consistent"
         f = bk.d.expected[oid]
         a = bk.d.actuals[oid]
-        verification = "needs_verification" if any(
+        verification = "needs_verification" if money == "batch_review" or any(
             x.verification_status != "record_backed" or (x.code.startswith("ENG_") and x.code != "ENG_UNPAID_NO_CAPTURE")
             for x in fs) else "record_backed"
         bk.d.orders.append(OrderState(oid, ix.merchant_id, o.get("channel_code"), f, a.attributed_receipt_vnd, money,
                                       books, primary, exp, st["transit"], st["refund_gross"],
-                                      tuple(sorted(x.finding_key for x in fs)), verification, st["recheck"]))
+                                      tuple(sorted(x.finding_key for x in fs)), verification, st["recheck"],
+                                      st.get("refund_balance")))

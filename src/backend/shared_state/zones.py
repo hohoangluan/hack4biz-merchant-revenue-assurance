@@ -14,7 +14,7 @@ from .errors import VersionConflict
 ZONE_OWNERS = MappingProxyType({
     'Z1': 'data_integration', 'Z2': 'policy_catalog', 'Z3': 'financial_intelligence',
     'Z4a': 'investigation', 'Z4b': 'investigation', 'Z5': 'recovery', 'Z6': 'resolution',
-    'Z7a': 'optimization', 'Z7b': 'optimization', 'Z7c': 'orchestrator', 'Z8': 'orchestrator',
+    'Z7a': 'prevention', 'Z7b': 'prevention', 'Z7c': 'orchestrator', 'Z8': 'orchestrator',
     'Z9': 'governance', 'Z10': 'orchestrator', 'Z11': 'knowledge',
 })
 
@@ -53,18 +53,37 @@ class ZoneStore:
     def __init__(self, db) -> None:
         self._db = db
 
+    def archived_release(self, mid: str, release_id: str) -> dict | None:
+        read = getattr(self._db, 'get_release', None)
+        record = read(release_id) if read else None
+        if record and record['merchant_id'] == mid:
+            data = record['payload']
+            if data['merchant_id'] == mid and data['release_id'] == release_id:
+                return data
+        return None
+
+    def require_active_release(self, mid: str, release_id: str) -> None:
+        """Check the committed financial head under the same merchant lock as the write."""
+        read_head = getattr(self._db, 'active_release', None)
+        if read_head is not None:
+            head = read_head(mid)
+            if not head or head['release_id'] != release_id:
+                raise VersionConflict('financial evidence changed, reload the case')
+
     def put(self, zone: str, kind: str, merchant_id: str, key: str, payload: dict, author: str,
             expected_version: int | None = None, *, expected_revision: int | None = None,
-            active_guard: ActiveGuard | None = None) -> dict:
+            active_guard: ActiveGuard | None = None, expected_release_id: str | None = None) -> dict:
         validate_artifact_write(merchant_id, zone, author, payload)
         if not all(isinstance(part, str) and part for part in (merchant_id, kind, key)):
             raise ValueError('artifact identity must be nonempty')
         for expected in (expected_version, expected_revision):
             if expected is not None and (type(expected) is not int or expected < 0):
                 raise ValueError('CAS must be a nonnegative integer')
+        if expected_release_id is not None and (not isinstance(expected_release_id, str) or not expected_release_id):
+            raise ValueError('invalid expected financial release')
         return self._db.put_artifact(merchant_id, zone, kind, key, dict(
             payload=payload, author=author, expected_version=expected_version,
-            expected_revision=expected_revision, active_guard=active_guard))
+            expected_revision=expected_revision, active_guard=active_guard, expected_release_id=expected_release_id))
 
     def get_entry(self, zone: str, kind: str, merchant_id: str, key: str,
                   version: int | None = None) -> dict | None:

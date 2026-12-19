@@ -4,6 +4,7 @@ from backend.governance.validation import validate_amounts
 from .actions import Option
 
 RATIONALES = {
+    'refund_pending': 'Đã có yêu cầu hoàn đang chờ. Đối chiếu trạng thái và mã giao dịch hoàn trước khi lập yêu cầu mới.',
     'customer_first': 'Ưu tiên xem xét hoàn khoản thu thừa cho khách; đối chiếu tiền của cửa hàng riêng.',
     'inside_window': 'Khoản tiền vẫn trong hạn đối soát. Chờ đến ngày kiểm tra lại thay vì khiếu nại ngay.',
     'observed_arrival': 'Hồ sơ tương tự có chứng từ tiền tự về cho phép kiểm tra lại một lần; đây không phải hạn thanh toán mới.',
@@ -23,6 +24,8 @@ def reasons_for(option: Option) -> list[str]:
     if kind == 'refund':
         return ['customer_first']
     if kind == 'wait_and_recheck':
+        if 'refund_pending' in option.preconditions:
+            return ['refund_pending']
         return ['observed_arrival'] if 'historical_recheck' in option.preconditions else ['inside_window']
     if kind == 'no_action':
         return ['no_action']

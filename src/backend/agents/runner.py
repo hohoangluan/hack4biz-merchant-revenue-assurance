@@ -133,6 +133,11 @@ def run_agent(prompt: Prompt, *, merchant_id: str, context: dict, schema: dict,
             for definition, safe in zip(definitions, safe_definitions):
                 safe['function']['description'] = mask_pii(definition['function']['description'],
                                                           known_values=sensitive, authored='scan')
+            if round_no == MAX_ROUNDS and definitions:
+                # No time remains for reading a result. Let the model finish from its verified reads.
+                safe_definitions = []
+                messages.append({'role': 'user', 'content': 'Final turn. Return the requested JSON now. '
+                                 'Use only evidence already read. Mark missing data as unknown.'})
             reply = llm.complete(prompt.agent, mask_pii(messages, known_values=sensitive, authored='guard'), safe_definitions,
                                  timeout=remaining)
             if time.monotonic() >= deadline:

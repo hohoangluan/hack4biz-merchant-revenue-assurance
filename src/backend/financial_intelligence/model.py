@@ -76,13 +76,14 @@ class ExpectedFacts:
     rail_basis: str | None = None              # single_rail | fee_match | domestic_fallback
     paid_amount_vnd: int | None = None
     components: dict[str, int] | None = None   # expected settlement components (signed, merchant view)
-    contractual_net_vnd: int | None = None     # Appendix A contractual forecast (null when rail unknown)
+    contractual_net_vnd: int | None = None     # Appendix A forecast, including labelled domestic assumptions
     investigation_net_vnd: int | None = None   # internal valuation, not a promised payout
     expected_payout_date: date | None = None
     due_with_grace: date | None = None
     investigation_payout_date: date | None = None
     assumptions: tuple[str, ...] = ()
     time_basis: str | None = None              # completed_at | initiated_at | order_time
+    capture_schedule: tuple[dict[str, Any], ...] = ()   # distinct split tenders only
 
 
 @dataclass(frozen=True)
@@ -135,6 +136,12 @@ class Obligation:
     involves_books: bool
     due_basis: str | None = None
     status: str = "open"
+    # A positive remaining customer balance need not permit a new request.
+    original_vnd: int | None = None
+    settled_vnd: int | None = None
+    pending_vnd: int | None = None
+    max_new_request_vnd: int | None = None
+    version: str = ""
 
 
 @dataclass
@@ -153,6 +160,7 @@ class OrderState:
     finding_keys: tuple[str, ...]
     verification: str
     recheck_on: date | None = None
+    refund_balance: dict[str, Any] | None = None   # also retained when fully settled or awaiting verification
 
 
 @dataclass(frozen=True)

@@ -55,9 +55,16 @@ class MatchIndex:
     pay_order: dict[str, str | None] = field(default_factory=dict)           # payment_id -> resolved order
     pay_conflict: dict[str, tuple[str, str]] = field(default_factory=dict)   # payment_id -> (oms order, gateway order)
     pays_by_order: dict[str, list[Record]] = field(default_factory=lambda: defaultdict(list))
-    pay_by_txn: dict[str, Record] = field(default_factory=dict)
+    pay_by_txn: dict[tuple[str, str], Record] = field(default_factory=dict)
+    payment_alias: dict[str, str] = field(default_factory=dict)
+    money_conflicts: dict[str, set[str]] = field(default_factory=lambda: defaultdict(set))
     settlements: dict[str, Record] = field(default_factory=dict)
-    settlement_bank: dict[str, Record] = field(default_factory=dict)        # settlement_id -> payout bank line
+    settlement_bank: dict[str, Record] = field(default_factory=dict)        # last linked movement, for date lookups
+    bank_by_settlement: dict[str, list[Record]] = field(default_factory=dict)
+    lines_by_settlement: dict[str, list[Record]] = field(default_factory=lambda: defaultdict(list))
+    netted_settlements: set[str] = field(default_factory=set)
+    unbalanced_settlements: set[str] = field(default_factory=set)
+    ambiguous_settlements: set[str] = field(default_factory=set)
     line_order: dict[str, str | None] = field(default_factory=dict)          # line_id -> order
     lines_by_order: dict[str, list[Record]] = field(default_factory=lambda: defaultdict(list))
     lines_by_payment: dict[str, list[Record]] = field(default_factory=lambda: defaultdict(list))
@@ -82,8 +89,20 @@ class MatchIndex:
         return sorted(self.pays_by_order.get(order_id, ()), key=_pay_sort)
 
     def settled(self, line: Record) -> bool:
-        """A settlement line counts as received once its header reached the bank."""
-        return line.get("settlement_id") in self.settlement_bank
+        """Components can be compared once there is a bank movement or documented zero netting."""
+        sid = line.get("settlement_id")
+        return sid in self.bank_by_settlement or sid in self.netted_settlements
+
+    def sole_order(self, sid: str) -> str | None:
+        targets = {self.line_order[row.key] for row in self.lines_by_settlement[sid]}
+        return next(iter(targets)) if len(targets) == 1 else None
+
+    def settlement_amounts(self, sid: str) -> tuple[int | None, int | None, int | None]:
+        lines = self.lines_by_settlement.get(sid)
+        bank = self.bank_by_settlement.get(sid)
+        return (sum(line.get("amount_vnd") for line in lines) if lines else None,
+                self.settlements[sid].get("net_vnd"),
+                sum(row.get("amount_vnd") for row in bank) if bank else None)
 
 
 def _pay_sort(p: Record):
@@ -93,6 +112,67 @@ def _pay_sort(p: Record):
 
 def _mine(rec: Record, mid: str) -> bool:
     return rec.merchant_id == mid
+
+
+def _index_transactions(ix: MatchIndex) -> None:
+    """One provider transaction may have multiple notification IDs. Preserve source links."""
+    grouped = defaultdict(list)
+    for p in ix.payments.values():
+        if p.get("provider_code") and p.get("provider_txn_id"):
+            grouped[p.get("provider_code"), p.get("provider_txn_id")].append(p)
+    for key, rows in sorted(grouped.items()):
+        # An earlier pending notification can be superseded by a terminal state.
+        terminal = [p for p in rows if p.get("status") not in {"pending", "held"}] or rows
+        first = min(terminal, key=_pay_sort)
+        signatures = {(ix.pay_order[p.key], p.get("method_code"), p.get("amount_vnd")) for p in rows}
+        if len(signatures) > 1 or len({p.get("status") for p in terminal}) > 1:
+            for p in rows:
+                if oid := ix.pay_order[p.key]:
+                    ix.money_conflicts[oid].update(str(r(row)) for row in rows)
+            continue
+        ix.pay_by_txn[key] = first
+        for p in rows:
+            if p != first:
+                ix.payment_alias[p.key] = first.key
+                ix.links.append(Link("payment->payment", r(p), r(first), "provider transaction", "MT-REPLAY-01"))
+    if ix.payment_alias:
+        for oid, rows in ix.pays_by_order.items():
+            ix.pays_by_order[oid] = [p for p in rows if p.key not in ix.payment_alias]
+        ix.links = [link for link in ix.links if not (link.relation == "payment->order"
+                    and link.status == "confirmed" and link.source.key in ix.payment_alias)]
+
+
+def _index_refunds(ix: MatchIndex, snapshot: NormalizedDataSnapshot) -> None:
+    """Bind by capture first. Replayed provider refund IDs count once across this merchant."""
+    grouped = defaultdict(list)
+    for rf in snapshot.records("refunds"):
+        if not _mine(rf, ix.merchant_id):
+            continue
+        pid = rf.get("payment_id")
+        pid = ix.payment_alias.get(pid, pid)
+        payment = ix.payments.get(pid)
+        oid = ix.pay_order.get(pid)
+        claimed = rf.get("order_id")
+        ref = rf.get("provider_refund_id")
+        if (not oid or (claimed and claimed != oid) or not ref or not payment.get("provider_code")
+                or payment.get("status") not in CAPTURE_OK):
+            for target in {oid, claimed} & ix.orders.keys():
+                ix.money_conflicts[target].add(str(r(rf)))
+            continue
+        grouped[payment.get("provider_code"), ref].append((payment, rf))
+    for _, rows in sorted(grouped.items()):
+        terminal = [(p, rf) for p, rf in rows if rf.get("status") != "pending"] or rows
+        payment, refund = min(terminal, key=lambda pair: pair[1].key)
+        if (len({(p.key, rf.get("amount_vnd")) for p, rf in rows}) > 1
+                or len({(rf.get("status"), rf.get("completed_at")) for _, rf in terminal}) > 1):
+            for p, _ in rows:
+                ix.money_conflicts[ix.pay_order[p.key]].update(str(r(rf)) for _, rf in rows)
+            continue
+        ix.refunds_by_order[ix.pay_order[payment.key]].append(refund)
+        ix.links.append(Link("refund->payment", r(refund), r(payment), "payment_id", "MT-RF-01"))
+        for _, row in rows:
+            if row != refund:
+                ix.links.append(Link("refund->refund", r(row), r(refund), "provider refund", "MT-REPLAY-02"))
 
 
 def build_index(snapshot: NormalizedDataSnapshot, contracted_providers: frozenset[str],
@@ -134,14 +214,14 @@ def build_index(snapshot: NormalizedDataSnapshot, contracted_providers: frozense
         if gw and oms and gw != oms:
             ix.pay_conflict[p.key] = (oms, gw)
             ix.links.append(Link("payment->order", r(p), Ref("sales_orders", oms), "order_id", "MT-REF-02", "conflict"))
-        if p.get("provider_txn_id"):
-            ix.pay_by_txn[p.get("provider_txn_id")] = p
+    _index_transactions(ix)
 
     # 3. settlement lines -> payment / order; adjustment without order ref -> period
     ix.settlements = {s.key: s for s in snapshot.records("settlements") if _mine(s, mid)}
     for line in sorted((x for x in snapshot.records("settlement_lines") if _mine(x, mid)), key=lambda x: x.key):
+        ix.lines_by_settlement[line.get("settlement_id")].append(line)
         txn, ref = line.get("provider_txn_id"), line.get("channel_order_ref")
-        pay = ix.pay_by_txn.get(txn) if txn else None
+        pay = ix.pay_by_txn.get((line.get("provider_code"), txn)) if txn else None
         by_pay = ix.pay_order.get(pay.key) if pay else None
         by_ref = ix.order_by_ref.get(ref) if ref else None
         if pay:
@@ -169,28 +249,39 @@ def build_index(snapshot: NormalizedDataSnapshot, contracted_providers: frozense
     for b in ix.bank_lines.values():
         if b.get("end_to_end_id"):
             e2e[b.get("end_to_end_id")].append(b)
+    headers = defaultdict(list)
+    for s in ix.settlements.values():
+        if ref := s.get("bank_reference"):
+            headers[ref].append(s.key)
     for s in sorted(ix.settlements.values(), key=lambda x: x.key):
         ref = s.get("bank_reference")
-        hits = e2e.get(ref, []) if ref else []
-        if len(hits) == 1:
-            ix.settlement_bank[s.key] = hits[0]
-            ix.links.append(Link("settlement->bank", r(s), r(hits[0]), f"end_to_end_id={ref}", "MT-E2E-01"))
-        elif len(hits) > 1:
-            ix.ambiguities.append(Ambiguity("ambiguous_match", f"settlements:{s.key}", "end_to_end_id on several lines",
-                                            tuple(f"bank_statement:{h.key}" for h in hits)))
+        hits = sorted(e2e.get(ref, ()), key=lambda b: (b.get("booking_date") or date.min, b.key))
+        if hits and (len(headers[ref]) != 1 or any(
+                b.get("account_no") and s.get("bank_account_no") and b.get("account_no") != s.get("bank_account_no")
+                for b in hits)):
+            ix.ambiguous_settlements.add(s.key)
+            ix.ambiguities.append(Ambiguity("ambiguous_match", f"settlements:{s.key}",
+                                            "bank reference shared by batches or conflicting account",
+                                            tuple(str(r(h)) for h in hits)))
+            continue
+        if hits:
+            ix.bank_by_settlement[s.key] = hits
+            ix.settlement_bank[s.key] = hits[-1]
+            for bank in hits:
+                ix.links.append(Link("settlement->bank", r(s), r(bank), f"end_to_end_id={ref}", "MT-E2E-01"))
+        lines, header, bank_total = ix.settlement_amounts(s.key)
+        if not ref and lines == header == 0 and s.get("status") == "paid":
+            ix.netted_settlements.add(s.key)
+        if (header is not None and ((lines is not None and lines != header)
+                                    or (bank_total is not None and bank_total != header))):
+            ix.unbalanced_settlements.add(s.key)
 
     _classify_bank(ix, contracted_providers)
     _match_transfers(ix, config)
     _match_provider_debits(ix)
 
     # 5. other per-order evidence
-    for rf in snapshot.records("refunds"):
-        if not _mine(rf, mid):
-            continue
-        oid = ix.pay_order.get(rf.get("payment_id")) if rf.get("payment_id") in ix.payments else None
-        oid = oid or (rf.get("order_id") if rf.get("order_id") in orders else None)
-        if oid:
-            ix.refunds_by_order[oid].append(rf)
+    _index_refunds(ix, snapshot)
     for sh in snapshot.records("cod_shipments"):
         if _mine(sh, mid) and sh.get("order_id") in orders:
             ix.shipments_by_order[sh.get("order_id")].append(sh)
@@ -207,7 +298,7 @@ def build_index(snapshot: NormalizedDataSnapshot, contracted_providers: frozense
 
 # ---------------------------------------------------------------------- bank classification
 def _classify_bank(ix: MatchIndex, contracted_providers: frozenset[str]) -> None:
-    payout_lines = {b.key: s for s, b in ix.settlement_bank.items()}
+    payout_lines = {b.key: s for s, rows in ix.bank_by_settlement.items() for b in rows}
     m = ix.merchant
     own_bank = norm_name(m.get("bank_name")) if m else ""
     own_names = {norm_name(m.get("legal_name")), norm_name(m.get("bank_account_name"))} - {""} if m else set()
@@ -217,7 +308,10 @@ def _classify_bank(ix: MatchIndex, contracted_providers: frozenset[str]) -> None
         cp = norm_name(b.get("counterparty"))
         line_bank = norm_name(b.get("bank_name"))
         if b.key in payout_lines:
-            label, basis, rule, sales = "payout", f"end_to_end_id->settlements:{payout_lines[b.key]}", "BK-PAYOUT", True
+            sid = payout_lines[b.key]
+            reversal = amt < 0 and any(row.get("amount_vnd") > 0 for row in ix.bank_by_settlement[sid])
+            label, rule = ("provider_debit", "BK-REVERSAL") if reversal else ("payout", "BK-PAYOUT")
+            basis, sales = f"end_to_end_id->settlements:{sid}", True
         elif cp and cp in {own_bank, line_bank} - {""}:
             label, basis, rule, sales = ("bank_interest" if amt > 0 else "bank_fee"), "counterparty=account bank", \
                 "BK-BANK", False
@@ -280,7 +374,7 @@ def _match_transfers(ix: MatchIndex, config: EngineConfig) -> None:
 def _match_provider_debits(ix: MatchIndex) -> None:
     """Provider debit -> order: explicit reference token equal to an in-scope ref + capture by that provider."""
     for k, c in sorted(ix.bank_class.items()):
-        if c.label != "provider_debit":
+        if c.label != "provider_debit" or c.rule_id == "BK-REVERSAL":
             continue
         b = ix.bank_lines[k]
         cp = norm_name(b.get("counterparty"))
@@ -304,14 +398,15 @@ def _match_provider_debits(ix: MatchIndex) -> None:
 
 def _allocate(ix: MatchIndex) -> None:
     """Allocation ledger; every bank line and every settlement line lands in exactly one allocation."""
-    for sid, b in sorted(ix.settlement_bank.items()):
-        ix.allocations.append(Allocation("bank->settlement", r(b), Ref("settlements", sid), b.get("amount_vnd"), "AL-01"))
+    for sid, banks in sorted(ix.bank_by_settlement.items()):
+        for b in banks:
+            ix.allocations.append(Allocation("bank->settlement", r(b), Ref("settlements", sid), b.get("amount_vnd"), "AL-01"))
     for line in sorted((l for ls in ix.lines_by_order.values() for l in ls), key=lambda x: x.key):
         ix.allocations.append(Allocation("settlement->order", r(line), Ref("sales_orders", ix.line_order[line.key]),
                                          line.get("amount_vnd"), "AL-02"))
     for line in sorted(ix.period_lines, key=lambda x: x.key):
         ix.allocations.append(Allocation("settlement->period", r(line), None, line.get("amount_vnd"), "AL-03"))
-    payout_keys = {b.key for b in ix.settlement_bank.values()}
+    payout_keys = {b.key for banks in ix.bank_by_settlement.values() for b in banks}
     for k, b in sorted(ix.bank_lines.items()):
         if k in payout_keys:
             continue

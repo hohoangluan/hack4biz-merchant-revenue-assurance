@@ -8,7 +8,6 @@ Each server can also run alone; see docs/plans/2026-12-12-service-split-plan.md.
 """
 from __future__ import annotations
 
-import json
 import os
 import secrets
 import shutil
@@ -29,11 +28,11 @@ def wait_for(url: str, name: str, proc: subprocess.Popen, timeout: float = 180.0
         if proc.poll() is not None:
             raise SystemExit(f"{name} exited with code {proc.returncode}")
         try:
-            with urllib.request.urlopen(request, timeout=10) as resp:
+            with urllib.request.urlopen(request, timeout=0.5) as resp:
                 if resp.status == 200:
                     return
         except OSError:
-            time.sleep(0.3)
+            time.sleep(0.1)
     raise SystemExit(f"{name} did not answer {url} within {timeout:.0f}s")
 
 
@@ -45,7 +44,13 @@ def main() -> None:
            "FINORA_DB_URL": f"http://127.0.0.1:{db_port}", "FINORA_BACKEND_URL": f"http://127.0.0.1:{api_port}"}
     env.setdefault("FINORA_FEATURED", DEMO_MERCHANTS)
     env.setdefault("FINORA_DEMO", "1")
-    env.setdefault("FINORA_AI_MODE", "cached")
+    env.setdefault("FINORA_AI_MODE", "live")
+    env.setdefault("AGENT_MODEL", "cx/gpt-6.1-terra")
+    # Optional offline bundle, kept out of the application and Git history.
+    for name, folder in (("FINORA_OCR_DEPS", "deps"), ("FINORA_OCR_TESSDATA", "tessdata")):
+        resource = ROOT / "var" / "policy-ocr" / folder
+        if resource.is_dir():
+            env.setdefault(name, str(resource))
     if not env.get('FINORA_DB_TOKEN'):
         env['FINORA_DB_TOKEN'] = secrets.token_urlsafe(32)
     if "--refresh" in sys.argv:
@@ -60,14 +65,11 @@ def main() -> None:
         wait_for(f"http://127.0.0.1:{db_port}/health", "database", db, token=env['FINORA_DB_TOKEN'])
         api = subprocess.Popen([sys.executable, "-B", "-m", "backend.api.server"], cwd=ROOT, env=env)
         procs.append(api)
-        wait_for(f"http://127.0.0.1:{api_port}/api/health", "backend", api, timeout=600)
+        wait_for(f"http://127.0.0.1:{api_port}/api/session/accounts", "backend", api, timeout=600)
         web = subprocess.Popen([node, str(ROOT / "src" / "frontend" / "server.mjs")], cwd=ROOT, env=env)
         procs.append(web)
         wait_for(f"http://127.0.0.1:{web_port}/", "frontend", web)
-        with urllib.request.urlopen(f"http://127.0.0.1:{api_port}/api/health", timeout=5) as resp:
-            health = json.loads(resp.read())
-        print(f"\nFinora ready: http://127.0.0.1:{web_port}/  (backend {health['status']}, "
-              f"{health['merchants']} merchants, engine {health['engine_version']})\n", flush=True)
+        print(f"\nFinora ready: http://127.0.0.1:{web_port}/\n", flush=True)
         while all(p.poll() is None for p in procs):
             time.sleep(0.5)
         stopped = next(p for p in procs if p.poll() is not None)

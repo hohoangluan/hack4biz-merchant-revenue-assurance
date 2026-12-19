@@ -78,7 +78,9 @@ _PLANS = {
         'acquirer_notice provider_txn_id reason_code invoice proof_of_delivery', 'debit_verified deadline_checked',
         deadline='acquirer_response_deadline'),
     'PAYOUT_NETTING': _plan(
-        (_step('send', 'dispute_penalty', 'Simulate disputing an evidenced incorrect late-delivery penalty.'),),
+        (_step('provide', 'request_evidence', 'Request the missing terms or records selected by Policy.'),
+         _step('send', 'dispute_penalty', 'Check the delivery promise, penalty rate and exceptions. '
+               'Seek an adjustment only if the deduction is incorrect.')),
         'settlement_id penalty_line delivered_at promised_at',
         'penalty_not_period_adjustment delivered_on_time within_platform_claim_window no_open_claim',
         'no_order_claim_for_period_adjustment', 'platform_claim_window'),

@@ -25,7 +25,9 @@ def proposal(version: int = 1) -> ResolutionProposal:
 
 
 @pytest.fixture
-def store():
+def store(monkeypatch):
+    # These raw, legacy proposals exercise approval roles and versions in isolation.
+    monkeypatch.setenv('FINORA_DECISION2_MODE', 'off')
     store = InMemoryZoneStore()
     store.put('Z5', 'proposal', MERCHANT, CASE, proposal().to_dict(), 'recovery', 0)
     return store
@@ -96,12 +98,14 @@ def test_default_demo_principal_cannot_approve_or_consent(store):
             return dict(account_id=account_id, name='Demo owner', merchants=[
                 dict(merchant_id=MERCHANT, access='owner')])
 
-    implicit = resolve_principal(Accounts(), None, 'owner')
+    with pytest.raises(PermissionError):
+        resolve_principal(Accounts(), None)
+    implicit = Principal('owner', 'Demo owner', {MERCHANT: 'owner'}, explicit=False)
     with pytest.raises(PermissionError, match='explicit demo'):
         grant_consent(store, MERCHANT, implicit, 'financing_share')
     with pytest.raises(PermissionError, match='explicit demo'):
         record_approval(store, MERCHANT, implicit, CASE, 1, 'approve')
-    assert grant_consent(store, MERCHANT, resolve_principal(Accounts(), 'owner', 'ignored'), 'financing_share')
+    assert grant_consent(store, MERCHANT, resolve_principal(Accounts(), 'owner'), 'financing_share')
 
 def test_approval_narrative_never_reaches_storage(store):
     note = 'Avery Example lives at 41 Private Grove'
@@ -111,3 +115,27 @@ def test_approval_narrative_never_reaches_storage(store):
     assert validate_amounts({'amount': 100}, {'amount': 100})
     assert not validate_amounts({'amount': 101}, {'amount': 100})
     assert not no_status_upgrade('suspected', 'verified')
+
+
+def test_threshold_uses_whole_obligation_and_distinct_parts(store):
+    from backend.recovery.actions import Action, Option
+    from backend.financial_intelligence.model import Obligation
+    from types import SimpleNamespace
+
+    def required(amount, books=False):
+        return approval_requirement(replace(proposal(), recoverable_vnd=amount,
+                                            involves_books=books))['approvers_required']
+
+    assert required(1_000_000) == 1
+    assert required(1_000_001) == required(0, True) == 2
+    first = Obligation('A', MERCHANT, 'claim', 'partner', 600000, 'net', (), (), False, False)
+    second = replace(first, obligation_id='B', amount_vnd=400001)
+    option = Option(Action('CLAIM', 'claim', 'claim', 'net', False), (first, second))
+    assert required(option.amount_vnd) == 2
+    full = replace(first, amount_vnd=1_200_000)
+    release = SimpleNamespace(merchant_id=MERCHANT, release_id='R', obligations=(full,))
+    split = dict(replace(proposal(2), recoverable_vnd=600000).to_dict(),
+                 release_id='R', obligation_ids=['A'], obligation_versions={'A': full.version})
+    store.put('Z5', 'proposal', MERCHANT, CASE, split, 'recovery', 1)
+    with pytest.raises(VersionConflict):
+        record_approval(store, MERCHANT, ACCOUNTANT, CASE, 2, 'approve', release=release)

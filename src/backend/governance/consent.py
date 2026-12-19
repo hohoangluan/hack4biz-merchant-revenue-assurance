@@ -28,6 +28,21 @@ def get_consent(store: ZoneStore, merchant_id: str, principal: Principal, purpos
     return ConsentRecord.from_dict(entry['payload']) if entry else None
 
 
+def require_active(store, merchant_id, principal, purpose, expected_version):
+    require(principal, merchant_id, 'consent')
+    entry = _entry(store, merchant_id, purpose)
+    record = entry['payload'] if entry else {}
+    if (record.get('merchant_id') != merchant_id or record.get('purpose') != purpose
+            or not record.get('granted_at') or record.get('revoked_at', True) is not None):
+        raise ConsentRequired()
+    if entry['version'] != expected_version:
+        raise VersionConflict('consent version changed')
+
+
+class ConsentRequired(PermissionError):
+    """No live grant for this merchant and purpose."""
+
+
 def grant_consent(store: ZoneStore, merchant_id: str, principal: Principal, purpose: Purpose, *,
                   at: str | None = None) -> ConsentRecord:
     require(principal, merchant_id, 'consent')
@@ -48,7 +63,8 @@ def revoke_consent(store: ZoneStore, merchant_id: str, principal: Principal, pur
     if entry is None or entry['payload']['revoked_at'] is not None:
         raise VersionConflict('no active consent to revoke')
     record = replace(ConsentRecord.from_dict(entry['payload']), revoked_at=at or datetime.now(timezone.utc).isoformat())
-    store.put('Z9', 'consent', merchant_id, purpose, record.to_dict(), 'governance', entry['version'])
+    store.put('Z9', 'consent', merchant_id, purpose, dict(record.to_dict(), revoked_by=principal.account_id),
+              'governance', entry['version'])
     record_audit(store, merchant_id, principal, 'consent_revoked', purpose, {})
     store.emit('ConsentRevoked', merchant_id, [purpose], record.to_dict())
     return record

@@ -12,6 +12,7 @@ from backend.common.money import bps_fee
 from backend.data_integration.models import Record
 from backend.policy_catalog import ContractTerm, PolicySnapshot
 
+from .customer_balance import capture_parts
 from .matching import CAPTURE_OK, MatchIndex
 from .model import ExpectedFacts
 
@@ -56,6 +57,11 @@ def first_overdue_date(grace_end: date) -> date:
     return grace_end + timedelta(days=1)
 
 
+def practice_net(facts: ExpectedFacts) -> int | None:
+    """The practice CSV leaves unresolved card nets blank. Appendix A prices them domestically."""
+    return None if facts.rail_basis == "domestic_fallback" else facts.contractual_net_vnd
+
+
 def primary_capture(ix: MatchIndex, order_id: str) -> tuple[Record | None, list[Record]]:
     caps = ix.captures(order_id)
     ok = [p for p in caps if p.get("status") in CAPTURE_OK]
@@ -68,8 +74,49 @@ def forecast_order(ix: MatchIndex, policy: PolicySnapshot, order: Record) -> Exp
     pay, ok = primary_capture(ix, order.key)
     if pay is None:
         return ExpectedFacts(order.key, False, "none", "no payment linked to the order")
+    payable = order.get("customer_payable_vnd")
+    if (len(ok) > 1 and type(payable) is int and payable > 0
+            and all(type(p.get("amount_vnd")) is int and p.get("amount_vnd") > 0 for p in ok)):
+        tenders = [p for p, applied, _ in capture_parts(ok, payable) if applied]
+        if len(tenders) > 1:
+            return _split_forecast(ix, policy, order, tenders)
+    return _forecast_capture(ix, policy, order, pay)
+
+
+def _split_forecast(ix: MatchIndex, policy: PolicySnapshot, order: Record, tenders: list[Record]) -> ExpectedFacts:
+    """Price processing per transaction. Invoice-level amounts are recognized once."""
+    legs = [_forecast_capture(ix, policy, order, pay) for pay in tenders]
+    base = legs[0]
+    if any(leg.components is None for leg in legs):
+        return ExpectedFacts(order.key, False, base.capture_basis, "unresolved split payment contract")
+    if any(leg.components[k] != base.components[k] for leg in legs for k in ("commission", "withholding")):
+        return ExpectedFacts(order.key, False, base.capture_basis, "incompatible invoice terms across split payments")
+    base.capture_schedule = tuple(dict(payment_id=pay.key, contract_id=leg.contract_id, rail_code=leg.rail_code,
+                                       rail_basis=leg.rail_basis,
+                                       paid_amount_vnd=leg.paid_amount_vnd, payment_fee_vnd=-leg.components["payment_fee"],
+                                       expected_payout_date=leg.expected_payout_date, due_with_grace=leg.due_with_grace)
+                                  for pay, leg in zip(tenders, legs))
+    base.paid_amount_vnd = sum(leg.paid_amount_vnd for leg in legs)
+    base.components["payment_fee"] = sum(leg.components["payment_fee"] for leg in legs)
+    base.investigation_net_vnd = sum(base.components.values())
+    base.contractual_net_vnd = (base.investigation_net_vnd
+                                if all(leg.contractual_net_vnd is not None for leg in legs) else None)
+    base.expected_payout_date = max(leg.expected_payout_date for leg in legs)
+    base.due_with_grace = max(leg.due_with_grace for leg in legs) if all(leg.due_with_grace for leg in legs) else None
+    base.assumptions = tuple(a for leg in legs for a in leg.assumptions)
+    if len({leg.contract_id for leg in legs}) > 1:
+        base.contract_id = base.rail_code = None
+        base.rail_basis = "split"
+    if any(leg.rail_basis == "domestic_fallback" for leg in legs[1:]) or base.assumptions:
+        base.rail_basis = "domestic_fallback"
+    return base
+
+
+def _forecast_capture(ix: MatchIndex, policy: PolicySnapshot, order: Record, pay: Record) -> ExpectedFacts:
     status = pay.get("status")
     t, t_basis = clock_time(order, pay)
+    if not t:
+        return ExpectedFacts(order.key, False, "none", "missing capture time")
     res = policy.resolve(ix.merchant_id, pay.get("provider_code"), pay.get("method_code"), t.date())
     eligible = status in CAPTURE_OK
     basis = {"success": "success", "collected_by_carrier": "carrier_collected"}.get(status, "none")
@@ -82,22 +129,30 @@ def forecast_order(ix: MatchIndex, policy: PolicySnapshot, order: Record) -> Exp
         c, rail_basis = res.candidates[0], "single_rail"
     else:
         obs = observed_fee(ix, pay)
-        hits = [c for c in res.candidates if obs is not None
-                and -expected_components(order, c, paid)["payment_fee"] == obs]
-        if len(hits) == 1:
-            c, rail_basis = hits[0], "fee_match"
+        def matched(fee):
+            hits = [c for c in res.candidates if fee is not None
+                    and -expected_components(order, c, paid)["payment_fee"] == fee]
+            return hits[0] if len(hits) == 1 else None
+
+        payout, payment = matched(obs), matched(pay.get("fee_vnd"))
+        conflict = payout and payment and payout != payment
+        if (payout or payment) and not conflict:
+            c, rail_basis = payout or payment, "fee_match"
         else:
             dom = [c for c in res.candidates if c.rail_code in policy.domestic_rail_codes]
-            c = dom[0] if dom else res.candidates[0]
+            if len(dom) != 1:
+                return ExpectedFacts(order.key, False, basis, "no unique domestic contract", paid_amount_vnd=paid)
+            c = dom[0]
             rail_basis = "domestic_fallback"
-            assumptions.append(f"rail not identified from observed fee; {c.rail_code} used for exposure (assumption)")
+            reason = "Phí trên hai nguồn mâu thuẫn" if conflict else "Chưa xác định loại thẻ từ phí"
+            assumptions.append(f"{reason}. Giả định thẻ nội địa ({c.rail_code}) theo Phụ lục A, cần xác minh trước khi đòi phí.")
     comps = expected_components(order, c, paid)
     net = sum(comps.values())
     expected, due = payout_dates(policy, pay, c, t)
     f = ExpectedFacts(order.key, eligible, basis, None, c.contract_id, c.rail_code, rail_basis, paid, comps,
                       None, net, None, due, None, tuple(assumptions), time_basis=t_basis)
     if eligible:
-        f.contractual_net_vnd = net if rail_basis != "domestic_fallback" else None
+        f.contractual_net_vnd = net
         f.expected_payout_date = expected
     else:
         # held / partial / failed / pending: no Appendix-A forecast; keep an internal schedule for held money

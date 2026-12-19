@@ -131,7 +131,7 @@ def _outcomes(ctx: EvaluationContext, baseline: FinancialStateRelease, release: 
                    "source_refs": [], "resolution_proven": False}
         if state and order_id not in open_orders and row.amount_vnd and row.amount_vnd > 0:
             ids = historic_ids[order_id, row.code]
-            history = [event for event in verified_history if ids and not event.get('simulated')
+            history = [event for event in verified_history if ids and event.get('simulated') is False
                        and event.get('case_key') == row.case_key and event.get('origin_code') == row.code
                        and event.get('amount_vnd') == row.amount_vnd and set(event.get('obligation_ids', ())) == ids
                        and event.get('evidence_refs') and horizon < datetime.fromisoformat(event['as_of']).date() <= as_of]
@@ -167,15 +167,27 @@ def observed_items(ctx: EvaluationContext, baseline_rows: list[CaseObservation],
         subject = dict(fields)
         sample = [outcomes[key] for key in members]
         counts = Counter(row["kind"] for row in sample)
-        delays = [row["days_to_resolve"] for row in sample if row["kind"] == "self_arrived_after_days"
-                  and row["days_to_resolve"] is not None]
+        # A batch split across orders or replayed evidence is a single observation, not independent support.
+        receipts = {}
+        seen_refs = set()
+        for key in sorted(members):
+            row = outcomes[key]
+            refs = set(row["source_refs"])
+            case = members[key]
+            if (row["kind"] != "self_arrived_after_days" or not row["resolution_proven"]
+                    or row["days_to_resolve"] is None or not refs or refs & seen_refs
+                    or case.customer_money or case.case_key in receipts):
+                continue
+            seen_refs.update(refs)
+            receipts[case.case_key] = row["days_to_resolve"]
+        delays = list(receipts.values())
         size = len(sample)
-        statement = (f"Observed {counts['self_arrived_after_days']}/{size} verified independent receipts, "
+        statement = (f"Observed {len(delays)}/{size} dated independent receipts, "
                      f"{counts['partner_adjusted']} partner adjustments, and "
                      f"{size - sum(row['resolution_proven'] for row in sample)} with no evidenced resolution by {as_of.date()}.")
         if delays:
             statement += f" Median observed delay: {median(delays):g} business days after grace."
-        if size < min_sample:
+        if len(delays) < min_sample:
             statement += " Small sample; not a basis for waiting."
         refs = sorted({ref for row in members.values() for ref in row.source_refs}
                       | {ref for row in sample for ref in row["source_refs"]})
@@ -185,5 +197,6 @@ def observed_items(ctx: EvaluationContext, baseline_rows: list[CaseObservation],
         result.append({**item, "sample_size": size, "data_window": {"baseline": horizon.isoformat(),
                         "through": as_of.isoformat()}, "outcome_counts": dict(counts),
                        "median_arrival_business_days": median(delays) if delays else None,
-                       "can_suggest_wait": size >= min_sample and bool(delays)})
+                       "independent_receipt_count": len(delays),
+                       "can_suggest_wait": len(delays) >= min_sample and bool(subject.get("partner"))})
     return sorted(result, key=lambda item: item["item_id"])

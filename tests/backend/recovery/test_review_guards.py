@@ -1,3 +1,4 @@
+import json
 from datetime import date, datetime
 from types import SimpleNamespace
 
@@ -23,6 +24,38 @@ def context(**values):
 
 
 CLAIM = Action('claim', 'claim', 'payout', 'net', False)
+
+
+@pytest.mark.parametrize('mistake, expected', [
+    (None, 'completed'), ('bad_key', 'invalid_option_id'), ('amount', 'option_facts_mismatch'),
+    ('basis', 'option_facts_mismatch'), ('other_action', 'option_facts_mismatch'),
+])
+def test_pending_refund_short_id_must_still_match_every_fact(monkeypatch, mistake, expected):
+    monkeypatch.setenv('FINORA_AI_MODE', 'live')
+    wait = Option(Action('wait', 'wait_and_recheck', 'watch', 'none', False),
+                  preconditions=('refund_pending',))
+
+    class Model:
+        model = 'exact-option-test'
+
+        def complete(self, agent, messages, tools, **kwargs):
+            option, = json.loads(messages[1]['content'])['options']
+            code = option['option_id']
+            assert code.startswith('OPT-') and len(code) < 20
+            assert wait.selection_id('release') not in messages[1]['content']
+            reply = dict(option_id=code, action_code='wait', recoverable_vnd=0, amount_basis='none',
+                         knowledge_cited=[])
+            if mistake:
+                reply.update({'bad_key': dict(option_id=code + '0'), 'amount': dict(recoverable_vnd=923000),
+                              'basis': dict(amount_basis='gross'), 'other_action': dict(action_code='refund')}[mistake])
+            return {'content': json.dumps(reply)}
+
+    option, result = select(InMemoryZoneStore(), context(customer_money=True), [wait], Model(),
+                            'policy', None, [], [], ())
+    assert result.trace['stop_reason'] == expected
+    assert result.source == ('ai' if mistake is None else 'fallback')
+    assert result.payload['option_id'] == wait.selection_id('release')
+    assert option == wait and result.payload['recoverable_vnd'] == 0
 
 
 def test_customer_obligation_blocks_merchant_claim_even_without_refund():
@@ -87,7 +120,8 @@ def test_reasoning_adds_checked_draft_gap_and_rejects_unrelated_citation(monkeyp
     options = [claim, idle]
     selected, result = select(store, current, options, ScriptedLLM({'recovery': [payload]}), 'policy', report,
                               knowledge, [], ())
-    assert result.source == 'ai' and result.prompt_version == 'v3'
+    assert result.source == 'ai' and result.prompt_version == 'v5'
+    assert result.payload['advisory_sections'] == []
     assert result.payload['rationale_vi'] == rationale
     assert result.payload['rejected_vi'][0]['reason_vi'] == alternative
     assert result.payload['checklist_additions_vi'] == [addition]

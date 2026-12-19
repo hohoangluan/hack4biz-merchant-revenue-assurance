@@ -47,7 +47,8 @@ ACTIONS = MappingProxyType({item.action_code: item for item in (
     ActionSpec('correct_books', 'book_correction', BOOK_CODES, True, 'net', 'books_correction'),
     ActionSpec('investigate_pos', 'request_data', frozenset({'FALSE_PAYMENT_SUCCESS'}), False, 'none',
                'payment_review', channels=frozenset({'POS'})),
-    ActionSpec('request_evidence', 'request_data', frozenset({'CASH_DRAWER_SHORT'}), False, 'none', 'evidence_review'),
+    ActionSpec('request_evidence', 'request_data', frozenset({'CASH_DRAWER_SHORT', 'PAYOUT_NETTING'}),
+               False, 'none', 'evidence_review'),
 )})
 
 

@@ -4,27 +4,32 @@ from backend.shared_state.zones import ZoneStore
 
 from .alerts import escalate
 from .build import build_knowledge
-from .lifecycle import add_business_note, confirm, reject, submit_candidate
+from .cohort import case_subject
+from .lifecycle import (add_business_note, confirm, record_correction, record_disposition, reject, revise,
+                        submit_candidate, withdraw)
 from .retrieval import find_similar_cases, list_alerts, profile_at, search_knowledge
-from .storage import AsOf, ZONE, identity, save
+from .storage import AsOf, identity, instant, save
 
 
 def profile(store: ZoneStore, merchant_id: str, as_of: AsOf | None = None) -> dict | None:
-    if as_of is not None:
-        return profile_at(store, merchant_id, as_of)
-    view = store.get(ZONE, "release_view", merchant_id, "current")
-    return {**view["profile"], "version": view["version"]} if view else None
+    return profile_at(store, merchant_id, as_of)
 
 
 def record_case_outcome(store: ZoneStore, mid: str, key: str, fields: dict) -> None:
-    if fields['simulated']:
+    if fields.get('simulated') is not False or not fields.get("evidence_refs"):
         return
+    if fields.get("merchant_id", mid) != mid or fields.get("case_key", key) != key:
+        raise ValueError("outcome outside case scope")
+    stamp = instant(fields['as_of']).isoformat()
     item_id = identity('KNW', 'outcome', mid, key, fields['release_id'])
-    item = KnowledgeItem(item_id, mid, 'observed', {'topic': 'case_outcome'},
+    item = KnowledgeItem(item_id, mid, 'observed', {'topic': 'case_outcome', 'case_key': key},
                          f"Verified case outcome: {fields['attribution']}.", 'record_backed',
-                         fields['evidence_refs'], 'resolution', None, 'active', 0, fields['as_of'])
-    save(store, 'item', mid, item_id, item.to_dict())
+                         fields['evidence_refs'], 'resolution', None, 'active', 0, stamp)
+    payload = item.to_dict()
+    del payload["version"]  # save owns the version and deduplicates event replay.
+    save(store, 'item', mid, item_id, {**payload, "_effective_at": stamp})
 
 
-__all__ = ["add_business_note", "build_knowledge", "confirm", "escalate", "find_similar_cases", "list_alerts",
-           "profile", "reject", "search_knowledge", "submit_candidate"]
+__all__ = ["add_business_note", "build_knowledge", "case_subject", "confirm", "escalate", "find_similar_cases",
+           "list_alerts", "profile", "record_case_outcome", "record_correction", "record_disposition", "reject",
+           "revise", "search_knowledge", "submit_candidate", "withdraw"]

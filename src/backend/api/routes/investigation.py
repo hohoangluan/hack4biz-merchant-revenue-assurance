@@ -61,19 +61,25 @@ def routes(api: FinoraApi) -> list[Route]:
                          for step in scope.trace]
                 return {'case_key': case_key, 'release_id': release.release_id,
                         'trace': mask_pii(trace, known_values=snapshot_pii(scope, ctx.snapshot))}
-            if not isinstance(body, dict) or set(body) - {'disposition', 'corrected_code', 'note', 'save_as_knowledge'}:
+            if not isinstance(body, dict) or set(body) - {'disposition', 'corrected_code', 'note', 'save_as_knowledge',
+                                                          'evidence_status', 'reviewed_version', 'release_id'}:
                 raise HttpError(400, 'invalid disposition fields')
+            if body.get('release_id', release.release_id) != release.release_id:
+                raise HttpError(409, 'case changed')
             try:
                 result = record_disposition(store, principal, case_key, body.get('disposition'),
                                             body.get('corrected_code'), body.get('note', ''),
                                             body.get('save_as_knowledge', False), case=scope.case,
                                             allowed_codes=ctx.policy.root_causes.keys() | set(scope.codes),
+                                            evidence_status=body.get('evidence_status'),
+                                            reviewed_version=body.get('reviewed_version'),
                                             known_pii=snapshot_pii(scope, ctx.snapshot))
             except ValueError as exc:
                 raise HttpError(400, str(exc)) from exc
             api.workflow.drain(ctx, release)
             return {'disposition': result.to_dict(), 'cause_status': scope.case.cause_status}
 
+        request.model_work = operation == 'run'
         return request
 
     return [

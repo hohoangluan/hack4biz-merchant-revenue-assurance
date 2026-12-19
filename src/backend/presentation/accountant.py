@@ -1,31 +1,48 @@
 """Accountant UI projections of the pinned financial and workflow state."""
+from types import SimpleNamespace
+
 from backend.agents.pii import mask_pii
 from backend.contracts import ResolutionProposal
+from backend.governance import agreements, decision_review
+from backend.governance.approval import approval_requirement
+from backend.governance.evidence import human_review, review_state, stale as evidence_stale
 from backend.investigation.api import get_report
 from backend.investigation.human import get_disposition
+from backend.investigation.remittance import scan_cod
 from backend.investigation.scope import CaseScope
 from backend.investigation.tools import snapshot_pii
 from backend.knowledge import api as knowledge
 from backend.resolution import api as resolution
 
+from .journey import OrderBook, case_detail
+from .evidence import evidence_for
+from .plain import FIELD_VI, METHOD_VI, cause_name, humanize, knowledge_view, partner_name
+from .view_model import FINDING_VI
 
-def alert_view(alert):
+
+def alert_view(alert, causes=None):
     fields = alert.to_dict()
-    metric = fields['metric']
-    subject = ' / '.join(str(value) for value in fields['subject'].values() if value)
+    metric, subject, causes = fields['metric'], fields['subject'], causes or {}
+    about = ' · '.join(x for x in (
+        cause_name(subject['code'], causes) if subject.get('code') else None,
+        partner_name(subject['responsible_party']) if subject.get('responsible_party') else None,
+        subject.get('case_key')) if x)
     if alert.type == 'channel_concentration':
-        title = f'Ngoại lệ tập trung ở kênh {subject}'
-        summary = (f"{metric['exception_orders']}/{metric['orders']} đơn có ngoại lệ. "
-                   f"Cận dưới Wilson {metric['wilson_lower']:.1%}, tỷ lệ toàn cửa hàng {metric['merchant_rate']:.1%}.")
+        channel = subject.get('channel')
+        title = f'Nhiều đơn có vấn đề ở kênh {METHOD_VI.get(channel, channel)}'
+        summary = (f"{metric['exception_orders']}/{metric['orders']} đơn của kênh này có vấn đề, "
+                   f"trong khi cả cửa hàng là {metric['merchant_rate']:.0%}.")
     else:
-        title = ('Vấn đề lặp lại' if alert.type == 'recurring' else 'Vấn đề cần ưu tiên') + f' · {subject}'
-        summary = f"{len(fields['case_keys'])} hồ sơ liên quan tại ngày chốt."
+        title = ('Vấn đề lặp lại' if alert.type == 'recurring' else 'Vấn đề cần làm trước') + (f' · {about}' if about else '')
+        summary = f"{len(fields['case_keys'])} đơn liên quan."
     names = ('alert_id', 'merchant_id', 'type', 'subject', 'case_keys', 'metric', 'threshold',
              'created_at', 'escalated_to_owner_by')
     return {**{name: fields[name] for name in names}, 'title': title, 'summary': summary}
 
 
-def case_row(ctx, release, row, findings=None):
+def case_row(ctx, release, row, findings=None, book=None):
+    if row.get('current_financial'):
+        row = {**row, **row['current_financial']}
     ref = row['case_ref']
     if findings is None:
         findings = {finding.finding_key: finding for finding in release.findings}
@@ -34,21 +51,120 @@ def case_row(ctx, release, row, findings=None):
     order = next((record for record in ctx.snapshot.records('sales_orders') if record.key in row['order_ids']), None)
     party = next((item.counterparty for item in release.obligations if item.obligation_id in ref['obligation_ids']
                   and item.kind != 'watch'), None)
+    if order and (ref['customer_money'] or ref['money_state'] == 'in_transit'):
+        party = (book or OrderBook(ctx, release)).payment_provider(order.key) or 'Bộ phận thanh toán'
     fields = {key: value for key, value in ref.items() if key not in ('finding_keys', 'obligation_ids')}
     root = ctx.policy.root_causes.get(ref['primary_code'])
-    title = root.name_vi if root else None
-    return dict(fields, status=row['status'], deadline=row['deadline'],
+    title = cause_name(ref['primary_code'], ctx.policy.root_causes) if root else None
+    if ref['case_key'].startswith('BATCH-'):
+        title = 'Lô ' + ref['case_key'][6:] + ' chưa khớp'
+    elif ref['primary_code'] in {'ENG_PAYOUT_REVERSAL', 'ENG_CASH_DRAWER_EXCESS', 'ENG_UNEXPLAINED_RESIDUAL'}:
+        title = {'ENG_PAYOUT_REVERSAL': 'Tiền quyết toán đã bị đảo',
+                 'ENG_CASH_DRAWER_EXCESS': 'Thừa tiền cuối ca',
+                 'ENG_UNEXPLAINED_RESIDUAL': 'Chênh lệch chưa rõ nguyên nhân'}[ref['primary_code']]
+    balance = next((o.refund_balance for o in release.orders if o.order_id == ref['case_key']), None)
+    if balance:
+        fields['refund_balance'] = {k: balance[k] for k in ('status', 'original_vnd', 'settled_vnd', 'pending_vnd',
+                                                           'remaining_vnd', 'max_new_request_vnd')}
+        if balance.get('pending_vnd'):
+            title = 'Đang chờ kết quả hoàn tiền'
+        elif balance['status'] == 'settled' and row['status'] == 'resolved' and ref['customer_money']:
+            title = 'Đã hoàn đủ cho khách'
+            fields['amount_at_stake_vnd'] = 0
+    if hit and hit.scope_type == 'settlement':
+        fields['batch'] = {k: hit.details.get(k) for k in ('lines_vnd', 'header_vnd', 'bank_vnd')}
+        fields['batch']['gaps'] = [dict(stage=f.details['stage'], amount_vnd=f.exposure_vnd)
+                                   for f in findings.values() if f.scope_type == 'settlement'
+                                   and f.scope_id == hit.scope_id and 'stage' in f.details]
+    summary = FINDING_VI.get(hit.rule_id, hit.summary) if hit else 'Theo dõi trạng thái theo chứng từ tại ngày chốt.'
+    if hit and hit.code == 'FEE_OVERCHARGE' and hit.verification_status == 'assumed':
+        title = 'Cần xác minh loại thẻ trước khi đòi phí'
+        summary = ' '.join(hit.assumptions)
+    if ref['primary_code'] == 'COD_NOT_REMITTED':
+        check = scan_cod(ctx, release, hit) if hit else {}
+        if check.get('blocked'):
+            fields['evidence_hold'] = True
+            title = 'Cần khớp lô thu hộ'
+            summary = 'Có chứng từ có thể liên quan. Chưa đủ căn cứ yêu cầu hãng chuyển lại tiền.'
+        if check.get('reported'):
+            fields['reported_remittance'] = True
+            title = 'Hãng báo đã chuyển COD, chờ khớp sao kê'
+            summary = 'Đối chiếu mã lô và biên nhận chuyển tiền với báo có ngân hàng để tránh thu trùng.'
+    return dict(fields, status=row['status'], deadline=row['deadline'], order_ids=row['order_ids'],
+                recheck_on=row.get('recheck_on'), follow_up_owner=row.get('follow_up_owner'),
                 title=title or ref['primary_code'].replace('_', ' ').capitalize(),
-                summary=hit.summary if hit else 'Theo dõi trạng thái theo chứng từ tại ngày chốt.',
+                summary=summary,
                 partner=party or (order.get('channel_code') if order else None))
+
+
+def approvers_required(case, proposal=None):
+    """Số người duyệt theo C05/C06; trước khi có đề xuất thì dự báo cùng một luật."""
+    if proposal:
+        return proposal['approval_requirement']['approvers_required']
+    if follow_up(case):
+        return 0
+    subject = SimpleNamespace(recoverable_vnd=case['amount_at_stake_vnd'] or 0, involves_books=case['involves_books'],
+                              action_kind='claim')
+    return approval_requirement(subject)['approvers_required']
+
+
+def follow_up(case):
+    return (case['money_state'] == 'in_transit' or case['status'] in ('watching', 'resolved', 'no_action')
+            or bool((case.get('refund_balance') or {}).get('pending_vnd')))
+
+
+def queue_row(store, ctx, release, row, findings, book=None, *, reviews=None, terms=None):
+    case = case_row(ctx, release, row, findings, book)
+    version = row.get('proposal_version')
+    proposal = store.get('Z5', 'proposal', release.merchant_id, case['case_key'], version) if version else None
+    name = partner_name(case['partner']) if case['partner'] else None
+    group = 'follow' if follow_up(case) else f"{case['primary_code']}|{case['partner'] or ''}"
+    signal = reviews.get(case['case_key'], {}) if reviews is not None else human_review(
+        store, release.merchant_id, case['case_key'])
+    if signal.get('status') in ('disputed', 'reported_remittance'):
+        case.update(evidence_hold=True, title='Cần đối chiếu lại chứng từ',
+                    summary='Đối chiếu ý kiến kế toán với chứng từ gốc trước khi xử lý.')
+    if (proposal and row['status'] in ('approved', 'awaiting_approval', 'proposed')
+            and agreements.stale(store, release.merchant_id, proposal, rows=terms)):
+        case.update(policy_stale=True, title='Điều khoản đã đổi · ' + case['title'],
+                    summary=agreements.STALE, deadline=None)
+    if (case.get('reported_remittance') or (proposal or {}).get('action_kind') == 'request_data'
+            or case.get('evidence_hold') or case.get('policy_stale')):
+        group = 'check|' + case['case_key']
+    return dict(case, partner_name=name, group=group, approvers_required=approvers_required(case, proposal))
 
 
 def workspace(store, ctx, release):
     mid = release.merchant_id
     findings = {finding.finding_key: finding for finding in release.findings}
+    book = OrderBook(ctx, release)
+    rows = resolution.queue(store, mid, include_closed=True)
+    reviews = {item['key']: review_state(item) for item in store.list('Z4b', 'HumanDisposition', mid)}
+    terms = agreements.records(store, mid)
+    def project(row):
+        return queue_row(store, ctx, release, row, findings, book, reviews=reviews, terms=terms)
+
     return dict(merchant_id=mid, release_id=release.release_id, as_of=ctx.as_of.date().isoformat(),
-                queue=[case_row(ctx, release, row, findings) for row in resolution.queue(store, mid)],
-                alerts=[alert_view(alert) for alert in knowledge.list_alerts(store, mid, ctx.as_of)])
+                queue=[project(row) for row in rows if row['status'] != 'resolved'],
+                closed=[project(row) for row in rows if row['status'] == 'resolved'],
+                alerts=[alert_view(alert, ctx.policy.root_causes)
+                        for alert in knowledge.list_alerts(store, mid, ctx.as_of)])
+
+
+def _fallback_note(proposal):
+    """Only disclose a known reason, never raw model output, tool input or transport details."""
+    if proposal.get('source') != 'fallback':
+        return None
+    reason = (proposal.get('trace') or {}).get('stop_reason')
+    return {
+        'invalid_option_id': 'Mã phương án AI trả về không khớp với bất kỳ lựa chọn nào của hồ sơ hiện tại.',
+        'invalid_citation': 'AI dẫn một nguồn chưa được xác nhận cho hồ sơ này.',
+        'option_facts_mismatch': 'Hành động, số tiền hoặc căn cứ AI nêu chưa khớp lựa chọn đã kiểm tra.',
+        'timeout': 'AI chưa trả lời trong thời gian cho phép.',
+        'model_or_tool_unavailable': 'Chưa kết nối được mô hình hoặc công cụ hỗ trợ.',
+        'model_unavailable': 'Mô hình chưa sẵn sàng.',
+        'disabled': 'Chế độ tạo đề xuất bằng AI đang tắt.',
+    }.get(reason, 'Chưa có câu trả lời AI hợp lệ cho hồ sơ này.')
 
 
 def dossier(store, ctx, release, key, principal):
@@ -62,28 +178,111 @@ def dossier(store, ctx, release, key, principal):
         scope = None
     report = get_report(store, mid, key)
     disposition = get_disposition(store, mid, key)
+    review_state = human_review(store, mid, key)
+    superseded = bool(row['proposal'] and (row['proposal']['release_id'] != release.release_id
+                      or evidence_stale(store, mid, row['proposal']))
+                      and row['status'] in ('open', 'proposed', 'reopened', 'rejected', 'approved', 'awaiting_approval'))
+    prior = None
+    if superseded:
+        prior = dict(version=row['proposal']['version'], amount_vnd=row['proposal']['recoverable_vnd'])
+        row = dict(row, status='reopened', proposal=None, approvals=[])
     proposal = ResolutionProposal.from_dict(row['proposal']).to_dict() if row['proposal'] else None
     if proposal is not None:
-        proposal.update(rejected_vi=row['proposal'].get('rejected_vi', []),
+        review = decision_review.for_display(row['proposal'], store=store, merchant_id=mid)
+        if note := _fallback_note(row['proposal']):
+            proposal['fallback_note'] = note
+        proposal.update(decision_review=review, policy_stale=agreements.STALE in (review or {}).get('reasons', []),
+                        board=row['proposal'].get('board'), workflow_owner=row['proposal'].get('workflow_owner'),
+                        board_status=row['proposal'].get('trace', {}).get('board.v1'),
+                        advisory_sections=row['proposal'].get('advisory_sections', []),
+                        rejected_vi=row['proposal'].get('rejected_vi', []),
                         checklist_additions_vi=row['proposal'].get('checklist_additions_vi', []),
                         deadline=row['proposal'].get('deadline'), deadline_basis=row['proposal'].get('deadline_basis'),
                         narrative=row['proposal'].get('trace', {}).get('narrative', {}))
-    case = case_row(ctx, release, row)
-    similar = knowledge.find_similar_cases(store, mid, key, ctx.as_of, 5)
-    items = knowledge.search_knowledge(store, mid, {'code': case['primary_code']}, ctx.as_of, 5)
+        if proposal['policy_stale']:
+            proposal.update(draft_package=None, rationale=agreements.STALE, advisory_sections=[],
+                            rejected_vi=[], checklist_additions_vi=[], evidence_checklist=[], deadline=None)
+    book = OrderBook(ctx, release)
+    case = case_row(ctx, release, row, book=book)
+    cod = scope.cod_checks.get(key) if scope else None
+    if review_state.get('status') in ('disputed', 'reported_remittance'):
+        case.update(evidence_hold=True, title='Cần đối chiếu lại chứng từ',
+                    summary='Kế toán đã báo có thông tin trái chiều. Tạm dừng yêu cầu thanh toán.')
+    if (proposal or {}).get('policy_stale'):
+        case.update(evidence_hold=True, deadline=None)
+    if proposal and proposal['action_kind'] == 'request_data':
+        proposal.update(amount_label='Chỉ yêu cầu xác minh, chưa yêu cầu thanh toán',
+                        amount_under_review_vnd=case['amount_at_stake_vnd'])
+    if (case['primary_code'] == 'COD_NOT_REMITTED' and not cod and key in book.states
+            and book.states[key].money_state == 'received' and not row['handoff']):
+        # An old direct link may outlive the open exception. Preserve history,
+        # and show the current receipt without offering an obsolete claim.
+        case.update(title='Đã khớp tiền thu hộ', money_state='received', amount_at_stake_vnd=0,
+                    evidence_hold=False, cod_cleared=True, release_id=release.release_id,
+                    summary='Đã khớp khoản tiền của đơn với bảng kê và báo có ngân hàng.')
+        proposal = None
+    case['partner_name'] = partner_name(case['partner']) if case['partner'] else None
+    detail = case_detail(book, release, case, proposal)
+    degraded = []
+    similar = knowledge.find_similar_cases(store, mid, key, ctx.as_of, 5, degraded=degraded)
+    subject = knowledge.case_subject(ctx, release, key)
+    items = knowledge.search_knowledge(store, mid, subject, ctx.as_of, 5, degraded=degraded) if subject else []
     trace = [step.to_dict() for step in scope.trace] if scope else []
-    evidence = {}
-    labels = {'sales_orders': 'Đơn bán hàng', 'bank_statement': 'Sao kê ngân hàng',
-              'payments': 'Giao dịch thanh toán', 'settlement_lines': 'Dòng bảng kê',
-              'cod_shipments': 'Bảng kê thu hộ', 'ar_subledger': 'Bút toán', 'refunds': 'Hoàn tiền'}
-    for step in trace:
-        for ref in step['source_refs']:
-            collection = ref.partition(':')[0]
-            evidence[ref] = {'label': labels.get(collection, collection), 'detail': ref}
-    payload = dict(case=case, trace=trace, report=report.to_dict() if report and
+    refs = dict.fromkeys(ref for step in trace for ref in step['source_refs'])
+    if cod:
+        refs.update(dict.fromkeys(cod['source_refs']))
+    for info in detail['orders']:
+        for step in book.traces.get(info['order_id'], ()):
+            refs.update(dict.fromkeys(step.source_refs))
+    for item in (proposal or {}).get('advisory_sections', ()):
+        for ref in item.get('refs', ()):
+            if ref in book.records:
+                refs[ref] = None
+    evidence = {ref: evidence_for(book, ref) for ref in refs}
+    payload = dict(case=case, trace=trace, prior_proposal=prior, knowledge_status='knowledge_unavailable' if degraded else 'ok',
+                   cod_review=cod, report=report.to_dict() if report and
                    report.release_id == release.release_id else None,
-                   human_disposition=disposition.to_dict() if disposition else None,
-                   knowledge=items, similar_cases=[item.to_dict() for item in similar], proposal=proposal,
+                   human_disposition=disposition.to_dict() if disposition else None, human_review=review_state,
+                   knowledge=[knowledge_view(item, ctx.policy.root_causes) for item in items], similar_cases=[item.to_dict() for item in similar], proposal=proposal,
                    approvals=row['approvals'], status=row['status'], handoff=row['handoff'],
-                   progress=row['progress'], outcome=row['outcome'], evidence=evidence)
-    return mask_pii(payload, known_values=snapshot_pii(scope, ctx.snapshot) if scope else (), authored='scan')
+                   progress=row['progress'], outcome=row['outcome'], evidence=evidence,
+                   approvers_required=approvers_required(case, proposal), **detail)
+    masked = mask_pii(payload, known_values=snapshot_pii(scope, ctx.snapshot) if scope else (), authored='scan')
+    return _readable(masked, ctx.policy.root_causes)
+
+
+def _readable(payload, causes):
+    """Đổi mã máy trong phần người đọc của hồ sơ; mã dùng để thao tác giữ nguyên."""
+    def say(value):
+        return humanize(value, causes)
+
+    proposal, report = payload['proposal'], payload['report']
+    if proposal:
+        proposal['advisory_sections'] = [
+            dict(title=say(item['title']), body=say(item['body']),
+                 refs=[ref for ref in item.get('refs', []) if ref in payload['evidence']])
+            for item in proposal.get('advisory_sections', [])]
+        proposal['evidence_checklist'] = [FIELD_VI.get(name, name) for name in proposal['evidence_checklist']]
+        proposal['rationale'] = say(proposal['rationale'])
+        proposal['checklist_additions_vi'] = [say(value) for value in proposal['checklist_additions_vi']]
+        proposal['rejected_vi'] = [dict(row, reason_vi=say(row.get('reason_vi'))) for row in proposal['rejected_vi']]
+        if proposal['draft_package']:
+            proposal['draft_package'] = {key: say(value) for key, value in proposal['draft_package'].items()}
+    if report:
+        report['explanation'] = {key: say(value) for key, value in (report['explanation'] or {}).items()}
+        report['claims'] = [dict(row, statement=say(row['statement'])) for row in report['claims']]
+        report['missing_data'] = [dict(row, what=say(row['what']), holder=say(row['holder']))
+                                  for row in report['missing_data']]
+        report['questions_for_accountant'] = [say(value) for value in report['questions_for_accountant']
+                                              if value != '[redacted]']
+    return payload
+
+
+def current_case(store, ctx, release, key, principal):
+    """Hồ sơ rút gọn cho ghi chú và chỉnh sửa biểu mẫu."""
+    row = resolution.get_case(store, release.merchant_id, key, principal)
+    if not row:
+        raise KeyError(key)
+    case = case_row(ctx, release, row)
+    return dict(case_detail(OrderBook(ctx, release), release, case, row['proposal']), case=case,
+                proposal=row['proposal'])

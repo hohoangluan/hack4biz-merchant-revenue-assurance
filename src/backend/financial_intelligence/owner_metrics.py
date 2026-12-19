@@ -12,14 +12,37 @@ def fee_bps(row):
 def channel_summary(release):
     baseline = release.metrics['channel_baseline']
     groups = defaultdict(dict)
+    medians = defaultdict(list)
+    bands = ('0-5', '6-20', '>20')
+    ageing = defaultdict(lambda: [dict(band=band, unit='business_days_after_grace', amount_vnd=0, count=0)
+                                  for band in bands])
     for row in baseline['segments']:
         metrics, group = row['metrics'], groups[row['channel']]
+        for item in ageing[row['channel']]:
+            item['amount_vnd'] += row.get('shortfall_ageing_vnd', {}).get(item['band'], 0)
+            item['count'] += row.get('shortfall_ageing_counts', {}).get(item['band'], 0)
         fee = metrics['effective_fee_bps']
+        timing = metrics.get('sla_on_time_rate', {})
+        days = metrics.get('settlement_business_days', {})
+        exceptions = metrics.get('exception_rate', {})
+        if days.get('sample_size') and days.get('value') is not None:
+            medians[row['channel']].append(days['value'])
         for key, value in dict(sales_vnd=metrics['sales_revenue_vnd']['value'],
                                received_vnd=metrics['receipts_vnd']['value'], fee_vnd=fee['numerator'],
-                               fee_base_vnd=fee['denominator'], fee_samples=fee['sample_size']).items():
+                               fee_base_vnd=fee['denominator'], fee_samples=fee['sample_size'],
+                               exception_orders=exceptions.get('numerator'), order_count=exceptions.get('denominator'),
+                               on_time_count=timing.get('numerator'), on_time_samples=timing.get('denominator'),
+                               settlement_samples=days.get('sample_size')).items():
             previous = group.get(key, 0)
             group[key] = previous + value if previous is not None and value is not None else None
+    # Segments expose medians, not the underlying durations. Show their range,
+    # never an average of medians or an unweighted average of success rates.
+    for channel, group in groups.items():
+        group['on_time'] = dict(numerator=group['on_time_count'], denominator=group['on_time_samples'],
+                                basis='Đơn nhận đủ chậm nhất ngày hẹn / đơn phải về đến ngày chốt, kể cả chưa về hoặc thiếu.')
+        group['ageing'] = ageing[channel]
+        values = medians[channel] if group['settlement_samples'] else []
+        group.update(settlement_min_bd=min(values, default=None), settlement_max_bd=max(values, default=None))
     return dict(merchant_id=release.merchant_id, start=baseline['window']['start'], end=baseline['window']['end'],
                 channels=[dict(channel=key, fee_bps=fee_bps(row), **row) for key, row in sorted(groups.items())])
 
@@ -32,7 +55,12 @@ def dashboard_amounts(bindings, start, cut):
     stores = []
     for entry, _, release in bindings:
         sums, store_week = defaultdict(int), defaultdict(int)
-        for row in release.metrics['channel_baseline']['daily']:
+        baseline = release.metrics['channel_baseline']
+        rails = defaultdict(int)
+        for row in baseline.get('daily_rails', []):
+            if start <= date.fromisoformat(row['day']) <= cut:
+                rails[row['method'], row['partner']] += row['sales_vnd']
+        for row in baseline['daily']:
             day = date.fromisoformat(row['day'])
             if not start <= day <= cut:
                 continue
@@ -47,6 +75,8 @@ def dashboard_amounts(bindings, start, cut):
             if row.get('sales_vnd'):
                 sales_channels[row['channel']] += row['sales_vnd']
         stores.append(dict(entry, **{key: sums[key] for key in MONEY}, fee_bps=fee_bps(sums),
+                           sales_mix=[dict(method=method, partner=partner, sales_vnd=value)
+                                      for (method, partner), value in sorted(rails.items()) if value],
                            weekly_sales_vnd=[store_week[week] for week in weeks]))
     return dict(stores=stores, totals={**{key: total[key] for key in MONEY}, 'fee_bps': fee_bps(total)},
                 channels=[dict(channel=key, sales_vnd=amount) for key, amount in sorted(sales_channels.items())],
@@ -55,16 +85,42 @@ def dashboard_amounts(bindings, start, cut):
 
 
 def recovery_amounts(events, start, cut):
-    recovered = dict(self_arrived_vnd=0, after_intervention_vnd=0, simulated_vnd=0)
+    recovered = dict(self_arrived_vnd=0, after_intervention_vnd=0, simulated_vnd=0,
+                     refunded_vnd=0, refund_cases=0, received_cases=0, attributed_vnd=0)
+    seen = set()
     for event in events:
         data = event['attributes']
-        effective = data.get('effective_at') or data['as_of']
-        if not start.isoformat() <= effective[:10] <= cut.isoformat():
+        effective = data.get('effective_at') or data.get('as_of')
+        amount, mid = data.get('amount_vnd'), event.get('merchant_id')
+        if (not effective or not start.isoformat() <= effective[:10] <= cut.isoformat()
+                or not mid or not data.get('case_key') or type(amount) is not int or amount <= 0):
             continue
-        if data['simulated']:
-            recovered['simulated_vnd'] += data['amount_vnd']
-        elif data['attribution'] == 'self_arrived':
-            recovered['self_arrived_vnd'] += data['amount_vnd']
-        elif data['attribution'] in {'attributed_recovery', 'after_intervention'}:
-            recovered['after_intervention_vnd'] += data['amount_vnd']
+        case = (mid, 'case', data['case_key'])
+        if data.get('simulated') is True:
+            if (case, 'simulation') not in seen:
+                recovered['simulated_vnd'] += amount
+                seen.add((case, 'simulation'))
+            continue
+        ids = {(mid, 'obligation', key) for key in data.get('obligation_ids') or () if key}
+        refs = tuple(sorted(set(data.get('evidence_refs') or ())))
+        keys = ids | {case, (mid, 'evidence', refs)}
+        if data.get('simulated') is not False or not refs or not ids or seen.intersection(keys):
+            continue
+        kind = data.get('obligation_kind')
+        if kind == 'refund_customer':
+            recovered['refunded_vnd'] += amount
+            recovered['refund_cases'] += 1
+        elif kind in ('collect_from_partner', 'dispute_debit', 'watch'):
+            if data.get('attribution') == 'self_arrived':
+                recovered['self_arrived_vnd'] += amount
+            elif data.get('attribution') in ('attributed_recovery', 'after_intervention'):
+                recovered['after_intervention_vnd'] += amount
+                if data['attribution'] == 'attributed_recovery' and data.get('recovered_vnd') == amount:
+                    recovered['attributed_vnd'] += amount
+            else:
+                continue
+            recovered['received_cases'] += 1
+        else:
+            continue
+        seen.update(keys)
     return recovered

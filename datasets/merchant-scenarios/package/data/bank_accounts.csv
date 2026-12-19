@@ -1,0 +1,5 @@
+﻿merchant_id,bank_name,account_no,account_name,currency,opening_date,opening_balance_vnd
+MCH-901,VPBank,TEST901,Mô phỏng 901 · Cửa hàng đa thanh toán,VND,2026-08-01,0
+MCH-902,VPBank,TEST902,Mô phỏng 902 · Cửa hàng giao tận nơi,VND,2026-08-01,0
+MCH-903,VPBank,TEST903,Mô phỏng 903 · Cửa hàng tại quầy,VND,2026-08-01,0
+MCH-904,VPBank,TEST904,Mô phỏng 904 · Cửa hàng trên sàn,VND,2026-08-01,0

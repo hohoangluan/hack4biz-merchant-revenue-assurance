@@ -31,7 +31,15 @@ def case_order_ids(ref: CaseRef, release: FinancialStateRelease) -> list[str]:
     if any(order.order_id == ref.case_key for order in release.orders):
         return [ref.case_key]
     keys = set(ref.finding_keys)
-    return sorted({item.scope_id for item in release.findings if item.finding_key in keys and item.scope_type == 'order'})
+    members = set()
+    for item in release.findings:
+        if item.finding_key not in keys:
+            continue
+        if item.scope_type == 'order':
+            members.add(item.scope_id)
+        elif item.scope_type == 'settlement':
+            members.update(item.details.get('order_ids', ()))
+    return sorted(members.intersection(order.order_id for order in release.orders))
 
 
 def case_refs(release: FinancialStateRelease, ctx: EvaluationContext | None = None) -> list[CaseRef]:
@@ -45,6 +53,9 @@ def case_refs(release: FinancialStateRelease, ctx: EvaluationContext | None = No
     groups: dict[str, list[Finding]] = defaultdict(list)
     orders = {state.order_id: state for state in release.orders}
     traces = trace_orders(ctx, release) if ctx else {}
+    for finding in release.findings:
+        if finding.scope_type == 'settlement' and finding.is_exception:
+            groups[f'BATCH-{finding.scope_id}'].append(finding)
     for state in release.orders:
         matches = [findings[key] for key in state.finding_keys]
         exceptions = [item for item in matches if item.is_exception and item.code not in BOOKS_CODES]
@@ -63,8 +74,14 @@ def case_refs(release: FinancialStateRelease, ctx: EvaluationContext | None = No
         ids = sorted({oid for item in relevant for oid in item.obligation_ids})
         linked = [obligations[oid] for oid in ids]
         customer = any(item.customer_money for item in linked)
-        books = state is None or any(item.involves_books for item in linked)
-        if state is None:
+        batch = key.startswith('BATCH-')
+        books = key.startswith('BOOKS-') or any(item.involves_books for item in linked)
+        if batch and len(linked) > 1:
+            amount = None  # Distinct reconciliation gaps may offset. Show the signed legs instead.
+        elif batch or (key == 'BOOKS-ORDER_MAPPING_ERROR' and linked):
+            # Opposite ledger entries can describe a single misallocated receipt.
+            amount = sum(abs(item.amount_vnd) for item in linked if item.amount_vnd is not None) if linked else None
+        elif state is None:
             amount = sum(abs(impacts[impact].amount_vnd) for item in matches for impact in item.impact_keys
                          if impacts[impact].dimension in {Dim.ACCOUNTING, Dim.ALLOCATION, Dim.UNAPPLIED})
         elif state.money_state == 'in_transit':
@@ -81,7 +98,8 @@ def case_refs(release: FinancialStateRelease, ctx: EvaluationContext | None = No
                   'suspected' if 'suspected' in group_status else 'verified')
         result.append(CaseRef(key, release.merchant_id, release.release_id, sorted(item.finding_key for item in relevant),
                               ids, primary.code if primary else state.primary_code, status,
-                              state.money_state if state else 'books_only', amount, customer, books, step))
+                              state.money_state if state else ('unknown' if batch else 'books_only'),
+                              amount, customer, books, step))
     return result
 
 

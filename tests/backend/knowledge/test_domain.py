@@ -1,22 +1,33 @@
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from backend.data_integration.models import Record, SourceRef
 from backend.data_integration.service import ingest_package
 from backend.data_integration.time_slice import slice_snapshot
+from backend.api.routes.knowledge import routes as knowledge_routes
+from backend.api.routes.workspace import routes as workspace_routes
 from backend.financial_intelligence.context import EvaluationContext
 from backend.financial_intelligence.engine import evaluate
 from backend.financial_intelligence.model import Allocation, Ref
+from backend.governance.identity import Principal
+from backend.investigation.api import REPORT_KIND, _knowledge_reads
+from backend.investigation.human import record_disposition
+from backend.investigation.scope import CaseScope
 from backend.knowledge.alerts import detect_alerts, wilson_lower
+from backend.knowledge.api import add_business_note, case_subject, confirm, profile, record_case_outcome
 from backend.knowledge.build import build_knowledge
 from backend.knowledge.cohort import CaseObservation
-from backend.knowledge.harvest import _outcomes, observation_key
+from backend.knowledge.harvest import _outcomes, observation_key, observed_items
 from backend.knowledge.quality import coverage, precision_at_k
-from backend.knowledge.retrieval import find_similar_cases, list_alerts, profile_at, search_knowledge
+from backend.knowledge.retrieval import find_similar_cases, list_alerts, list_items, profile_at, search_knowledge
+from backend.orchestrator.service import Orchestrator
 from backend.policy_catalog import build_policy
+from backend.prevention.owner import owner_context
+from backend.resolution.api import sync_cases
 from backend.shared_state.zones import InMemoryZoneStore
 
 PKG = Path(__file__).resolve().parents[3] / "H4B S1_Round 2_Topic 2_dataset" / "ai-merchant-revenue-assurance"
@@ -77,6 +88,23 @@ def test_quality_treats_missing_slots_and_duplicate_hits_as_misses():
     assert coverage([[], ["hit"], []]) == pytest.approx(1 / 3)
 
 
+def test_wait_requires_independent_confirmed_receipts_not_just_a_large_cohort():
+    cutoff = date(2026, 10, 31)
+    cases = [observation(i, cutoff) for i in range(4)]
+    outcomes = {observation_key(row): {"kind": "self_arrived_after_days", "days_to_resolve": 2,
+                                       "resolution_proven": True, "source_refs": ["bank:batch"]} for row in cases}
+
+    def build():
+        return observed_items(SimpleNamespace(merchant_id="shop"), cases, outcomes, AS_OF, cutoff, 3)[0]
+
+    assert build()["independent_receipt_count"] == 1 and not build()["can_suggest_wait"]
+    for i in (1, 2):
+        outcomes[observation_key(cases[i])]["source_refs"] = [f"bank:receipt-{i}"]
+    assert build()["can_suggest_wait"]
+    outcomes[observation_key(cases[2])]["resolution_proven"] = False
+    assert not build()["can_suggest_wait"]
+
+
 def test_build_uses_real_releases_isolated_and_retry_safe(btc):
     store = InMemoryZoneStore()
     for merchant_id, (context, release) in sorted(btc.items()):
@@ -85,12 +113,13 @@ def test_build_uses_real_releases_isolated_and_retry_safe(btc):
         assert build_knowledge(store, context, release, AS_OF) == result
         assert len(store.outbox(merchant_id, "KnowledgeUpdated")) == 1
         assert all(entry["version"] == 1 for entry in store.list("Z11", "item", merchant_id))
-        items = search_knowledge(store, merchant_id, {}, AS_OF, 1000)
+        items = list_items(store, merchant_id, AS_OF)
+        assert search_knowledge(store, merchant_id, {}, AS_OF, 1000) == []
         observed = [item for item in items if item["tier"] == "observed"]
         assert observed and all(item["sample_size"] == sum(item["outcome_counts"].values()) for item in observed)
         assert all(item["tier"] in {"observed", "policy"} and not item["confirmed_by"] for item in items)
-        assert not search_knowledge(store, merchant_id, {}, "2026-10-30", 1000)
-        assert not search_knowledge(store, "other-merchant", {}, AS_OF, 1000)
+        assert not list_items(store, merchant_id, "2026-10-30")
+        assert not list_items(store, "other-merchant", AS_OF)
         info = profile_at(store, merchant_id, AS_OF)
         assert info["business_type"] in {"household", "company"}
         assert all(row["masked_number"].startswith("****") for row in info["bank_accounts"])
@@ -104,9 +133,11 @@ def test_build_uses_real_releases_isolated_and_retry_safe(btc):
         print("outcomes", {kind: sum(row["outcome_counts"].get(kind, 0) for row in observed)
                            for kind in ("self_arrived_after_days", "partner_adjusted", "still_open")})
     assert find_similar_cases(store, "MCH-011", "ORD-00047", AS_OF, 5) == []
-    matches = find_similar_cases(store, "MCH-018", "ORD-02186", AS_OF, 5)
-    assert matches and len(matches) <= 5 and all(item.matched_features for item in matches)
-    assert find_similar_cases(store, "MCH-018", "ORD-02186", "2026-10-30", 5) == []
+    matches = find_similar_cases(store, "MCH-018", "ORD-01107", AS_OF, 5)
+    assert matches and len(matches) <= 5 and all({"code", "partner", "channel"} <= set(item.matched_features)
+                                                for item in matches)
+    assert find_similar_cases(store, "MCH-018", "ORD-01107", "2026-10-30", 5) == []
+    assert not find_similar_cases(store, "MCH-018", "ORD-02186", AS_OF, 5)  # no earlier matching carrier case
 
 
 def test_all_alert_types_have_real_dataset_examples(btc):
@@ -152,7 +183,7 @@ def test_build_retries_outbox_and_expires_changed_contract_scope(btc):
     store.broken = False
     assert build_knowledge(store, ctx, release, AS_OF)["version"] == 1
     assert len(store.outbox(mid, "KnowledgeUpdated")) == 1
-    original_items = search_knowledge(store, mid, {}, AS_OF, 1000)
+    original_items = list_items(store, mid, AS_OF)
     old_term = next(term for term in ctx.policy.contracts if term.effective_on(AS_OF.date()))
     old_ref = f"merchant_provider_contracts:{old_term.contract_id}"
     old_ids = {item["item_id"] for item in original_items if old_ref in item["source_refs"]}
@@ -165,7 +196,7 @@ def test_build_retries_outbox_and_expires_changed_contract_scope(btc):
     # Process metadata is unchanged but the fee term changes; its prior version is not searchable.
     old_fee = next(item for item in original_items if item["item_id"] in old_ids and "fee " in item["statement"])
     assert store.get("Z11", "item", mid, old_fee["item_id"])["status"] == "expired"
-    assert old_fee in search_knowledge(store, mid, {}, AS_OF, 1000)
+    assert old_fee in search_knowledge(store, mid, old_fee["subject"], AS_OF, 1000)
 
 
 def test_later_outcomes_require_dated_receipts_and_the_same_adjusting_partner(btc):
@@ -212,3 +243,111 @@ def test_group_incident_counts_exposure_even_with_individual_incident():
             enumerate((1_000_000, 900_000, 900_000), 1)]
     alerts = detect_alerts('merchant', rows, {}, day, 'rules')
     assert sorted(item.metric['amount_vnd'] for item in alerts if item.type == 'major_incident') == [1_000_000, 2_800_000]
+
+
+def _workspace(ctx, release):
+    store = InMemoryZoneStore()
+    sync_cases(store, release)
+    actor = Principal("acct", "Accountant", {ctx.merchant_id: "accountant"})
+    workflow = Orchestrator(store._db, PKG)
+    api = SimpleNamespace(db=store._db, binding=lambda _: (ctx, release), workflow=workflow)
+    return store, api, actor
+
+
+def test_outcome_metadata_is_idempotent_and_bad_legacy_item_cannot_hide_other_case(btc):
+    mid = "MCH-018"
+    ctx, release = btc[mid]
+    store, api, actor = _workspace(ctx, release)
+    dossier = next(fn for _, path, fn in workspace_routes(api) if "/cases/" in path and path.endswith("/workspace"))
+    fields = dict(release_id=release.release_id, attribution="self_arrived", evidence_refs=["fixture:receipt"],
+                  as_of=AS_OF.isoformat())
+    record_case_outcome(store, mid, "EXAMPLE", dict(fields, simulated=True))
+    assert not list_items(store, mid, AS_OF)
+    for _ in range(2):
+        record_case_outcome(store, mid, "EXAMPLE", dict(fields, simulated=False))
+    entry, = store.list("Z11", "item", mid)
+    assert entry["version"] == 1 and entry["payload"]["_effective_at"] == fields["as_of"]
+    assert not list_items(store, mid, AS_OF - timedelta(seconds=1))
+    assert dossier((mid, "ORD-00047"), {}, {}, actor)["knowledge_status"] == "ok"
+    legacy = {**entry["payload"], "item_id": "legacy", "subject": {"topic": "case_outcome"}}
+    del legacy["_effective_at"]
+    store.put("Z11", "item", mid, "legacy", legacy, "knowledge")
+    assert {item["item_id"] for item in list_items(store, mid, AS_OF)} == {entry["key"], "legacy"}
+    assert not search_knowledge(store, mid, {"topic": "case_outcome"}, AS_OF, 5)
+    store.put("Z11", "item", mid, "bad", {"subject": {}, "status": "active"}, "knowledge")
+    response = dossier((mid, "ORD-00047"), {}, {}, actor)
+    assert response["case"]["case_key"] == "ORD-00047"
+    assert response["knowledge_status"] == "knowledge_unavailable"
+    assert build_knowledge(store, ctx, release, AS_OF)["status"] == "ok"
+
+
+def test_scoped_note_or_disposition_never_propagates_to_another_carrier(btc, monkeypatch):
+    mid, key, other = "MCH-018", "ORD-00710", "ORD-00047"
+    ctx, release = btc[mid]
+    store, api, actor = _workspace(ctx, release)
+    monkeypatch.setattr("backend.presentation.note.ai_mode", lambda: "off")
+    subject = case_subject(ctx, release, key)
+    assert subject["partner"] == "GHN" and case_subject(ctx, release, other)["partner"] == "JNT"
+    add = next(fn for _, path, fn in knowledge_routes(api) if path.endswith("/notes"))
+    note = next(fn for _, path, fn in workspace_routes(api) if path.endswith("/note"))
+    item = add((mid,), {}, dict(case_key=key, statement="Kèm mã vận đơn"), actor)["item"]
+    assert item["subject"] == subject and item["source_refs"] == [f"case:{key}@{release.release_id}"]
+    assert note((mid, key), {}, {}, actor)["pending"][0]["item_id"] == item["item_id"]
+    assert not note((mid, other), {}, {}, actor)["pending"]
+    confirm(store, actor, item["item_id"], item["version"])
+    assert note((mid, key), {}, {}, actor)["confirmed"][0]["item_id"] == item["item_id"]
+    assert not note((mid, other), {}, {}, actor)["confirmed"]
+    assert not search_knowledge(store, mid, subject, ctx.as_of, 5)  # replay predates the human note
+    scope = CaseScope(ctx, release, key)
+    as_of = datetime.now(AS_OF.tzinfo)
+    tools = _knowledge_reads(store, scope, as_of, ctx, release)
+    assert tools.search({"code": subject["code"]})[0]["item_id"] == item["item_id"]
+    assert not tools.search({"partner": "JNT"})
+    assert not _knowledge_reads(store, CaseScope(ctx, release, other), as_of, ctx, release).search(subject)
+    for reuse in (False, True):
+        record_disposition(store, actor, key, "confirmed", None, "Kèm bảng kê", reuse, case=scope.case)
+        api.workflow.drain(ctx, release)
+        api.workflow.drain(ctx, release)
+        candidates = list_items(store, mid, datetime.now(AS_OF.tzinfo), status="pending")
+        assert len(candidates) == int(reuse)
+    assert candidates[0]["source_refs"] == [f"disposition:{key}@2"] and candidates[0]["subject"] == subject
+
+
+def test_owner_context_keeps_other_channels_and_respects_time_of_edit(btc, monkeypatch):
+    ctx, release = btc["MCH-018"]
+    mid = ctx.merchant_id
+    store, api, _ = _workspace(ctx, release)
+    assert build_knowledge(store, ctx, release, AS_OF)["status"] == "ok"
+    monkeypatch.setattr("backend.orchestrator.service.recommend", lambda *args, **kwargs: [])
+    cuts = []
+    for channel, patch in [("WEB", {"allow_provider_change": False}), ("POS", {"goal": "continuity"})]:
+        event = {"event_id": channel, "attributes": {"answers": {channel: patch}, "actor": "owner"}}
+        api.workflow._apply_context(ctx, release, event)
+        api.workflow._apply_context(ctx, release, event)
+        cuts.append(store.get_entry("Z8", "owner_context", mid, "current")["created_at"])
+    expected = {"WEB": {"allow_provider_change": False}, "POS": {"goal": "continuity"}}
+    assert store.get("Z8", "owner_context", mid, "current")["answers"] == owner_context(store, mid) == expected
+    assert profile(store, mid, AS_OF)["context_ref"] is None
+    assert profile(store, mid, cuts[0])["context_ref"] == "Z8:owner_context:current@1"
+    assert profile(store, mid)["context_ref"] == "Z8:owner_context:current@2"
+
+
+def test_disposition_without_reuse_suspends_only_cited_version_even_after_report_changes(btc):
+    mid, key = "MCH-018", "ORD-00710"
+    ctx, release = btc[mid]
+    store, api, actor = _workspace(ctx, release)
+    subject = case_subject(ctx, release, key)
+    note = add_business_note(store, actor, mid, {"subject": subject, "statement": "Require waybill"})
+    item = confirm(store, actor, note.item_id, note.version)
+    report = {"release_id": release.release_id, "knowledge_used": [f"{item.item_id}@{item.version}"]}
+    store.put("Z4a", REPORT_KIND, mid, key, report, "investigation", 0)
+    record_disposition(store, actor, key, "corrected", "SHIPPING_OMITTED", "One case only", False,
+                       case=CaseScope(ctx, release, key).case)
+    # Simulate a delayed event. The latest report no longer cites the convention.
+    store.put("Z4a", REPORT_KIND, mid, key, {**report, "knowledge_used": []}, "investigation", 1)
+    api.workflow.drain(ctx, release)
+    now = datetime.now(AS_OF.tzinfo)
+    assert not search_knowledge(store, mid, subject, now, 5)
+    original, = list_items(store, mid, now)
+    assert original["needs_review"] and not original["usable_as_context"]
+    assert "One case only" not in str(store.list("Z11", "item", mid))

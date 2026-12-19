@@ -15,7 +15,7 @@ from backend.policy_catalog import PolicySnapshot
 
 from .model import RunMode
 
-ENGINE_VERSION = "c02-core-0.1.3"
+ENGINE_VERSION = "c02-core-0.3.0"
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,4 @@
+﻿line_id;settlement_id;merchant_id;provider_code;channel_order_ref;provider_txn_id;line_type;amount_vnd;description
+DEMO-IMPORT-LINE-01;DEMO-IMPORT-BATCH-01;MCH-011;SHOPEE;DEMOIMPORTSH01;DEMOIMPORTTX01;sale;440000;Giá trị đơn
+DEMO-IMPORT-LINE-02;DEMO-IMPORT-BATCH-01;MCH-011;SHOPEE;DEMOIMPORTSH01;DEMOIMPORTTX01;commission;-37400;Hoa hồng sàn
+DEMO-IMPORT-LINE-03;DEMO-IMPORT-BATCH-01;MCH-011;SHOPEE;DEMOIMPORTSH01;DEMOIMPORTTX01;payment_fee;-6600;Phí thanh toán

@@ -1,3 +1,4 @@
 
 # Script bash phải giữ LF, nếu không Git Bash không chạy được
 *.sh text eol=lf
+*.pdf binary

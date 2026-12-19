@@ -68,6 +68,7 @@ def test_in_transit_no_chase_or_approval(demo, monkeypatch):
 @pytest.mark.parametrize(('invalid_action', 'amount'), [(True, 418_460), (False, 1)])
 def test_agent_cannot_select_unlisted_action_or_change_amount(demo, monkeypatch, invalid_action, amount):
     monkeypatch.setenv('FINORA_AI_MODE', 'live')
+    monkeypatch.setattr('backend.agents.gemini_decision.score_checks', lambda data, questions: dict.fromkeys(questions, 0.01))
     store = InMemoryZoneStore()
     ctx, release = demo['MCH-018']
     baseline = propose_and_drain(store, ctx, release, 'ORD-00047', ScriptedLLM({}))
@@ -85,6 +86,7 @@ def test_agent_cannot_select_unlisted_action_or_change_amount(demo, monkeypatch,
 
 def test_exact_active_version_two_distinct_signers_and_simulated_progress(demo, monkeypatch):
     monkeypatch.setenv('FINORA_AI_MODE', 'off')
+    monkeypatch.setenv('FINORA_DECISION2_MODE', 'off')
     store = InMemoryZoneStore()
     ctx, release = demo['MCH-018']
     mid, key = ctx.merchant_id, 'ORD-00047'
@@ -123,6 +125,7 @@ def test_exact_active_version_two_distinct_signers_and_simulated_progress(demo, 
 
 def test_simulated_outcome_cannot_close_real_case(demo, monkeypatch):
     monkeypatch.setenv('FINORA_AI_MODE', 'off')
+    monkeypatch.setenv('FINORA_DECISION2_MODE', 'off')
     store = InMemoryZoneStore()
     ctx, release = demo['MCH-018']
     mid, key = ctx.merchant_id, 'ORD-00047'
@@ -172,6 +175,7 @@ def test_due_watch_reopens_without_recording_a_recovery(demo, monkeypatch):
 @pytest.mark.parametrize('failure', ['approval_recorded', 'ApprovalRecorded', 'case_transition', 'advance'])
 def test_approval_retry_repairs_durable_interruption(demo, monkeypatch, failure):
     monkeypatch.setenv('FINORA_AI_MODE', 'off')
+    monkeypatch.setenv('FINORA_DECISION2_MODE', 'off')
 
     class InterruptedStore(InMemoryZoneStore):
         stage = None

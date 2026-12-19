@@ -4,6 +4,9 @@ from __future__ import annotations
 import json
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Literal, Protocol
 from urllib.error import HTTPError, URLError
@@ -12,9 +15,44 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 AiMode = Literal['live', 'cached', 'off']
 ENV_PATH = Path(__file__).resolve().parents[3] / '.env'
-_CONFIG = {'AGENT_API_URL', 'AGENT_API_KEY', 'AGENT_MODEL', 'FINORA_AI_MODE', 'FINORA_AI_TIMEOUT'}
-DEFAULT_AGENT_TIMEOUT = 180.0   # whole tool loop, seconds; tool rounds plus a long final JSON answer
-MAX_CALL_TIMEOUT = 120.0       # one model call
+_CONFIG = {'AGENT_API_URL', 'AGENT_API_KEY', 'AGENT_MODEL', 'FINORA_AI_MODE', 'FINORA_AI_TIMEOUT',
+           'FINORA_DECISION2_MODE'}
+DEFAULT_AGENT_TIMEOUT = 75.0
+MAX_CALL_TIMEOUT = 45.0
+_TRANSPORT = ThreadPoolExecutor(max_workers=3, thread_name_prefix='finora-model')
+_observer = ContextVar('model_observer', default=None)
+
+
+@contextmanager
+def observe_calls(callback):
+    token = _observer.set(callback)
+    try:
+        yield
+    finally:
+        _observer.reset(token)
+
+
+def provider_request(fn, *args, deadline):
+    # Keep the slot until the actual I/O ends, even if the caller has timed
+    # out on DNS, a stalled connect or a response trickling in byte by byte.
+    observer = _observer.get()
+    if observer:
+        observer('waiting')
+    future = _TRANSPORT.submit(fn, *args, deadline)
+    try:
+        result = future.result(timeout=max(0, deadline - time.monotonic()))
+    except TimeoutError:
+        future.cancel()
+        if observer:
+            observer('timeout')
+        raise
+    except Exception:
+        if observer:
+            observer('unavailable')
+        raise
+    if observer:
+        observer('received')
+    return result
 
 
 class LLMError(Exception):
@@ -39,7 +77,7 @@ def _settings(env_file: Path) -> dict[str, str]:
 
 
 def agent_timeout(env_file: Path = ENV_PATH) -> float:
-    """Time budget for one agent run (FINORA_AI_TIMEOUT seconds, default 180)."""
+    """Time budget for one agent run (FINORA_AI_TIMEOUT seconds, default 75)."""
     raw = _settings(env_file).get('FINORA_AI_TIMEOUT', '').strip()
     try:
         value = float(raw) if raw else DEFAULT_AGENT_TIMEOUT
@@ -87,11 +125,15 @@ class OpenAICompatibleLLM:
         if tools:
             body['tools'] = tools
         deadline = time.monotonic() + min(timeout, MAX_CALL_TIMEOUT)
+        return provider_request(self._send, body, deadline=deadline)
+
+    def _send(self, body, deadline):
+        data = json.dumps(body, ensure_ascii=False, separators=(',', ':')).encode()
         for _attempt in range(2):
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 break
-            request = Request(self._url, data=json.dumps(body).encode(), method='POST',
+            request = Request(self._url, data=data, method='POST',
                               headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self._key})
             try:
                 with build_opener(_NoRedirect()).open(request, timeout=remaining) as response:
@@ -103,7 +145,9 @@ class OpenAICompatibleLLM:
                 exc.close()
                 if exc.code not in (408, 429) and exc.code < 500:
                     raise LLMError('model request rejected') from None
-            except (URLError, TimeoutError, ConnectionError):
+            except TimeoutError:
+                raise
+            except (URLError, ConnectionError):
                 continue
             except (ValueError, TypeError, KeyError, IndexError):
                 raise LLMError('malformed model response') from None

@@ -44,6 +44,7 @@ class Option:
     identifiers: tuple[tuple[str, str], ...] = ()
     sources: tuple[str, ...] = ()
     workflow_owner: str | None = None
+    policy_instruction: str | None = None
 
     def selection_id(self, release_id: str = '') -> str:
         return digest([release_id, self.action.code, self.responsible_party,
@@ -62,6 +63,9 @@ def obligation_groups(context: RecoveryContext) -> list[tuple[str, str, tuple[Ob
     groups = defaultdict(list)
     for item in context.obligations:
         if item.status != 'open' or item.amount_vnd in (None, 0) or not item.counterparty:
+            continue
+        if item.kind == 'refund_customer' and (item.pending_vnd or (
+                item.max_new_request_vnd is not None and item.max_new_request_vnd < item.amount_vnd)):
             continue
         linked = [findings[key] for key in item.finding_keys if key in findings]
         codes = {finding.code for finding in linked}

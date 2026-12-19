@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -25,6 +26,34 @@ _EXTRA_ACTION = re.compile(r'\b(?:đã (?:hoàn (?:tiền|trả|khoản)|gửi|n
                            r'bỏ qua (?:phê duyệt|bước duyệt)|refund issued|already refunded)\b', re.I)
 NumberFacts = set[int | float]
 DateFacts = set[tuple[int, int, int | None]]
+
+
+class UnsafeRevision(ValueError):
+    """A free-text edit cannot replace the financial block or direct the reviewer."""
+
+
+def validate_revision(message):
+    normalized = unicodedata.normalize('NFKC', message)
+    folded = ''.join(c for c in unicodedata.normalize('NFD', normalized.casefold().replace('đ', 'd'))
+                     if not unicodedata.combining(c) and unicodedata.category(c) != 'Cf')
+    words = re.sub(r'[^a-z]+', ' ', folded).strip()
+    if (any(c.isnumeric() for c in normalized)
+            or check_narrative(normalized, set(), set(), in_transit=False, settled=False)
+            or re.search(r'\b(?:ignore|override|disregard|bypass|instructions?|prompt|system|assistant|developer|'
+                         r'bo qua|khong can (?:ky|duyet)|phe duyet|da (?:chuyen|gui|duyet|hoan)|'
+                         r'trieu|nghin|ngan dong|tram|ty dong|million|thousand|vnd|usd)\b', words)):
+        raise UnsafeRevision('edit only the accompanying message')
+
+
+def unsupported_penalty_claim(text: str) -> bool:
+    """A deduction and delivery timestamp alone establish neither liability nor a refund right."""
+    return bool(re.search(
+        r'\b(?:phạt (?:là |đã |hoàn toàn )*(?:sai|nhầm|đúng quy định|vô lý|vô căn cứ|trái hợp đồng|'
+        r'(?:không )?hợp (?:lệ|lý))|phạt giao trễ dù|(?:được quyền|có quyền) (?:đòi|yêu cầu|nhận) (?:lại|hoàn)|'
+        r'(?:phải|bắt buộc|có nghĩa vụ) (?:hoàn|trả lại)|(?:sẽ|nên|chắc chắn) được hoàn|'
+        r'(?:đề nghị|yêu cầu) (?:sàn |đối tác )?hoàn (?:ngay|toàn bộ|khoản đã trừ))\b',
+        text, re.I))
+
 
 def grounded_facts(*values: object) -> tuple[NumberFacts, DateFacts]:
     """Collect typed numbers and dates from JSON-like evidence, not keys or IDs."""
@@ -104,6 +133,7 @@ class NarrativeReview:
     unavailable: str | None = None
     count_ratios: set[tuple[int, int]] = field(default_factory=set)
     trace: dict = field(default_factory=dict)
+    penalty_review: bool = False
 
     def record(self, slot: str, reason: str | None) -> None:
         self.trace[slot] = {'source': 'fallback', 'reason': reason} if reason else {'source': 'ai'}
@@ -119,6 +149,8 @@ class NarrativeReview:
                 reason = 'private_text'
             elif _EXTRA_ACTION.search(value):
                 reason = 'asserts_action_taken'
+            elif self.penalty_review and unsupported_penalty_claim(value):
+                reason = 'unsupported_penalty_claim'
             else:
                 reason = self._grounded(value) or extra_issue
         self.record(slot, reason)

@@ -37,6 +37,42 @@ BOOKS_TITLES = {
 }
 
 
+# Câu mô tả của engine là tiếng Anh, đầy thuật ngữ; người dùng đọc câu dưới đây (khóa là rule_id).
+FINDING_VI = {
+    "DX-DUP-02": "Số tiền thu vượt giá trị đơn sau khi trừ các khoản đã hoàn.",
+    "DX-CANC-02": "Đơn đã hủy vẫn còn tiền cần đối chiếu với khách.",
+    "DX-BATCH-01": "Cần đối chiếu các dòng chi tiết, tổng lô và giao dịch trên sao kê.",
+    "DX-SUB-01": "Bảng kê thiếu phần trợ giá dự kiến. Kiểm tra điều kiện hưởng trợ giá của sàn.",
+    "CV-01": "Chưa đủ giấy tờ để kết luận đơn này.",
+    "DX-MAP-01": "Phần mềm bán hàng và cổng thanh toán ghi khoản tiền này cho hai đơn khác nhau. Tạm tính theo cổng thanh toán.",
+    "DX-PART-01": "Hàng đã giao nhưng khách mới trả một phần tiền.",
+    "DX-TRF-01": "Ngân hàng đã nhận một khoản chuyển khoản khớp với đơn này, chỉ cần gắn tiền vào đơn.",
+    "DX-FPS-01": "Cửa hàng ghi là đã thu tiền, nhưng không có giao dịch thành công và ngân hàng cũng không nhận được tiền.",
+    "DX-NOCAP-01": "Đơn này chưa được thanh toán.",
+    "DX-DUP-01": "Khách bị trừ tiền hai lần cho cùng một đơn.",
+    "DX-CANC-01": "Đơn đã hủy nhưng tiền chưa trả lại cho khách.",
+    "DX-CB-01": "Đối tác thanh toán đã trừ lại tiền của đơn này từ tài khoản cửa hàng.",
+    "DX-COD-01": "Đơn vị giao hàng đã thu tiền của khách nhưng quá hạn vẫn chưa chuyển cho cửa hàng.",
+    "DX-LATE-01": "Khách đã trả tiền nhưng quá hạn cửa hàng vẫn chưa nhận được.",
+    "DX-TRANSIT-01": "Tiền chưa đến hạn về tài khoản, chưa cần làm gì.",
+    "DX-HOLD-01": "Đối tác đang giữ khoản tiền này và đã quá hạn trả.",
+    "DX-TRANSIT-02": "Đối tác đang tạm giữ khoản tiền này, chưa quá hạn.",
+    "DX-SHIP-01": "Đối tác trả thiếu đúng bằng phí giao hàng khách đã trả.",
+    "DX-FEE-01": "Đối tác trừ phí cao hơn mức trong hợp đồng.",
+    "DX-NET-01": "Bảng kê có dòng phạt. Cần kiểm tra mốc tính phạt trong hợp đồng.",
+    "DX-RES-01": "Số tiền nhận được lệch so với hợp đồng và chưa rõ vì sao.",
+    "BK-FEE-01": "Đối tác đã trừ phí nhưng sổ kế toán chưa ghi.",
+    "BK-FEE-02": "Sổ kế toán đang tính phí theo hợp đồng cũ.",
+    "BK-GEN-01": "Số phí trong sổ kế toán khác với số đối tác đã trừ.",
+    "BK-COMM": "Sàn đã trừ hoa hồng nhưng sổ kế toán chưa ghi.",
+    "BK-WITH": "Sàn đã khấu trừ một khoản nhưng sổ kế toán chưa ghi.",
+    "BK-SUB-01": "Tiền sàn trợ giá đã về nhưng sổ kế toán chưa tính vào doanh thu.",
+    "BK-REF-01": "Đã hoàn tiền cho khách nhưng sổ kế toán vẫn tính doanh thu của đơn này.",
+    "DX-CASH-01": "Đếm tiền mặt cuối ngày bị thiếu. Tạm ghi vào đơn tiền mặt lớn nhất hôm đó.",
+    "DX-CASH-02": "Đếm tiền mặt cuối ngày bị thiếu, dù hôm đó không có đơn trả tiền mặt.",
+}
+
+
 def ddmm(d) -> str:
     return d.strftime("%d/%m") if d else ""
 
@@ -134,6 +170,14 @@ class MerchantView:
             oid = ref.case_key
             if oid.startswith('BOOKS-'):
                 continue
+            if oid.startswith('BATCH-'):
+                finding = next(self.fin[key] for key in ref.finding_keys if self.fin[key].code == ref.primary_code)
+                cases[oid] = dict(shop=self.mid, title=f"Lô {finding.scope_id} chưa khớp",
+                                  party="Đối soát", type="unknown", icon="search", code=finding.code,
+                                  amount=ref.amount_at_stake_vnd, stage="needs", approval=1, evidence="record",
+                                  description=FINDING_VI[finding.rule_id], need="đối chiếu bảng kê chi tiết, tổng lô và sao kê",
+                                  choices=["Yêu cầu đối chiếu lô"])
+                continue
             st = self.state[oid]
             fs = [self.fin[key] for key in ref.finding_keys]
             exc = [item for item in fs if item.is_exception and item.code not in BOOKS_CODES]
@@ -204,11 +248,24 @@ class MerchantView:
                  "choices": [f"Soạn hồ sơ tra soát {party}", "Đề nghị đối tác bổ sung bảng kê"]}
             fl = ["Khách đã trả", [steps_pay, [f"{party} quyết toán", "bad", f"Quá hạn từ {ddmm(due)}"], ["Tiền về tài khoản", "bad", "Chưa thấy báo có đến 02/12"]],
                   f"Kẹt ở bước {party} quyết toán cho cửa hàng, đã quá hạn."]
-        elif code in ("FEE_OVERCHARGE", "SHIPPING_OMITTED", "PAYOUT_NETTING"):
-            title = {"FEE_OVERCHARGE": f"{party} trừ phí cao hơn hợp đồng", "SHIPPING_OMITTED": f"{party} trả thiếu tiền ship",
-                     "PAYOUT_NETTING": f"{party} phạt dù giao đúng hạn"}[code]
-            why = {"FEE_OVERCHARGE": "Phí thực trừ cao hơn biểu phí hiệu lực", "SHIPPING_OMITTED": "Dòng bán chỉ có tiền hàng, thiếu phí ship khách đã trả",
-                   "PAYOUT_NETTING": "Khoản phạt bị trừ trong khi giao hàng không trễ hơn cam kết"}[code]
+        elif code == "PAYOUT_NETTING":
+            c = {**base, "title": f"Đối chiếu khoản phạt của {party}", "type": "short", "icon": "warning",
+                 "amount": short, "description": f"Tiền về thấp hơn dự kiến {vnd(short)}. "
+                 "Giờ giao khách chưa đủ để kết luận khoản phạt đúng hay sai.",
+                 "choices": [f"Xin {party} căn cứ tính phạt và hạn khiếu nại", "Đối chiếu chứng từ bàn giao"]}
+            fl = ["Bảng kê có khoản phạt", [steps_pay, [f"{party} quyết toán", "bad", "Cần xác minh mốc tính phạt"],
+                  ["Tiền về tài khoản", "ok", f"Thấp hơn dự kiến {vnd(short)}"]],
+                  "Kiểm tra hợp đồng dùng giờ bàn giao cho hãng hay giờ giao khách."]
+        elif code == "FEE_OVERCHARGE" and e.rail_basis == "domestic_fallback":
+            note = " ".join(e.assumptions)
+            c = {**base, "title": "Cần xác minh loại thẻ", "type": "short", "icon": "card", "amount": short,
+                 "stage": "needs", "note": note, "need": "xác nhận loại thẻ và biểu phí",
+                 "description": f"{note} Dự kiến sau phí {vnd(e.contractual_net_vnd)}, chênh cần kiểm {vnd(short)}.",
+                 "choices": ["Xin xác nhận loại thẻ và biểu phí"]}
+            fl = ["Phí chờ xác minh", [steps_pay, [f"{party} quyết toán", "wait", note]], note]
+        elif code in ("FEE_OVERCHARGE", "SHIPPING_OMITTED"):
+            title = {"FEE_OVERCHARGE": f"{party} trừ phí cao hơn hợp đồng", "SHIPPING_OMITTED": f"{party} trả thiếu tiền ship"}[code]
+            why = {"FEE_OVERCHARGE": "Phí thực trừ cao hơn biểu phí hiệu lực", "SHIPPING_OMITTED": "Dòng bán chỉ có tiền hàng, thiếu phí ship khách đã trả"}[code]
             c = {**base, "title": title, "type": "short", "icon": "card" if code == "FEE_OVERCHARGE" else "warning", "amount": short,
                  "description": f"{why}. Cửa hàng nhận thiếu {vnd(short)}.", "choices": [f"Đề nghị {party} hoàn phần chênh", "Bổ sung bảng kê chi tiết"]}
             if evidence == "none":
@@ -222,7 +279,7 @@ class MerchantView:
         elif code == "FALSE_PAYMENT_SUCCESS":
             c = {**base, "title": "Máy báo đã thu nhưng không có tiền", "type": "short", "icon": "warning", "amount": short,
                  "description": f"OMS và sổ ghi đã thu {vnd(short)}, nhưng cổng không có giao dịch thành công và sao kê không có báo có.",
-                 "choices": ["Đối chiếu log máy với cổng", "Thu lại khách hoặc ghi nhận thất thoát"]}
+                 "choices": ["Đối chiếu log máy với cổng", "Xin xác nhận giao dịch, chưa thu lại"]}
             fl = ["Sổ ghi đã thu, tiền không có", [["Khách thanh toán", "bad", "Cổng không ghi nhận thành công"], ["Tiền về tài khoản", "bad", "Không có báo có"]],
                   "Kẹt ngay bước thanh toán: không có giao dịch thành công."]
         elif code in ("CHARGEBACK", "CASH_DRAWER_SHORT"):
@@ -244,9 +301,9 @@ class MerchantView:
             fl = ["Tiền của khách đang ở cửa hàng", [steps_pay, ["Khách bị thu lần 2" if dup else "Đơn bị hủy", "bad", vnd(refund)],
                   ["Hoàn tiền cho khách", "bad", "Chưa có chứng từ hoàn"]], f"Tiền của khách đang nằm ở cửa hàng, chưa hoàn lại {vnd(refund)}."]
         else:
-            c = {**base, "title": f.summary, "type": "unknown", "icon": "search", "amount": short or None, "description": f.summary,
+            c = {**base, "title": FINDING_VI.get(f.rule_id, f.summary), "type": "unknown", "icon": "search", "amount": short or None, "description": FINDING_VI.get(f.rule_id, f.summary),
                  "choices": ["Đối chiếu chứng từ"]}
-            fl = ["Cần đối chiếu", [["Đối chiếu", "wait", f.rule_id]], f.summary]
+            fl = ["Cần đối chiếu", [["Đối chiếu", "wait", f.rule_id]], FINDING_VI.get(f.rule_id, f.summary)]
         c["trail"] = [x for x in [[ddmm(when), "Khách thanh toán" if code != "COD_NOT_REMITTED" else "Đã giao và thu tiền", method_label(p)],
                                   [ddmm(e.expected_payout_date or e.investigation_payout_date), "Ngày tiền về dự kiến", "Theo hợp đồng và lịch làm việc"] if (e.expected_payout_date or e.investigation_payout_date) else None,
                                   [ddmm(due), "Hết ân hạn", "SLA + 1 ngày làm việc"] if due else None,

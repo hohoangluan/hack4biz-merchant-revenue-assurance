@@ -9,7 +9,7 @@ from backend.agents.runner import ReadTool
 from backend.common.canonical import to_plain
 from backend.contracts.models import SimilarCase
 from backend.data_integration.models import NormalizedDataSnapshot
-from backend.policy_catalog import PolicySnapshot
+from backend.policy_agent.projections import InvestigationView
 
 from .scope import RECORD_FIELDS, CaseScope
 
@@ -35,7 +35,7 @@ class KnowledgeReads:
 @dataclass
 class InvestigationTools:
     scope: CaseScope
-    policy: PolicySnapshot
+    policy: InvestigationView
     knowledge: KnowledgeReads
     playbook: Callable[[str], dict | None]
     sensitive: set[str]
@@ -60,9 +60,12 @@ class InvestigationTools:
 
     def read_trace(self, case_key: str) -> dict:
         self._case(case_key)
-        return self._expose({f'trace:{index}': {
+        rows = {f'trace:{index}': {
             **step.to_dict(), 'source_refs': [ref for ref in step.source_refs if ref in self.scope.records],
-        } for index, step in enumerate(self.scope.trace[:30], 1)})
+        } for index, step in enumerate(self.scope.trace[:30], 1)}
+        for index, fact in enumerate(self.scope.review_facts()[:10], 1):
+            rows[f'trace:review:{index}'] = {**fact, 'source_refs': fact['source_refs'][:30]}
+        return self._expose(rows)
 
     def read_records(self, ref_list: list[str], fields: list[str]) -> dict:
         if any(ref not in self.scope.records for ref in ref_list):
@@ -83,15 +86,14 @@ class InvestigationTools:
                                                 row['relation'], row.get('rule_id', '')))
         return self._expose({f'link:{index}': row for index, row in enumerate(ranked[:30], 1)})
 
-    def read_policy(self, contract_id: str | None = None, code: str | None = None) -> dict:
-        if bool(contract_id) == bool(code):
-            raise ValueError('specify exactly one of contract_id or code')
-        if contract_id:
-            eligible = {order.expected.contract_id for order in self.scope.orders}
-            if contract_id not in eligible:
-                raise PermissionError('contract outside investigation scope')
-            return self._expose({f'contract:{term.contract_id}': to_plain(term) for term in self.policy.contracts
-                                 if term.merchant_id == self.scope.case.merchant_id and term.contract_id == contract_id})
+    def read_contract(self, contract_id: str) -> dict:
+        eligible = {order.expected.contract_id for order in self.scope.orders}
+        if contract_id not in eligible:
+            raise PermissionError('contract outside investigation scope')
+        return self._expose({f'contract:{term.contract_id}': to_plain(term) for term in self.policy.contracts
+                             if term.merchant_id == self.scope.case.merchant_id and term.contract_id == contract_id})
+
+    def read_playbook(self, code: str) -> dict:
         if code not in self.scope.codes:
             raise PermissionError('cause code outside investigation scope')
         cause = self.policy.root_causes.get(code)
@@ -136,11 +138,14 @@ class InvestigationTools:
         subject = object_schema({key: TEXT for key in ('channel', 'partner', 'code', 'fee_type', 'account', 'step')})
         records = object_schema({'ref_list': bounded_list(TEXT), 'fields': bounded_list(TEXT)}, 'ref_list', 'fields')
         return [
-            self._tool(self.read_trace, 'Read engine trace and available source refs.', case),
+            self._tool(self.read_trace, 'Read engine trace, source refs and review facts. A refund balance '
+                       'remaining_vnd can exceed max_new_request_vnd while another request is pending.', case),
             self._tool(self.read_records, 'Read approved fields from case-linked records.', records),
             self._tool(self.search_link_candidates, 'Compare case-scoped confirmed, candidate and conflicting links.', case),
-            self._tool(self.read_policy, 'Read the case contract or taxonomy/playbook by code.',
-                       object_schema({'contract_id': TEXT, 'code': TEXT})),
+            self._tool(self.read_contract, 'Read one contract referenced by this case.',
+                       object_schema({'contract_id': TEXT}, 'contract_id')),
+            self._tool(self.read_playbook, 'Read the cause taxonomy and playbook for a case code.',
+                       object_schema({'code': TEXT}, 'code')),
             self._tool(self.search_knowledge, 'Read merchant-local historical context, not evidence.',
                        object_schema({'subject': subject}, 'subject')),
             self._tool(self.find_similar_cases, 'Read similar merchant cases, not evidence.', case),

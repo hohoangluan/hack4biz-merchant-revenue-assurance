@@ -26,6 +26,23 @@ def test_artifacts_version_history_and_scope(tmp_path):
         store.close()
 
 
+def test_artifact_financial_release_pin_is_atomic_with_the_write(tmp_path):
+    store = Store(tmp_path / 'pin.sqlite')
+    key = ('shop', 'Z9', 'contract_amendment', 'clause')
+    try:
+        view = dict(snapshot_digest='inputs', engine_version='test', payload={})
+        store.put_view('shop', dict(view, release_id='A'))
+        pending = dict(author='governance', payload={'status':'pending'}, expected_version=0, expected_release_id='A')
+        store.put_artifact(*key, pending)
+        store.put_view('shop', dict(view, release_id='B'))
+        with pytest.raises(Conflict):
+            store.put_artifact(*key, dict(pending, payload={'status':'approved'}, expected_version=1))
+        assert store.get_artifact(*key)['payload']['status'] == 'pending'
+        assert len(store.artifact_history(*key)) == 1
+    finally:
+        store.close()
+
+
 def test_legacy_roles_migrate_without_losing_memberships(tmp_path):
     path = tmp_path / 'legacy.sqlite'
     with sqlite3.connect(path) as connection:

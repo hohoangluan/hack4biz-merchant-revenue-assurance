@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Literal, TypedDict
 
 from backend.contracts import CaseLifecycle, CaseRef
+from backend.governance.lineage import proposal_links, signers
 from backend.shared_state.zones import ActiveGuard, ZoneStore
 
 Status = Literal['open', 'proposed', 'awaiting_approval', 'approved', 'sent_simulated', 'handed_off',
@@ -54,7 +55,7 @@ def transition(current: Status, target: Status) -> Status:
 
 
 def open_case(store: ZoneStore, case_ref: CaseRef, order_ids: list[str], *, deadline: str | None = None,
-              deadline_risk: bool = False) -> dict:
+              deadline_risk: bool = False, lineage: dict | None = None) -> dict:
     mid, key = case_ref.merchant_id, case_ref.case_key
     entry = store.get_entry('Z6', CASE_KIND, mid, key)
     if entry is not None:
@@ -64,7 +65,8 @@ def open_case(store: ZoneStore, case_ref: CaseRef, order_ids: list[str], *, dead
                                 deadline=deadline, deadline_risk=deadline_risk, recheck_on=None, handoff_id=None,
                                 outcome=None)
     store.put('Z6', CASE_KIND, mid, key, dict(payload), 'resolution', expected_version=0)
-    store.audit(mid, 'resolution', 'case_opened', key, {'status': 'open', 'release_id': case_ref.release_id})
+    details = dict(lineage or {}, status='open', release_id=case_ref.release_id, approver_names=[])
+    store.audit(mid, 'resolution', 'case_opened', key, details)
     return store.get_entry('Z6', CASE_KIND, mid, key)
 
 
@@ -75,6 +77,11 @@ def advance(store: ZoneStore, entry: dict, target: Status, actor: str, *, guard:
     payload = {**entry['payload'], **(changes or {}), 'status': transition(current, target)}
     details = {'from': current, 'to': target, 'proposal_version': payload['proposal_version'],
                'release_id': payload['release_id'], 'transition_version': entry['version'] + 1}
+    if version := payload['proposal_version']:
+        binding = proposal_links(store, mid, key, version)
+        if binding:
+            records = signers(store, mid, key, version, binding['proposal_id'])
+            details.update(binding, approver_names=[r['name'] for r in records if r['decision'] == 'approve'])
     payload['transition_receipt'] = {'actor': actor, 'detail': details}
     receipt = store.put('Z6', CASE_KIND, mid, key, payload, 'resolution', expected_version=entry['version'],
                         active_guard=guard)

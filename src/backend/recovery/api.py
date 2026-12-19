@@ -12,20 +12,25 @@ from backend.common.canonical import digest, to_plain
 from backend.contracts import ResolutionProposal
 from backend.financial_intelligence.context import EvaluationContext
 from backend.financial_intelligence.model import FinancialStateRelease
+from backend.financial_intelligence.refund_review import refund_risk
+from backend.governance import agreements, decision_review, evidence
+from backend.policy_agent.service import query_recovery_policy
 from backend.governance.approval import approval_requirement
 from backend.governance.authz import require
 from backend.governance.identity import Principal
-from backend.policy_catalog.parameters import get_parameter
-from backend.policy_catalog.case_priority import priority_rank
+from backend.governance.validation import UnsafeRevision, validate_revision
+from backend.governance.lineage import finding_links, proposal_links
+from backend.policy_agent.projections import priority_rank
 from backend.resolution.queries import blocked_scopes, ensure_can_propose
 from backend.shared_state.errors import VersionConflict
 from backend.shared_state.locking import merchant_lock
 from backend.shared_state.zones import ZoneStore
 
 from .actions import Disposition
+from .advisory import source_records
 from .agent import select
 from .context import bind_context
-from .draft import scopes
+from .draft import scopes, verification_message
 from .policy import options_for
 PROPOSAL_KIND = 'proposal'
 
@@ -46,6 +51,53 @@ def _optional(module: str, name: str, *args):
     function = getattr(target, name, None)
     return function(*args) if function else None
 
+def _current_report(store, ref):
+    report = to_plain(_optional('backend.investigation.api', 'get_report', store, ref.merchant_id, ref.case_key))
+    if report and all(report[key] == getattr(ref, key) for key in ('merchant_id', 'case_key', 'release_id')):
+        return report
+    return None
+
+
+def _review(ctx, context, payload, report, records, known):
+    risk = None
+    if payload['action_kind'] == 'refund' and decision_review.mode() != 'off':
+        risk = refund_risk(ctx, context.order_ids, context.ref.primary_code, payload['recoverable_vnd'])
+    payload['decision_review'] = decision_review.review(payload, case=context.ref.to_dict(), report=report,
+                                                        records=records, known=known, refund_risk=risk)
+    return ResolutionProposal.from_dict(payload)
+
+
+def _attach_local_terms(payload, option, context, answer):
+    """Attach only the approved routing supplied by S08, after the model has selected."""
+    if option.action.kind not in ('claim', 'chargeback_response', 'request_data'):
+        return
+    linked = {key for item in option.obligations for key in item.finding_keys}
+    codes = {f.code for f in context.findings if f.finding_key in linked} or {context.ref.primary_code}
+    for path in answer['resolution_paths']:
+        if path['code'] not in codes:
+            continue
+        payload['policy_sources'].extend(path['policy_sources'])
+        if path.get('advisory_evidence') or path.get('advisory_contact'):
+            payload['policy_sources'].extend(path['advisory_refs'])
+            payload.setdefault('public_evidence_checklist', payload['evidence_checklist'])
+            items = list(path['advisory_evidence'])
+            if path.get('advisory_contact'):
+                items.append('Đối chiếu đầu mối với hợp đồng · ' + path['advisory_contact'])
+            payload['evidence_checklist'] = list(dict.fromkeys([*payload['evidence_checklist'], *items]))
+        if 'decision' in path:
+            payload['policy_decision'] = path['decision']
+        route = path.get('local_routing')
+        if not route:
+            continue
+        payload.setdefault('public_evidence_checklist', payload['evidence_checklist'])
+        payload['evidence_checklist'] = list(dict.fromkeys([*payload['evidence_checklist'], *route['checklist']]))
+        if payload.get('draft_package') and route['channel']:
+            payload['draft_package'] = dict(payload['draft_package'], channel=route['channel'])
+        if payload['deadline'] and payload['deadline'] == route['deadline']:
+            payload['deadline_basis'] = 'approved_amendment'
+        break
+
+
 def _proposal_event_exists(store: ZoneStore, mid: str, case_key: str, proposal: ResolutionProposal) -> bool:
     return any(row['subject_refs'] == [case_key, proposal.proposal_id]
                and row['attributes']['version'] == proposal.version
@@ -53,8 +105,13 @@ def _proposal_event_exists(store: ZoneStore, mid: str, case_key: str, proposal: 
 
 def _publish_proposal(store: ZoneStore, context, proposal: ResolutionProposal, actor: str) -> None:
     mid, key = context.ref.merchant_id, context.ref.case_key
-    details = {'proposal_id': proposal.proposal_id, 'version': proposal.version, 'source': proposal.source}
-    if not any(row['action'] == 'proposal_validated' and row['detail'] == details
+    details = dict(proposal_links(store, mid, key, proposal.version), version=proposal.version,
+                   source=proposal.source, approver_names=[])
+    if proposal.decision_review:
+        details['decision_review'] = {key: proposal.decision_review[key] for key in
+                                      ('mode', 'model', 'rubric', 'verdict', 'blocking', 'rule', 'error')}
+    if not any(row['action'] == 'proposal_validated' and row['detail'].get('proposal_id') == proposal.proposal_id
+               and row['detail'].get('version') == proposal.version
                for row in store.audit_trail(mid, key)):
         store.audit(mid, actor, 'proposal_validated', key, details)
     if not _proposal_event_exists(store, mid, key, proposal):
@@ -84,7 +141,8 @@ def propose(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRel
             previous = store.get('Z5', PROPOSAL_KIND, mid, case_key, active.version)
             if datetime.fromisoformat(previous['release_as_of']) > context.cut:
                 raise VersionConflict('cannot replace a newer financial cut')
-            if previous['release_id'] == release.release_id and not _proposal_event_exists(store, mid, case_key, active):
+            if (previous['release_id'] == release.release_id and not _proposal_event_exists(store, mid, case_key, active)
+                    and not evidence.stale(store, mid, previous) and not agreements.stale(store, mid, previous)):
                 if ensure_current is not None and not ensure_current():
                     raise VersionConflict('financial release changed while preparing the proposal')
                 if option_id and option_id != previous.get('selected_option_id'):
@@ -93,17 +151,18 @@ def propose(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRel
                 return active
         ensure_can_propose(store, context.ref)
         blocked = blocked_scopes(store, mid, case_key)
-    options = options_for(ctx, context, blocked, dataset=dataset)
+    answer = query_recovery_policy(store, ctx, release, case_key, dataset=dataset)
+    binding = answer['binding']
+    binding['human_review'] = evidence.human_review(store, mid, case_key)
+    options = options_for(ctx, context, blocked, procedures=answer['procedures'], policy_paths=answer['resolution_paths'],
+                          human_review=binding['human_review'])
     selected_options = [item for item in options if option_id is None or item.selection_id(release.release_id) == option_id]
     if not selected_options:
         raise ValueError('selected option is not eligible on this financial release')
-    report = to_plain(_optional('backend.investigation.api', 'get_report', store, mid, case_key))
-    if report and (report['release_id'] != release.release_id or report['merchant_id'] != mid):
-        report = None
-    subject = {'code': context.ref.primary_code}
-    if context.orders and len({order.channel_code for order in context.orders}) == 1:
-        subject['channel'] = context.orders[0].channel_code
-    sample_limit = int(get_parameter('similar_case_k'))
+    report = _current_report(store, context.ref)
+    subject = _optional('backend.knowledge.api', 'case_subject', ctx, release, case_key) or {
+        'code': context.ref.primary_code}
+    sample_limit = answer['procedures']['similar_case_k']
     knowledge = [item for item in to_plain(_optional('backend.knowledge.api', 'search_knowledge',
                  store, mid, subject, as_of, sample_limit) or []) if item['merchant_id'] == mid and item['status'] == 'active'
                  and item['tier'] in {'verified', 'observed', 'policy'}]
@@ -111,8 +170,10 @@ def propose(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRel
                        store, mid, context.ref, as_of, sample_limit) or [])
     known = set().union(*(pii_values(record.fields) for records in ctx.snapshot.collections.values()
                          for record in records if record.merchant_id == mid))
+    records = source_records(ctx, context)
     option, selected = select(store, context, selected_options, llm, ctx.policy.policy_id, report, knowledge, similar,
-                              known, allow_historical_recheck=option_id is None)
+                              known, allow_historical_recheck=option_id is None,
+                              source_records=records, calendar=ctx.policy.calendar)
     action = option.action
     version = active.version + 1 if active else 1
     rationale = selected.payload['rationale_vi']
@@ -133,15 +194,23 @@ def propose(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRel
     proposal = ResolutionProposal.from_dict({**proposal.to_dict(), 'approval_requirement': requirement})
     scope_subjects, scope_key = scopes(context, option)
     send = any(step.get('kind') == 'send' for step in option.steps)
-    payload = {**proposal.to_dict(), 'family': action.family, 'scope_subjects': scope_subjects, 'scope_key': scope_key,
-               'rejected_vi': selected.payload['rejected_vi'],
+    payload = {**proposal.to_dict(), **binding, 'family': action.family, 'scope_subjects': scope_subjects, 'scope_key': scope_key,
+               'board': selected.payload['board'], 'rejected_vi': selected.payload['rejected_vi'],
+               'advisory_sections': selected.payload['advisory_sections'],
                'checklist_additions_vi': selected.payload['checklist_additions_vi'],
+               'lineage': finding_links(context.findings, context.trace),
                'proposed_by': actor, 'selected_option_id': option.selection_id(release.release_id),
                'scoped_options': [dict(option_id=item.selection_id(release.release_id), action_code=item.action.code,
                                        counterparty=item.responsible_party, amount_vnd=item.amount_vnd,
                                        obligation_ids=[obligation.obligation_id for obligation in item.obligations])
                                   for item in options],
                'obligation_ids': [item.obligation_id for item in option.obligations],
+               'obligation_versions': {item.obligation_id: item.version for item in option.obligations},
+               'refund_remaining_vnd': sum(item.amount_vnd or 0 for item in option.obligations
+                                           if item.kind == 'refund_customer'),
+               'refund_allocations': [{k: part[k] for k in ('payment_id', 'original_vnd', 'remaining_vnd')}
+                                      for order in context.orders
+                                      for part in (order.refund_balance or {}).get('refund_allocations', [])],
                'obligation_kind': option.obligations[0].kind if option.obligations else None,
                'release_id': release.release_id, 'release_as_of': release.as_of, 'policy_id': ctx.policy.policy_id,
                'deadline': option.deadline.isoformat() if option.deadline else None, 'deadline_risk': option.deadline_risk,
@@ -152,12 +221,61 @@ def propose(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRel
                'handoff_mode': 'send' if send and action.kind == 'claim' else 'do_elsewhere',
                'prompt_version': selected.prompt_version, 'model': selected.model, 'trace': selected.trace,
                'cache_key': selected.cache_key, 'knowledge_used': citations, 'knowledge_hypotheses': []}
+    _attach_local_terms(payload, option, context, answer)
+    proposal = _review(ctx, context, payload, report, records, known)
     with merchant_lock(mid):
         ensure_can_propose(store, context.ref)
         if ensure_current is not None and not ensure_current():
             raise VersionConflict('financial release changed while preparing the proposal')
         if any((action.family, subject) in blocked_scopes(store, mid, case_key) for subject in scope_subjects):
             raise VersionConflict('an overlapping action is already open')
+        agreements.require_current(store, mid, payload)
+        store.require_active_release(mid, release.release_id)
         store.put('Z5', PROPOSAL_KIND, mid, case_key, payload, 'recovery', expected_version=version - 1)
         _publish_proposal(store, context, proposal, actor)
+    return proposal
+
+
+def revise(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRelease, case_key: str, version: int,
+           message: str, body: str, *, principal: Principal) -> ResolutionProposal:
+    """Publish a human edit as a new proposal version; earlier signatures do not carry over."""
+    mid = ctx.merchant_id
+    require(principal, mid, 'propose')
+    if not message.strip() or len(message) > 2000 or len(body) > 8000:
+        raise ValueError('message must be 1 to 2000 characters')
+    context = bind_context(ctx, release, case_key)
+    with merchant_lock(mid):
+        active = get_proposal(store, mid, case_key)
+        if active is None or active.version != version:
+            raise VersionConflict('proposal version is not active')
+        previous = store.get('Z5', PROPOSAL_KIND, mid, case_key, version)
+        agreements.require_current(store, mid, previous)
+        if previous['release_id'] != release.release_id:
+            raise VersionConflict('refresh the proposal against the current release before editing')
+        if 'verify_penalty' in active.preconditions or verification_message(active.preconditions):
+            raise ValueError('Recheck the source evidence before editing this verification request.')
+        if not active.draft_package:
+            raise ValueError('this proposal has nothing to send')
+        validate_revision(message)
+        if body.strip() != message.strip():
+            raise UnsafeRevision('the financial block is generated by the engine')
+        lines = [message.strip(), '', f'Mã hồ sơ: {case_key}', 'Danh sách đơn: ' + ', '.join(context.order_ids)]
+        if active.amount_basis != 'none':
+            lines.append(f'Số tiền đối chiếu: {active.recoverable_vnd:,} VND ({active.amount_basis}).')
+        lines.extend(['Chứng từ: ' + ', '.join(previous['evidence_refs']), 'Bản nháp, chưa gửi.'])
+        body = '\n'.join(lines)
+        ensure_can_propose(store, context.ref)
+        known = set().union(*(pii_values(record.fields) for records in ctx.snapshot.collections.values()
+                             for record in records if record.merchant_id == mid))
+        draft = {**active.draft_package, **mask_pii(dict(message=message.strip(), body=body), known_values=known)}
+        payload = {**previous, 'lineage': finding_links(context.findings, context.trace),
+                   'version': version + 1, 'draft_package': draft, 'revised_by': principal.account_id}
+    # External review must not hold the merchant lock. CAS below rejects any concurrent edit.
+    proposal = _review(ctx, context, payload, _current_report(store, context.ref), source_records(ctx, context), known)
+    with merchant_lock(mid):
+        ensure_can_propose(store, context.ref)
+        agreements.require_current(store, mid, payload)
+        store.require_active_release(mid, release.release_id)
+        store.put('Z5', PROPOSAL_KIND, mid, case_key, payload, 'recovery', expected_version=version)
+        _publish_proposal(store, context, proposal, principal.account_id)
     return proposal

@@ -78,6 +78,9 @@ def _routes(store: Store):
         ('GET', r'/outbox', lambda m, q, b: {'events': store.list_outbox(
             required(q, 'merchant_id'), param(q, 'event'))}),
         ("GET", r"/health", lambda m, q, b: {"status": "ok", "service": "database"}),
+        ("GET", rf"/active/{ID}", lambda m, q, b: found(store.active_release(m[0]))),
+        ("POST", rf"/publications/{ID}", lambda m, q, b: store.publish(
+            m[0], need(b, "expected", "snapshot", "release", "view"))),
         ("GET", rf"/snapshots/{ID}", lambda m, q, b: found(store.get_snapshot(m[0], q.get("payload") == ["1"]))),
         ("PUT", rf"/snapshots/{ID}", lambda m, q, b: store.put_snapshot(
             m[0], *(need(b, "snapshot_digest", "semantic_digest", "payload")[k]
@@ -87,6 +90,8 @@ def _routes(store: Store):
             m[0], need(b, "merchant_id", "run_mode", "may_activate", "as_of", "snapshot_digest", "payload"))),
         ("GET", rf"/accounts/{ID}", lambda m, q, b: found(store.get_account(m[0]))),
         ("PUT", rf"/accounts/{ID}", lambda m, q, b: store.put_account(m[0], account(b))),
+        ('GET', rf'/accounts/{ID}/store-access', lambda m, q, b: store.store_access(m[0], q.get('accountant', []))),
+        ('POST', rf'/accounts/{ID}/store-access', lambda m, q, b: store.store_access(m[0], q.get('accountant', []), b)),
         ("GET", rf"/contacts/{ID}", lambda m, q, b: found(store.get_contact(m[0]))),
         ("PUT", rf"/contacts/{ID}", lambda m, q, b: store.put_contact(m[0], need(b, "contact_email", "address"))),
         ("GET", r"/views", lambda m, q, b: {"views": store.list_views()}),
@@ -107,7 +112,9 @@ def make_handler(store: Store, quiet: bool = False, *, token: str | None = None)
 
         def log_message(self, fmt, *args):  # noqa: N802 - stdlib name
             if not quiet:
-                sys.stderr.write("[database] " + fmt % args + "\n")
+                method = self.command if self.command in {'GET', 'POST', 'PUT', 'DELETE', 'PATCH'} else 'OTHER'
+                status = args[1] if len(args) == 3 and str(args[1]).isdigit() else '-'
+                sys.stderr.write(f"[database] {method} {status}\n")
 
         def _send(self, status: int, body: dict) -> None:
             data = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -147,9 +154,12 @@ def make_handler(store: Store, quiet: bool = False, *, token: str | None = None)
                     matched_path = True
                     if verb == method:
                         parts = tuple(map(unquote, m.groups()))
-                        if verb == 'PUT' and url.path.startswith('/artifacts/'):
+                        if verb in ('PUT', 'POST') and url.path.startswith(('/artifacts/', '/publications/')):
                             if self.headers.get('X-Finora-Merchant') != parts[0]:
                                 raise HttpError(403, 'artifact outside request merchant scope')
+                        if verb == 'POST' and url.path.startswith('/accounts/') and url.path.endswith('/store-access'):
+                            if self.headers.get('X-Finora-Merchant') != body.get('store_id'):
+                                raise HttpError(403, 'assignment outside request merchant scope')
                         return self._send(200, fn(parts, parse_qs(url.query), body))
                 raise HttpError(405 if matched_path else 404, "method not allowed" if matched_path else "not found")
             except HttpError as exc:
