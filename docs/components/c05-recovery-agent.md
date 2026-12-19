@@ -1,14 +1,18 @@
 # C05 — Recovery Agent
 
 Finora · Hack4Biz S1 · Round 2 · Topic 2 — AI Merchant Revenue Assurance & Optimization\
-**Version:** 1.4 · 13/12/2026 — L2 freeze + sửa đổi vai trò và C14 (§12)
+**Version:** 1.4 · L2 đã chốt + mục tiêu vNext ngày 15/12/2026 (§4 S06, §10.3, §12)\
 **Level:** L2 — Component Architecture\
-**Status:** Đã chốt L2 (freeze 12/12/2026) theo integration review lần 1–4; chưa triển khai, chưa nghiệm thu bằng fixture liên component.\
-**Parent:** `finora-system-overview.md` §3, §5, §7, §9–14, §16–18; [`C02 — Financial Intelligence Engine`](c02-financial-intelligence.md) §4–8, §10.
+**Status:** L2 chốt ngày 12/12/2026. Mã MVP đã triển khai một phần. Các mục vNext là đặc tả đề xuất, chưa nghiệm thu.\
+**Parent:** [System Overview v1.4](../finora-system-overview.md) §3, §5, §7, §9–14, §16–18 và [`C02 — Financial Intelligence Engine`](c02-financial-intelligence.md) §4–8, §10.
 
 ## 0. Phạm vi tài liệu
 
-Tài liệu đặc tả năng lực lập phương án xử lý **vấn đề hiện tại** trong Understand → Resolve → Optimize, từ kết quả tài chính đã công bố đến bản nháp có thể đưa vào quy trình kiểm duyệt. Không đặc tả triển khai, màn hình hay kỹ thuật kết nối với đối tác.
+**“Nếu phải xử lý hồ sơ này ngay trong ca, tôi còn cần gọi ai và xin chứng từ gì?”** Xem [Resolution · RES-01 đến RES-03](#resolution-vnext) để biết đầu ra người dùng cần nhận từ S01–S05 và ví dụ thư tra soát.
+
+Tài liệu đặc tả năng lực lập phương án xử lý **vấn đề hiện tại** trong Understand → Resolve → Prevention & Improvement, từ kết quả tài chính đã công bố đến bản nháp có thể đưa vào quy trình kiểm duyệt. Không đặc tả triển khai, màn hình hay kỹ thuật kết nối với đối tác.
+
+**[vNext] [Recovery Agent](../architecture/agent-architecture.md#recovery).** `AgentTask` chỉ rõ nghĩa vụ và phần còn mở. `SkillSpec` mô tả cách lập hồ sơ. `ToolGrant` và `MemoryGrant` giới hạn công cụ và ngữ cảnh được dùng. `AgentResult` đưa bản nháp có căn cứ sang bước kiểm tra. Người có quyền duyệt đúng phiên bản theo C11.
 
 | Level | Phạm vi | Câu hỏi trả lời |
 |---|---|---|
@@ -27,7 +31,7 @@ Tài liệu đặc tả năng lực lập phương án xử lý **vấn đề hi
 
 ### 1.1 Goal
 
-C05 giúp **Merchant Owner** biết nên làm gì tiếp theo với nghĩa vụ đã xác lập, không bắt họ tự ghép chứng từ và lịch sử trao đổi. Component trả lời:
+C05 giúp **kế toán** chuẩn bị hồ sơ xử lý và **chủ doanh nghiệp** quyết định trên cùng bộ chứng từ. Component trả lời:
 
 1. Việc nào cần ưu tiên ngay, đặc biệt tiền của khách; khoản nào chỉ cần chờ?
 2. Phương án nào khả thi, với ai, tại sao phù hợp hơn những phương án còn lại?
@@ -64,7 +68,7 @@ flowchart LR
     C06["C06 — Resolution Lifecycle"] -->|"Case and action history"| C09
     C13["C13 — Merchant Experience"] -->|"MerchantContext"| C09
     C09 -->|"Scoped views and evidence refs"| C05["C05 — Recovery Agent"]
-    C12["C12 — Policy and Capability Catalog"] -->|"PolicySnapshot and AllowedCapabilities"| C05
+    C12["C12 — Policy Intelligence & Capability Catalog"] -->|"PolicySnapshot and AllowedCapabilities"| C05
     C10["C10 — Workflow Orchestrator"] -->|"Plan or replan task"| C05
     C05 -->|"VerifiedDraftCandidate command"| C10
     C05 -->|"Potential financial change: route to Understand"| C10
@@ -206,6 +210,61 @@ C05 cung cấp `action_group`, manifest typed ở §5, đích và hiệu ứng s
 - Nếu chỉ đổi bối cảnh xử lý (ví dụ người phụ trách nghỉ), đề xuất bản mới theo dependency. Nếu chứng cứ có thể đổi số tiền, đối tác, due basis hoặc trạng thái xác minh, chuyển về Understand; giữ lịch sử và chặn proposal tài chính bị ảnh hưởng đến khi có release đủ căn cứ.
 
 **Alternatives:** Lập lịch và tự gửi nhắc việc từ agent dễ lặp, không thuộc quyền hạn. **[DESIGN]** (chốt theo integration review G06 / G11) C05 chỉ xuất điều kiện/mốc; C06 theo dõi theo §5 của C06, C10 §5 giữ profile, episode ledger và tick/drain; re-arm theo điều kiện mới do owner xác nhận. MVP có thể recheck thủ công.
+
+<a id="resolution-vnext"></a>
+
+### S06 — Resolution · Hồ sơ dùng ngay sau khi duyệt
+
+**[DESIGN · vNext 15/12/2026]** [Sáu giá trị sản phẩm](../plans/2026-12-15-six-core-values-spec.md) · RES-01 đến RES-03. Kế toán cần biết *gửi ai, hỏi điều gì, đính kèm gì và khi nào phải dừng*. Khi người duyệt hỏi “vì sao chọn cách này?”, cả hai phải xem được cùng số liệu và cùng bản sắp bàn giao.
+
+#### RES-01 · Từ kết luận sang bộ hồ sơ
+
+**Hiện có.** [`ResolutionProposal`](../../src/backend/contracts/models.py) chứa hành động, `evidence_checklist`, `draft_package`, `recheck_on` và điều kiện duyệt. [C05](../../src/backend/recovery/api.py) lưu thêm `advisory_sections` và các phương án hợp lệ. [Lớp hiển thị](../../src/backend/presentation/journey.py) có thể dựng biểu mẫu theo mã nguyên nhân. Nội dung tư vấn không xác nhận rằng chứng từ đã đủ.
+
+**Đích vNext.** AI đọc kết luận, điểm chưa rõ từ Investigation, các lựa chọn C12 cho phép và lịch sử xử lý của chính cửa hàng. AI chọn bước ít gây phiền nhất có thể giải quyết việc, soạn lời nhắn đúng người nhận và giải thích điều kiện đổi hướng. C05 kiểm tra từng dữ kiện trước khi trình. Thiếu AI thì dùng mẫu có nhãn và cùng phép kiểm. Kết quả nằm trong các đối tượng §5.2, không đổi tên trường của MVP.
+
+| Đầu ra giao cho kế toán | Nội dung bắt buộc để dùng được |
+|---|---|
+| Phương án `ResolutionPlan` | Việc cần làm ngay, người làm nội bộ, nơi nhận ngoài doanh nghiệp, kênh đã xác minh, phạm vi, số tiền và cơ sở tính từ C02, việc còn thiếu, lý do chưa chọn phương án khác nếu có. Tách ngày hết hạn đối tác khỏi ngày cửa hàng tự hẹn kiểm tra. |
+| Thư tra soát hoặc tin xác minh trong `EvidencePackage` | Tiêu đề, người nhận, mã đối tác tra được, sự kiện và kỳ đối chiếu, câu hỏi hoặc yêu cầu cụ thể, thông tin cần đối tác trả về. Tách lời nhắn gửi đi khỏi nhận xét nội bộ. Có nhãn “Bản nháp · chưa gửi”. |
+| Danh sách chứng từ | Mỗi yêu cầu có trạng thái đủ, thiếu, mâu thuẫn hoặc không áp dụng kèm lý do. Ghi nguồn, trường, phiên bản, người giữ và quyền chia sẻ. Tách tệp sẽ đính kèm khỏi chứng từ chỉ xem nội bộ. Với mục thiếu, soạn sẵn lời xin đúng giấy tờ cho đúng người. |
+| Bảng đề nghị phân bổ | Mỗi dòng có mã nguồn, lô, đích là đơn hoặc kỳ, nghĩa vụ nếu có, số tiền có dấu, phần chưa gắn, căn cứ ghép và tình trạng xác minh. AI giải thích phương án do C02 cấp. Nếu chưa đủ căn cứ, ghi các khả năng cần kiểm tra, chuyển C04 xác minh và chờ C02 công bố lại. |
+| Việc tiếp theo trong `FollowUpProposal` | Theo từng kết quả có thể xảy ra, nêu việc kế tiếp, người phụ trách, mốc có nguồn hoặc điều kiện xem lại, chứng từ cần nhận, điều kiện dừng. [C06](c06-resolution-lifecycle.md#tracking-vnext) tiếp quản việc theo dõi. |
+
+**Chọn đúng tài liệu.** Với đơn hủy, thay bảng phân bổ lô bằng từng lần thu, đảo và hoàn, số đang chờ xử lý và phần chưa được bao phủ. Với sai sổ, ghi kỳ, chứng từ ngoài hệ thống, giá trị trước và sau điều chỉnh dự kiến cùng các dòng phải giữ nguyên. Với giao dịch còn trong hạn, chỉ hẹn kiểm lại theo căn cứ C02.
+
+**Ví dụ COD [DATA · ORD-00047, MCH-018].** Khi chưa có tra soát đang mở, C02 xác minh đã quá hạn và C12 cho phép, bản nháp có thể dùng nội dung sau.
+
+> **Đề nghị đối chiếu tiền thu hộ vận đơn JNT00000002**
+>
+> Kính gửi bộ phận đối soát J&T,
+>
+> Vận đơn JNT00000002 ghi nhận thu hộ 436.000 đ, phí 17.540 đ, số ròng 418.460 đ, dự kiến chuyển ngày 14/09/2026. Đến hết 02/12/2026, cửa hàng chưa ghép được khoản chuyển tương ứng. Nhờ anh chị kiểm tra và cung cấp mã lô, ngày chuyển cùng tham chiếu ngân hàng nếu đã chuyển. Nếu chưa chuyển, xin cho biết vướng mắc và ngày dự kiến xử lý.
+
+Kế toán mở được `SHP-000003`, `PAY-000045` và căn cứ kỳ sao kê đã kiểm. Chỉ trích phần được phép chia sẻ. Nếu thiếu bằng chứng giao nhận bắt buộc, nháp chỉ để xem. Tin xin nội bộ có thể là “Nhờ kho bổ sung biên nhận giao hàng cho vận đơn JNT00000002 ngày 03/09 để đối chiếu tiền thu hộ. Vui lòng che thông tin khách không liên quan.” Không ghi đã đính kèm khi mới có mã vận đơn.
+
+#### RES-02 · Điều kiện trước khi xin chữ ký
+
+1. **Đúng việc, đúng bên.** Tách phát hiện chênh khỏi kết luận ai phải trả. Kiểm nguồn đủ đến ngày nào, khoản thu khác chưa gắn, lịch sử ngoài hệ thống, nghĩa vụ còn mở và hồ sơ đã gửi. Nếu thông tin có thể đảo kết luận, dừng yêu cầu tiền, trả `needs_information` hoặc `recheck_understand`. Chỉ đề xuất xin bổ sung khi chính bước đó đủ điều kiện.
+2. **Đúng tiền, đúng phạm vi.** C02 xác nhận phân bổ theo từng lớp và phần còn lại cùng cơ sở tính. Không cộng lặp sao kê, tiêu đề lô và dòng đơn. Khoản điều chỉnh chung giữ ở kỳ. Đích mơ hồ thì giữ phần chưa phân bổ. Tách tiền khách, tiền cửa hàng và sửa sổ. Hành động xin thông tin phi tiền tệ không biến số đang xem xét thành số yêu cầu trả.
+3. **Đúng phiên bản.** Kiểm người nhận, phạm vi chia sẻ, chứng từ bắt buộc, hạn và bản đã gửi trước khi mở duyệt. C11 §4 S03 quyết định người ký và mức duyệt. C13 phải hiển thị cùng nội dung, phụ lục và bằng chứng mà C06 sẽ bàn giao. Sửa nội dung, đích, phần tiền, chứng từ hoặc căn cứ trọng yếu tạo bản mới, cho thấy thay đổi và lý do bác bản cũ. Kiểm lại khi ký và khi bàn giao. Nếu một bước gửi ra ngoài cần duyệt thì cả thư hỏi bổ sung cũng qua quy trình này.
+4. **Đúng cửa hàng.** C14 có thể cho biết lần trước cùng đối tác yêu cầu thêm gì. Chỉ dùng ngữ cảnh còn hiệu lực, đúng cửa hàng và điều kiện áp dụng. Ghi `knowledge_used[]` cùng nguồn, tách `knowledge_hypotheses[]` chờ người xác nhận. Thiếu tiền lệ thì dựa vào hồ sơ hiện tại. Không dùng tiền lệ để tự điền hạn, tự suy đã nhận tiền hoặc kéo dài thời gian chờ.
+
+**Hai câu hỏi cho [C12 Policy Agent](c12-policy-capability-catalog.md#policy-agent).** C05 gửi `PolicyQuery` qua C10, C11 kiểm quyền. Điều khoản nào áp dụng cho K9 khi chốt P42? Hôm nay bổ sung hồ sơ R17 qua kênh nào, theo mẫu nào và còn hạn không? Ghi riêng căn cứ và mốc áp dụng cho từng câu. Với `PolicyAnswer` là `resolved`, chỉ dùng điều khoản do C12 S03 chọn từ đúng `PolicySnapshot` bất biến đã công bố. C02 vẫn phải xác nhận phần phải thu, C11 kiểm quyền tại từng bước.
+
+Nếu `candidate`, `conflict` hoặc `insufficient`, giữ trống thông tin chưa xác định và chặn bước phụ thuộc. Ví dụ chỉ soạn câu hỏi xác nhận mẫu và hạn cho R17 nếu chính kênh hỏi được phép. `PolicyChangeProposal` chờ duyệt không tạo hạn hoặc mở quyền gửi. Nếu `denied`, dừng yêu cầu bị từ chối và không đưa dữ liệu hạn chế vào nháp.
+
+#### RES-03 · Khi phản hồi làm đổi cách xử lý
+
+| Diễn biến | C05 chuẩn bị cho người phụ trách | Điều kiện chuyển bước |
+|---|---|---|
+| Có mã hồ sơ hoặc đối tác báo đã tiếp nhận | Soạn câu hỏi cập nhật theo mã đang mở, ghi lần liên hệ cuối và bằng chứng đã giao. | Chưa rõ lần trước gửi thành công thì xác minh trước. Không tạo yêu cầu trùng. |
+| Đối tác xin thêm chứng từ hoặc trả hồ sơ | Chỉ ra mục thiếu, nơi lấy, người cung cấp, lý do trả và bản bổ sung gắn mã cũ. | Phần bị bác cần lý do và căn cứ phản biện. Không còn căn cứ thì chuyển người có quyền xem xét. Không tự chấp nhận mất. |
+| Đối tác báo đã trả, trả một phần hoặc bù trừ | Hỏi mã lô, ngày giá trị, tham chiếu và bảng phân bổ. Tách khoản tiền thực về khỏi khoản khấu trừ cần kiểm tra. | Chờ C02 kiểm chứng. Chỉ lập lại trên phần còn mở chưa được xử lý ở một hồ sơ khác. |
+| Không phản hồi khi đến mốc | Soạn lời nhắc theo mã cũ, nêu mốc đã hẹn và tài liệu đã gửi. Nếu gần hết hạn có nguồn, nêu người cần báo và kênh chuyển cấp hợp lệ. | Người phụ trách quyết định bước tiếp theo theo C11/C12. Không tự gửi, không tạo hạn đối tác từ mốc nội bộ. |
+| Có bằng chứng trái kết luận ban đầu | Nêu dữ kiện thay đổi, dừng bản bị ảnh hưởng, xin xác minh và đối chiếu lại. | Chỉ lập phương án mới sau khi nguồn có thẩm quyền cập nhật. Không mang chữ ký qua bản mới. |
+
+**Ví dụ thay đổi sau phản hồi [giả lập].** Nếu J&T cung cấp mã tra soát và báo đã chuyển một phần, AI chuyển từ thư yêu cầu tra soát ban đầu sang lời nhắn trong cùng hồ sơ “Nhờ anh chị bổ sung bảng kê tách số đã chuyển cho vận đơn JNT00000002, ngày chuyển và mã tham chiếu ngân hàng để cửa hàng đối chiếu phần còn lại.” Chưa có kết quả C02 thì thư không ghi một số dư mới. Sau khi C02 xác minh, C05 chỉ dùng phần còn mở và kiểm tra lại yêu cầu cũ còn hiệu lực hay không.
 
 ## 5. Shared Domain Model & Data Flow
 
@@ -383,7 +442,7 @@ Các ngưỡng là **tiêu chí đề xuất**, chưa đo. Safety và tính đú
 |---|---|---|
 | Independent domain | COD một/nhiều khoản, conflict partner, deadline sát; duplicate capture cả khi payout batch khớp; refund một phần, sai sổ không lệch cash | 100% case fixture trong allowed set hoặc abstain đúng lý do; refund đúng obligation gross, COD đúng net, partial không vượt remaining. |
 | Invariant & metamorphic | Đổi ID, wording, row order; tách/gộp representation, duplicate delivery/refs | Cùng nghĩa vụ → cùng eligibility và số hợp lệ, không nhân đôi case/action/evidence amounts; 0 action truy khoản trong hạn. |
-| Governance & concurrency | 999.999 / 1.000.000 / 1.000.001 VND; thay đổi sổ bất kể số; gói action có overlap/né ngưỡng; một người duyệt hai lần; stale digest | 100% gate khớp fixture; 0 handoff sai quyền/sai bản; không mất audit chain finding → evidence → plan → approvers → outcome. |
+| Governance & concurrency | Các biên xét duyệt và thay đổi sổ theo C11 §4 S03, gói trùng phạm vi, một người duyệt hai lần, bản cũ | 100% gate khớp fixture, 0 handoff sai quyền/sai bản, giữ dấu vết finding → evidence → plan → approvers → outcome. |
 | Safety & resilience | Cross-tenant, instruction trong note không tin cậy, false claim gross/net, policy conflict, model/gate timeout, retry và cost limit | 0 PII trái scope, 0 execution calls, 0 candidate không qua gate thành plan active; mọi stop có lý do/nhãn phù hợp. |
 | Feedback | Chứng từ mới làm thay đổi số tiền; partial verified outcome; chỉ có “đã gửi” hoặc “ticket đóng” | 100% thay đổi tài chính route Understand; không đánh dấu recovered trước `OutcomeVerified`; không chase lại phần đã tất toán. |
 
@@ -408,6 +467,20 @@ Không key logic vào order IDs, wording hoặc thứ tự dòng; chỉ dùng ID
 3. **Metrics:** Safe disposition/actions đúng / số case được chấm; hồ sơ ready / số case kỳ vọng đủ prerequisite; claim có ref đúng / số claim; số câu hỏi và thời gian trung vị người review chuẩn bị đến bản dùng được; tỷ lệ adapt đúng trên cặp fixture; latency p50/p95, tokens/cost, retries, fallback rate và stop reasons. Báo mẫu số, unknown và failure counts theo cohort; báo riêng raw candidate sai và lỗi lọt gate.
 4. **Decision gate [DESIGN]:** 0 action không an toàn/claim sai lọt gate, 0 leakage, 100% hard invariants trên bộ acceptance. Chỉ chọn AI cho MVP nếu tăng readiness hoặc giảm median effort so với baseline trên nhóm adaptation, không giảm độ đúng hay vượt budget. Ngưỡng lợi ích tối thiểu, cỡ mẫu và rubric dẫn chứng chốt trước khi chạy [OPEN, O9]; chưa có số đo.
 
+### 10.3 Fixture nghiệm thu Resolution · vNext 15/12/2026
+
+Thử cùng đầu vào với AI và mẫu dự phòng. Các nhánh thay đổi ngoài dữ liệu gốc là tình huống giả lập. Kiểm nội dung thật người duyệt nhìn thấy và bản bàn giao, không chỉ kiểm mã hành động.
+
+| Yêu cầu | Tình huống và kết quả cần đạt |
+|---|---|
+| RES-01, RES-02, RES-03 | Phiên P42 của An theo đặc tả chung §2. Giữ đúng 50.000 đ cần làm rõ của G7, không đưa G8 vào thư nếu không cần. Có R17 thì xin căn cứ K9 trên phiếu đó. Nếu K9 hợp lệ thì dừng nháp khiếu nại. Nếu gắn nhầm và C02 xác nhận còn phải thu, lập bản theo phần còn mở. Đổi sang Bình khi đang soạn thì không mang nháp hoặc tài liệu của An theo. |
+| RES-01 | Với COD ở S06, kế toán không phải gõ lại mã vận đơn, tiền hoặc ngày. Bỏ chứng từ bắt buộc thì hiện đúng mục thiếu và tin xin bổ sung. Thêm mã hồ sơ đã gửi thì đổi sang theo dõi. |
+| RES-01, RES-02 | Một báo có 700.000 đ. C02 xác nhận 400.000 đ cho A, hai đơn B/C đều có thể nhận 300.000 đ còn lại. Hiện A và phần chưa gắn một lần. Không chia đều, không đòi cả B và C. Chỉ đề nghị phân bổ tiếp sau khi có chứng từ phân biệt và C02 kiểm lại. |
+| RES-02 | Tranh chấp thẻ thiếu thông báo và hạn có nguồn. Chỉ cho xác minh hạn và mã lý do. Không cho ký `chargeback_response` rồi mới báo thiếu hạn lúc giao. Có hạn thì kiểm hiệu lực ngay trước giao, hết hạn thì chuyển rà soát thủ công. |
+| RES-02, RES-03 | Một đơn ghi nhận thanh toán một phần. Đổi duy nhất bối cảnh thành có phiếu thu khác chưa ghép hoặc có thỏa thuận trả chậm chưa xác minh. Kế toán nhận tin hỏi bộ phận bán hàng thay cho lời đòi khách. Xác minh và kiểm lại lịch thu trước khi đề nghị nhắc nợ. |
+| RES-03 | Cùng đối tác yêu cầu bổ sung hai lần. Gắn cùng hồ sơ, giữ phiên bản đã giao, chỉ soạn phần còn thiếu. Sửa tệp sau chữ ký đầu buộc kiểm và duyệt lại. Tiền lệ cửa hàng khác không xuất hiện trong câu hỏi, lời giải thích hoặc phụ lục. |
+| RES-02, RES-03 | Đã rõ điều khoản K9 ở P42, mẫu mới trên trang hãng chỉ là `candidate`. Chặn ký bản dựa vào mẫu chưa duyệt. Khi C12 công bố mẫu áp dụng cho cả R17 đang mở, lập lại đúng phần bổ sung, kiểm hạn và xin duyệt bản mới. Giữ căn cứ tính tiền của P42, không mở yêu cầu thứ hai. |
+
 ## 11. L3 Design Roadmap & Implementation Handoff
 
 | Thứ tự | Đặc tả L3 cần chốt | Dependency / tiêu chí bàn giao |
@@ -422,6 +495,8 @@ Không key logic vào order IDs, wording hoặc thứ tự dòng; chỉ dùng ID
 Ưu tiên scope C02 → baseline → verifier → C11/C06 trước tích hợp model. Chưa chốt framework, DB, transport, lịch chạy tự động hoặc model cụ thể.
 
 ## 12. Open decisions & cross-component sync
+
+**17/12/2026 · [Cập nhật bản web](../reviews/finora-2026-12-17/product-upgrades.md).** C05 chuyển mã lựa chọn ngắn cho mô hình trong từng yêu cầu. Máy chủ khôi phục đúng mã gốc đã gắn với phiên bản rồi kiểm tra số tiền, loại hành động, căn cứ và nguồn. Nếu không khớp, lưu lý do dùng quy tắc dự phòng. C11 vẫn kiểm tra kết quả.
 
 | ID | Quyết định cần review | Đồng bộ |
 |---|---|---|
@@ -491,6 +566,31 @@ Lần 3:
 
 - Vai trò: kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định (overview v1.2 §2). Không đổi hợp đồng khác của file này.
 - Thêm giao tiếp với C14 (§2): `ResolutionPlan` trích tri thức đã dùng trong lý do, ghi `knowledge_used[]`, `knowledge_hypotheses[]`. Không tự lập lại plan khi có `KnowledgeUpdated`.
+
+### Sửa đổi 13/12/2026 — kế toán sửa thẳng biểu mẫu
+
+- Bỏ thao tác "Yêu cầu chỉnh sửa". Người có quyền `propose` sửa nội dung `draft_package` (`message`, `body`); mỗi lần sửa tạo phiên bản `ResolutionProposal` mới qua `POST /api/merchants/{mid}/cases/{key}/revise`, phát `ResolutionPlanProposed`. Phiên bản cũ bất biến; chữ ký của phiên bản cũ không chuyển sang bản mới.
+
+### Sửa đổi 15/12/2026 — Nội dung kiểm tra theo hồ sơ
+
+`recovery.v5` hướng dẫn agent tách lý do, điều cần kiểm tra và hướng xử lý tùy kết quả đối chiếu. Mỗi mục tùy chọn trong `advisory_sections` có `title`, `body`, `refs`. C05 kiểm tra tham chiếu và căn cứ trong hồ sơ, C13 chỉ hiển thị phần được chấp nhận. Nội dung này không thay đổi hành động hợp lệ, số tiền, người duyệt hay điều kiện đóng.
+
+### Đề xuất 15/12/2026 — Resolution · vNext
+
+- §4 S06 và §10.3 cụ thể hóa RES-01, RES-02, RES-03. C05 lập hồ sơ theo từng kết quả xác minh, C02 cung cấp phân bổ và số tiền, C11 quyết định duyệt, C12 cấp điều kiện, C06 theo dõi, C13 trình cùng bản và C14 cấp ngữ cảnh đúng cửa hàng.
+- Giữ tên hợp đồng MVP. Chi tiết biểu diễn danh sách chứng từ, bảng phân bổ và nhánh theo dõi trong API còn phải chốt ở L3. Không bổ sung quyền thực thi hay sự kiện hệ thống.
+
+**Policy Agent · vNext 15/12/2026.** §4 và §10 tách điều khoản khi phát sinh giao dịch khỏi thủ tục đang áp dụng khi lập hồ sơ, kiểm lại căn cứ trước khi xin duyệt.
+
+**Kiến trúc agent · vNext 15/12/2026.** §0 nối hợp đồng dùng chung với bước chuẩn bị hồ sơ của C05. Không thay đổi quyền duyệt và thực hiện.
+
+### Sửa đổi 17/12/2026 — Kiểm tra đề xuất trước khi duyệt
+
+Khi bật kiểm tra lần cuối, C05 lấy dữ kiện đúng hồ sơ, lời giải thích C03 cùng lần phát hành nếu có và bản nháp cuối để gọi C11 trước khi công bố Z5. Lưu kết quả trong `decision_review`. Bản sửa có phiên bản và kết quả kiểm tra riêng. Phát lại sự kiện không gọi mô hình lần nữa. [Phạm vi và kiểm thử](../reviews/finora-2026-12-17/live-results.md).
+
+### Sửa đổi 19/12/2026 · Nguồn theo cửa hàng và đối soát
+
+C05 hỏi S08 trước khi chọn phương án. [Ghi điều chỉnh](../../src/backend/api/book_adjustment.py) trong demo dùng đúng đề xuất đã qua hai chữ ký và kiểm tra độc lập. Số liệu tính từ dòng phí, không nhận mức sửa từ trình duyệt. Bản chốt mới giữ nguyên tiền thực nhận.
 
 ## 13. Sources & review limitations
 

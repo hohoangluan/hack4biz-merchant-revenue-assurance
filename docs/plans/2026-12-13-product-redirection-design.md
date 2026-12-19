@@ -1,5 +1,7 @@
 # Finora: Merchant Revenue Assurance with Business Memory
 
+> **Cập nhật 15/12/2026** · Dùng [đặc tả sáu giá trị](2026-12-15-six-core-values-spec.md) cùng [tổng quan v1.3](../finora-system-overview.md) cho hướng phát triển mới. Bản ngày 13/12 giữ bối cảnh quyết định cũ. C14 dùng làm Business Memory của từng cửa hàng. C07 phòng ngừa nguyên nhân chênh lệch. Các giả định về tỷ lệ công sức và câu hỏi mở ở §14 không phải yêu cầu của bản đích.
+
 Ngày: 13/12/2026 · **v2** (sau review sản phẩm) · Trạng thái: chờ duyệt · Branch: `feat/product-redirection`
 Thay thế một phần `docs/finora-system-overview.md` v1.1 (§2, §4, §5, §12, §15) và cấu trúc C01–C13 trong `docs/components/`.
 Gộp vào thiết kế này: `docs/plans/2026-12-12-recovery-real-process-design.md` (bản nháp), dùng làm nguồn cho Recovery.
@@ -89,7 +91,7 @@ Quyết định cũ "Owner là người dùng trung tâm duy nhất" (overview �
 | Agent chỉ đề xuất. Mỗi hành động cần một người duyệt có tên; hành động trên 1.000.000đ hoặc đổi sổ cần người duyệt thứ hai, khác người thứ nhất | BTC §6.4 | Giữ C11 S03. **Backend kiểm quyền**, có test |
 | Consent, che PII, không lộ dữ liệu giữa các merchant | BTC §6.4 | Mọi lời gọi LLM đi qua bước che PII. Knowledge chỉ nằm trong phạm vi một merchant |
 | Tiền và ngày theo Appendix A | BTC | Chỉ engine tính |
-| §6.2 Recommend theo kênh, §6.3 VPBank, §7 view MCH-018 và MCH-011 | BTC | Giữ Optimization ở mức P1 (§7.5) |
+| §6.2 Recommend theo kênh, §6.3 VPBank, §7 view MCH-018 và MCH-011 | BTC | Giữ Prevention & Improvement ở mức P1 (§7.5) |
 | Hạn nộp 23:59 ngày 23/12/2026 | BTC §9 | Làm một **lát cắt dọc end-to-end trước** (§11) |
 | Dataset chỉ đọc. Không quy tắc dựa vào ID hay câu chữ | BTC | Test metamorphic sẵn có |
 | LLM qua `.env` `AGENT_*` | Repo | Dùng một model interface chung |
@@ -102,14 +104,14 @@ Quyết định cũ "Owner là người dùng trung tâm duy nhất" (overview �
 
 Cách A **phải qua được phép đo ablation** ở §10. Nếu phép đo cho thấy một agent không tốt hơn baseline, agent đó bị thu hẹp lại. BRD và README phải báo đúng kết quả.
 
-| | Investigation | Recovery | Optimization |
+| | Investigation | Recovery | Prevention & Improvement |
 |---|---|---|---|
 | Câu hỏi | Vì sao xảy ra? | Xử lý thế nào? | Làm sao tránh tái diễn, thu tiền tốt hơn? |
 | Thời gian | Hiện tại và quá khứ | Hiện tại | Tương lai |
 | Người dùng chính | Kế toán | Kế toán | Chủ doanh nghiệp |
 | Ưu tiên | P0 | P0 | P1 |
 
-**Q5:** giữ Optimization, vì §6.2–6.3 bắt buộc và chủ dự án đã chốt. Review đề xuất giữ ở phạm vi tối thiểu, P1. Các lựa chọn bị loại: thay bằng bảng tất định, bỏ hẳn.
+**Q5:** giữ Prevention & Improvement, vì §6.2–6.3 bắt buộc và chủ dự án đã chốt. Review đề xuất giữ ở phạm vi tối thiểu, P1. Các lựa chọn bị loại: thay bằng bảng tất định, bỏ hẳn.
 
 **Nguồn tri thức khi demo:** rút từ chính dữ liệu, bằng cách chạy lại engine tại mốc lịch sử. Hai lựa chọn bị loại: bắt đầu rỗng, và dùng ghi chú "kế toán cũ" viết tay.
 
@@ -129,9 +131,9 @@ flowchart TB
     INV --> REC[Recovery — C05+C06]
     KN --> REC
     POL --> REC
-    ST --> OPT[Optimization — C07+C08, P1]
-    KN --> OPT
-    GOV[Governance — C11, kiểm quyền ở backend] -.-> INV & REC & OPT & ST
+    ST --> PRE["Prevention & Improvement — C07+C08, P1"]
+    KN --> PRE
+    GOV[Governance — C11, kiểm quyền ở backend] -.-> INV & REC & PRE & ST
     REC --> APP[Duyệt có tên] --> OUT[Bàn giao / gửi mô phỏng]
     ACC[Kế toán] <--> WS[Không gian xử lý case]
     OWN[Chủ shop] <--> UO[Màn chủ shop]
@@ -147,7 +149,7 @@ flowchart TB
 | Business Knowledge | Mới | Trí nhớ doanh nghiệp, case tương tự, cảnh báo | Code gom nhóm; người xác nhận |
 | Investigation | C03 + C04 | Q3: nguyên nhân, bằng chứng, dữ liệu thiếu | AI đề xuất; engine và người xác nhận |
 | Recovery | C05 + C06 | Q4 | AI chọn trong tập hợp lệ; code kiểm; người duyệt |
-| Optimization | C07 + C08 | Q5 | AI đề xuất; code tính; chủ shop chọn |
+| Prevention & Improvement | C07 + C08 | Q5 | AI đề xuất; code tính; chủ shop chọn |
 | Governance | C11 | Duyệt, consent, PII, audit, scope | Code thực thi; người duyệt |
 | State | C09 + C10 thu gọn | Bảng SQLite có phiên bản, pipeline tuần tự | — |
 
@@ -331,9 +333,9 @@ Demo dùng chứng từ sau cut-off có nhãn "mô phỏng" (§12.3). Tổng thu
 
 **Phạm vi:** có playbook sâu cho các mã của tình huống demo, bản ngắn cho mọi mã còn lại.
 
-### 7.5 Optimization (P1, khoảng 5–10% công sức, xem câu hỏi mở ở §14)
+### 7.5 Prevention & Improvement (P1, khoảng 5–10% công sức, xem câu hỏi mở ở §14)
 
-Optimization là **kết quả của việc đã hiểu vấn đề thu tiền**, không phải một tính năng bán sản phẩm ngân hàng.
+Prevention & Improvement là **kết quả của việc đã hiểu vấn đề thu tiền**, không phải một tính năng bán sản phẩm ngân hàng.
 
 **Đầu vào:**
 - Metrics kênh (§7.1 mục 6).
@@ -392,7 +394,7 @@ Chênh phí mỗi năm = doanh thu năm của kênh × chênh phí hiệu dụng
 ├───────────────────────────────────────────────────────────────────┤
 │ Thu hồi có bằng chứng trong kỳ: 4.500.000đ                        │
 └───────────────────────────────────────────────────────────────────┘
-Trang chi tiết: Kênh thu tiền (Optimization, VPBank) · Giá trị Finora · Xu hướng
+Trang chi tiết: Kênh thu tiền (Prevention & Improvement, VPBank) · Giá trị Finora · Xu hướng
 ```
 
 Phản biện góp ý về màn này: tiền phải hoàn khách là **tiền của khách**. Nếu gộp nó vào "quá hạn / cần kiểm tra" thì sẽ vừa sai bản chất vừa ngược với BTC ("customer money first"). Vì vậy tách riêng, và chỉ hiện khi số tiền lớn hơn 0.
@@ -420,8 +422,8 @@ Phản biện góp ý về màn này: tiền phải hoàn khách là **tiền c�
 | Q2 | Engine Diagnosis + trace | Đầy đủ |
 | Q3 | Engine + Investigation + Knowledge | Đầy đủ, ba mức nguyên nhân |
 | Q4 | Recovery + Governance | Đầy đủ; playbook sâu cho các mã demo |
-| Q5 | Metrics + Optimization | Đề xuất có điều kiện, **không tuyên bố tối ưu** |
-| §6.3, §6.4, §7 | Optimization, Governance, kịch bản §10 | — |
+| Q5 | Metrics + Prevention & Improvement | Đề xuất có điều kiện, **không tuyên bố tối ưu** |
+| §6.3, §6.4, §7 | Prevention & Improvement, Governance, kịch bản §10 | — |
 
 **Vì sao VPBank nên quan tâm, thay vì để một hãng phần mềm kế toán làm** `[REVIEW]`. Ba lớp giá trị, tất cả là `[GIẢ THUYẾT]` cần số liệu có nguồn:
 
@@ -448,7 +450,7 @@ Theo góp ý `[REVIEW]`: **không viết lại nhiều tài liệu trước khi 
 |---|---|---|
 | CLAUDE.md, ghi chú superseded đầu C03–C08 | Ngay | Trỏ tới tài liệu này |
 | BRD (`docs/brd/`, xuất .docx) | Song song, sau lát cắt dọc | BTC §8.1. Nhãn §1. Tham số kèm lý do (ngưỡng cảnh báo, công thức what-if, giới hạn agent). Ít nhất một case "chờ, không làm gì". Kết quả ablation |
-| Overview v2.0, L2 mới cho Knowledge / Investigation / Recovery / Optimization | Sau khi phase tương ứng chạy | Viết theo code đã chạy, ngắn |
+| Overview v2.0, L2 mới cho Knowledge / Investigation / Recovery / Prevention & Improvement | Sau khi phase tương ứng chạy | Viết theo code đã chạy, ngắn |
 
 ## 10. Đánh giá: chứng minh giá trị, không đếm agent
 
@@ -495,7 +497,7 @@ Phân bổ `[REVIEW]`:
 | Knowledge | 20% |
 | UI | 10% |
 | Đánh giá và E2E | 10% |
-| Optimization | 5% (xem §14) |
+| Prevention & Improvement | 5% (xem §14) |
 
 | Bước | Nội dung | Ước lượng |
 |---|---|---|
@@ -504,7 +506,7 @@ Phân bổ `[REVIEW]`:
 | S2 | Knowledge đầy đủ: observed, verified, vòng đời, case tương tự, ba loại cảnh báo | 16–17/12 |
 | S3 | Investigation và Recovery cho mọi mã, 4 tình huống demo, quy kết thu hồi | 17–18/12 |
 | S4 | UI: màn chủ shop mới, 6 bước trong không gian kế toán, thay fixture phần demo dùng | 18–19/12 |
-| S5 | Optimization (P1) và VPBank | 19/12 |
+| S5 | Prevention & Improvement (P1) và VPBank | 19/12 |
 | S6 | Đánh giá ablation, E2E, README Testing | 20–21/12 |
 | S7 | BRD hoàn chỉnh, slide, video, prompt document | Song song; chốt 22–23/12 |
 
@@ -533,4 +535,4 @@ Phân bổ `[REVIEW]`:
 
 ## 14. Câu hỏi mở cho chủ dự án
 
-- **Mức đầu tư cho Optimization:** review đề xuất 5% công sức, ưu tiên P1, đặt ở trang chi tiết. Trước đó chủ dự án muốn "giữ và làm thật tốt". Đội đề xuất khoảng 10%: đủ chuẩn BTC (đề xuất cho mọi merchant, VPBank §6.3 đúng quy tắc, what-if có nhãn), không làm mô phỏng nhiều kịch bản.
+- **Mức đầu tư cho Prevention & Improvement:** review đề xuất 5% công sức, ưu tiên P1, đặt ở trang chi tiết. Trước đó chủ dự án muốn "giữ và làm thật tốt". Đội đề xuất khoảng 10%: đủ chuẩn BTC (đề xuất cho mọi merchant, VPBank §6.3 đúng quy tắc, what-if có nhãn), không làm mô phỏng nhiều kịch bản.

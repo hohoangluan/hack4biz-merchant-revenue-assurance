@@ -3,8 +3,8 @@
 **Finora · Hack4Biz S1 · Round 2 · Topic 2**  
 **Version:** 1.4 · 13/12/2026 — L2 freeze + sửa đổi vai trò và C14 (§12)
 **Level:** L2 — Component Architecture  
-**Status:** Đã chốt L2 (freeze 12/12/2026) theo integration review lần 1–4; chưa triển khai, chưa nghiệm thu bằng fixture liên component.  
-**Parent:** [`finora-system-overview.md`](../../finora-system-overview.md) (§5–§6, §9–§14, §16–§18); [`c02-financial-intelligence.md`](c02-financial-intelligence.md) (§5–§8, §12.2).
+**Status:** L2 chốt ngày 12/12/2026. MVP đã triển khai một phần. Phần vNext ngày 15/12/2026 chưa nghiệm thu.\
+**Parent:** [System Overview v1.4](../finora-system-overview.md) (§5–§6, §9–§14, §16–§18) và [C02](c02-financial-intelligence.md) (§5–§8, §12.2).
 
 ## 0. Phạm vi tài liệu
 
@@ -12,7 +12,7 @@ Tài liệu định nghĩa cách C01 biến dữ liệu đa nguồn và chứng 
 
 | Level | Đối tượng | Câu hỏi thiết kế |
 |---|---|---|
-| L1 — System Architecture | Finora và các component | Integration đứng ở đâu trong Understand → Resolve → Optimize? |
+| L1 — System Architecture | Finora và các component | Integration đứng ở đâu trong Understand → Resolve → Prevention & Improvement? |
 | **L2 — Component Architecture** | **C01 và các subsystem** | **C01 nhận, kiểm tra, chuẩn hóa và phát hành gì; giới hạn thẩm quyền ở đâu?** |
 | L3 — Subsystem & Algorithm Design | Adapter, normalization, coverage, snapshot, evidence | Mapping, canonicalization, kiểm tra, versioning và retry cụ thể thế nào? |
 | L4 — Implementation | Code, schema, tests | Hiện thực bằng công nghệ nào và kiểm chứng ra sao? |
@@ -65,7 +65,7 @@ flowchart LR
     HV["C04 Human Verification"] -->|Chứng từ| C01
     GOV["C11 Trust & Governance"] -.-> C01
     C01 -->|NormalizedDataSnapshot and CoverageReport| SS["C09 Shared State"]
-    C01 -->|Reference inputs có nguồn| POL["C12 Policy & Capability Catalog"]
+    C01 -->|Reference inputs có nguồn| POL["C12 Policy Intelligence & Capability Catalog"]
     C01 -->|Event intents| WF["C10 Workflow Orchestrator"]
     SS -->|Snapshot đã commit| WF
     POL -->|PolicySnapshot riêng| WF
@@ -81,7 +81,7 @@ flowchart LR
 | C12 | Cung cấp raw reference inputs có provenance. | Workflow/C02 consume `PolicySnapshot` riêng của C12, theo C12 §7 và O5. **[DESIGN]** (chốt theo integration review G02) |
 | C09 / C10 | C01 author `SourceSnapshotCandidate`; C09/C10 commit và định tuyến. | `PublicationUnit` C09 §5, delivery C10 §7. C01 không ghi state khác. **[DESIGN]** (chốt theo integration review G04) |
 | C02 / C06 | C02 consume snapshot đã pin; C06 nhận outcome evidence refs qua workflow. | C02 §5–§8 định nghĩa evaluation; binding case/action/obligation theo C06 §5/§7. |
-| C13 / C07 / C08 | C13 đọc coverage qua `ScopedView<T>`; Optimization dùng release/baseline, không đọc raw qua C01. | `NewMonitoringData` chỉ báo input mới, không xác nhận cải thiện; routing/view **[OPEN]**. |
+| C13 / C07 / C08 | C13 đọc coverage qua `ScopedView<T>`. [C07](c07-prevention-improvement-agent.md#prevention-agent) và C08 dùng release/baseline, không đọc dữ liệu thô qua C01. | `NewMonitoringData` chỉ báo input mới, không xác nhận cải thiện; routing/view **[OPEN]**. |
 
 ## 3. Internal Component Architecture
 
@@ -219,6 +219,18 @@ Các ID dưới đây định danh phần việc L3, không phải thuật toán
 **Phương án cân nhắc:** Cập nhật row cũ hoặc tự gắn case phiên bản mới nhất làm mất lịch sử và gây stale binding. Chọn append-only revisions; C02 đánh giá lại, C06 cập nhật case theo quyền.
 
 **[DESIGN]** (chốt theo integration review M06 / OI-03 / OI-08) Nộp theo target exact do C04/C06 cấp, C10 trả committed evidence ref từ C01. Evidence-only của outcome route bằng `OutcomeEvidenceReceived`; evidence-only của answer resume C04 để ghi `HumanDecision`, không chờ snapshot. [OPEN] Allowlist định dạng/kích thước upload.
+
+<a id="source-scope"></a>
+
+### DET-01 và MEM-01 · Phạm vi nguồn theo cửa hàng · vNext 15/12/2026
+
+[Thiết kế mục tiêu](../plans/2026-12-15-six-core-values-spec.md) · Chưa nghiệm thu trên phần mềm.
+
+Với mỗi nguồn cần cho một phép so, cung cấp qua snapshot và báo cáo độ phủ đơn vị sở hữu, kênh hoặc tài khoản tham chiếu, khoảng sự kiện đã nhận, dữ liệu đủ đến đâu, giờ lấy, múi giờ, khoảng thiếu và nguồn thay thế nếu có. Tệp không có giao dịch và tệp chưa nhận là hai kết quả khác nhau. Giữ nguyên bản gốc, gồm số 0 đầu mã tham chiếu, để có thể kiểm sai lệch trong quá trình chuyển đổi.
+
+Trong phạm vi một `merchant_id`, chỉ gắn `store_id` khi có liên kết được xác thực từ nguồn hoặc cấu hình đã duyệt, có thời hạn và căn cứ. Một tài khoản ngân hàng hoặc một phiên có thể dùng chung cho nhiều điểm bán. Nếu liên kết theo dòng chưa rõ, giữ ở phạm vi được xác nhận và báo phần chưa phân bổ. C11 quyết quyền xem, C14 bỏ ngữ cảnh điểm bán khi thiếu liên kết. Không suy cửa hàng từ tên file, tên người hay lịch sử đăng nhập.
+
+**Nguồn điều khoản cho [C12 Policy Agent](c12-policy-capability-catalog.md#policy-agent).** Khi kế toán nộp phụ lục hợp đồng để giải thích K9, C01 giữ bản gốc, dấu kiểm nội dung, vị trí điều khoản, bên cung cấp, quyền đọc, phạm vi và ngày hiệu lực được ghi trong tài liệu. Tách ngày nhận khỏi ngày hiệu lực. Thiếu ngày hoặc mâu thuẫn thì ghi rõ giới hạn. C01 chỉ giao nguồn cho C12 xem xét, không phát hành quy định hay truy cập website. Tra cứu công khai thuộc C12 S09 và không nhận tệp, mã hồ sơ hoặc dữ liệu cửa hàng.
 
 ## 5. Shared Domain Model & Data Flow
 
@@ -399,6 +411,12 @@ Các số liệu dưới đây là **mục tiêu nghiệm thu**, không phải k
 
 **Traceability:** Case §4–§5 và Appendix A → coverage và source semantics; §6.1–§6.2 → workflow và đầu vào Analyze/Forecast/Evaluate; §6.4 → scope, provenance và bảo vệ người dùng; §7 → acceptance trace end-to-end. Overview §17 yêu cầu fixture độc lập ngoài BTC; public fixture không phải blind test.
 
+### Tình huống nghiệm thu bổ sung · vNext
+
+Một phiên chung của An và Bình có một dòng thiếu mã điểm bán. C01 giữ một dòng chưa xác định ở phạm vi được phép, không tạo bản sao ở cả hai nơi. Thay tệp sửa đúng mã sau giờ chốt. Lần tính mới phải nối được bản trước, lần xem lịch sử vẫn dùng đúng tệp tại mốc cũ.
+
+Nộp lại cùng phụ lục rồi bổ sung bản sửa hiệu lực từ kỳ trước. Truy được cả hai phiên bản và thời điểm nhận, không nhân bản nội dung nộp lặp. Chưa có bản công bố C12 thì chính sách dùng cho P42 không đổi.
+
 ## 11. L3 Design Roadmap & Implementation Handoff
 
 | Thứ tự | Đặc tả L3 | Phụ thuộc / bàn giao |
@@ -411,6 +429,8 @@ Các số liệu dưới đây là **mục tiêu nghiệm thu**, không phải k
 | 6 | Adapter acceptance & regression: gói BTC, profile POS/bank độc lập, failure/governance drills. | 1–5; nghiệm thu theo §10, không chốt stack ở L2. |
 
 ## 12. Open decisions & cross-component sync
+
+**17/12/2026 · [Cập nhật bản web](../reviews/finora-2026-12-17/product-upgrades.md).** Kế toán có thể nhập nhiều nguồn XLSX/CSV trong một lần. C01 kiểm phạm vi, cột, kỳ dữ liệu và trùng lặp. Bản xem trước không cập nhật số dư. Xác nhận gắn với người dùng, nội dung và phiên bản gốc.
 
 | ID | [OPEN] Quyết định trước freeze | Owner / design gate |
 |---|---|---|
@@ -474,6 +494,16 @@ Lần 3:
 
 - Vai trò: kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định (overview v1.2 §2). Không đổi hợp đồng khác của file này.
 - Hồ sơ merchant chuẩn hóa là nguồn của `BusinessProfile` C14.
+
+### Sửa đổi 15/12/2026 · vNext
+
+[DET-01 và MEM-01 · Phạm vi nguồn theo cửa hàng](#source-scope) · Đồng bộ nguồn, thời điểm, liên kết điểm bán và phần chưa gắn với C02, C09, C11 và C14. Không tự thêm trường vào dữ liệu BTC.
+
+**Policy Agent · vNext 15/12/2026.** §4 và §10 tách tiếp nhận chứng từ tại C01 khỏi tra cứu nguồn công khai và phát hành tại C12.
+
+### Sửa đổi 19/12/2026 · Nguồn theo cửa hàng và đối soát
+
+[Kho bảng gốc](../../src/backend/data_integration/table_archive.py) giữ các cột riêng của doanh nghiệp ở Z1. Luồng tự động chỉ bổ sung dòng đủ trường, đúng cửa hàng, đúng kỳ. Số đã ghi thay đổi phải qua luồng điều chỉnh riêng.
 
 ## 13. Sources & review limitations
 

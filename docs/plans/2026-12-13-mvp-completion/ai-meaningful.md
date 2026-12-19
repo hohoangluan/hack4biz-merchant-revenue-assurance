@@ -6,7 +6,7 @@ Finora để engine xác lập số tiền, trạng thái và hành động hợ
 |---|---|---|
 | Investigation (C03) | Nối chứng từ đã che PII thành lời giải thích, chỉ ra bằng chứng trái chiều và gợi ý kiểm tra có thể xác minh. | Phân biệt giao dịch đang chuyển theo lịch với khoản quá hạn, chỉ rõ chứng từ còn thiếu. |
 | Recovery (C05) | So sánh phương án hợp lệ trong bối cảnh điều tra, tri thức và kết quả của hồ sơ tương tự; viết lý do, lý giải từng phương án không chọn, đề xuất chứng từ cần bổ sung và soạn nháp theo đối tác. | `ORD-00047`: hỏi JNT về chứng từ chuyển tiền theo mã vận đơn; `ORD-02186`: chờ mốc kiểm tra lại thay vì khiếu nại; `ORD-00373`: xử lý quyền lợi khách trước. |
-| Optimization (C07) | Cân nhắc ràng buộc chủ cửa hàng, cảnh báo, dữ liệu đã quan sát và giả định mô phỏng; chỉ ra điều phải đánh đổi, đặt câu hỏi có thể làm đổi quyết định, và giải thích điều kiện thử VPBank. | Shopee: cải thiện đối soát trên cơ chế thu hiện tại; thanh toán trên web riêng không tự động thay được cơ chế giữ tiền của sàn. Yêu cầu báo giá và bảng kê mẫu trước khi so phí hoặc đổi kênh. |
+| Prevention & Improvement (C07) | Cân nhắc ràng buộc chủ cửa hàng, cảnh báo, dữ liệu đã quan sát và giả định mô phỏng; chỉ ra điều phải đánh đổi, đặt câu hỏi có thể làm đổi quyết định, và giải thích điều kiện thử VPBank. | Shopee: cải thiện đối soát trên cơ chế thu hiện tại; thanh toán trên web riêng không tự động thay được cơ chế giữ tiền của sàn. Yêu cầu báo giá và bảng kê mẫu trước khi so phí hoặc đổi kênh. |
 
 ## Guardrails
 
@@ -19,4 +19,4 @@ Finora để engine xác lập số tiền, trạng thái và hành động hợ
 
 - Hai lượt Recovery v2 rơi về `recovery_validation_failed`: cả `ORD-00047` và tình huống cũ `ORD-00784` trả khóa `gap:cod_shipments:…:remitted_at` khi danh sách gap hợp lệ rỗng. v3 dùng đề nghị kiểm tra dạng văn bản, tách khỏi lựa chọn bắt buộc; không cấp quyền cho ID không tồn tại. Các khóa điều khiển và trích dẫn vẫn được kiểm tra cứng.
 - C07 phân biệt tỷ lệ đếm `8/11 đơn` có đúng tử/mẫu với ngày `08/11`; các ngày thật vẫn phải khớp cửa sổ dữ liệu hoặc ngày nguồn. Tỷ lệ phần trăm có thể dùng giá trị tỷ lệ hoặc bps đã quy đổi. Không đưa tuổi khoản thiếu tự suy diễn vào tập dữ kiện.
-- Prompt thực thi: `src/backend/agents/prompts/investigation.v3.md`, `src/backend/agents/prompts/recovery.v3.md`, `src/backend/agents/prompts/optimization.v3.md`. Kiểm thử ScriptedLLM không dùng mạng. Mẫu riêng từ model thật: [ai-live-samples.md](ai-live-samples.md).
+- Prompt thực thi: `src/backend/agents/prompts/investigation.v3.md`, `src/backend/agents/prompts/recovery.v3.md`, `src/backend/agents/prompts/prevention.v3.md`. Kiểm thử ScriptedLLM không dùng mạng. Mẫu riêng từ model thật: [ai-live-samples.md](ai-live-samples.md).

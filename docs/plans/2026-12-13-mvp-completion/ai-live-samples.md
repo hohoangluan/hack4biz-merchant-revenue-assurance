@@ -1,8 +1,8 @@
 # Finora — mẫu AI live đã che PII
 
-Chạy trong tiến trình với cấu hình model thật và `FINORA_AI_MODE=live`; mỗi ca Recovery và mỗi lượt Optimization theo cửa hàng dùng kho bộ nhớ mới. Dữ liệu chốt `2026-12-02T23:59:59+07:00`. Không gửi bản nháp, phê duyệt hay triển khai thay đổi. Mẫu chỉ lưu đầu ra đã qua kiểm tra, không lưu prompt thô, thông tin xác thực hay đoạn bị loại.
+Chạy trong tiến trình với cấu hình model thật và `FINORA_AI_MODE=live`; mỗi ca Recovery và mỗi lượt Prevention & Improvement theo cửa hàng dùng kho bộ nhớ mới. Dữ liệu chốt `2026-12-02T23:59:59+07:00`. Không gửi bản nháp, phê duyệt hay triển khai thay đổi. Mẫu chỉ lưu đầu ra đã qua kiểm tra, không lưu prompt thô, thông tin xác thực hay đoạn bị loại.
 
-**Kết quả:** 4/4 lựa chọn Recovery và 5/5 lựa chọn Optimization qua kiểm tra. Có hai đoạn Optimization được thay bằng văn bản quy tắc. Mục không áp dụng không tính là lỗi AI.
+**Kết quả:** 4/4 lựa chọn Recovery và 5/5 lựa chọn Prevention & Improvement qua kiểm tra. Có hai đoạn Prevention & Improvement được thay bằng văn bản quy tắc. Mục không áp dụng không tính là lỗi AI.
 
 `ai` = văn bản AI được giữ; `fallback` = văn bản quy tắc hoặc không có phần áp dụng. Mã trong ngoặc là lý do từ trace.
 
@@ -48,7 +48,7 @@ Hạn: chưa xác minh; ưu tiên xử lý sớm và hỏi sàn xác nhận hạ
 - **Chứng từ bổ sung 3** · `ai`: Đề nghị Shopee xác nhận thời hạn khiếu nại áp dụng và kiểm tra đơn đã có khiếu nại nào đang mở hay chưa.
 - **Nội dung bản nháp** · `ai`: Kính gửi Shopee, Nhờ quý sàn kiểm tra khoản phạt liên quan đến đơn ORD-00655 trong bảng đối soát STL-00513. Theo kết quả đối soát hiện có, đơn được giao đúng hạn nhưng vẫn bị phạt payout; khoản đề nghị xem xét là 15.000 VND theo cơ sở net. Nhờ quý sàn cung cấp dòng phạt, đối chiếu thời điểm giao thực tế với thời điểm giao cam kết và xác nhận khoản này không phải điều chỉnh theo kỳ. Đồng thời, vui lòng xác nhận thời hạn khiếu nại áp dụng và tình trạng khiếu nại đang mở, nếu có, để chúng tôi hoàn thiện hồ sơ. Xin cảm ơn.
 
-## Optimization · MCH-018 / POS
+## Prevention & Improvement · MCH-018 / POS
 
 `keep` · `ai/completed` · Đối chiếu VPBank: MerchantQR.
 
@@ -60,7 +60,7 @@ Hạn: chưa xác minh; ưu tiên xử lý sớm và hỏi sàn xác nhận hạ
 - **Câu hỏi cho chủ cửa hàng 3** · `ai`: Khách có sẵn sàng dùng QR thay tiền mặt hoặc ví khi thanh toán tại cửa hàng không?
 - **Ghi chú VPBank** · `ai`: So sánh gần nhất hiện có là MerchantQR với MoMo, không phải với tiền mặt; chưa chứng minh hai cách thu tương đương. Phí VPBank chưa được xác minh. VPBank chỉ đáng cân nhắc hơn nếu khách chấp nhận, bảng kê có mã đối chiếu ổn định và tổng phí, thời gian tiền về cùng công tích hợp đáp ứng mục tiêu cửa hàng.
 
-## Optimization · MCH-018 / WEB
+## Prevention & Improvement · MCH-018 / WEB
 
 `process_change` · `ai/completed` · Đối chiếu VPBank: EcomPay.
 
@@ -74,7 +74,7 @@ Hạn: chưa xác minh; ưu tiên xử lý sớm và hỏi sàn xác nhận hạ
 - **Câu hỏi cho chủ cửa hàng 4** · `ai`: Cửa hàng có thể lấy bảng kê mẫu và báo giá đầy đủ của VPBank để so sánh không?
 - **Ghi chú VPBank** · `ai`: EcomPay là phương án gần nhất để so với thu thẻ qua ONEPAY, nhưng chưa đủ dữ liệu về điều kiện, thời gian tiền về và mã đối chiếu để xếp hạng. Phí VPBank chưa được xác minh. VPBank chỉ đáng ưu tiên nếu báo giá và bảng kê mẫu được xác thực, khách thanh toán thuận tiện và tổng lợi ích sau công tích hợp phù hợp mục tiêu cửa hàng hơn.
 
-## Optimization · MCH-011 / SHOPEE
+## Prevention & Improvement · MCH-011 / SHOPEE
 
 `process_change` · `ai/completed` · Đối chiếu VPBank: EcomPay.
 
@@ -87,7 +87,7 @@ Hạn: chưa xác minh; ưu tiên xử lý sớm và hỏi sàn xác nhận hạ
 - **Câu hỏi cho chủ cửa hàng 3** · `ai`: Có đơn nào đang chờ hoàn tiền cho khách hoặc cần ưu tiên rà soát không?
 - **Ghi chú VPBank** · `ai`: EcomPay là so sánh gần nhất nhưng dành cho thanh toán trên web riêng, không thay cơ chế giữ tiền và bảo vệ đơn của Shopee. Phí VPBank chưa được xác minh. VPBank chỉ đáng cân nhắc cho giao dịch riêng nếu khách chấp nhận, có mã đối chiếu phù hợp và điều kiện, tổng chi phí, thời gian tiền về cùng công tích hợp đáp ứng mục tiêu cửa hàng.
 
-## Optimization · MCH-011 / TIKTOK
+## Prevention & Improvement · MCH-011 / TIKTOK
 
 `process_change` · `ai/completed` · Đối chiếu VPBank: EcomPay.
 
@@ -100,7 +100,7 @@ Hạn: chưa xác minh; ưu tiên xử lý sớm và hỏi sàn xác nhận hạ
 - **Câu hỏi cho chủ cửa hàng 3** · `ai`: Khoản thu dư và đơn nhận một phần có liên quan đến hoàn khách hoặc thu trùng không?
 - **Ghi chú VPBank** · `ai`: EcomPay phù hợp thanh toán trên web riêng, không thay trực tiếp cơ chế giữ tiền và bảo vệ đơn của TikTok. Phí VPBank chưa được xác minh. VPBank chỉ đáng cân nhắc hơn cho giao dịch riêng nếu khách chấp nhận, mã đối chiếu dùng được và tổng phí, thời gian tiền về cùng công tích hợp đáp ứng mục tiêu cửa hàng.
 
-## Optimization · MCH-011 / WEB
+## Prevention & Improvement · MCH-011 / WEB
 
 `process_change` · `ai/completed` · Đối chiếu VPBank: EcomPay.
 

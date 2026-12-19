@@ -3,8 +3,8 @@
 **Finora · Hack4Biz S1 · Round 2 · Topic 2**  
 **Version:** 2.3 · 12/12/2026 — L2 freeze
 **Level:** L2 — Component Architecture  
-**Status:** Đã chốt L2 (freeze 12/12/2026) theo integration review lần 1–4; chưa triển khai, chưa nghiệm thu bằng fixture liên component.  
-**Parent:** `finora-system-overview.md` (§5 C02, §6 Understand, §9 Shared State, §11 Governance, §17 Validation; tham chiếu kế thừa từ v1, chưa đối chiếu được tài liệu cha).
+**Status:** L2 chốt ngày 12/12/2026. MVP đã triển khai một phần. Phần vNext ngày 15/12/2026 chưa nghiệm thu.\
+**Parent:** [System Overview v1.4](../finora-system-overview.md) (§5 C02, §6 Understand, §9 Shared State, §11 Governance, §17 Validation).
 
 ## 0. Phạm vi tài liệu
 
@@ -38,7 +38,7 @@ C02 tạo ra **sự thật tài chính có bằng chứng** cho merchant tại m
 5. **Analyze:** Tình trạng tài chính và hiệu quả từng merchant/kênh như thế nào?
 6. **Outcome:** Khi có dữ liệu mới, nghĩa vụ tài chính trước đó đã được tất toán đến mức nào?
 
-C02 là nguồn số quan sát chính thức cho Analyze, Forecast và Evaluate. Số liệu dự phóng giả định thuộc C08. Recovery, Optimization, Governance và UI sử dụng release của C02, không tự tính lại số tài chính nghiệp vụ.
+C02 là nguồn số quan sát chính thức cho Analyze, Forecast và Evaluate. Số liệu dự phóng giả định thuộc C08. Recovery Agent, [Prevention & Improvement Agent](c07-prevention-improvement-agent.md#prevention-agent), Governance và UI sử dụng release của C02, không tự tính lại số tài chính nghiệp vụ.
 
 ### 1.2 Responsibility & boundary
 
@@ -69,7 +69,7 @@ C02 không gọi LLM, không gửi claim, hoàn tiền, ghi sổ hoặc đóng c
 ```mermaid
 flowchart LR
     C01[C01 Data Integration] -->|NormalizedSnapshot| C02[C02 Financial Intelligence]
-    C12[C12 Policy Catalog] -->|PolicySnapshot| C02
+    C12["C12 Policy Intelligence & Capability Catalog"] -->|PolicySnapshot| C02
     C10[C10 Orchestrator] -->|Evaluate request and as_of| C02
     C09[(C09 Shared State)] -->|Previous release and versioned inputs| C02
     C02 -->|Release candidate and event intents| C10
@@ -81,7 +81,7 @@ flowchart LR
     C04 -->|New document| C01
     C09 --> C05[C05 Recovery]
     C09 --> C06[C06 Lifecycle]
-    C09 --> C07[C07 Optimization]
+    C09 --> C07["C07 · Prevention &amp; Improvement Agent"]
     C09 --> C08[C08 Simulation]
     C09 --> C11[C11 Governance]
     C09 --> UI[UI / C13]
@@ -331,6 +331,26 @@ Không tính cost of capital, phí VPBank giả định, cost_per_1m, kịch b�
 
 Ticket đóng hoặc báo tiến độ không chứng minh tiền về. `accepted_loss` cần `GovernedDisposition` hợp lệ do C11 cấp cho đúng obligation/scope/basis và được C10 pin trong `governance_decisions`. Không tính accepted loss là recovered/refunded hoặc dùng thay approval sửa sổ. C06 chỉ chiếu outcome và quyết phase case. Nếu chưa có bằng chứng kết quả, S06 phân biệt chỉ số nghĩa vụ đang mở với chỉ số recovery chưa quan sát được.
 
+<a id="detection-vnext"></a>
+
+### Detection · DET-01 đến DET-03 · vNext 15/12/2026
+
+[Thiết kế mục tiêu](../plans/2026-12-15-six-core-values-spec.md) · Chưa nghiệm thu trên phần mềm.
+
+Duy trì một đường truy vết từ nghĩa vụ đến bản ghi ở mỗi chặng có liên quan. Đây là yêu cầu đối với dữ liệu đã phát hành và phép chiếu của nó. Không phát hành lớp tính tiền thứ hai cho UI hay AI.
+
+| Đầu ra | Nội dung cần kiểm tra |
+|---|---|
+| DET-01 · Chặng và mốc | Nêu cửa hàng đã xác định, đối tác, chặng đầu có hai vế so được, khóa đơn, giao dịch, phiên và sổ theo quyền. Tách thời điểm phát sinh, hạn theo chính sách, lúc phát hiện, giờ ghi có, mốc tính và độ phủ từng nguồn. Nếu chỉ có ngày hạn, không tự thêm giờ làm căn cứ kết luận trễ. |
+| DET-02 · Phân bổ | Trên cùng bên hưởng, cơ sở tiền và loại tiền, giữ số phải có, số quan sát, phần đã phân bổ hợp lệ, phần chờ xác nhận, chưa phân bổ và phần còn mở. Khoản đang chờ không phải kết quả đã tất toán. Kiểm tổng theo giao dịch nguồn, phiên, đơn và nghĩa vụ, gồm hoàn hoặc đảo đúng lần thu. Khi có nhiều cách ghép hợp lý, giữ phần chưa xác định ở cấp có bằng chứng. |
+| DET-03 · Tổng hợp | Đếm riêng các đơn, vụ và phiên duy nhất. Chỉ cộng nghĩa vụ không trùng trong cùng nhóm. Tách phải trả khách, phải thu đối tác, đang trong hạn, thiếu nguồn và sai sổ. Không cộng cùng một chênh ở cả đơn lẫn lô. Không triệt tiêu hai sai lệch khác đối tượng khi tổng phiên bằng 0. |
+
+**Đầu vào cho C07 và C08.** Tách lý do loại khỏi mẫu nhận đủ với trạng thái thực nhận một phần. Đơn hủy, nhiều lần thu hoặc nghĩa vụ hoàn có thể không có ngày đủ điều kiện tính tốc độ. Chỉ gắn “nhận một phần” khi có số phải nhận xác định, số nhận đã phân bổ dương và thấp hơn số phải nhận trên cùng nghĩa vụ. Báo số đã đến hạn, đang trong hạn, quá hạn chưa đủ, đã nhận trễ và không đủ dữ liệu. Mẫu đã nhận đủ phải ghi rõ giới hạn.
+
+**Khi C06 chuyển phản hồi.** Phản hồi dẫn tới đề nghị xác minh hoặc đến C01 nếu có chứng từ. C02 đối chiếu theo phiên bản mới, phát hành lại căn cứ đúng phần bị ảnh hưởng. Lịch sử C14 không tự tạo `Finding`, phân bổ hay quyền đòi. Không quy toàn bộ chênh lệch cho cửa hàng con khi chỉ có nguồn cấp doanh nghiệp.
+
+**Điều khoản dùng để tính tiền.** C02 chỉ gọi hàm tất định `resolvePolicy` của C12 S03 trên đúng `PolicySnapshot` bất biến đã công bố, theo phạm vi và mốc nghiệp vụ. C02 không hỏi [Policy Agent](c12-policy-capability-catalog.md#policy-agent), LLM hay web. Câu trả lời `PolicyAnswer` không thay điều khoản đã công bố. Nếu thiếu hoặc xung đột, vẫn hiện số quan sát được, chặn kết luận phụ thuộc và chỉ rõ căn cứ cần bổ sung. Sau khi C12 công bố, C10 dùng `PublicationReceipt` chọn đúng phạm vi và thời đoạn bị ảnh hưởng để C02 tính lại. Giữ kết quả cũ cho lần xem lịch sử.
+
 ## 5. Shared Domain Model & Data Flow
 
 ### 5.1 Data transformation
@@ -566,6 +586,14 @@ Demo target kế thừa v1 [PROBE, chưa nghiệm thu]: COD ORD-00047 exposure +
 
 **Fixture tích hợp cần đạt:** late evidence, partial và final-only không dùng dữ liệu đến sau cut; release đổi ngoài task dependencies không phát `VerificationRequired`; attestation rút/tranh chấp hoặc một fact qua hai task không đếm trùng. Kiểm evidence đến trước/sau progress, partial → settled, reversal → reopened, tiền tự về trước handoff và `accepted_loss` có/không có disposition đúng scope/basis.
 
+### Tình huống nghiệm thu bổ sung · vNext
+
+- P42 có dự kiến 1.000.000 đ, bảng kê và ngân hàng cùng 950.000 đ. Với dòng K9 có liên kết G7, chỉ có 50.000 đ cần làm rõ, không có 50.000 đ thiếu ở ngân hàng lần thứ hai. Thiếu chi tiết thì để cấp phiên, không đẩy xuống G7.
+- Khi chỉ có lời hứa bù đủ, số còn đối chiếu là 50.000 đ. Khi chứng từ bù 30.000 đ đã gắn đúng G7, số còn lại là 20.000 đ. Nếu bản ghi bị đảo, mở lại đúng phần bị đảo.
+- Hai đơn có số thực nhận thấp hơn và cao hơn kỳ vọng 50.000 đ. Tổng phiên khớp, cả hai sai lệch vẫn hiện. Một đơn hủy đã nhận đúng thuần không tự thành “nhận một phần” hay “thu trùng”.
+
+- Thêm một đề xuất đổi điều khoản K9 khi chưa công bố. Kết quả G7 giữ nguyên. Công bố bản chỉ áp dụng cho An từ kỳ sau thì không tính lại P42. Nếu sửa hồi tố có hiệu lực với P42, phát hành kết quả mới cho phần liên quan, giữ bản gốc để tái hiện và không thay dữ liệu Bình.
+
 ## 11. L3 Design Roadmap & Implementation Handoff
 
 Cấu trúc tài liệu **đề xuất** (các file L3 chưa được tạo bởi bản L2 này):
@@ -603,6 +631,8 @@ Template L3: Goal → Problem decomposition → Input/Output contract → Intern
 Gate integrity và trace phải được xây từ đầu cùng từng module, không đợi phase 5 mới kiểm soát. Các phase có thể song song sau khi typed contracts được review. L3 có quyền đề xuất sửa L2 nếu phát hiện dependency hoặc nghiệp vụ không đáp ứng.
 
 ## 12. Review decisions & open issues
+
+**17/12/2026 · [Cập nhật bản web](../reviews/finora-2026-12-17/product-upgrades.md).** C02 tính số dư hoàn gộp và phân bổ về từng lần thu. Tách số đã hoàn, phần còn chờ và giới hạn yêu cầu mới. Khi chứng từ đổi, C06 đánh giá lại trước khi cho mở hoặc đóng hồ sơ.
 
 ### 12.1 Thay đổi kiến trúc so với v1
 
@@ -681,6 +711,48 @@ Lần 3:
 - G08 — Nối correlation chain và fixture outcome/closure, không tạo nghĩa vụ giả.
 
 **Lần 4 (freeze 12/12/2026):** không đổi hợp đồng; chỉ chốt version/status.
+
+### Sửa đổi 15/12/2026 — Doanh thu theo phương thức và đối tác
+
+`channel_baseline.daily_rails` bổ sung các tổng theo ngày đặt đơn, phương thức và đối tác. S06 ghi nhận đúng một lần cùng số doanh thu đã giới hạn theo số khách phải trả. Khi không xác định được một cặp duy nhất, giữ nhóm `unknown`. C13 lấy `stores[].sales_mix` theo kỳ của chủ cửa hàng. Tổng các nhóm phải khớp doanh thu cửa hàng. Không dùng phí, tiền hoàn hay chênh lệch để suy ngược doanh thu.
+
+### Sửa đổi 15/12/2026 · vNext
+
+[Detection · DET-01 đến DET-03](#detection-vnext) · Bổ sung yêu cầu phát hành bằng chứng, mốc, phân bổ và mẫu số cho C03, C05, C06, C07, C08, C13 và C14. Giữ nguyên doanh thu theo phương thức và đối tác của bản ngày 15/12.
+
+**Policy Agent · vNext 15/12/2026.** §4 và §10 giữ C02 tất định, chỉ đánh giá lại theo phiên bản C12 đã công bố và phạm vi C10 xác định.
+
+### Sửa đổi 17/12/2026 — Kiểm tra đề xuất trước khi duyệt
+
+C02 kiểm giới hạn số tiền có thể đề nghị hoàn trên một đơn cho C05 khi bật kiểm tra lần cuối. Thiếu độ phủ, mã giao dịch thu trùng hoặc thiếu mã để phân biệt lần thu, yêu cầu hoàn đang chờ và số đề nghị vượt phần còn có thể hoàn được chuyển thành lý do giữ phiếu. Phép kiểm chỉ đọc, không thay số trên nghĩa vụ hoặc tạo phiếu thay thế. [Phạm vi và kiểm thử](../reviews/finora-2026-12-17/live-results.md).
+
+### Sửa đổi 17/12/2026 · Đối soát lần thu, lần hoàn và lô chuyển tiền
+
+Phiên bản `c02-core-0.2.0` áp dụng cho bản chạy localhost. M1 tính tất định trên dữ liệu đã nhập. C05 và bước kiểm cuối đọc cùng một phép tính.
+
+**Tiền khách.** Trong một cửa hàng, khóa của một lần thu là cặp `provider_code` và `provider_txn_id`. Với lần hoàn, lấy nhà cung cấp từ giao dịch gốc và đối chiếu `provider_refund_id`. Giữ liên kết tới thông báo lặp. Hai thông báo mâu thuẫn về tiền, đơn, giao dịch gốc hoặc trạng thái kết thúc phải được xác minh. Một giao dịch đã hoàn tất thay thế thông báo đang chờ cùng mã. Lần hoàn thất bại không làm giảm nợ.
+
+M1 phân bổ các lần thu thành công theo thời điểm vào phần chưa trả của hóa đơn. Đơn hủy có giá trị cần thu bằng 0. Tính phí xử lý theo từng giao dịch thanh toán hợp lệ và ghi mốc của từng giao dịch trong `ExpectedFacts.capture_schedule`. Các khoản theo hóa đơn chỉ tính một lần. Chỉ khấu trừ hoàn thành công đúng lần thu có phần thừa. Dòng trừ hoàn trên bảng kê dùng để kiểm tra và không trừ lần thứ hai. Nếu chứng từ này mâu thuẫn với kết quả hoàn, phải kiểm tra trước khi lập phiếu.
+
+| Trường | Ý nghĩa |
+|---|---|
+| `OrderState.refund_balance` | Lưu cả khoản đã hoàn đủ. Khi thiếu căn cứ, trạng thái là `unverified`, các số chưa xác định để trống và trần lập mới bằng 0. |
+| `Obligation.original_vnd`, `settled_vnd`, `pending_vnd` | Tiền gốc phải trả khách, đã hoàn thành công, đang chờ. Phí thanh toán do bên bán chịu được theo dõi riêng. |
+| `Obligation.amount_vnd` | Còn phải hoàn bằng tiền gốc trừ phần đã hoàn thành công. Hết nghĩa vụ thì không sinh phiếu hoàn. |
+| `Obligation.max_new_request_vnd` | Có lệnh đang chờ thì trần bằng 0. Khi chứng từ đầy đủ và không có lệnh chờ, trần bằng phần còn phải hoàn. |
+| `Obligation.version`, `Finding.details.refund_allocations` | Phiên bản thay đổi khi trạng thái hoặc bằng chứng thay đổi. Mỗi dòng phân bổ chỉ rõ lần thu, lần hoàn và số còn mở. |
+
+**Lô chuyển tiền.** Cùng một tham chiếu ngân hàng thuộc duy nhất một lô và tài khoản phù hợp thì cộng tất cả biến động có dấu. Khi tham chiếu thuộc nhiều lô, giữ lại để xác minh. Lô đã quyết toán, có chi tiết cộng đúng 0, tiêu đề 0 và không có tham chiếu chuyển tiền được ghi nhận là bù trừ đủ. So riêng hai chặng trong `Finding.details` cấp `settlement`.
+
+| Mã | Số tiền có dấu | Phạm vi |
+|---|---|---|
+| `ENG_BATCH_HEADER_GAP` | Tổng chi tiết trừ tiêu đề | Giữ ở lô, truy các đơn liên quan bằng `order_ids`. |
+| `ENG_BATCH_BANK_GAP` | Tiêu đề trừ tổng sao kê có dấu | Giữ ở lô. Khi có nhiều đơn và chưa thể phân bổ, tiền nhận từng đơn để trống. |
+| `ENG_PAYOUT_REVERSAL` | Tiền đã chuyển và bị đảo hết | Chỉ gắn vào đơn khi toàn bộ lô thuộc đúng một đơn. Khoản chuyển bù cùng tham chiếu được cộng lại. |
+
+Hai chênh lệch trái dấu đều được giữ lại. Các nghĩa vụ `verify_settlement` phục vụ xác minh. Phần trợ giá thiếu có chênh lệch và nhiệm vụ xác minh riêng. Quỹ dùng số đếm trừ số dự kiến, giữ cột chênh do nguồn báo để so sánh. Cặp bút toán gắn sai đơn liên kết chung một nghĩa vụ `correct_books` theo giao dịch gốc.
+
+**Giới hạn áp dụng.** Thứ tự phân bổ theo thời điểm, khóa giao dịch theo nhà cung cấp và cách nhận biết lô bù trừ 0 là các giả định của nguồn CSV hiện tại. Cần xác nhận lại với đối tác khi đưa vào nguồn khác. Tệp chưa chứng minh được một lần hoàn bị đảo thì yêu cầu xác minh. Xem [kiểm thử phần tiền và các biến thể](../../tests/backend/financial_intelligence/test_customer_and_settlement.py).
 
 ## 13. Sources & review limitations
 

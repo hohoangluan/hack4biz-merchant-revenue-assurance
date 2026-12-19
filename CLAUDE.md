@@ -9,11 +9,18 @@
 - Frontend chính thức: `src/frontend/public/` (`index.html`, `css/`, `js/`, `assets/`); dữ liệu lấy từ backend API. Design system: `docs/design/design-system.md`.
 - Backend: `src/backend/` chỉ chứa source, package `backend` (`data_integration` = C01, `policy_catalog`, `shared_state`, `financial_intelligence` = C02, `presentation`, `api`, `cli.py`). Test ở `tests/backend/`, `tests/database/`, `tests/frontend/`; chạy `python -m pytest -q` từ root. Database: `src/database/`. Plans: `docs/plans/`.
 
+## Kiểm thử chất lượng Agent
+
+- Khi đánh giá Agent Finora, mặc định chạy AI thật với `FINORA_AI_MODE=live` trên dữ liệu giả lập đã che thông tin người mua. Dùng kho trạng thái thử riêng. Bật `FINORA_LIVE_AI=1` cho bài kiểm thử kết nối trong pytest. Dùng cấu hình mô hình sẵn có của dự án, không in khóa hay nội dung thô.
+- Gemini Decision 2 luôn bật mặc định trước khi ký và bàn giao. Giữ `FINORA_DECISION2_MODE=enforce` với `GEMINI_DECISION_MODEL=gemini-decision-2` khi chạy sản phẩm và đánh giá AI. Chỉ dùng `audit` hoặc `off` trong phép đối chứng tách biệt. Bật `FINORA_LIVE_DECISION2=1` cho smoke test Gemini trong pytest. Kiểm riêng nguồn C03, C05, kết quả Gemini và lý do chặn bằng quy tắc. Không ghi khóa vào mã hoặc tài liệu.
+- Kiểm tra số lần gọi thực, `source`, `trace.stop_reason` và từng phần diễn giải. Báo riêng kết quả AI, phần bị chặn và phương án dự phòng. Đối chiếu số tiền, hành động, bằng chứng và người duyệt với kỳ vọng độc lập. Nếu mô hình không phản hồi, ghi rõ phần chưa kiểm chứng.
+- Giữ các test tất định để kiểm quy tắc và so với AI. Khi thay prompt, công cụ, tri thức hoặc logic chọn hành động, chạy lại ca bị ảnh hưởng với AI thật. Lệnh `python -B scripts/evaluate.py --arms C --sample-size 0 --dry-run` kiểm bốn ca demo và khuyến nghị kênh, không ghi đè báo cáo nộp bài.
+
 ## Quyết định đã chốt (từ system overview)
 
 - Kế toán merchant là người dùng chính; chủ doanh nghiệp (Merchant Owner) là người mua và người quyết định. Hai UI: Không gian kế toán và Màn chủ doanh nghiệp. Không có Bank Console trong MVP.
-- Ba lớp năng lực: Understand → Resolve → Optimize. AI Verification là component riêng trong Understand.
+- Ba lớp năng lực: Understand → Resolve → Prevention & Improvement. AI Verification là component riêng trong Understand. C07 là Prevention & Improvement Agent (`prevention`). C12 bổ sung Policy Agent trong thiết kế đích 1.4, xem `docs/architecture/agent-architecture.md`.
 - Code xác lập sự thật tài chính; AI đề xuất, engine kiểm chứng; con người duyệt và thực thi ngoài Finora.
 - Dataset BTC là acceptance test, không phải nguồn luật hard-code.
-- Business Knowledge (C14) rút tri thức từ state đã commit của các component và hồ sơ doanh nghiệp; AI chỉ đề xuất giả thuyết, người có tên xác nhận; tri thức là ngữ cảnh, không phải bằng chứng.
+- Business Memory (C14, package `knowledge`) rút tri thức từ state đã commit của các component và hồ sơ doanh nghiệp; AI chỉ đề xuất giả thuyết, người có tên xác nhận; tri thức là ngữ cảnh, không phải bằng chứng.
 - Engine (C02) sinh **Obligation** (nghĩa vụ: ai nợ ai bao nhiêu); Recovery chọn hành động. C02 chỉ phát hành baseline quan sát; mọi giả định và kịch bản thuộc C08.

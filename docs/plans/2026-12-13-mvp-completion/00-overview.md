@@ -35,7 +35,7 @@ Mục tiêu: code toàn bộ component còn lại (C03–C14 trừ phần C01/C0
 | `investigation` | C03 + C04 | Z4a, Z4b |
 | `recovery` | C05 | Z5 |
 | `resolution` | C06 | Z6 |
-| `optimization` | C07 + C08 | Z7a, Z7b (Z7c ghi qua orchestrator) |
+| `prevention` | C07 + C08 | Z7a, Z7b (Z7c ghi qua orchestrator) |
 | `orchestrator` | C10 | Z7c, Z8 commit thay mặt người dùng, Z10 |
 | `presentation` | C13 phía backend (view model 2 UI) | — |
 | `api` | HTTP; mỗi module thêm file `api/routes/<module>.py` | — |
@@ -107,7 +107,7 @@ Mọi số tiền là `int` VND, lấy từ release C02 (`Finding.exposure_vnd`,
 | P1a | Knowledge (C14) | codex sol | P0 |
 | P1b | Investigation (C03 + C04) | codex sol | P0 |
 | P1c | Recovery (C05) + Resolution (C06) | codex sol | P0 |
-| P1d | Optimization (C07 + C08) + metrics kênh + VPBank | codex sol | P0 |
+| P1d | Prevention & Improvement (C07 + C08) + metrics kênh + VPBank | codex sol | P0 |
 | P2 | Orchestrator (C10) + presentation API cho 2 UI + owner dashboard đa cửa hàng + E2E 4 tình huống | codex sol | P1* |
 | P3a | UI Không gian kế toán (hàng đợi, case 6 bước, trang tri thức) | codex astra + skill UI | P2 API |
 | P3b | UI Màn chủ doanh nghiệp (tiền theo cửa hàng, vấn đề, duyệt lần 2, kênh/VPBank, consent) | codex astra + skill UI | P2 API |
