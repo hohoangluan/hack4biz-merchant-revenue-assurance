@@ -117,7 +117,7 @@ function idleSide() {
   const all = shopCases();
   const mine = all.filter(waitingForMe);
   const lines = [['Cần xác minh', all.filter(c => isUnresolved(c) || ['detected', 'needs', 'unresolved'].includes(c.stage)).length], ['Chưa gửi duyệt', all.filter(c => ['proposed', 'rejected', 'reopened'].includes(c.stage)).length], ['Đã gửi, chờ duyệt', all.filter(c => c.stage === 'awaiting').length], ['Đã bàn giao, đang theo dõi', all.filter(c => ['handed', 'monitoring'].includes(c.stage)).length]];
-  return `<div class="rv-side-body"><div class="rv-idle">${iconBox('spark', 'info')}<h2>Cách xử lý đề xuất</h2><p>Rê chuột vào một vấn đề hoặc một nhóm để xem Finora đề xuất xử lý thế nào và ai cần duyệt.</p></div>
+  return `<div class="rv-side-body"><div class="rv-idle">${iconBox('spark', 'info')}<h2>Cách xử lý đề xuất</h2><p>Chọn một vấn đề hoặc một nhóm để xem Finora đề xuất xử lý thế nào và ai cần duyệt.</p></div>
     <section class="rv-sec"><h4>Đến lượt ${people[state.role][0]} duyệt</h4>${mine.length ? mine.map(c => `<button type="button" class="rv-mini" data-focus="case:${c.id}"><span><strong>${c.title}</strong><small>${c.party} · ${c.id}</small></span><span class="rv-mini-meta"><b class="num">${caseAmount(c)}</b></span></button>`).join('') : '<p class="rv-note">Chưa có phương án nào chờ bạn duyệt.</p>'}</section>
     <section class="rv-sec"><h4>Tiến độ các vấn đề</h4>${lines.map(([label, n]) => `<div class="metric-line"><span>${label}</span><span class="count">${n}</span></div>`).join('')}</section></div>
     <footer class="rv-side-foot"><p class="rv-note">Finora chỉ đề xuất. Bạn duyệt trước khi thực hiện. Việc gửi hồ sơ và thu tiền diễn ra ngoài Finora.</p></footer>`;
@@ -133,7 +133,7 @@ function sideHtml() {
 function recovery() {
   const items = shopCases();
   const options = Object.entries(filters).map(([id, [label, includes]]) => `<button class="rv-opt" type="button" role="menuitemradio" aria-checked="${id === state.filter}" data-action="filter:${id}"><span>${label}</span><span class="rv-opt-n num">${items.filter(c => includes.includes(c.stage)).length}</span></button>`).join('');
-  return head('Xử lý chênh lệch', 'Rê chuột vào một vấn đề để xem cách xử lý và người duyệt.', btn('Nhật ký xử lý', 'panel:audit', 'audit')) + `<div class="rv">
+  return head('Xử lý chênh lệch', 'Chọn một vấn đề để xem cách xử lý và người duyệt.', btn('Nhật ký xử lý', 'panel:audit', 'audit')) + `<div class="rv">
     <div class="rv-kpis">${kpiHtml()}</div>
     <div class="rv-layout">
       <div class="rv-main">
@@ -179,7 +179,7 @@ function bindRecoveryFocus() {
     const el = event.target.closest?.('[data-focus]');
     if (!el) return;
     focusFrom(el);
-    if (!matchMedia('(min-width: 1101px)').matches) $('#rv-side')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!matchMedia('(min-width: 1101px)').matches) $('#rv-side')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
   });
 }
 

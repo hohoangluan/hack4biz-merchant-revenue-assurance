@@ -1,16 +1,24 @@
 import { createOwnerApi } from './owner-api.js';
-import { dashboard } from './owner-dashboard.js';
-import { approvals } from './owner-approvals.js';
-import { channels } from './owner-channels.js';
+import { mountOwnerToolbar } from './owner-toolbar.js';
+import { bindImpact } from './owner-impact.js';
+import { mountTracking } from './strategy-tracking.js';
+import { mountAdviser } from './owner-adviser.js';
+import { mountPlanner } from './owner-planner.js';
+import { dashboard, bindDashboard, periods } from './owner-dashboard.js';
+import { bindStores, rankedStores, storeAnalytics } from './owner-stores.js';
+import { approvals, approvalReason, amountBasis, amendmentDecisions, decisionsFor, held, refundSummary } from './owner-approvals.js';
+import { prevention, preferredChannel, trialPlan } from './owner-channels.js';
 import { consent } from './owner-consent.js';
+import { mountPolicySources } from './policy-sources.js';
 import { esc, icon, head, card, empty, button, money, purposeNames, purposeCopy } from './owner-ui.js';
 const routes = {
-  owner: ['Dòng tiền', 'home'],
+  owner: ['Dòng tiền', 'overview'],
   'owner-approvals': ['Hộp duyệt', 'inbox'],
-  'owner-channels': ['Kênh thu tiền', 'channels'],
+  'owner-stores': ['Phân tích cửa hàng', 'channels'],
+  'owner-prevention': ['Cải tiến vận hành', 'prevention'],
+  'owner-sources': ['Nguồn dữ liệu', 'data'],
   'owner-consent': ['Quyền dữ liệu', 'shield'],
 };
-const actors = { 'ACC-LEHA': 'Lê Hà', 'ACC-MAI': 'Nguyễn Thu Mai', 'ACC-KHOA': 'Phạm Minh Khoa' };
 export const errorCopy = (error) =>
   error.message === 'preview_changed'
     ? 'Chức năng này chưa kết nối. Chưa ghi thay đổi; tải lại để xem bản minh họa.'
@@ -22,19 +30,18 @@ export const errorCopy = (error) =>
       }[error.status] || 'Không kết nối được dữ liệu. Kiểm tra dịch vụ rồi thử tải lại.';
 export function mountOwner() {
   const query = new URLSearchParams(location.search),
-    actor = query.get('principal') || window.Finora?.identity?.id || 'ACC-LEHA';
-  let storage;
-  try {
-    storage = sessionStorage;
-  } catch {}
-  const api = createOwnerApi({ mock: query.get('mock') === '1', principal: actor, storage });
+    actor = window.Finora.identity.id;
+  const api = createOwnerApi();
   const main = document.getElementById('content'),
-    nav = document.getElementById('nav'),
     tools = document.getElementById('top-actions');
-  let period = '28d',
+  tools.closest('.shell').classList.add('owner-shell');
+  let period = periods.some(days => `${days}d` === query.get('period')) ? query.get('period') : '28d',
     scope = query.get('shop') || '',
     caseIndex = 0,
+    reviewTarget = null,
+    showRefunds = false,
     channelKey = '',
+    preventionView = 'overview',
     seq = 0,
     route = '',
     directory = [],
@@ -42,14 +49,24 @@ export function mountOwner() {
     locked = false,
     notice = '';
   const merchant = () => scope || directory[0]?.id;
+  const storePreferences = {};
+  window.addEventListener('finora-preferences', event => {
+    if (route === 'owner' && (!scope || scope === event.detail)) load(false);
+  });
+  const { extendedTools } = window.Finora.config;
+  const attachAdviser = extendedTools && mountAdviser(main, api);
+  const toolbar = mountOwnerToolbar({
+    container: tools,
+    api,
+    actor,
+    getDirectory: () => directory,
+    merchant,
+    onError: errorCopy,
+  });
   const preview = () => api.previewFor(route === 'owner' ? 'dashboard' : route.slice(6), merchant());
-  const single = () => ['owner-consent', 'owner-channels'].includes(route);
+  const single = () => ['owner-consent', 'owner-prevention', 'owner-stores', 'owner-sources'].includes(route);
   const currentChannel = () =>
     model.metrics.channels.find((row) => row.channel === channelKey) || model.metrics.channels[0];
-  let sheet = document.createElement('link');
-  sheet.rel = 'stylesheet';
-  sheet.href = 'css/views/owner.css';
-  document.head.append(sheet);
   const dialog = document.createElement('dialog');
   dialog.className = 'ow-dialog';
   dialog.setAttribute('aria-labelledby', 'ow-dialog-title');
@@ -59,65 +76,116 @@ export function mountOwner() {
   announce.setAttribute('role', 'status');
   document.body.append(announce);
   function renderChrome() {
-    nav.innerHTML = Object.entries(routes)
-      .map(
-        ([key, [label, symbol]]) =>
-          `<a class="nav-link tool" href="#${key}" aria-label="${label}" ${route === key ? 'aria-current="page"' : ''}>${icon(symbol)}<span>${label}</span></a>`,
-      )
-      .join('');
-    tools.innerHTML = `${directory.length ? `<label class="ow-control">${icon('shop')}<select id="ow-shop" aria-label="Phạm vi cửa hàng">${single() ? '' : '<option value="">Tất cả cửa hàng</option>'}${directory.map((shop) => `<option value="${esc(shop.id)}" ${shop.id === (single() ? merchant() : scope) ? 'selected' : ''}>${esc(shop.name)}</option>`).join('')}</select></label>` : ''}<label class="ow-control ow-actor"><b class="avatar">${esc(
-      (actors[actor] || '?')
-        .split(' ')
-        .map((word) => word[0])
-        .slice(-2)
-        .join(''),
-    )}</b><select id="ow-actor" aria-label="Danh tính demo">${Object.entries(actors)
-      .map(([id, name]) => `<option value="${id}" ${id === actor ? 'selected' : ''}>${name}</option>`)
-      .join('')}</select></label>`;
+    const stores = directory.length
+      ? window.Finora.components.storePicker.storePicker({ directory, current: single() ? merchant() : scope, all: !single() })
+      : '';
+    toolbar.render(stores, route, routes, preview());
   }
   function paint(body) {
     renderChrome();
-    main.innerHTML = `<div class="ow-page"><div class="ow-crumb"><a href="#overview">Finora</a>${icon('chevron')}<span>Không gian chủ doanh nghiệp</span>${preview() ? '<small>Dữ liệu minh họa</small>' : ''}</div>${notice ? `<p class="ow-feedback" role="status">${esc(notice)}</p>` : ''}${body}</div>`;
+    main.innerHTML = `<div class="ow-page">${notice ? `<p class="ow-feedback" role="status">${esc(notice)}</p>` : ''}${body}</div>`;
   }
   function display() {
     const shop = directory.find((row) => row.id === merchant())?.name || '';
     let html;
-    if (route === 'owner') html = dashboard(model, scope);
+    if (route === 'owner') html = dashboard(model, scope, currentSeries(), preview());
+    else if (route === 'owner-sources') html = '<div data-policy-library></div>';
+    else if (route === 'owner-stores') html = storeAnalytics(model);
     else if (route === 'owner-approvals') html = approvals(model, caseIndex);
-    else if (route === 'owner-channels') html = channels(model.metrics, model.recs, channelKey, shop);
+    else if (route === 'owner-prevention') html = prevention(model.metrics, model.recs, channelKey, shop, preventionView);
     else html = consent(model, shop);
     paint(html);
+    if (route === 'owner-sources') mountPolicySources(main.querySelector('[data-policy-library]'), {
+      mid: merchant(), shop,
+    });
+    if (extendedTools && route === 'owner-prevention' && !preview() && ['overview', 'plan'].includes(preventionView)) {
+      const host = main.querySelector('[data-strategy-tracking], #oc-plan');
+      if (host) {
+        const target = document.createElement('div');
+        host.append(target);
+        mountTracking(target, merchant(), model.recs.release_id, true, preventionView === 'plan' ? channelKey : '');
+      }
+    }
+    if (route === 'owner-stores') bindStores(main, model, merchant(), id => {
+      scope = id;
+      caseIndex = 0;
+      channelKey = '';
+      syncQuery();
+      renderChrome();
+    }, storePreferences);
+    if (attachAdviser && route === 'owner-prevention' && preventionView === 'overview') attachAdviser(merchant(), model.recs, model.metrics);
   }
   async function load(focus) {
     const token = ++seq;
     locked = false;
     model = null;
-    renderChrome();
     main.setAttribute('aria-busy', 'true');
-    paint(empty('Đang tải dữ liệu…'));
+    // Keep the shell and previous frame in place for fast route changes.
+    // Superseded requests must never replace the newly selected page.
+    let loadingTimer;
+    if (route === 'owner-sources' || main.dataset.route !== route) {
+      const first = !main.dataset.route;
+      main.dataset.route = route;
+      renderChrome();
+      if (!first) {
+        main.inert = true;
+        loadingTimer = setTimeout(() => {
+          if (token === seq) paint('<div class="loading-page" role="status">Đang tải dữ liệu…</div>');
+        }, 175);
+      }
+    }
     try {
       const wasPreview = preview();
-      const overview = route === 'owner' ? await api.dashboard(period, scope) : null;
+      // The ranking compares all owned stores. The picker selects its detail pane.
+      const overview = route === 'owner' ? await api.dashboard(period, scope)
+        : route === 'owner-stores' ? await api.dashboard(period) : null;
       const shops = overview ? overview.directory : await api.directory();
       if (token !== seq) return;
       directory = shops;
       if (scope && !directory.some((shop) => shop.id === scope))
         throw Object.assign(new Error('forbidden'), { status: 403 });
-      if (route === 'owner') model = overview;
+      if (overview) {
+        model = overview;
+        if (route === 'owner-stores' && !scope && model.stores.length) {
+          scope = rankedStores(model)[0].id;
+          syncQuery();
+        }
+      }
       else if (route === 'owner-approvals') {
         const data = await api.inbox(scope);
         if (token !== seq) return;
         model = data;
         caseIndex = Math.min(caseIndex, Math.max(0, data.items.length - 1));
+        if (reviewTarget) {
+          const index = data.items.findIndex(item => item.merchant_id === reviewTarget.shop &&
+            item.proposal_id === reviewTarget.proposal && String(item.proposal_version) === reviewTarget.version);
+          reviewTarget = null;
+          if (index < 0) {
+            paint(head('Hộp duyệt', '') + card('Hồ sơ đã thay đổi',
+              empty('Phiên bản này không còn chờ bạn ký. Mở lại danh sách để kiểm tra các đề xuất khác.') +
+              button('Xem hộp duyệt', 'reload')));
+            main.focus();
+            return;
+          }
+          caseIndex = index;
+        }
       } else if (!directory.length) {
         paint(card('Chưa có cửa hàng', empty('Chưa có cửa hàng nào trong phạm vi của bạn.')));
         return;
-      } else if (route === 'owner-channels') {
-        const mid = merchant(),
-          metrics = await api.channels(mid),
-          recs = await api.recommendations(mid);
+      } else if (route === 'owner-sources') {
+        if (!scope) {
+          scope = merchant();
+          syncQuery();
+        }
+        model = {};
+      } else if (route === 'owner-prevention') {
+        const mid = merchant();
+        const [metrics, recs] = await Promise.all([api.channels(mid), api.recommendations(mid)]);
         if (token !== seq) return;
         model = { metrics, recs };
+        const selected = preferredChannel(metrics, recs, channelKey)?.channel;
+        if (channelKey !== selected) preventionView = 'overview';
+        channelKey = selected || '';
       } else {
         const data = await api.consent(merchant());
         if (token !== seq) return;
@@ -125,7 +193,13 @@ export function mountOwner() {
       }
       if (!wasPreview && preview()) return load(focus);
       display();
+      main.inert = false;
+      main.firstElementChild.classList.add(focus === 'ow-period' ? 'period-change' : 'route-enter');
       if (focus) (document.getElementById(focus) || main).focus({ preventScroll: true });
+      if (showRefunds && route === 'owner') {
+        showRefunds = false;
+        main.querySelector('[data-jump="refund"]')?.click();
+      }
     } catch (error) {
       if (token === seq) {
         model = null;
@@ -135,18 +209,54 @@ export function mountOwner() {
         );
       }
     } finally {
-      if (token === seq) main.removeAttribute('aria-busy');
+      clearTimeout(loadingTimer);
+      if (token === seq) {
+        main.inert = false;
+        main.removeAttribute('aria-busy');
+      }
     }
   }
+  function syncQuery() {
+    const url = new URL(location.href);
+    if (scope) url.searchParams.set('shop', scope);
+    else url.searchParams.delete('shop');
+    if (period !== '28d') url.searchParams.set('period', period);
+    else url.searchParams.delete('period');
+    history.replaceState(history.state, '', url);
+  }
+  function changeStore(id) {
+    scope = id;
+    caseIndex = 0;
+    channelKey = '';
+    preventionView = 'overview';
+    if (route === 'owner-prevention') history.replaceState(history.state, '', '#owner-prevention');
+    notice = '';
+    syncQuery();
+    window.scrollTo(0, 0);
+    load('content');
+  }
+  tools.addEventListener('click', event => {
+    const option = event.target.closest('a.store-option:not([aria-current])');
+    if (!option || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (!locked) changeStore(new URL(option.href).searchParams.get('shop') || '');
+  });
   function navigate() {
-    const next = location.hash.slice(1);
+    const [next, channel, view] = location.hash.slice(1).split('/');
+    if (next === 'owner-prevention') {
+      preventionView = ['plan','growth','fees'].includes(view) ? view : 'overview';
+      channelKey = channel || '';
+    }
     if (next === 'content') return;
     if (!Object.hasOwn(routes, next)) {
       location.reload();
       return;
     }
     if (dialog.open) dialog.close();
+    toolbar.close();
     route = next;
+    if (route !== 'owner-approvals') reviewTarget = null;
+    if (route !== 'owner') showRefunds = false;
     notice = '';
     document.title = `${routes[next][0]} · Finora`;
     window.scrollTo(0, 0);
@@ -169,6 +279,11 @@ export function mountOwner() {
         notice = '';
         model = null;
         main.inert = false;
+        if (error.message === 'handoff_unconfirmed') {
+          paint(`<div role="alert">${card('Đã duyệt, chưa xác nhận được bàn giao', empty('Chữ ký bước 2 đã được ghi nhận. Kiểm tra nhật ký trước khi xử lý tiếp. Finora không tự gửi lại hồ sơ.') + button('Tải lại', 'reload'))}</div>`);
+          main.focus();
+          return;
+        }
         const uncertain = !error.status || error.status >= 500;
         paint(
           `<div role="alert">${card(uncertain ? 'Chưa xác minh được kết quả' : 'Chưa ghi nhận thay đổi', empty(uncertain ? 'Tải lại để kiểm tra trạng thái trước khi thao tác tiếp. Finora không tự gửi lại yêu cầu.' : errorCopy(error)) + button('Tải lại', 'reload'))}</div>`,
@@ -183,7 +298,7 @@ export function mountOwner() {
   let confirmAction;
   function confirm(title, copy, action, label, reason = false) {
     confirmAction = action;
-    dialog.innerHTML = `<form><h2 id="ow-dialog-title">${esc(title)}</h2><p>${esc(copy)}</p>${reason ? '<label class="ow-field">Lý do trả lại<textarea required maxlength="400" name="note" rows="3"></textarea></label>' : ''}<div class="ow-actions">${button('Quay lại', 'cancel')}<button class="ow-btn primary">${esc(label)}</button></div></form>`;
+    dialog.innerHTML = `<form><h2 id="ow-dialog-title">${esc(title)}</h2><p>${esc(copy)}</p>${reason ? `<label class="ow-field">${reason === true ? 'Lý do trả lại' : esc(reason)}<textarea required maxlength="400" name="note" rows="3"></textarea></label>` : ''}<div class="ow-actions">${button('Quay lại', 'cancel')}<button class="ow-btn primary">${esc(label)}</button></div></form>`;
     dialog.showModal();
     dialog.querySelector('[data-ow="cancel"]').focus();
   }
@@ -212,38 +327,120 @@ export function mountOwner() {
       return;
     }
     if (!model) return;
-    if (action === 'shop' || action === 'all') {
-      scope = action === 'all' ? '' : el.dataset.key;
-      notice = '';
-      load('ow-shop');
+    if (action === 'related' && route === 'owner') {
+      const { shop, cause, channel, title } = el.dataset;
+      if (model.stores.some(item => item.id === shop)) {
+        toolbar.relatedOrders(shop, preview() ? null : { cause, channel, title });
+      }
+      return;
     }
-    if (action === 'case' || action === 'channel') {
-      notice = '';
-      if (action === 'case') caseIndex = Number(el.dataset.index);
-      else channelKey = model.metrics.channels[Number(el.dataset.index)].channel;
-      display();
-      main.querySelector('.ow-entry.chosen')?.focus({ preventScroll: true });
-    }
-    if (action === 'approve' || action === 'reject') {
-      const item = model.items[caseIndex],
-        reject = action === 'reject';
+    if (action === 'amendment' && route === 'owner-approvals') {
+      const item = model.amendments?.[Number(el.dataset.index)], decision = el.dataset.decision;
+      if (!decisionsFor(item).includes(decision) || item.proposed_by === actor) return;
+      const [label, effect, message] = amendmentDecisions[decision];
+      const context = `${item.store_name} · ${item.contract_id} · ${item.document} · ${item.reference} · Bản ${item.version}`;
       confirm(
-        reject ? 'Trả hồ sơ lại kế toán?' : 'Xác nhận duyệt bước 2?',
-        `${item.store_name} · ${item.title} · ${money(item.amount_vnd)}. Quyết định chỉ áp dụng cho phiên bản ${item.proposal_version}, không tự gửi hồ sơ.`,
-        (note) =>
-          write(
-            () =>
-              api.approve(item.merchant_id, item.case_key, {
-                proposal_id: item.proposal_id,
-                proposal_version: item.proposal_version,
-                decision: action,
-                note,
-              }),
-            reject ? 'Đã trả hồ sơ cho kế toán.' : 'Đã duyệt bước 2. Hồ sơ chưa được gửi.',
-          ),
-        reject ? 'Xác nhận trả lại' : 'Xác nhận duyệt',
-        reject,
+        `${label}${decision === 'approve' ? '' : ' phụ lục'}?`, `${context}. ${effect}`,
+        note => write(() => api.decideAmendment(item.merchant_id, item.agreement_id, {
+          version: item.version, decision, note,
+        }), message),
+        label, decision === 'approve' ? false : `Lý do ${label.toLowerCase()} (bỏ thông tin cá nhân)`,
       );
+      return;
+    }
+    if (action === 'store-flow' && route === 'owner-stores') {
+      scope = merchant();
+      syncQuery();
+      location.hash = 'owner';
+      return;
+    }
+    if (action === 'refunds' && route === 'owner-prevention') {
+      scope = merchant();
+      syncQuery();
+      showRefunds = true;
+      location.hash = 'owner';
+      return;
+    }
+    if (action === 'review') {
+      reviewTarget = { ...el.dataset };
+      location.hash = 'owner-approvals';
+      return;
+    }
+    if (action === 'shop' || action === 'all') {
+      changeStore(action === 'all' ? '' : el.dataset.key);
+    }
+    if (action === 'channel') {
+      location.hash = 'owner-prevention/' + encodeURIComponent(model.metrics.channels[Number(el.dataset.index)].channel) + '/plan';
+      return;
+    }
+    if (action === 'case') {
+      if (el.getAttribute('aria-pressed') === 'true') return;
+      notice = '';
+      caseIndex = Number(el.dataset.index);
+      display();
+      main.querySelector('.ow-split > .ow-stack:last-child')?.classList.add('detail-enter');
+      main.querySelector('.ow-entry.chosen')?.focus({ preventScroll: true });
+      if (matchMedia('(max-width: 760px)').matches)
+        main.querySelector('.ow-split > .ow-stack:last-child')?.scrollIntoView({ block: 'start' });
+    }
+    if (action === 'reject') {
+      const item = model.items[caseIndex];
+      confirm(
+        'Từ chối phiên bản này?',
+        `${item.store_name} · ${item.title} · Bản ${item.proposal_version} · ${money(item.amount_vnd)}${amountBasis(item)}. Finora ghi nhận lý do để kế toán xem lại. Đề xuất này sẽ không được bàn giao.`,
+        (note) => write(() => api.approve(item.merchant_id, item.case_key, {
+          proposal_id: item.proposal_id,
+          proposal_version: item.proposal_version,
+          decision: 'reject',
+          note,
+        }), 'Đã từ chối phiên bản này và ghi nhận lý do.'),
+        'Xác nhận từ chối',
+        true,
+      );
+    }
+    if (action === 'approve') {
+      const item = model.items[caseIndex];
+      if (held(item)) return;
+      confirm(
+        'Duyệt và bàn giao mô phỏng?',
+        `${item.store_name} · ${item.title} · Bản ${item.proposal_version}. Giá trị ${money(item.amount_vnd)}${amountBasis(item)}. ${refundSummary(item)} ${approvalReason(item)} Bạn ký bước 2 và bàn giao mô phỏng. Finora không gửi hồ sơ hay chuyển tiền thật.`,
+        () =>
+          write(async () => {
+            await api.approve(item.merchant_id, item.case_key, {
+              proposal_id: item.proposal_id,
+              proposal_version: item.proposal_version,
+              decision: 'approve',
+              note: '',
+            });
+            try {
+              await api.handoff(item.merchant_id, item.case_key, {
+                proposal_id: item.proposal_id,
+                version: item.proposal_version,
+              });
+            } catch (error) {
+              throw Object.assign(new Error('handoff_unconfirmed'), { cause: error });
+            }
+          }, 'Đã ký bước 2 và bàn giao mô phỏng. Chưa ghi nhận tiền về hoặc hoàn tiền.'),
+        'Duyệt và bàn giao',
+      );
+    }
+    if (action === 'consent-preview') {
+      const mid = merchant(), token = seq, item = model.purposes[Number(el.dataset.index)];
+      const output = el.nextElementSibling;
+      const body = { purpose: item.purpose, expected_version: item.version, release_id: model.release_id };
+      const current = () => token === seq && mid === merchant() && el.isConnected && !locked;
+      el.disabled = true;
+      output.textContent = 'Đang kiểm tra quyền…';
+      api.previewConsent(mid, body).then(data => {
+        if (!current()) return;
+        if (data.merchant_id !== mid || data.purpose !== item.purpose || data.version !== item.version ||
+            data.release_id !== body.release_id || data.shared !== false) throw new Error('stale_version');
+        output.textContent = `Mã cửa hàng, ngày chốt (${data.as_of.slice(0, 10)}) và doanh thu đã xác minh. Chỉ xem tên trường, chưa chia sẻ với ngân hàng.`;
+      }).catch(error => {
+        if (current()) output.textContent = error.message === 'consent_required'
+          ? 'Quyền chưa được cấp hoặc đã thu hồi.' : 'Hãy tải lại để kiểm tra quyền và bản chốt.';
+      }).finally(() => { el.disabled = false; });
+      return;
     }
     if (action === 'permission') {
       const item = model.purposes[Number(el.dataset.index)],
@@ -269,13 +466,12 @@ export function mountOwner() {
   });
   document.addEventListener('change', (event) => {
     const el = event.target;
-    if (el.id === 'ow-actor') {
-      try {
-        storage?.setItem('finora.principal', el.value);
-      } catch {}
-      const url = new URL(location.href);
-      url.searchParams.set('principal', el.value);
-      location.assign(url);
+    if (route === 'owner-prevention' && model && el.matches('#ow-strategy [name=decision]')) {
+      const metric = currentChannel();
+      const item = model.recs.items.find(row => row.channel === metric.channel);
+      const shop = directory.find(row => row.id === merchant())?.name;
+      const plan = main.querySelector('#oc-trial');
+      if (plan) plan.innerHTML = trialPlan(item, metric.label, shop, model.metrics, el.value);
       return;
     }
     if (!['ow-period', 'ow-shop'].includes(el.id)) return;
@@ -286,11 +482,12 @@ export function mountOwner() {
       channelKey = '';
     }
     notice = '';
+    syncQuery();
     load(el.id);
   });
   main.addEventListener('submit', (event) => {
     event.preventDefault();
-    if (!model || locked || route !== 'owner-channels') return;
+    if (!model || locked || route !== 'owner-prevention') return;
     const form = event.target,
       values = new FormData(form),
       mid = merchant(),
@@ -324,6 +521,17 @@ export function mountOwner() {
         'Đã lưu chiến lược. Kênh thu thực tế không thay đổi.',
       );
   });
+  const currentSeries = bindDashboard(main, () => model);
+  bindImpact(main);
+  main.addEventListener('click', event => {
+    const compare = event.target.closest('[data-compare]');
+    if (!compare) return;
+    const panel = main.querySelector('#oc-compare');
+    panel.hidden = !panel.hidden;
+    compare.setAttribute('aria-expanded', String(!panel.hidden));
+  });
+  if (extendedTools) mountPlanner(main, () => model);
+  window.Finora.components.storePicker.bindStorePicker();
   window.addEventListener('hashchange', navigate);
   navigate();
 }

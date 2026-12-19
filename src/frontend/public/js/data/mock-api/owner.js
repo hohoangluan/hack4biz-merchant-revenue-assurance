@@ -18,6 +18,20 @@ const rails = [
 const purposes = ['financing_share', 'bank_service_offer'];
 const sum = (values) => values.reduce((total, value) => total + value, 0);
 const times = ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30'];
+const periods = { '28d': 28, '7d': 7, '3d': 3, '1d': 1 };
+const cutoff = '2026-12-02';
+const discrepancyRows = [
+  ['MCH-018', '2026-11-25', 'SHOPEE', 'Shopee', 'SETTLEMENT_LATE', 'Đối tác trả tiền trễ hạn', 3, 803300],
+  ['MCH-018', '2026-11-28', 'WEB', 'Website', 'COD_NOT_REMITTED', 'Đơn vị giao hàng chưa chuyển tiền thu hộ', 2, 346700],
+  ['MCH-018', '2026-12-01', 'SHOPEE', 'Shopee', 'FEE_OVERCHARGE', 'Phí khấu trừ cao hơn hợp đồng', 2, 235000],
+  ['MCH-011', '2026-11-27', 'TIKTOK', 'TikTok Shop', 'PAYOUT_NETTING', 'Bị trừ tiền phạt dù giao đúng hạn', 2, 418460],
+  ['MCH-011', '2026-12-02', 'POS', 'Tại quầy', 'DUPLICATE_CAPTURE', 'Khách bị thu tiền hai lần', 1, -263000],
+  ['MCH-003', '2026-11-20', 'WEB', 'Website', 'PARTIAL_PAYMENT', 'Khách thanh toán thiếu', 1, 153000],
+].map(([merchant, day, channel, label, cause, title, order_count, amount]) => ({
+  merchant, day, channel, label, cause, title, order_count,
+  partner: cause === 'SETTLEMENT_LATE' ? label : cause === 'COD_NOT_REMITTED' ? 'J&T' : null,
+  amount_vnd: Math.abs(amount), direction: amount < 0 ? 'excess' : 'shortfall',
+}));
 const approvals = [
   [
     'MCH-018',
@@ -80,12 +94,19 @@ export function createOwnerFixture(memory = {}, now = () => new Date().toISOStri
   state.decisions ??= {};
   state.consents ??= {};
   state.strategies ??= {};
-  function metrics(idx, short = false) {
-    const history = short ? [Math.round((sales[idx][3] * 4) / 7), sales[idx][4]] : sales[idx];
-    const revenue = sum(history),
-      factor = short ? 0.42 : 1;
-    const overdue = Math.round([1385000, 418460, 153000, 0][idx] * factor),
-      within = Math.round([860000, 790000, 550000, 428000][idx] * factor);
+  function metrics(idx, start = '2026-11-05', days = 28) {
+    const history = sales[idx].flatMap((amount, week) => {
+      if (days === 28) return [amount];
+      const monday = Date.parse(times[week]);
+      const weekLength = week === times.length - 1 ? 3 : 7;
+      const elapsed = Math.max(0, (Date.parse(start) - monday) / 86400000);
+      return elapsed < weekLength ? [Math.round(amount * (weekLength - elapsed) / weekLength)] : [];
+    });
+    const revenue = sum(history);
+    const factor = revenue / sum(sales[idx]);
+    const rows = discrepancyRows.filter((row) => row.merchant === directory[idx].id && start <= row.day);
+    const overdue = sum(rows.filter((row) => row.direction === 'shortfall').map((row) => row.amount_vnd));
+    const within = Math.round([860000, 790000, 550000, 428000][idx] * factor);
     const fee_bps = [136, 224, 78, 63][idx],
       due = revenue - Math.round(revenue * (fee_bps / 10000 + 0.014));
     return {
@@ -95,7 +116,7 @@ export function createOwnerFixture(memory = {}, now = () => new Date().toISOStri
       received_vnd: due - overdue - within,
       within_vnd: within,
       overdue_vnd: overdue,
-      refund_vnd: Math.round([0, 263000, 0, 0][idx] * factor),
+      refund_vnd: sum(rows.filter((row) => row.cause === 'DUPLICATE_CAPTURE').map((row) => row.amount_vnd)),
       non_sales_vnd: Math.round(350000 * factor),
       fee_bps,
       weekly_sales_vnd: history,
@@ -116,15 +137,63 @@ export function createOwnerFixture(memory = {}, now = () => new Date().toISOStri
         fee_vnd: fee,
         fee_base_vnd: revenue,
         fee_samples: 32 + idx * 12,
+        on_time_count: [28,19,14][idx],
+        on_time_samples: [30,23,15][idx],
+        settlement_min_bd: [1,3,1][idx],
+        settlement_max_bd: [2,4,3][idx],
+        settlement_samples: [30,23,15][idx],
       };
     });
   }
   const inbox = (mid) =>
     approvals.filter((row) => (!mid || row.merchant_id === mid) && !state.decisions[row.proposal_id]);
+  function position(mid) {
+    const groups = [];
+    const schedule = new Map();
+    const stores = directory.map((_, idx) => metrics(idx)).filter(shop => !mid || shop.id === mid).map(shop => {
+      const rows = discrepancyRows.filter(item => item.merchant === shop.id);
+      const record = { merchant_id: shop.id, short_mix: [], short_vnd: shop.overdue_vnd, refund_vnd: shop.refund_vnd,
+        transit_vnd: shop.within_vnd, short_count: 0, refund_count: 0, transit_count: 2 };
+      rows.forEach(item => {
+        const kind = item.direction === 'excess' ? 'refund' : 'short';
+        const { cause, title, channel, partner, amount_vnd, order_count } = item;
+        record[kind + '_count'] += order_count;
+        if (kind === 'short') {
+          const [method, provider] = cause === 'COD_NOT_REMITTED' ? ['COD', 'JNT'] :
+            channel === 'WEB' ? ['CARD', 'ONEPAY'] : ['ESCROW', channel];
+          record.short_mix.push({method,partner:provider,cause,title,amount_vnd,order_count});
+        }
+        groups.push({kind, cause, title, order_count, amount_vnd, stores: [{
+          merchant_id: shop.id, partner, channel, amount_vnd, order_count, status:'open',
+          deadline:'2026-12-05', assignee:'Nguyễn Thu Mai',
+        }]});
+      });
+      const half = Math.round(shop.within_vnd / 2);
+      const days = ['2026-12-03','2026-12-04','2026-12-07','2026-12-08'];
+      [days[directory.findIndex(entry => entry.id === shop.id)],'2026-12-09'].forEach((date,i) => {
+        const day = schedule.get(date) || {date, order_count:0, amount_vnd:0, stores:[]};
+        const amount_vnd = i ? shop.within_vnd - half : half;
+        day.stores.push({merchant_id:shop.id,order_count:1,amount_vnd});
+        day.order_count++;
+        day.amount_vnd += amount_vnd;
+        schedule.set(date,day);
+      });
+      return record;
+    });
+    const totals = Object.fromEntries(Object.keys(stores[0]).filter(k => k.endsWith('_count') || k.endsWith('_vnd'))
+      .map(k => [k,sum(stores.map(shop => shop[k]))]));
+    return {...totals, groups, stores, schedule:[...schedule.values()].sort((a,b) => a.date.localeCompare(b.date))};
+  }
   function dashboard(period, mid) {
-    if (!['28d', '7d'].includes(period)) fail(400, 'invalid_request');
-    const short = period === '7d',
-      stores = directory.map((_, idx) => metrics(idx, short)).filter((shop) => !mid || shop.id === mid);
+    if (!Object.hasOwn(periods, period)) fail(400, 'invalid_request');
+    const days = periods[period];
+    const start = new Date(Date.parse(cutoff) - (days - 1) * 86400000).toISOString().slice(0, 10);
+    const stores = directory.map((_, idx) => metrics(idx, start, days)).filter((shop) => !mid || shop.id === mid);
+    const methods = [['CARD','ONEPAY'],['ESCROW','SHOPEE'],['ESCROW','TIKTOK']];
+    for (const shop of stores) {
+      shop.sales_mix = channelRows(shop).map(({sales_vnd},i) =>
+        ({ method:methods[i][0], partner:methods[i][1], sales_vnd }));
+    }
     const totals = Object.fromEntries(
       Object.keys(stores[0])
         .filter((key) => key.endsWith('_vnd') && key !== 'weekly_sales_vnd')
@@ -133,7 +202,7 @@ export function createOwnerFixture(memory = {}, now = () => new Date().toISOStri
     totals.fee_bps = Math.round(
       sum(stores.map((shop) => shop.fee_bps * shop.sales_vnd)) / totals.sales_vnd,
     );
-    const weekly = (short ? times.slice(-2) : times).map((week, idx) => ({
+    const weekly = times.slice(-stores[0].weekly_sales_vnd.length).map((week, idx) => ({
       week,
       sales_vnd: sum(stores.map((shop) => shop.weekly_sales_vnd[idx])),
       received_vnd: sum(
@@ -143,19 +212,25 @@ export function createOwnerFixture(memory = {}, now = () => new Date().toISOStri
       ),
     }));
     weekly.at(-1).received_vnd += totals.received_vnd - sum(weekly.map((row) => row.received_vnd));
-    const issues = stores
-      .filter((shop) => shop.overdue_vnd > 0)
-      .map((shop) => ({
-        merchant_id: shop.id,
-        title: 'Khoản thanh toán đã quá hạn đối chiếu',
-        assignee: 'Nguyễn Thu Mai',
-        amount_vnd: shop.overdue_vnd,
-      }));
+    // Cảnh báo đã báo chủ gắn với cửa hàng, độc lập với kỳ của biểu đồ.
+    const issues = stores.map((shop) => ({
+      merchant_id: shop.id,
+      title: 'Khoản thanh toán đã quá hạn đối chiếu',
+      assignee: 'Nguyễn Thu Mai',
+      amount_vnd: sum(discrepancyRows
+        .filter((row) => row.merchant === shop.id && row.direction === 'shortfall')
+        .map((row) => row.amount_vnd)),
+    })).filter((row) => row.amount_vnd > 0);
+    const discrepancies = discrepancyRows
+      .filter((row) => (!mid || row.merchant === mid) && start <= row.day)
+      .sort((a, b) => b.amount_vnd - a.amount_vnd)
+      .map(({ merchant, day, ...row }) => row);
     return {
       period,
-      as_of: '2026-12-02',
-      start: short ? '2026-11-26' : '2026-11-05',
-      end: '2026-12-02',
+      as_of: cutoff,
+      position: position(mid),
+      start,
+      end: cutoff,
       directory,
       totals,
       stores,
@@ -166,11 +241,12 @@ export function createOwnerFixture(memory = {}, now = () => new Date().toISOStri
       })),
       weekly,
       issues,
+      discrepancies,
       approvals_count: inbox(mid).length,
       recovered: {
-        self_arrived_vnd: stores.length * (short ? 18000 : 75000),
-        after_intervention_vnd: stores.length * (short ? 30000 : 132000),
-        simulated_vnd: stores.length * (short ? 0 : 16000),
+        self_arrived_vnd: stores.length * Math.round(75000 * days / 28),
+        after_intervention_vnd: stores.length * Math.round(132000 * days / 28),
+        simulated_vnd: stores.length * (days === 28 ? 16000 : 0),
       },
     };
   }
@@ -178,6 +254,7 @@ export function createOwnerFixture(memory = {}, now = () => new Date().toISOStri
     const strategy = (state.strategies[mid] ??= { version: 3, answers: {}, selected: {} });
     return {
       version: strategy.version,
+      release_id: 'demo-' + mid,
       items: rails.map(([channel], idx) => {
         const allowed = strategy.answers[channel]?.allow_process_changes ?? null;
         const goal = strategy.answers[channel]?.goal ?? null;
@@ -187,6 +264,7 @@ export function createOwnerFixture(memory = {}, now = () => new Date().toISOStri
         return {
           channel,
           decision,
+          demo: true,
           source: 'fallback',
           rationale: change
             ? [
@@ -303,6 +381,44 @@ export function createOwnerFixture(memory = {}, now = () => new Date().toISOStri
         channels: channelRows(metrics(idx)),
       };
     if (resource === 'recommendations' && !body) return recommendations(mid);
+    if (resource === 'owner-advice' && body) {
+      const { version, release_id } = recommendations(mid);
+      if (body.expected_version !== version || body.release_id !== release_id) fail(409, 'stale_version');
+      return { version, release_id, source: 'demo', plans: [
+        {
+          title: 'Giữ số 0 đầu mã đơn khi xuất tệp',
+          summary: 'Kiểm tra xem hai mã khác nhau có bị đọc thành một khi mở bảng kê hay không.',
+          body: 'Ví dụ, nếu 00124 bị đổi thành 124, hai đơn có thể bị ghép nhầm dù tổng tiền cả phiên vẫn khớp. Nếu tệp giữ đúng mã, hãy kiểm tra bảng phân bổ trước khi đổi quy trình.',
+          actions: {
+            owner: 'Khi đã xác nhận lỗi, thử định dạng cột mã dưới dạng văn bản trên bản sao của một ca. Giữ nguyên tệp gốc.',
+            accountant: 'So mã trên đơn, tệp gốc và bảng đã mở. Kiểm cả dòng khớp và dòng lệch, kể cả hai mã chỉ khác số 0 ở đầu.',
+            measure: 'So số đơn ghép nhầm trên tổng đơn có mã cần đối chiếu giữa hai cách. Ghi thêm số phút kiểm mỗi ca.',
+            stop: 'Nếu cách mới bỏ sót đơn đúng, dừng thử và rà lại các dòng bị ảnh hưởng bằng tệp gốc.',
+          },
+        },
+        {
+          title: 'Tách riêng các dòng trùng mã để xác minh',
+          body: 'Nếu mã gốc vẫn trùng giữa các kênh, thử đối chiếu thêm mã phiên và kênh bán trên bản sao bảng kê.\n\n| Người phụ trách | Việc cần làm |\n|---|---|\n| Chủ cửa hàng | Chọn một phiên từng ghép nhầm và một phiên khớp để so |\n| Kế toán | Đối chiếu mã đơn, kênh, phiên và chứng từ gốc. Để riêng dòng còn nhiều khả năng |\n\nSo tỷ lệ ghép sai và thời gian kiểm trước và sau. Nếu vẫn có nhiều đơn phù hợp, giữ dòng chưa phân bổ và xin bảng kê chi tiết. Không tự chia tiền theo tỷ lệ.',
+        },
+      ] };
+    }
+    if (resource === 'owner-history' && !body) {
+      const decisions = approvals
+        .filter((item) => item.merchant_id === mid)
+        .flatMap((item) => {
+          const first = { title: 'Kế toán đã duyệt hồ sơ', actor: item.first.actor, at: item.first.at };
+          const decision = state.decisions[item.proposal_id];
+          return decision
+            ? [{ title: decision.decision === 'reject' ? 'Đã từ chối phiên bản đề xuất' : 'Đã ghi nhận quyết định duyệt', actor: decision.actor, at: decision.at }, first]
+            : [first];
+        });
+      const permissions = consent(mid).history.map((item) => ({
+        title: item.action === 'grant' ? 'Đã cấp quyền sử dụng dữ liệu' : 'Đã thu hồi quyền sử dụng dữ liệu',
+        actor: item.actor,
+        at: item.at,
+      }));
+      return { items: [...decisions, ...permissions].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 20) };
+    }
     if (resource === 'cases' && body && parts[6] === 'approvals' && parts[7] === 'step-2') {
       const item = approvals.find((row) => row.merchant_id === mid && row.case_key === parts[5]);
       if (!item) fail(404, 'resource_not_found');

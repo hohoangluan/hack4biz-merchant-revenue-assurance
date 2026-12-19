@@ -14,12 +14,12 @@ const chat = { log: [], busy: false, sugg: [] };
 function chatPanel() {
   return `<aside class="card rv-card chat" aria-label="Chỉnh kịch bản cùng trợ lý"><header class="chat-head"><span class="chat-ava">${ic('spark')}</span><div><h2>Trợ lý kịch bản</h2><small>Bạn nói giả định, Finora tính lại số</small></div></header>
     <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-label="Cuộc trò chuyện"></div>
-    <div class="chat-foot"><div class="chat-sugg" id="chat-sugg"></div><form class="chat-form" id="chat-form" autocomplete="off"><input id="chat-input" type="text" maxlength="200" placeholder="Ví dụ: chuyển 30%, nhận tiền sớm" aria-label="Nhập yêu cầu chỉnh kịch bản"><button type="submit" class="chat-send" aria-label="Gửi">${ic('arrow')}</button></form>
+    <div class="chat-foot"><div class="chat-sugg" id="chat-sugg"></div><form class="chat-form" id="chat-form" autocomplete="off"><input id="chat-input" type="text" maxlength="200" placeholder="Thử chuyển 30%…" aria-label="Nhập yêu cầu chỉnh kịch bản"><button type="submit" class="chat-send" aria-label="Gửi">${ic('arrow')}</button></form>
       <p class="chat-note">AI chỉ đổi giả định. Số do Finora tính. Không tự lưu hay gửi gì.</p></div></aside>`;
 }
 function chatIntro() {
   const r = scenarioResult();
-  return { role: 'ai', html: `Mình đang mô phỏng chuyển <b>${state.scenario.share}%</b> giao dịch ${esc(r.srcName)} sang QR cổng, giảm được khoảng <b class="num">${money(r.saving)}</b> phí. Bạn muốn chỉnh gì?` };
+  return { role: 'ai', html: `Mình đang mô phỏng chuyển <b>${state.scenario.share}%</b> giao dịch ${esc(r.srcName)} sang QR cổng. Nếu tránh được toàn bộ phí tương ứng, mức giảm ước tính là <b class="num">${money(r.saving)}</b>. Bạn muốn chỉnh gì?` };
 }
 function msgHtml(m, index, lastUndo) {
   if (m.role === 'user') return `<div class="msg user"><p>${esc(m.text)}</p></div>`;
@@ -73,7 +73,7 @@ function answer(raw) {
   }
   if (/vì sao|tại sao|giải thích|cách tính|sao lại/.test(t)) return reply(explainHtml());
   if (/rủi ro|giả định|an toàn|nguy cơ/.test(t)) return reply(riskHtml());
-  if (/lưu kế hoạch|lưu lại|triển khai luôn|duyệt luôn|thực hiện luôn|gửi duyệt/.test(t)) return reply('Mình không tự lưu hay triển khai. Khi ưng kịch bản, bấm <b>Lưu kế hoạch</b> ở bên trái. Việc đổi kênh thu tiền bạn làm ngoài Finora.');
+  if (/lưu kế hoạch|lưu lại|triển khai luôn|duyệt luôn|thực hiện luôn|gửi duyệt/.test(t)) return reply('Mình không tự lưu hay triển khai. Khi ưng kịch bản, bấm <b>Lưu kế hoạch</b>. Việc đổi kênh thu tiền bạn làm ngoài Finora.');
 
   const next = { ...sc }, notes = [];
   let matched = false;
@@ -101,7 +101,7 @@ function answer(raw) {
     matched = true;
     const rounded = Math.min(SHARE_CAP, Math.max(0, Math.round(share / 5) * 5));
     if (share > SHARE_CAP) notes.push(`Trần là ${SHARE_CAP}% để giữ lại kênh cũ, nên mình đặt ${SHARE_CAP}%.`);
-    else if (rounded !== share) notes.push('Mình làm tròn về bội số của 5% theo thanh trượt.');
+    else if (rounded !== share) notes.push('Mình làm tròn về bội số của 5%.');
     next.share = rounded;
   }
   if (money$ !== null) {

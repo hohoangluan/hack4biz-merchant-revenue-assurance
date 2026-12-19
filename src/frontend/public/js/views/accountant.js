@@ -1,195 +1,551 @@
+/* Màn Đối soát của kế toán: trái là vấn đề (gom theo cùng đối tác, cùng nguyên nhân), phải là cách xử lý. */
 (function (Finora) {
   'use strict';
   const api = Finora.accountantApi,
     pieces = Finora.views.accountantCase,
-    { text, money, date, chip, btn, label, tone, amountLabel, knowledgeItem } = pieces,
-    { ic, toast } = Finora.components.ui;
+    { text, money, date, btn, label } = pieces,
+    { ic, toast, canHover } = Finora.components.ui;
   const encode = encodeURIComponent;
-  let requested = null;
+  let requested = null, requestedFilter = null, requestedAlerts = false;
   const fold = Finora.lib.stores.fold;
-  const err = (error) =>
-    error.code === 'fixture_transition'
-      ? 'API thao tác chưa sẵn sàng. Chưa ghi thay đổi. Tải lại để xem dữ liệu mẫu.'
-      : {
-          400: 'Nội dung chưa hợp lệ. Kiểm tra các trường rồi thử lại.',
-          403: 'Bạn không có quyền thực hiện thao tác này. Kiểm tra cửa hàng và danh tính đang dùng.',
-          404: 'Không tìm thấy hồ sơ trong cửa hàng này.',
-          409: 'Hồ sơ đã thay đổi. Tải lại dữ liệu và kiểm tra phiên bản trước khi tiếp tục.',
-        }[error.status] || 'Không tải được dữ liệu. Kiểm tra kết nối rồi thử lại.';
-  function filtered(queue, needle, filter) {
-    return queue.filter(
-      (row) =>
-        (filter === 'all' ||
-          (filter === 'customer' && row.customer_money) ||
-          (filter === 'pending' && row.money_state === 'in_transit') ||
-          (filter === 'review' && row.money_state !== 'in_transit')) &&
-        fold([row.case_key, row.title, row.partner, row.primary_code].join(' ')).includes(fold(needle)),
-    );
+  const err = (error) => {
+    if (error.code === 'review_blocked') return 'Tạm dừng ký và bàn giao. Xem lại chứng từ rồi lập lại đề xuất.';
+    if (error.code === 'fixture_transition') return 'API thao tác chưa sẵn sàng. Chưa ghi thay đổi. Tải lại để xem dữ liệu mẫu.';
+    return {
+      400: 'Nội dung chưa hợp lệ. Kiểm tra các trường rồi thử lại.',
+      403: 'Bạn không có quyền thực hiện thao tác này. Kiểm tra cửa hàng và danh tính đang dùng.',
+      404: 'Không tìm thấy hồ sơ trong cửa hàng này.',
+      409: 'Hồ sơ đã thay đổi. Tải lại dữ liệu và kiểm tra phiên bản trước khi tiếp tục.',
+    }[error.status] || 'Không tải được dữ liệu. Kiểm tra kết nối rồi thử lại.';
+  };
+  // Trạng thái xử lý và trạng thái tiền là hai chiều khác nhau.
+  function phase(row) {
+    if (['resolved', 'no_action'].includes(row.status)) return 'closed';
+    if (row.refund_balance?.pending_vnd || row.money_state === 'in_transit' || ['watching', 'handed_off', 'sent_simulated', 'awaiting_response'].includes(row.status))
+      return 'follow';
+    if (row.status === 'awaiting_approval' && row.approvers_required !== 1)
+      return row.approvalPhase || 'unknown';
+    return ['open', 'reopened', 'proposed', 'rejected', 'approved', 'awaiting_approval'].includes(row.status) ? 'todo' : 'unknown';
   }
-  function mount(root, view) {
+  const filters = {
+    all: ['Tất cả', () => true],
+    todo: ['Cần bạn xử lý', (row) => phase(row) === 'todo'],
+    owner: ['Chờ chủ duyệt', (row) => phase(row) === 'owner'],
+    follow: ['Theo dõi', (row) => phase(row) === 'follow'],
+    closed: ['Đã kết thúc', (row) => phase(row) === 'closed'],
+    unknown: ['Chưa xác minh', (row) => phase(row) === 'unknown'],
+    review: ['Cần kiểm tra', (row) => row.money_state !== 'in_transit'],
+    owed: ['Đang thiếu', (row) => ['short','realized_loss'].includes(row.money_state) && !row.customer_money && phase(row) !== 'closed'],
+    books: ['Lệch sổ', (row) => row.money_state === 'books_only' && phase(row) !== 'closed'],
+    customer: ['Tiền khách', (row) => row.customer_money && phase(row) !== 'closed'],
+    awaiting: ['Chờ duyệt', (row) => row.status === 'awaiting_approval'],
+    pending: ['Trong hạn', (row) => row.money_state === 'in_transit' && phase(row) !== 'closed'],
+  };
+  function filtered(queue, needle, filter) {
+    const match = filters[filter][1], query = fold(needle);
+    return queue.filter((row) => match(row) &&
+      fold([row.case_key, row.title, row.partner, row.partner_name, row.primary_code,
+        ...(row.order_ids || []).flatMap(id => [id, Finora.views.orderStatus?.search(Finora.views.orderStatus.fact(id))])].join(' ')).includes(query));
+  }
+  // Hàng đợi có số người cần duyệt, nhưng chỉ hồ sơ cho biết đã ký bước đầu hay chưa.
+  // Tổng quan và Đối soát dùng chung cách phân loại, không suy ra người duyệt từ số tiền.
+  async function classify(queue, read) {
+    const all = await Promise.all(queue.map(async (row) => {
+      if (row.status !== 'awaiting_approval' || row.approvers_required === 1) return row;
+      try {
+        const data = await (read ? read(row.case_key) :
+          api.request(`/api/merchants/${encode(row.merchant_id)}/cases/${encode(row.case_key)}/workspace`));
+        if (data.status === row.status && data.case.release_id === row.release_id &&
+            data.case.case_key === row.case_key && data.case.merchant_id === row.merchant_id && Array.isArray(data.approvals))
+          return { ...row, approvalPhase: pieces.waitsForOwner(data) ? 'owner' : 'todo' };
+      } catch {
+        // Giữ hồ sơ ở nhóm chưa xác minh cho đến khi đọc được người đã ký.
+      }
+      return { ...row, approvalPhase: 'unknown' };
+    }));
+    return Object.fromEntries(Object.entries(filters).map(([key, [, match]]) => [key, all.filter(match)]));
+  }
+  function statusText(row) {
+    if (phase(row) === 'owner') return 'Chờ chủ duyệt';
+    if (phase(row) === 'closed') return row.status === 'resolved' ? 'Đã đóng' : 'Không cần xử lý';
+    if (row.refund_balance?.pending_vnd) return 'Chờ hoàn';
+    if (phase(row) === 'follow') return row.money_state === 'in_transit' ? 'Trong hạn' : 'Theo dõi';
+    if (row.status === 'awaiting_approval') return phase(row) === 'todo' ? 'Chờ bạn duyệt' : 'Chờ duyệt';
+    if (row.status === 'approved') return 'Bàn giao';
+    if (row.status === 'rejected') return 'Cần sửa';
+    if (row.status === 'open') {
+      if (row.cause_status !== 'verified') return 'Xác minh';
+      if (row.customer_money) return 'Kiểm tra hoàn';
+      if (row.money_state === 'books_only') return 'Rà soát sổ';
+      if (row.primary_code === 'PAYOUT_NETTING') return 'Xem điều khoản';
+      if (row.primary_code === 'COD_NOT_REMITTED') return 'Tra soát COD';
+      return 'Xem phương án';
+    }
+    if (row.status === 'proposed') return 'Xem bản nháp';
+    if (row.status === 'reopened') return 'Kiểm tra lại';
+    return '';
+  }
+  function progressText(status) {
+    const label = status.failed ? 'Không thể hoàn tất phân tích' :
+      status.unavailable && status.pending ? 'AI chưa phản hồi, vẫn đang thử' :
+      status.unavailable ? 'AI không phản hồi' :
+      status.pending ? status.slow ? 'AI vẫn đang xử lý, lâu hơn dự kiến' : 'AI đang xử lý…' : '';
+    const count = (n, title) => Number.isSafeInteger(n) && n > 0 ? n.toLocaleString('vi-VN') + ' ' + title : '';
+    return [label, count(status.ai, 'kết quả AI'), count(status.rules, 'chỉ dùng quy tắc')].filter(Boolean).join(' · ');
+  }
+  function mount(root) {
     const state = Finora.state.store.state,
       mid = state.store,
       base = `/api/merchants/${encode(mid)}`,
-      isKnowledge = view === 'knowledge',
-      readPath = `${base}/${isKnowledge ? 'knowledge' : 'workspace'}`;
-    let snapshot = null,
+      readPath = `${base}/workspace`;
+    let progressTimer, snapshot = null,
       detail = null,
-      selected = requested || new URLSearchParams(location.search).get('case'),
+      selected = requested || (requestedFilter ? null : new URLSearchParams(location.search).get('case')),
+      group = null,
       query = '',
-      filter = 'all',
-      tab = 'active',
+      filter = requestedFilter || 'all',
+      reading = 'standard',
+      section = 'summary',
+      pinned = !!selected,
       ticket = 0,
       busy = false,
-      stepIndex = 0;
-    requested = null;
+      hoverTimer;
+    const cache = new Map(), drafts = new Map(), openAlerts = requestedAlerts;
+    requested = requestedFilter = null;
+    requestedAlerts = false;
     const find = (selector) => root.querySelector(selector),
       active = () => root.isConnected;
-    const casePath = () => `${base}/cases/${encode(selected)}`;
-    const showError = (error) =>
-      `<div class="ac-error" role="alert">${err(error)} ${btn('reload', 'Tải lại')}</div>`;
-    const pageTitle = () =>
-      `<header class="ac-heading"><div><div class="ac-context"><i></i>${text(Finora.state.store.shop().name)}<span>/</span>Kế toán</div><h1>${isKnowledge ? 'Tri thức doanh nghiệp' : 'Bàn đối soát'}</h1></div><div class="ac-head-meta">${api.isMock(readPath) ? chip('Dữ liệu mẫu', 'cream') : ''}${snapshot?.as_of ? `<span>${ic('calendar')} Chốt ${date(snapshot.as_of)}</span>` : ''}</div></header>`;
-    const reviewAside = () =>
-      `<aside class="ac-library-aside"><span class="ac-library-icon">${ic('book')}</span><h2>Cơ sở của tri thức</h2><p>Mỗi mục cho biết vì sao cửa hàng có thể dùng thông tin đó.</p>${[
-        ['shield', 'Theo chính sách', 'Điều khoản từ hợp đồng hoặc quy định.'],
-        ['orders', 'Có chứng từ', 'Quan sát có bản ghi để đối chiếu.'],
-        ['person', 'Người xác nhận', 'Ý kiến nghiệp vụ của người có tên.'],
-      ]
-        .map(
-          ([symbol, title, copy]) =>
-            `<div class="ac-basis">${ic(symbol)}<div><b>${title}</b><p>${copy}</p></div></div>`,
-        )
-        .join('')}<a class="ac-back" href="#workspace">${ic('recovery')} Trở về bàn đối soát</a></aside>`;
-    const scopeNote = () => `<small class="ac-muted">Chỉ hiển thị dữ liệu của cửa hàng đang chọn.</small>`;
+    const casePath = (key = selected) => `${base}/cases/${encode(key)}`;
+    // Chỉ ghi hồ sơ đã ghim. Rê chuột trên danh sách vẫn giữ nguyên đường dẫn.
+    function syncCaseLink() {
+      if (!active() || location.hash !== '#workspace' || !location.href) return;
+      const url = new URL(location.href);
+      if (pinned && selected) {
+        url.searchParams.set('shop', mid);
+        url.searchParams.set('case', selected);
+      } else url.searchParams.delete('case');
+      if (url.href !== location.href) history.replaceState(history.state, '', url);
+    }
+    const showError = (error, inDetail = false) =>
+      `<div class="ac-error" role="alert">${err(error)} ${inDetail ? btn('back', 'Quay lại') : ''} ${btn('reload', 'Tải lại')}</div>`;
+    const pageTitle = () => {
+      const count = snapshot.queue.filter(filters.todo[1]).length;
+      return `<header class="ac-heading"><div><h1>Đối soát</h1>
+        <button type="button" class="ac-priority" data-cmd="filter" data-id="todo" aria-pressed="${filter === 'todo'}" aria-controls="ac-results">${count} hồ sơ cần bạn xử lý ${ic('arrow')}</button></div>
+        <div class="ac-head-meta">${!api.explicit && Finora.views.receipts ? btn('receipts', 'Nhập biên nhận hoàn') : ''}
+          ${snapshot.as_of ? `<span>${ic('calendar')} Chốt ${date(snapshot.as_of)}</span>` : ''}</div></header>`;
+    };
     function alerts() {
       const rows = snapshot.alerts;
-      return rows.length
-        ? `<details class="ac-alerts"><summary><span class="ac-alert-icon">${ic('warning')}</span><span><b>Cảnh báo đầu ca</b><small>${text(rows[0].title || 'Có tín hiệu cần rà soát')}</small></span><em>${rows.length}</em>${ic('down')}</summary>${rows.map((row) => `<article><small>${text({ recurring: 'Lặp lại', channel_concentration: 'Tập trung theo kênh', major_incident: 'Sự cố lớn' }[row.type])}</small><b>${text(row.title)}</b><p>${text(row.summary)}</p>${row.escalated_to_owner_by ? chip('Đã báo chủ shop', 'green') : state.role !== 'owner' ? btn('escalate', 'Báo chủ shop', '', `data-id="${text(row.alert_id)}"`) : ''}</article>`).join('')}</details>`
-        : '';
+      if (!rows.length) return '';
+      const types = { recurring: 'Lặp lại', channel_concentration: 'Tập trung theo kênh', major_incident: 'Sự cố lớn' };
+      const ids = new Set(snapshot.queue.map((row) => row.case_key));
+      const articles = rows.map((row) => {
+        const related = (row.case_keys || []).filter((key) => ids.has(key));
+        const links = related.map((key) => btn('case', pieces.caseName(key), '', `data-id="${text(key)}"`)).join('');
+        const escalate = row.escalated_to_owner_by ? pieces.chip('Đã báo chủ cửa hàng', 'green')
+          : btn('escalate', 'Báo chủ cửa hàng', '', `data-id="${text(row.alert_id)}"`);
+        return `<article><small>${text(types[row.type])}</small><b>${text(row.title)}</b>
+          <p>${text(row.summary)}</p><div class="ac-actions">${links}${escalate}</div></article>`;
+      });
+      return `<details class="ac-alerts"><summary><span class="ac-alert-icon">${ic('warning')}</span>
+        <span><b>Cảnh báo đầu ca</b><small>${text(rows[0].title || 'Có tín hiệu cần rà soát')}</small></span>
+        <em>${rows.length}</em>${ic('down')}</summary>${articles.join('')}</details>`;
+    }
+    const groupKey = (row) => row.customer_money || phase(row) === 'closed' || row.group === 'follow' && row.money_state !== 'in_transit'
+      ? row.case_key : row.group || row.case_key;
+    const members = (key) => snapshot.queue.filter((row) => groupKey(row) === key);
+    const total = (list) => list.every((row) => Number.isSafeInteger(row.amount_at_stake_vnd))
+      ? list.reduce((sum, row) => sum + row.amount_at_stake_vnd, 0)
+      : null;
+    const box = (icon, iconTone) => `<span class="tone-icon ${iconTone}">${ic(icon)}</span>`;
+    const rowValue = (amount, label, row) =>
+      `<span class="ac-row-value"><span class="row-amount num">${amount == null && row.money_state === 'books_only' ? 'Lệch sổ' : money(amount)}</span>${label ? `<span class="ac-state ${phase(row)} ${filters.awaiting[1](row) ? 'awaiting' : ''}">${label}</span>` : ''}</span>`;
+    const caseLine = (row) =>
+      `${text(row.partner_name || row.partner)} · ${pieces.caseName(row.case_key)}${row.money_state === 'books_only' ? ' · ' + (row.order_ids || []).map(text).join(', ') : ''}${row.deadline ? ' · Hạn ' + date(row.deadline) : ''}`;
+    function rowHtml(row, style = 'rv-row') {
+      const [icon, iconTone] = pieces.toneIcon(row),
+        on = selected === row.case_key;
+      return `<button type="button" class="${style}${on ? ' is-focus' : ''}" data-cmd="case" data-id="${text(row.case_key)}" data-phase="${phase(row)}" aria-pressed="${on}">${box(icon, iconTone)}<span class="rv-row-copy"><strong>${text(row.title)}</strong><small>${caseLine(row)}</small></span>${rowValue(row.amount_at_stake_vnd, statusText(row), row)}${ic('chev')}</button>`;
+    }
+    const groupHead = (key, list) => {
+      if (key === 'follow')
+        return { icon: 'clock', tone: 'info', title: 'Đang theo dõi', note: `${list.length} đơn còn trong hạn, chưa cần làm gì` };
+      const [icon, tone] = pieces.toneIcon(list[0]);
+      return { icon, tone, title: list[0].title, note: `${list[0].partner_name || list[0].partner || 'Cửa hàng'} · ${list.length} đơn, chung một biểu mẫu` };
+    };
+    function clusterHtml(key, list) {
+      const head = groupHead(key, list),
+        on = group === key && !selected;
+      const status = list.every((row) => statusText(row) === statusText(list[0])) ? statusText(list[0]) : '';
+      return `<button type="button" class="rv-row${on ? ' is-focus' : ''}" data-cmd="group" data-id="${text(key)}" data-phase="${phase(list[0])}" aria-pressed="${on}">${box(head.icon, head.tone)}<span class="rv-row-copy"><strong>${text(head.title)}</strong><small>${text(head.note)}</small></span>${rowValue(total(list), status, list[0])}${ic('chev')}</button>`;
+    }
+    function visibleRows() {
+      const rank = row => {
+        if (!filters.todo[1](row)) return phase(row) === 'owner' ? 4 : phase(row) === 'closed' ? 6 : 5;
+        if (row.customer_money) return 0;
+        if (row.deadline) return 1;
+        if (row.status === 'awaiting_approval' || row.status === 'approved') return 2;
+        return 3;
+      };
+      return filtered(snapshot.queue, query, filter).sort((a,b) => rank(a) - rank(b)
+        || (a.deadline || '9999').localeCompare(b.deadline || '9999')
+        || (b.amount_at_stake_vnd || 0) - (a.amount_at_stake_vnd || 0));
     }
     function rows() {
-      const matches = filtered(snapshot.queue, query, filter);
-      return (
-        matches
-          .map(
-            (row) =>
-              `<button class="ac-queue-row" data-cmd="case" data-id="${text(row.case_key)}" aria-pressed="${selected === row.case_key}"><span class="ac-row-top"><b>${text(row.case_key)}</b><strong>${money(row.amount_at_stake_vnd)}</strong></span><span class="ac-row-name">${text(row.title)}</span><span class="ac-row-bottom">${chip(text(amountLabel(row)), tone(row))}<small>${row.deadline ? 'Hạn ' + date(row.deadline) : text(row.partner)}</small></span></button>`,
-          )
-          .join('') || '<p class="ac-empty">Không có hồ sơ phù hợp. Thử đổi bộ lọc hoặc mã đơn.</p>'
-      );
+      const matches = visibleRows(),
+        seen = new Set(),
+        html = [];
+      for (const row of matches) {
+        const key = groupKey(row),
+          list = members(key);
+        // Không để nút xử lý cả cụm tác động tới hồ sơ nằm ngoài bộ lọc.
+        if (query.trim() || list.length < 2 || !list.every((item) => filters[filter][1](item) && phase(item) === phase(row))) html.push(rowHtml(row));
+        else if (!seen.has(key)) html.push(clusterHtml(key, list));
+        seen.add(key);
+      }
+      return html.length
+        ? `<section class="rv-card rv-group">${html.join('')}</section>`
+        : `<div class="rv-card ac-empty" role="status"><p>Không có hồ sơ phù hợp.</p>
+            ${filter !== 'all' || query ? btn('reset-results','Xóa bộ lọc và tìm kiếm') : ''}</div>`;
     }
-    function mark(index) {
-      find('.ac-rail')
-        ?.querySelectorAll('button')
-        .forEach((button, number) =>
-          number === index
-            ? button.setAttribute('aria-current', 'step')
-            : button.removeAttribute('aria-current'),
+    function counts(list, interactive = false) {
+      const activeStages = ['todo', 'owner', 'follow', 'closed', 'unknown']
+        .map((key) => [key, list.filter((row) => phase(row) === key).length])
+        .filter(([, count]) => count);
+      if (!activeStages.length) return '<p class="rv-note">Chưa có việc nào đang chạy.</p>';
+      const line = ([key, count]) => {
+        const content = `<span><i class="ac-stage-${key}" aria-hidden="true"></i>${filters[key][0]}</span><b class="num">${count}</b>`;
+        return interactive
+          ? `<button type="button" class="metric-line" data-cmd="filter" data-id="${key}" aria-controls="ac-results" aria-pressed="${filter === key}">${content}${ic('chev')}</button>`
+          : `<div class="metric-line">${content}</div>`;
+      };
+      return `<div class="ac-meter" aria-hidden="true">${activeStages.map(([key, count]) => `<i class="ac-stage-${key}" style="flex:${count}"></i>`).join('')}</div>
+        ${activeStages.map(line).join('')}`;
+    }
+    const sideFoot = (body) => `<footer class="rv-side-foot">${body}</footer>`;
+    function priorityCase(row) {
+      if (!row) return '';
+      const reason = row.status === 'approved' ? 'Đã đủ chữ ký. Kiểm tra nội dung trước khi bàn giao.' :
+        row.status === 'awaiting_approval' ? 'Kiểm tra số tiền và chứng từ trước khi ký.' :
+        row.customer_money ? 'Ưu tiên tiền khách. Đối chiếu từng lần thu với yêu cầu hoàn tại cổng.' :
+        row.deadline ? `Hạn xử lý ${date(row.deadline)}. Kiểm tra mốc thời gian và điều khoản áp dụng.` :
+        row.money_state === 'books_only' ? 'Đối chiếu bút toán với tiền đã ghi có trước khi điều chỉnh sổ.' :
+        row.primary_code === 'COD_NOT_REMITTED' ? 'Đối chiếu ngày giao hàng với bảng kê thu hộ và sao kê.' :
+        'Kiểm tra chênh lệch và các chứng từ còn thiếu trước khi lập đề xuất.';
+      return `<div class="ac-priority-case">
+        <div class="ac-lead"><span>${ic('orders')} Nên xem trước</span><b class="num">${money(row.amount_at_stake_vnd)}</b></div>
+        <h3>${text(row.title)}</h3><small>${caseLine(row)}</small>
+        <p>${reason}</p>
+        <button type="button" class="ac-btn" data-cmd="case" data-id="${text(row.case_key)}">Mở hồ sơ ${ic('arrow')}</button>
+      </div>`;
+    }
+    function idleSide() {
+      const visible = visibleRows();
+      const first = visible.find(filters.todo[1]);
+      const pending = visible.filter((row) => filters.todo[1](row) && filters.awaiting[1](row) && row !== first);
+      return `<div class="rv-side-body ac-scroll ac-progress" tabindex="0">
+        ${priorityCase(first)}
+        <section><h2>Tiến độ đối soát<span>${snapshot.queue.length} hồ sơ</span></h2>${counts(snapshot.queue, true)}</section>
+        ${pending.length ? `<section><h3>Chờ bạn duyệt<span>${pending.length}</span></h3>${pending.map((row) => `<button type="button" class="rv-mini" data-cmd="case" data-id="${text(row.case_key)}">${ic('orders')}<span><strong>${text(row.title)}</strong><small>${caseLine(row)}</small></span><span class="rv-mini-meta"><b class="num">${money(row.amount_at_stake_vnd)}</b></span>${ic('chev')}</button>`).join('')}</section>` : ''}
+      </div>${sideFoot(`<p class="rv-note">${ic('info')}Chọn một hồ sơ để xem chứng từ và cách xử lý.</p>`)}`;
+    }
+    const readCase = (key) => {
+      if (!cache.has(key))
+        cache.set(
+          key,
+          api.request(`${casePath(key)}/workspace`).catch((error) => {
+            cache.delete(key);
+            throw error;
+          }),
         );
-      stepIndex = index;
+      return cache.get(key);
+    };
+    // Đơn trong cụm còn cần bấm xử lý: chưa thực hiện và không phải đang đợi chủ duyệt.
+    const actionable = (data) =>
+      !pieces.isFollow(data) &&
+      !data.proposal?.policy_stale &&
+      !data.proposal?.decision_review?.blocking &&
+      ['open', 'proposed', 'reopened', 'rejected', 'awaiting_approval', 'approved'].includes(data.status) &&
+      !pieces.waitsForOwner(data);
+    const needsDraft = data => !data.proposal || ['open','reopened','rejected'].includes(data.status);
+    function groupSide(key, list, loaded) {
+      const head = groupHead(key, list);
+      const header = `<header class="rv-side-head">${box(head.icon, head.tone)}<div><h2>${text(head.title)}</h2><small>${text(head.note)} · ${money(total(list))}</small></div><button type="button" class="text-btn" data-cmd="back">Đóng</button></header>`;
+      const orders = `<section class="rv-sec"><h4>Đơn trong cụm · ${list.length}</h4><div class="rv-orderlist">${list.map((row) => rowHtml(row, 'rv-order')).join('')}</div></section>`;
+      const body = (middle) => `<div class="rv-side-body ac-scroll" tabindex="0">${header}${middle}</div>`;
+      if (key === 'follow')
+        return body(`<p class="rv-text">Tiền các đơn này chưa tới hạn. Chưa cần yêu cầu đối tác thanh toán.</p>${orders}`);
+      if (!loaded) return body(`${orders}<p class="ac-empty" role="status">Đang soạn biểu mẫu chung…</p>`);
+      const todo = loaded.filter(actionable),
+        reviewed = loaded.filter(data => data.proposal?.decision_review && !pieces.isFollow(data)),
+        blocked = loaded.some(data => data.proposal?.policy_stale) || reviewed.some(data => data.proposal.decision_review.blocking),
+        included = todo.length || blocked ? todo : loaded,
+        form = included.find((data) => data.form)?.form,
+        editable = todo.length > 0,
+        lines = included.flatMap((data) => data.form?.lines || []),
+        toOwner = todo.filter((data) => data.status !== 'approved' && pieces.required(data) > 1).length;
+      const letter = form
+        ? `<section class="rv-sec"><h4>Biểu mẫu chung gửi ${text(form.party)}</h4><div class="ac-letter">${editable ? `<textarea name="message" rows="7" maxlength="2000" aria-label="Nội dung gửi ${text(form.party)}">${text(form.message)}</textarea>` : `<p>${text(form.message).replaceAll('\n', '<br>')}</p>`}<ul class="ac-lines">${lines.map((line) => `<li>${text(line.replace(/^- /, '')).replaceAll(' ₫', 'đ')}</li>`).join('')}</ul>${editable ? `<div class="ac-letter-foot"><small>Sửa một lần, áp dụng cho ${todo.length} đơn.</small>${btn('save-group', 'Lưu chỉnh sửa', '', 'hidden')}</div>` : ''}</div></section>`
+        : '';
+      const preparing = todo.filter(needsDraft).length;
+      const title = preparing ? `Lập nháp cho ${preparing} đơn` : `Xem trước ${todo.length} đơn`;
+      const foot = todo.length
+        ? `${btn('execute-group', title, 'ac-primary ac-wide')}<p class="rv-note">${toOwner ? `${toOwner} đơn cần chủ cửa hàng duyệt. ` : ''}${preparing ? 'Lập nháp chưa ký hay bàn giao.' : 'Bàn giao mô phỏng, không gửi cho đối tác.'}</p>`
+        : blocked ? '<p class="rv-note">Mở từng hồ sơ cần xem lại để lập đề xuất mới.</p>'
+          : '<p class="rv-note">Cả cụm đã xử lý hoặc đang chờ chủ cửa hàng duyệt.</p>';
+      const reviews = reviewed.map(data => `<section class="rv-sec"><h4>${pieces.caseName(data.case.case_key)}</h4>
+        ${Finora.components.decisionReview(data.proposal.decision_review, text)}</section>`).join('');
+      return `${body(`${reviews}${letter}${orders}<section class="rv-sec"><h4>Tình trạng</h4>${counts(list)}</section>`)}${sideFoot(foot)}`;
     }
-    function gotoStep(index, focus = false) {
-      const section = find(`#ac-step-${index}`),
-        scroller = find('.ac-scroll');
-      if (!section || !scroller) return;
-      if (scroller.scrollHeight > scroller.clientHeight + 2)
-        scroller.scrollTop += section.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 4;
-      else section.scrollIntoView({ block: 'start' });
-      mark(index);
-      if (focus) section.focus({ preventScroll: true });
+    // Giữ nguyên nút trong danh sách để không mất focus khi xem trước hồ sơ.
+    function syncSelection() {
+      syncCaseLink();
+      root.classList.toggle('ac-inspecting', !!(selected || group));
+      if (!selected) root.classList.remove('os-expanded');
+      const expand = find('.os-expand');
+      if (expand) expand.textContent = root.classList.contains('os-expanded') ? 'Thu gọn' : 'Mở rộng';
+      for (const row of root.querySelectorAll('.ac-rows .rv-row')) {
+        const on = row.dataset.cmd === 'case' ? row.dataset.id === selected : !selected && row.dataset.id === group;
+        row.classList.toggle('is-focus', on);
+        row.setAttribute('aria-pressed', String(on));
+        const edited = drafts.has(row.dataset.cmd + ':' + row.dataset.id);
+        const marker = row.querySelector('.ac-draft');
+        if (edited && !marker) row.querySelector('.rv-row-copy').insertAdjacentHTML('beforeend', '<small class="ac-draft">Nháp chưa lưu</small>');
+        if (!edited) marker?.remove();
+      }
+      const tabs = find('.ac-tabs');
+      if (tabs && !tabs.querySelector('.ac-next'))
+        tabs.insertAdjacentHTML('beforeend', `<button type="button" class="ac-next" data-cmd="next" title="Hồ sơ cần xử lý tiếp theo" aria-label="Hồ sơ cần xử lý tiếp theo"><span>Hồ sơ tiếp</span>${ic('arrow')}</button>`);
+      if (tabs) tabs.querySelector('.ac-next').hidden = !nextTask();
     }
-    async function loadDetail(key, restore = 0) {
+    function nextTask() {
+      const buttons = [...root.querySelectorAll('.ac-rows .rv-row')];
+      const current = buttons.findIndex((button) => button.classList.contains('is-focus') || button.dataset.id === group);
+      return [...buttons.slice(current + 1), ...buttons.slice(0, Math.max(0, current))]
+        .find((button) => button.dataset.phase === 'todo');
+    }
+    const draftKey = () => selected ? 'case:' + selected : 'group:' + group;
+    const paint = (html) => {
+      find('.ac-dossier').innerHTML = html;
+      const field = find('.ac-dossier textarea[name="message"]');
+      const draft = drafts.get(draftKey());
+      if (field && draft && field.defaultValue === draft.original) {
+        field.value = draft.value;
+        find('.ac-dossier [data-cmd^="save"]').hidden = false;
+      }
+      syncSelection();
+    };
+    async function showGroup(key) {
       const seq = ++ticket;
+      group = key;
+      selected = null;
+      detail = null;
+      const list = key ? members(key) : [];
+      if (!list.length) {
+        group = null;
+        return paint(idleSide());
+      }
+      paint(groupSide(key, list));
+      if (key === 'follow') return;
+      try {
+        const loaded = await Promise.all(list.map((row) => readCase(row.case_key)));
+        if (!active() || seq !== ticket) return;
+        detail = loaded;
+        paint(groupSide(key, list, loaded));
+      } catch (error) {
+        if (active() && seq === ticket) find('.ac-dossier').innerHTML = showError(error, true);
+      }
+    }
+    function noteHtml(note) {
+      function card(item, status) {
+        const attrs = `data-id="${text(item.item_id)}" data-version="${Number(item.version)}"`;
+        const scope = [item.about_vi, item.valid_to && `đến ${date(item.valid_to)}`]
+          .filter(Boolean).map(text).join(' · ');
+        const actions = status === 'pending'
+          ? btn('kreject', 'Bác bỏ', '', attrs) + btn('confirm', 'Xác nhận dùng lại', '', attrs)
+          : item.confirmed_by ? btn('withdraw', 'Ngừng dùng', '', attrs) : '';
+        const heading = { pending: 'Chờ xác nhận', confirmed: 'Đang áp dụng', review: 'Tạm ngừng · Cần rà soát' }[status];
+        return `<div class="ac-pending"><small>${heading} · ${scope}</small><p>${text(item.statement_vi)}</p><div class="ac-actions">${actions}</div></div>`;
+      }
+      const cards = ['pending', 'review', 'confirmed'].flatMap(status => (note[status] || []).map(item => card(item, status)));
+      const warning = note.degraded?.length ? '<p class="ac-muted" role="status">Chưa tải được đầy đủ kinh nghiệm của cửa hàng.</p>' : '';
+      const summary = note.note ? `<p class="ac-note">${text(note.note)}</p>` : '';
+      return warning + cards.join('') + summary || '<p class="ac-muted">Chưa có ghi chú phù hợp với hồ sơ này.</p>';
+    }
+    async function loadNote(key, seq) {
+      const slot = find('[data-note]');
+      // Ghi chú nằm trong Cách xử lý. Không gọi dịch vụ khi chỉ lướt hồ sơ
+      // hoặc xem chứng từ. Mỗi lần dựng hồ sơ chỉ đọc một lần.
+      if (!slot || section !== 'plan' || !key || slot.dataset.requested) return;
+      slot.dataset.requested = 'true';
+      slot.setAttribute('aria-busy', 'true');
+      slot.innerHTML = '<p class="ac-muted" role="status">Đang tải ghi chú…</p>';
+      try {
+        const note = await api.request(`${casePath(key)}/note`);
+        if (active() && seq === ticket) slot.innerHTML = noteHtml(note);
+      } catch {
+        if (active() && seq === ticket && api.isMock?.()) {
+          slot.innerHTML = '<p class="ac-muted">Bản minh họa chưa có dữ liệu ghi chú.</p>';
+        } else if (active() && seq === ticket) {
+          delete slot.dataset.requested;
+          slot.innerHTML = '<p class="ac-muted">Chưa tải được ghi chú.</p>' + btn('retry-note', 'Thử lại', 'ac-ref');
+        }
+      } finally {
+        slot.removeAttribute('aria-busy');
+      }
+    }
+    function loadPolicy() {
+      const slot = section === 'policy' && find('[data-policy]');
+      if (!slot || !selected || !detail || slot.dataset.requested) return;
+      slot.dataset.requested = 'true';
+      if (api.isMock()) {
+        slot.innerHTML = '<p class="ac-muted">Bản minh họa chưa có dữ liệu hợp đồng.</p>';
+        return;
+      }
+      Finora.views.mountPolicy(slot, { path: casePath() + '/policy', request: api.request, row: detail.case, modal });
+    }
+    async function showCase(key) {
+      const seq = ++ticket;
+      if (selected !== key) section = reading === 'proof' ? 'proof' : 'summary';
       selected = key;
       detail = null;
       const target = find('.ac-dossier');
       if (!target) return;
-      target.innerHTML = '<p class="ac-empty" role="status">Đang mở hồ sơ…</p>';
-      find('.ac-rows').innerHTML = rows();
+      if (!cache.has(key)) target.innerHTML = '<p class="ac-empty" role="status">Đang mở hồ sơ…</p>';
+      syncSelection();
       try {
-        const data = await api.request(`${base}/cases/${encode(key)}/workspace`);
+        const data = await readCase(key);
         if (!active() || seq !== ticket) return;
-        if (api.isMock(casePath() + '/workspace') && !find('.ac-head-meta .ac-cream')) {
-          await refresh(restore);
-          return;
-        }
+        if (data.case.merchant_id !== mid || (data.case.release_id !== snapshot.release_id && data.status !== 'resolved')) throw Object.assign(new Error(), {status: 409});
         detail = data;
-        target.innerHTML = pieces.render(detail);
-        gotoStep(restore);
-        const scroller = find('.ac-scroll');
-        scroller.onscroll = () => {
-          const top = scroller.getBoundingClientRect().top + 45;
-          const sections = [...scroller.querySelectorAll('section')];
-          mark(
-            scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop < 2
-              ? 5
-              : Math.max(
-                  0,
-                  sections.findLastIndex((section) => section.getBoundingClientRect().top <= top),
-                ),
-          );
-        };
+        if (!find('.ac-rows .is-focus') && pinned) root.classList.add('os-expanded');
+        paint(pieces.render(data, section, reading));
+        const slot = find('[data-adjustment]');
+        if (slot && !api.isMock?.()) {
+          Finora.views.bookAdjustment(slot, {
+            path:casePath() + '/book-adjustment', detail:data, request:api.request, modal,
+            current:()=>active() && slot.isConnected && seq===ticket && selected===key,
+          });
+        }
+        loadNote(key, seq);
+        loadPolicy();
       } catch (error) {
-        if (active() && seq === ticket) target.innerHTML = showError(error);
+        if (active() && seq === ticket) target.innerHTML = showError(error, true);
       }
     }
+    function kpis() {
+      return [
+        ['owed', snapshot.queue.some(r => r.money_state === 'realized_loss') ? 'Thiếu và đã mất' : 'Tiền đang thiếu', 'wallet', 'warn'],
+        ['customer', 'Phải hoàn khách', 'refund', 'danger'],
+        ['books', 'Lệch sổ', 'book', 'info'],
+        ['pending', 'Đang trong hạn', 'clock', 'good'],
+      ]
+        .map(([key, name, icon, tone]) => {
+          const list = snapshot.queue.filter(filters[key][1]);
+          const amount = money(total(list));
+          const count = `${list.length} hồ sơ`;
+          const orderCount = new Set(list.flatMap(row => row.order_ids || [])).size;
+          return `<button type="button" class="rv-card rv-kpi${key !== 'books' && amount.length > 13 ? ' ac-large-money' : ''}" data-cmd="filter" data-id="${key}" aria-pressed="${key === filter}" aria-controls="ac-results">
+            <span class="rv-kpi-top">${box(icon, tone)}<small>${name}</small>${ic('chev')}</span>
+            <span class="ac-kpi-value"><strong class="num">${key === 'books' ? count : amount}</strong>
+              <span class="sub">${key === 'books' ? orderCount + ' đơn liên quan' : count}</span></span>
+          </button>`;
+        })
+        .join('');
+    }
     function queueShell() {
-      return `${pageTitle()}<div class="ac-grid"><aside class="ac-queue ac-card"><div class="ac-queue-head"><div class="ac-rowhead"><h2>Hàng đợi</h2><span class="ac-count">${snapshot.queue.length} hồ sơ</span></div>${alerts()}<div class="ac-filters"><label class="ac-search">${ic('search')}<input type="search" id="ac-query" aria-label="Tìm hồ sơ" placeholder="Tìm mã đơn, đối tác…" value="${text(query)}"></label><select aria-label="Lọc hàng đợi" id="ac-filter">${[
-        ['all', 'Tất cả'],
-        ['customer', 'Tiền khách'],
-        ['review', 'Cần kiểm tra'],
-        ['pending', 'Trong hạn'],
-      ]
-        .map(
-          ([value, name]) =>
-            `<option value="${value}" ${value === filter ? 'selected' : ''}>${name}</option>`,
-        )
-        .join(
-          '',
-        )}</select></div></div><div class="ac-rows">${rows()}</div></aside><article class="ac-dossier ac-card" aria-label="Hồ sơ đang xem"></article></div>`;
+      const options = Object.entries(filters)
+        .map(([value, [name]]) => `<option value="${value}" ${value === filter ? 'selected' : ''}>${name}</option>`)
+        .join('');
+      return `${pageTitle()}<div class="rv">
+        <div class="ac-ai-status" hidden>
+          <span role="status" aria-atomic="true" data-ai-progress></span>
+          <button type="button" class="text-btn" data-cmd="ai-update" hidden>Xem bản mới</button>
+        </div>
+        <div class="rv-kpis" role="group" aria-label="Lọc nhanh hồ sơ">${kpis()}</div>
+        <div class="rv-layout">
+          <div class="rv-main">
+            ${alerts()}
+            <div class="rv-toolbar">
+              <label class="rv-search">${ic('search')}<input type="search" id="ac-query" aria-keyshortcuts="/" aria-label="Tìm hồ sơ" placeholder="Mã đơn, giao dịch, lô, vận đơn…" value="${text(query)}"><span class="wm-keys" title="Tìm hồ sơ bằng phím /. Chuyển dòng bằng Alt + ↑ hoặc ↓.">/</span></label>
+              <select aria-label="Lọc hàng đợi" id="ac-filter" class="rv-filter-btn">${options}</select>
+            </div>
+            <div class="rv-groups ac-rows" id="ac-results">${rows()}</div>
+          </div>
+          <aside class="card rv-card rv-side ac-dossier" aria-label="Hồ sơ đang xem"></aside>
+        </div>
+      </div>`;
     }
-    const groupItems = (key) =>
-      snapshot.items.filter((item) =>
-        key === 'inactive'
-          ? ['expired', 'superseded', 'rejected'].includes(item.status)
-          : item.status === key,
-      );
-    function knowledgePage() {
-      const items = groupItems(tab);
-      return `${pageTitle()}<div class="ac-library-grid"><div class="ac-library ac-card"><div class="ac-library-head"><div><h2>Sổ tri thức</h2><p>Phân biệt điều đã kiểm chứng với giả thuyết cần đối chiếu.</p></div>${btn('note', '+ Ghi chú nghiệp vụ', 'ac-primary')}</div><div class="ac-tabs" role="group" aria-label="Trạng thái tri thức">${[
-        ['active', 'Có hiệu lực'],
-        ['pending', 'Chờ xác nhận'],
-        ['inactive', 'Hết hiệu lực / đã bác'],
-      ]
-        .map(
-          ([key, name]) =>
-            `<button data-cmd="tab" data-id="${key}" aria-pressed="${key === tab}">${name} <span>${groupItems(key).length}</span></button>`,
-        )
-        .join(
-          '',
-        )}</div><div class="ac-library-list">${items.map((item) => `<article><div class="ac-meta">${chip(label(item.tier), item.tier === 'hypothesis' ? 'amber' : 'blue')}${chip(label(item.evidence_basis), item.evidence_basis === 'record_backed' ? 'green' : 'gray')}${chip(label(item.status))}</div><h3>${text(item.statement)}</h3><div class="ac-rowhead"><small>${text(Object.values(item.subject).filter(Boolean).join(' / '))} · Từ ${date(item.valid_from)}${item.valid_to ? ' đến ' + date(item.valid_to) : ''} · Bản ${text(item.version)}</small>${item.status === 'pending' ? `<div class="ac-actions">${btn('kreject', 'Bác bỏ', '', `data-id="${text(item.item_id)}"`)}${btn('confirm', 'Xác nhận', 'ac-primary', `data-id="${text(item.item_id)}"`)}</div>` : ''}</div>${pieces.refs(item.source_refs)}</article>`).join('') || '<p class="ac-empty">Không có mục nào ở trạng thái này.</p>'}</div>${scopeNote()}</div>${reviewAside()}</div>`;
+    function updateResults() {
+      clearTimeout(hoverTimer);
+      for (const button of root.querySelectorAll('[data-cmd="filter"]')) {
+        button.setAttribute('aria-pressed', String(filter === button.dataset.id));
+      }
+      find('#ac-filter').value = filter;
+      find('.ac-rows').innerHTML = rows();
+      if (!selected && !group && !busy) return paint(idleSide());
+      if (!busy && (selected || group) && !find('.ac-rows .is-focus')) {
+        pinned = false;
+        showGroup(null);
+      } else syncSelection();
     }
-    async function refresh(restore = 0) {
+    function watchProgress(status) {
+      clearTimeout(progressTimer);
+      const slot = find('[data-ai-progress]');
+      if (!status || !active() || !slot || status.release_id !== snapshot.release_id) return;
+      const changed = status.revision !== snapshot.ai_progress?.revision;
+      const text = progressText(status);
+      const strip = slot.parentElement;
+      strip.hidden = !text && !changed && !snapshot.ai_progress.pending;
+      slot.textContent = text || 'Đã kiểm tra xong';
+      strip.classList.toggle('is-live', Boolean(snapshot.ai_progress.pending));
+      strip.querySelector('button').hidden = !changed;
+      // Never replace the open dossier, unsaved fields or a focused queue row under the user.
+      if (changed && !selected && !group && !busy && !drafts.size &&
+          !find(':focus, dialog[open]') && !document.querySelector('dialog[open]')) return refresh();
+      if (status.pending) progressTimer = setTimeout(async () => {
+        if (!active() || slot !== find('[data-ai-progress]')) return;
+        const next = await api.request(base + '/ai-progress').catch(() => null);
+        if (!active() || slot !== find('[data-ai-progress]')) return;
+        if (next) return watchProgress(next);
+        slot.textContent = 'Chưa tải được tiến độ. Đang thử lại…';
+        progressTimer = setTimeout(() => watchProgress(status), 3000);
+      }, 1500);
+    }
+    async function refresh() {
       const seq = ++ticket;
-      root.innerHTML = '<div class="ac-empty ac-card" role="status">Đang tải dữ liệu cửa hàng…</div>';
+      cache.clear();
+      if (!snapshot) root.innerHTML = '<div class="ac-empty ac-card" role="status">Đang tải dữ liệu cửa hàng…</div>';
       try {
-        const data = await api.request(readPath);
+        const [data, mode] = await Promise.all([api.request(readPath),
+          Finora.components.storeMemory?.reading(mid).catch(() => 'standard')]);
         if (!active() || seq !== ticket) return;
-        snapshot = data;
-        root.innerHTML = isKnowledge ? knowledgePage() : queueShell();
-        if (!isKnowledge) {
-          const key = selected || snapshot.queue[0]?.case_key;
-          if (key) await loadDetail(key, restore);
-          else find('.ac-dossier').innerHTML = '<p class="ac-empty">Chưa có hồ sơ cần xử lý.</p>';
+        reading = mode || 'standard';
+        if (!snapshot && reading === 'proof') section = 'proof';
+        const expected = Finora.state.store.shop()?.releaseId;
+        if (data.merchant_id !== mid || (expected && data.release_id !== expected && !api.isMock(readPath))) {
+          root.innerHTML = '<p class="ac-error">Dữ liệu chốt đã thay đổi. Tải lại trang để đối chiếu đúng kỳ.</p><button class="ac-btn" data-action="reload-overview">Tải lại trang</button>';
+          return;
         }
+        const { all } = await classify([...data.queue, ...(data.closed || [])], readCase);
+        if (!active() || seq !== ticket) return;
+        snapshot = { ...data, queue: all };
+        root.innerHTML = queueShell();
+        watchProgress(data.ai_progress);
+        if (selected) await showCase(selected);
+        else await showGroup(group);
       } catch (error) {
         Finora.debug.error('workspace', error);
-        if (active() && seq === ticket) root.innerHTML = showError(error);
+        if (active() && seq === ticket) {
+          root.classList.remove('ac-inspecting');
+          root.innerHTML = showError(error);
+        }
       }
     }
     const noteInput = (required = true) =>
       `<label>Ghi chú<textarea name="note" rows="3" maxlength="2000" ${required ? 'required' : ''} placeholder="Không nhập tên, số điện thoại hay địa chỉ người mua"></textarea></label>`;
-    function modal(title, html, submit, handler) {
+    function modal(title, html, submit, handler, progressText = '') {
       const dialog = document.createElement('dialog');
       dialog.className = 'ac-dialog';
       dialog.setAttribute('aria-labelledby', 'ac-modal-title');
@@ -202,17 +558,32 @@
       dialog.querySelector('form').onsubmit = async (event) => {
         event.preventDefault();
         if (!handler) return;
-        const submitter = event.submitter;
+        const submitter = event.submitter || dialog.querySelector('[type="submit"]');
+        if (!submitter || submitter.disabled) return;
         submitter.disabled = true;
+        const dismiss = dialog.querySelector('.ac-cancel');
+        if (progressText) {
+          dialog.querySelector('.ac-feedback').textContent = progressText;
+          submitter.textContent = 'Đang xử lý…';
+          dismiss.textContent = 'Ẩn và tiếp tục';
+        }
         try {
           await handler(Object.fromEntries(new FormData(event.target)));
           dialog.close();
         } catch (error) {
-          dialog.querySelector('.ac-feedback').innerHTML = showError(error);
+          const feedback = dialog.querySelector('.ac-feedback');
+          if (error.policyMessage) feedback.textContent = error.policyMessage;
+          else feedback.innerHTML = showError(error);
           submitter.disabled = error.status === 409;
+          if (progressText) {
+            submitter.textContent = submit;
+            dismiss.textContent = 'Hủy';
+            if (!dialog.open && active()) toast('Chưa lập được đề xuất. Tải lại hồ sơ để kiểm tra.');
+          }
         }
       };
       dialog.showModal();
+      return dialog;
     }
     async function write(path, body, message) {
       if (busy) return;
@@ -222,25 +593,200 @@
         await api.request(path, body);
         if (active()) {
           toast(message);
-          await refresh(stepIndex);
-          if (isKnowledge) find(`[data-cmd="tab"][data-id="${tab}"]`)?.focus({ preventScroll: true });
-          else find(`[data-step="${stepIndex}"]`)?.focus({ preventScroll: true });
+          await refresh();
         }
       } finally {
         busy = false;
         root.removeAttribute('aria-busy');
       }
     }
+    // Chạy cùng một thao tác cho một hay nhiều đơn; đơn lỗi không chặn đơn còn lại.
+    async function act(keys, saveOnly, refundVerification) {
+      if (busy) return;
+      busy = true;
+      root.setAttribute('aria-busy', 'true');
+      root.querySelectorAll('[data-cmd^="execute"],[data-cmd^="save"]').forEach((button) => (button.disabled = true));
+      const field = find('.ac-dossier textarea[name="message"]'),
+        message = Array.isArray(detail) && field?.value === field?.defaultValue ? undefined : field?.value,
+        done = [],
+        failed = [];
+      const progress = find('.ac-dossier [data-cmd^="execute"]');
+      for (const [index, key] of keys.entries()) {
+        if (progress) progress.textContent = keys.length > 1 ? `Đang xử lý ${index + 1}/${keys.length} đơn…` : 'Đang xử lý…';
+        try {
+          done.push(
+            await pieces.execute(api.request, mid, key, { me: Finora.identity.id, message, saveOnly, refundVerification,
+              reviewed: Array.isArray(detail) ? detail.find(d => d.case.case_key === key) : detail }),
+          );
+        } catch (error) {
+          Finora.debug.error('execute', error);
+          failed.push({ key, error });
+        }
+      }
+      busy = false;
+      root.removeAttribute('aria-busy');
+      if (!active()) return;
+      if (!failed.length) drafts.delete(draftKey());
+      const count = (value) => done.filter((result) => result === value).length;
+      toast(
+        saveOnly
+          ? `Đã lưu biểu mẫu cho ${done.length} đơn.`
+          : [count('done') && `Đã bàn giao mô phỏng ${count('done')} đơn`, count('sent') && `Đã gửi chủ duyệt ${count('sent')} đơn`,
+             count('recheck') && `Xem lại ${count('recheck')} đề xuất vừa kiểm tra trước khi ký.`]
+              .filter(Boolean)
+              .join(' · ') || 'Chưa đơn nào thay đổi.',
+      );
+      await refresh();
+      if (failed.length)
+        find('.ac-dossier')?.insertAdjacentHTML(
+          'afterbegin',
+          `<div class="ac-error" role="alert">${failed.map(({ key, error }) => `${pieces.caseName(key)}: ${err(error)}`).join('<br>')}</div>`,
+        );
+    }
+    function reviewGroup(save) {
+      const all = detail.filter(actionable);
+      const draftsOnly = all.filter(needsDraft);
+      const field = find('.ac-dossier textarea[name="message"]');
+      const edited = field && field.value !== field.defaultValue;
+      if (edited && !field.value.trim()) return toast('Nhập nội dung trước khi lưu.');
+      const saveOnly = save || edited;
+      const preparing = !saveOnly && draftsOnly.length > 0;
+      const targets = preparing ? draftsOnly : all;
+      if (!targets.length) return;
+      const rows = targets.map(data => {
+        const version = data.proposal?.version;
+        const action = saveOnly ? 'Lưu bản sửa để duyệt lại' : preparing ? 'Lập bản nháp' :
+          data.status === 'approved' ? 'Bàn giao mô phỏng bản đã ký' :
+          pieces.required(data) > 1 ? 'Ký bước 1, chờ chủ duyệt' : 'Ký và bàn giao mô phỏng';
+        const letter = pieces.draftText(data);
+        return `<li><span><b>${pieces.caseName(data.case.case_key)}${version ? ' · Bản ' + text(version) : ''}</b>
+          <small>${action}</small>${letter && !preparing && !saveOnly ?
+            `<details class="ac-sources"><summary>Xem nội dung</summary><p class="os-pre">${text(letter)}</p></details>` : ''}
+          </span><b>${money(data.case.amount_at_stake_vnd)}</b></li>`;
+      }).join('');
+      const description = preparing || saveOnly ? 'Chưa ký hoặc bàn giao. Bạn sẽ xem lại từng bản trước khi ký.' :
+        'Xác nhận chỉ áp dụng cho các bản dưới đây. Bàn giao là mô phỏng, không gửi ra ngoài hay chuyển tiền.';
+      const submit = saveOnly ? 'Lưu và kiểm tra lại' : preparing ? 'Lập bản nháp' :
+        targets.every(d => d.status === 'approved') ? 'Bàn giao mô phỏng' : 'Xác nhận ký theo danh sách';
+      const reviewed = detail;
+      return modal(`Kiểm tra ${targets.length} đơn`,
+        `<p>${description}</p><ul class="ac-items">${rows}</ul>${edited ? `<p class="os-pre">${text(field.value)}</p>` : ''}`,
+        submit, () => {
+          if (reviewed !== detail) throw Object.assign(new Error(), {status: 409});
+          return act(targets.map(d => d.case.case_key), saveOnly);
+        }, 'Đang kiểm tra phiên bản từng đơn…');
+    }
+    function review(refund) {
+      if (detail.proposal?.policy_stale || detail.proposal?.decision_review?.blocking) return toast(err({code: 'review_blocked'}));
+      const advice = Finora.views.accountantProposal;
+      const order = Finora.views.orderStatus.fact(detail.orders?.[0]?.order_id);
+      const mode = refund ? find('[name="refund-status"]:checked')?.value || 'unknown' : null;
+      if (mode === 'clear' && !advice.refundable(order, detail).length)
+        return toast('Chưa khớp giao dịch hoàn. Tải lại hồ sơ và kiểm tra chứng từ.');
+      const title = mode ? advice.decisions[mode][1] : 'Kiểm tra trước khi duyệt';
+      const instructions = mode ? advice.preview(order, mode) : '';
+      if (mode && mode !== 'clear') {
+        const dialog = modal(title, instructions, 'Tải phiếu đối chiếu', values => {
+          const content = [title, dialog.querySelector('.os-review').innerText,
+            ...Array.from(dialog.querySelectorAll('input'), input => input.labels[0].innerText + ' · ' + values[input.name])].join('\n');
+          const anchor = document.createElement('a');
+          anchor.download = 'Finora-' + selected + '-' + mode + '.txt';
+          anchor.href = URL.createObjectURL(new Blob(['\uFEFF', content], {type: 'text/plain;charset=utf-8'}));
+          anchor.click();
+          setTimeout(() => URL.revokeObjectURL(anchor.href), 1000);
+        });
+        advice.previewFields(dialog, order, mode);
+        return;
+      }
+      if (!detail.proposal || ['open', 'reopened', 'rejected'].includes(detail.status)) {
+        const generate = find('[data-cmd="propose"]');
+        if (generate) return generate.click();
+      }
+      const field = find('textarea[name="message"]');
+      if (field && !field.value.trim()) return toast('Nhập nội dung trước khi trình duyệt.');
+      const changed = field && field.value !== field.defaultValue;
+      const approved = detail.status === 'approved' && !changed;
+      const key = selected;
+      const body = field?.value || pieces.draftText(detail);
+      const amount = detail.case.amount_at_stake_vnd;
+      if (detail.proposal?.decision_review && pieces.needsRevision(detail, body)) {
+        return modal('Kiểm tra lại nội dung trước khi ký',
+          `<p class="os-pre">${text(body)}</p><p>Nội dung này sẽ tạo phiên bản mới. Hãy xem kết quả kiểm tra trên bản mới trước khi ký.</p>`,
+          'Lưu và kiểm tra lại', () => {
+            if (key !== selected) throw Object.assign(new Error(), {status: 409});
+            return act([key], true);
+          }, 'Đang kiểm tra bản mới. Chưa ký hay bàn giao.');
+      }
+      const submit = approved ? 'Bàn giao mô phỏng' : pieces.required(detail) > 1 ? 'Ký và gửi chủ duyệt' : 'Ký và bàn giao mô phỏng';
+      const first = !approved && pieces.required(detail) > 1;
+      const effect = first ? 'Bạn ký bước 1. Hồ sơ sẽ vào Hộp duyệt của chủ cửa hàng để ký bước 2.'
+        : approved ? 'Bạn xác nhận bàn giao mô phỏng bản đã đủ chữ ký.' : 'Bạn ký và xác nhận bàn giao mô phỏng cho bộ phận phụ trách.';
+      const signedBody = approved && !detail.proposal.draft_package?.message ? detail.proposal.draft_package?.body : body;
+      const current = detail;
+      const actor = Finora.identity.id;
+      modal(title, `<div class="ac-sign-review">
+        <div class="ac-sign-step"><b>${pieces.caseName(key)} · Bản ${text(detail.proposal.version)}${amount != null ? ' · ' + money(amount) : ''}</b>
+        <p>${effect} Finora không gửi yêu cầu ra ngoài hay chuyển tiền.</p></div>
+        ${instructions}
+        ${Finora.components.decisionReview(detail.proposal?.decision_review, text)}
+        <div class="os-review">
+        ${changed ? `<details><summary>Xem nội dung trước khi sửa</summary><p class="os-pre">${text(field.defaultValue)}</p></details>
+          <p>Lưu bản sửa sẽ tạo phiên bản mới và yêu cầu duyệt lại.</p>` : ''}
+        <b>Nội dung cho ${text(detail.form?.party || detail.owner_party)}</b>
+        <p class="os-pre">${text(signedBody)}</p>
+        ${detail.form?.lines?.length ? `<details><summary>Đối chiếu thông tin đơn hàng</summary>${detail.form.lines.map(line => `<p>${text(line)}</p>`).join('')}</details>` : ''}
+        </div></div>`,
+        submit, async values => {
+          if (key !== selected || actor !== Finora.identity.id || current !== detail)
+            throw Object.assign(new Error(), {status: 409});
+          await act([key], false, mode ? advice.verification(order, detail, values) : undefined);
+        });
+    }
+    // Rê chuột để xem trước. Bấm chọn hoặc tương tác với hồ sơ để ghim.
+    const split = matchMedia('(min-width: 1024px)');
+    function hover(event) {
+      const row = split.matches && canHover?.matches && event.target.closest?.('.ac-rows .rv-row');
+      clearTimeout(hoverTimer);
+      if (!row) return;
+      hoverTimer = setTimeout(() => {
+        if (!row.isConnected || !row.matches(':hover') || busy || pinned || root.querySelector('dialog')) return;
+        if (document.activeElement?.matches?.('textarea')) return;
+        const { cmd, id } = row.dataset;
+        if (cmd === 'case' && id !== selected) {
+          group = null;
+          showCase(id);
+        } else if (cmd === 'group' && (id !== group || selected)) showGroup(id);
+      }, 200);
+    }
+    root.addEventListener('pointerover', hover);
+    root.addEventListener('pointerdown', (event) => {
+      if (event.target.closest('.ac-dossier')) {
+        pinned = !!(selected || group);
+        syncCaseLink();
+      }
+    });
     root.addEventListener('input', (event) => {
       if (event.target.id === 'ac-query') {
         query = event.target.value;
-        find('.ac-rows').innerHTML = rows();
+        updateResults();
+      }
+      if (event.target.name === 'message') {
+        pinned = true;
+        const { defaultValue: original, value } = event.target;
+        if (value === original) drafts.delete(draftKey());
+        else drafts.set(draftKey(), { original, value });
+        find('.ac-dossier [data-cmd^="save"]').hidden = value === original;
+        syncSelection();
       }
     });
     root.addEventListener('change', (event) => {
       if (event.target.id === 'ac-filter') {
         filter = event.target.value;
-        find('.ac-rows').innerHTML = rows();
+        updateResults();
+      }
+      if (event.target.name === 'refund-status') {
+        pinned = true;
+        find('[data-cmd="refund-preview"]').textContent = Finora.views.accountantProposal.decisions[event.target.value][1];
       }
       if (event.target.name === 'disposition') {
         const field = event.target.form.elements.corrected_code;
@@ -251,68 +797,195 @@
     root.addEventListener('click', async (event) => {
       const button = event.target.closest('button');
       if (!button || busy) return;
-      if (button.dataset.step !== undefined) {
-        gotoStep(Number(button.dataset.step), true);
-        return;
-      }
       const cmd = button.dataset.cmd,
         id = button.dataset.id;
       if (!cmd) return;
+      clearTimeout(hoverTimer);
       try {
-        if (cmd === 'reload') {
-          await refresh(stepIndex);
+        if (cmd === 'receipts') return Finora.views.receipts.open(mid, snapshot.release_id, err);
+        if (cmd === 'export') {
+          pinned = true;
+          const data = detail;
+          const field = find('.ac-dossier textarea[name="message"]');
+          return Finora.views.dossierExport.open({data, path:casePath(), release:snapshot.release_id, modal, err,
+            request:api.request, active:() => active() && data === detail, edited:field && field.value !== field.defaultValue});
+        }
+        if (cmd === 'reset-results') {
+          query = find('#ac-query').value = '';
+          filter = 'all';
+          updateResults();
+          return find('#ac-query').focus();
+        }
+        if (cmd === 'ai-update' && drafts.size) return toast('Hãy lưu bản sửa trước khi xem kết quả mới.');
+        if (cmd === 'reload' || cmd === 'ai-update') {
+          button.disabled = true;
+          await refresh();
+          if (active() && section === 'policy') find('.ac-tabs [data-id="policy"]')?.focus({preventScroll:true});
           return;
         }
-        if (cmd === 'tab') {
-          tab = id;
-          root.innerHTML = knowledgePage();
-          find(`[data-cmd="tab"][data-id="${id}"]`).focus();
+        if (cmd === 'filter') {
+          filter = filter === id ? 'all' : id;
+          return updateResults();
+        }
+        if (cmd === 'next') {
+          const next = nextTask();
+          next?.click();
+          if (split.matches) next?.scrollIntoView({ block: 'nearest' });
           return;
         }
-        if (cmd === 'case') {
-          await loadDetail(id);
-          find('.ac-rail button')?.focus({ preventScroll: true });
+        if (cmd === 'expand') {
+          pinned = true;
+          root.classList.toggle('os-expanded');
+          syncSelection();
+          find('.ac-dossier').scrollIntoView({block: 'nearest'});
           return;
+        }
+        if (cmd === 'jump-question') {
+          find('.os-choice').scrollIntoView({block:'center'});
+          find('.os-choice input:checked')?.focus({preventScroll:true});
+          return;
+        }
+        if (cmd === 'propose') {
+          const key = selected;
+          const propose = async () => {
+            if (selected !== key) return;
+            const latest = await api.request(casePath(key) + '/workspace');
+            if (!active() || selected !== key || busy || latest.case.release_id !== snapshot.release_id || latest.proposal?.version !== detail.proposal?.version || latest.status !== detail.status)
+              throw Object.assign(new Error(), {status: 409});
+            const editing = draftKey();
+            const draft = drafts.get(editing);
+            drafts.delete(editing);
+            section = 'summary';
+            const controls = Array.from(root.querySelectorAll('[data-cmd="propose"]'), el => [el, el.innerHTML]);
+            for (const [el] of controls) {
+              el.disabled = true;
+              el.textContent = 'Đang lập đề xuất…';
+            }
+            const slow = setTimeout(() => {
+              const feedback = find('dialog[open] .ac-feedback');
+              if (feedback) feedback.textContent = 'AI phản hồi chậm, vẫn đang chờ. Bạn có thể ẩn hộp thoại và xem hồ sơ khác.';
+            }, 6000);
+            try {
+              await write(casePath(key) + '/propose', {}, 'Đã lập đề xuất để kiểm tra. Chưa ký hay bàn giao.');
+            } catch (error) {
+              for (const [el, content] of controls) {
+                el.disabled = false;
+                el.innerHTML = content;
+              }
+              if (draft) drafts.set(editing, draft);
+              throw error;
+            } finally {
+              clearTimeout(slow);
+            }
+          };
+          return modal('Lập đề xuất cho ' + pieces.caseName(key),
+            `<p>Finora sẽ lưu bản nháp từ chứng từ và kết quả điều tra. Bộ kiểm tra độc lập chỉ kiểm tra nội dung.</p>
+             <p>${pieces.required(detail) > 1 ? 'Trên web, kế toán ký trước, chủ cửa hàng duyệt sau.' : 'Kế toán cần kiểm tra và ký.'} Lập nháp không ký, gửi yêu cầu hay chuyển tiền.</p>
+             ${detail.proposal || drafts.has(draftKey()) ? '<p>Bản mới thay nội dung hiện tại và cần được duyệt lại. Hãy lưu riêng phần chỉnh sửa cần giữ.</p>' : ''}`,
+            'Lập đề xuất', propose, 'Đang đối chiếu chứng từ và lập đề xuất. Chưa có thao tác ký hoặc bàn giao.');
+        }
+        if (cmd === 'view-plan') return find('[data-cmd="section"][data-id="plan"]').click();
+        if (cmd === 'show-contract') return find('[data-cmd="section"][data-id="policy"]').click();
+        if (cmd === 'retry-note') return loadNote(selected, ticket);
+        if (cmd === 'refund-preview') return review(true);
+        if (cmd === 'section') {
+          pinned = true;
+          syncCaseLink();
+          section = id;
+          for (const option of root.querySelectorAll('.ac-tabs [data-cmd="section"]')) {
+            const current = option.dataset.id === section;
+            option.setAttribute('aria-pressed', String(current));
+            find('#' + option.getAttribute('aria-controls')).hidden = !current;
+          }
+          find('.ac-scroll').scrollTop = 0;
+          loadNote(selected, ticket);
+          loadPolicy();
+          return;
+        }
+        if (cmd === 'back') {
+          const from = selected && group && members(group).length > 1 ? group : null;
+          pinned = !!from;
+          const previous = find('.ac-rows .is-focus') || find('#ac-query');
+          await showGroup(from);
+          const target = from ? find('.ac-scroll') : previous;
+          target?.focus({ preventScroll: true });
+          if (!split.matches) target?.scrollIntoView({ block: from ? 'start' : 'center' });
+          return;
+        }
+        if (cmd === 'group' || cmd === 'case') {
+          pinned = true;
+          if (cmd === 'case' && button.closest('.ac-priority-case')) root.classList.add('os-expanded');
+          if (button.getAttribute('aria-pressed') !== 'true') {
+            if (cmd === 'case' && !button.closest('.rv-orderlist')) group = null;
+            if (cmd === 'group') await showGroup(id);
+            else await showCase(id);
+          } else syncCaseLink();
+          if (!split.matches) root.scrollIntoView({ block: 'start' });
+          if (!split.matches || !event.detail) find('.ac-scroll')?.focus({ preventScroll: true });
+          return;
+        }
+        if (cmd === 'execute') return review(false);
+        if (cmd === 'save') {
+          const field = find('textarea[name="message"]');
+          if (!field.value.trim()) return toast('Nhập nội dung trước khi lưu.');
+          return modal('Kiểm tra thay đổi',
+            `<h3>Trước khi sửa</h3><p class="os-pre">${text(field.defaultValue)}</p><h3>Bản mới</h3><p class="os-pre">${text(field.value)}</p>
+            <p>Bản mới sẽ cần duyệt lại.</p>`, 'Lưu phiên bản mới', () => act([selected], true));
+        }
+        if (cmd === 'execute-group' || cmd === 'save-group') {
+          return reviewGroup(cmd === 'save-group');
         }
         if (cmd === 'ref') {
-          const ref = button.dataset.ref;
-          let record = detail?.evidence?.[ref];
-          if (!record && isKnowledge && /^sales_orders:ORD-[0-9]+$/.test(ref)) {
-            const citedCase = await api.request(`${base}/cases/${encode(ref.split(':')[1])}/workspace`);
-            if (!active()) return;
-            record = citedCase.evidence?.[ref];
-          }
+          const ref = button.dataset.ref,
+            record = detail?.evidence?.[ref];
           modal(
             'Tham chiếu chứng từ',
-            `<p>${text(ref)}</p><h3>${text(record?.label || 'Bản ghi tham chiếu')}</h3><p>${text(record?.detail || 'Snapshot chỉ cung cấp mã tham chiếu; chưa có bản chiếu chi tiết.')}</p>`,
+            `<p class="os-pre">${text(record?.detail || 'Chưa có chứng từ chi tiết trong dữ liệu.')}</p>`,
             null,
           );
           return;
         }
-        if (cmd === 'escalate') {
-          await write(
+        if (cmd === 'escalate')
+          return await write(
             `${base}/alerts/${encode(id)}/escalate`,
             {},
             api.isMock(readPath) ? 'MÔ PHỎNG · Đã báo chủ shop.' : 'Đã báo chủ shop.',
           );
-          return;
-        }
         if (cmd === 'run') {
           button.disabled = true;
           button.textContent = 'Đang điều tra…';
-          await write(casePath() + '/investigation/run', {}, 'Đã cập nhật báo cáo điều tra.');
-          return;
+          const oldSection = section;
+          section = 'proof';
+          try {
+            return await write(casePath() + '/investigation/run', {}, 'Đã cập nhật báo cáo điều tra.');
+          } catch (error) {
+            section = oldSection;
+            button.disabled = false;
+            button.textContent = 'Thử điều tra lại';
+            throw error;
+          }
         }
         if (cmd === 'disposition') {
+          const hold = ['disputed', 'reported_remittance'].includes(detail.human_review?.status);
+          const cod = detail.case.primary_code === 'COD_NOT_REMITTED';
           modal(
             'Ghi ý kiến kế toán',
-            `<p>Ý kiến của bạn được lưu riêng, không thay đổi kết luận của engine.</p><label>Kết luận<select name="disposition"><option value="confirmed">Xác nhận</option><option value="corrected">Hiệu chỉnh</option><option value="rejected">Bác bỏ</option></select></label><label>Mã nguyên nhân thay thế<input name="corrected_code" disabled pattern="[A-Z0-9_]+"></label>${noteInput()}<label class="ac-check"><input type="checkbox" name="save_as_knowledge">Lưu thành tri thức chờ xác nhận</label>`,
+            `<p>Hiệu chỉnh hoặc bác bỏ sẽ tạm dừng yêu cầu thanh toán và vô hiệu hóa bản nháp cũ. Ý kiến không làm thay đổi số tiền trên sổ.</p>
+              <label>Kết luận<select name="disposition">
+              <option value="confirmed">${hold ? 'Giữ tạm dừng, bổ sung ghi chú' : 'Xác nhận kết luận ban đầu'}</option>
+              ${cod ? '<option value="reported_remittance">Hãng báo đã chuyển COD, cần khớp sao kê</option>' : ''}
+              <option value="corrected">Hiệu chỉnh</option><option value="rejected">Bác bỏ</option>
+              ${hold ? '<option value="reviewed_original">Đã đối chiếu lại, giữ kết luận ban đầu và nêu căn cứ</option>' : ''}
+              </select></label><label>Mã nguyên nhân thay thế<input name="corrected_code" disabled pattern="[A-Z0-9_]+"></label>${noteInput()}<label class="ac-check"><input type="checkbox" name="save_as_knowledge">Lưu thành ghi chú chờ xác nhận</label>`,
             'Lưu ý kiến',
             (values) =>
               write(
                 casePath() + '/disposition',
                 {
                   ...values,
+                  release_id: detail.case.release_id,
+                  ...(values.disposition === 'reported_remittance' ? { disposition: 'rejected', evidence_status: 'reported_remittance' } : {}),
+                  ...(values.disposition === 'reviewed_original' ? { disposition: 'confirmed', evidence_status: 'reviewed_original', reviewed_version: detail.human_review.version } : {}),
                   corrected_code: values.disposition === 'corrected' ? values.corrected_code : null,
                   save_as_knowledge: !!values.save_as_knowledge,
                 },
@@ -322,67 +995,40 @@
           return;
         }
         if (cmd === 'note') {
+          const key = detail.case.case_key;
           modal(
-            'Ghi chú nghiệp vụ',
-            `<label>Kênh áp dụng<select name="channel"><option>COD</option><option>QR</option><option>CARD</option><option>ESCROW</option><option>WALLET</option></select></label>${noteInput()}`,
-            'Lưu ghi chú',
+            'Đề nghị dùng lại kinh nghiệm',
+            `<p>Finora sẽ lấy phạm vi từ hồ sơ ${text(key)}. Bạn có thể xem lại trước khi xác nhận dùng cho lần sau.</p>${noteInput()}<label>Dùng đến ngày (nếu có)<input type="date" name="valid_to"></label>`,
+            'Lưu chờ xác nhận',
             (values) =>
-              write(
-                `${base}/knowledge/notes`,
-                { statement: values.note, subject: { channel: values.channel }, source_refs: [] },
-                'Đã lưu ghi chú nghiệp vụ.',
-              ),
+              write(`${base}/knowledge/notes`, { statement: values.note, case_key: key, valid_to: values.valid_to || null }, 'Đã lưu đề nghị. Xem lại phạm vi trước khi xác nhận.'),
           );
           return;
         }
-        if (['confirm', 'kreject'].includes(cmd)) {
-          const item = snapshot.items.find((row) => row.item_id === id),
-            reject = cmd === 'kreject';
+        if (cmd === 'confirm' || cmd === 'kreject' || cmd === 'withdraw') {
+          const reject = cmd === 'kreject',
+            withdraw = cmd === 'withdraw',
+            card = button.closest('.ac-pending'),
+            version = Number(button.dataset.version);
           modal(
-            reject ? 'Bác bỏ giả thuyết' : 'Xác nhận tri thức',
-            `<p>${text(item.statement)}</p>${reject ? noteInput() : `<p>Xác nhận dưới tên ${text(Finora.config.people[state.role][0])}.</p>`}`,
-            reject ? 'Bác bỏ' : 'Xác nhận',
+            reject ? 'Bác bỏ ghi chú' : withdraw ? 'Ngừng dùng ghi chú' : 'Xác nhận ghi chú',
+            `<small>${text(card.querySelector('small').textContent)}</small><p>${text(card.querySelector('p').textContent)}</p>${reject ? noteInput(false) : withdraw ? '<p>Finora sẽ ngừng gợi ý ghi chú này và giữ lịch sử đã dùng.</p>' : `<p>Xác nhận dưới tài khoản ${text(Finora.identity.id)}.</p>`}`,
+            reject ? 'Bác bỏ' : withdraw ? 'Ngừng dùng' : 'Xác nhận',
             (values) =>
               write(
-                `${base}/knowledge/${encode(id)}/${reject ? 'reject' : 'confirm'}`,
-                reject ? { version: item.version, reason: values.note } : { version: item.version },
-                'Đã cập nhật tri thức.',
-              ),
-          );
-          return;
-        }
-        if (cmd === 'propose') {
-          await write(casePath() + '/propose', {}, 'Đã cập nhật đề xuất.');
-          return;
-        }
-        if (['approve', 'reject', 'handoff'].includes(cmd)) {
-          const proposal = detail.proposal;
-          const titles = {
-            approve: 'Duyệt đề xuất',
-            reject: 'Yêu cầu chỉnh sửa',
-            handoff: 'Bàn giao mô phỏng',
-          };
-          modal(
-            titles[cmd],
-            `<p>${text(selected)} · Bản ${text(proposal.version)} · ${text(Finora.config.people[state.role][0])}</p>${cmd === 'handoff' ? '<p>MÔ PHỎNG — không gửi cho đối tác, không hoàn tiền hoặc ghi sổ.</p>' : noteInput(cmd === 'reject')}`,
-            titles[cmd],
-            (values) =>
-              write(
-                cmd === 'handoff'
-                  ? casePath() + '/handoff'
-                  : `${base}/proposals/${encode(proposal.proposal_id)}/${cmd}`,
-                cmd === 'handoff' ? {} : { version: proposal.version, note: values.note || '' },
-                'Đã ghi nhận thao tác.',
+                `${base}/knowledge/${encode(id)}/${reject ? 'reject' : cmd}`,
+                reject ? { version, reason: values.note } : { version },
+                'Đã cập nhật ghi chú.',
               ),
           );
           return;
         }
         if (cmd === 'progress') {
           modal(
-            'Ghi tiến độ · MÔ PHỎNG',
+            'Ghi phản hồi · MÔ PHỎNG',
             `<label>Phản hồi<select name="status">${['submitted', 'partner_acknowledged', 'partner_requested_evidence', 'partner_declined', 'partner_reported_paid', 'no_response'].map((key) => `<option value="${key}">${label(key)}</option>`).join('')}</select></label>${noteInput(false)}`,
             'Ghi nhận',
-            (values) => write(casePath() + '/progress', values, 'Đã ghi tiến độ, chưa ghi nhận tiền về.'),
+            (values) => write(casePath() + '/progress', values, 'Đã ghi phản hồi, chưa ghi nhận tiền về.'),
           );
         }
       } catch (error) {
@@ -394,14 +1040,64 @@
         button.disabled = false;
       }
     });
-    const step = Number(new URLSearchParams(location.search).get('step'));
-    refresh(Number.isInteger(step) && step >= 1 && step <= 6 ? step - 1 : 0);
+    if (selected) root.classList.add('os-expanded');
+    refresh().then(() => {
+      if (active() && selected && !split.matches) root.scrollIntoView({ block: 'start' });
+      if (active() && openAlerts) {
+        const panel = find('.ac-alerts');
+        if (!panel) return toast('Không có cảnh báo đầu ca.');
+        panel.open = true;
+        panel.querySelector('summary').focus({ preventScroll: true });
+        if (!split.matches) panel.scrollIntoView({ block: 'start' });
+      }
+    });
   }
+  // These shortcuts navigate the visible queue only. Never submit a form or sign a decision.
+  if (typeof document !== 'undefined') document.addEventListener?.('keydown', event => {
+    if (location.hash !== '#workspace' || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey ||
+      event.shiftKey || document.querySelector('dialog[open]') ||
+      event.target.closest('input, select, textarea, [contenteditable]')) return;
+    const search = document.getElementById('ac-query');
+    if (!search) return;
+    if (event.key === '/' && !event.altKey) {
+      if (!search.getClientRects().length) document.querySelector('.os-expanded [data-cmd="expand"]')?.click();
+      if (!search.getClientRects().length) return;
+      event.preventDefault();
+      search.focus();
+      search.select();
+      return;
+    }
+    if (!event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    const rows = [...document.querySelectorAll('#ac-results button.rv-row:not(:disabled)')].filter(row => row.getClientRects().length);
+    const current = rows.findIndex(row => row.classList.contains('is-focus'));
+    const next = current < 0 ? (event.key === 'ArrowDown' ? 0 : rows.length - 1) : current + (event.key === 'ArrowDown' ? 1 : -1);
+    if (rows[next]) {
+      event.preventDefault();
+      rows[next].scrollIntoView({ block: 'nearest' });
+      rows[next].click();
+    }
+  });
   Finora.views.accountant = {
     mount,
+    progressText,
+    classify,
+    phase,
+    statusText,
     filtered,
     selectCase: (key) => {
       requested = key;
+      requestedFilter = null;
+      requestedAlerts = false;
+    },
+    selectFilter: (id) => {
+      requested = null;
+      requestedFilter = Object.hasOwn(filters, id) ? id : 'all';
+      requestedAlerts = false;
+    },
+    selectAlerts: () => {
+      requested = null;
+      requestedFilter = 'all';
+      requestedAlerts = true;
     },
   };
 })(window.Finora);

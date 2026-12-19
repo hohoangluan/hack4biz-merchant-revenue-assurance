@@ -21,7 +21,8 @@ Open `http://127.0.0.1:8080/`. Pick a merchant in the topbar, or pass `?shop=MCH
 | `public/js/data/` | The only seam onto `FINORA_DATA` (schema `finora-ui/2`): fixtures adapter, selectors, contract validation. |
 | `public/js/state/` | Session state, persisted overrides, scenario selection, hash routing. |
 | `public/js/components/` | Shared controls, app chrome (merchant picker), drawer (includes order lookup through the API), hover panels, charts and chat. |
-| `public/js/views/` | Overview (`#overview`), recovery (`#recovery`), optimization (`#optimize`), account and store profile (`#profile`, reads `/api/account` and `/api/merchants/{id}/profile`, saves contact details with `PUT /api/merchants/{id}/contact`). |
+| `public/js/views/` | Overview (`#overview`), recovery (`#recovery`), account and store profile (`#profile`, reads `/api/account` and `/api/merchants/{id}/profile`, saves contact details with `PUT /api/merchants/{id}/contact`). |
+| `public/js/views/prevention.js`, `owner-channels.js` | C07 Prevention & Improvement Agent. The accountant scenario uses `#prevention`, with a separate COD workflow at `#improvements`. Owners use `#owner-prevention` and `#owner-prevention/{channel}/{plan,fees,growth}`. Old bookmarks are normalized before routing. |
 | `public/css/` | Tokens, base, layout, shared components and view rules. |
 | `../../tests/frontend/` | Node tests. `fixtures/finora-data.json` is the full bundle exported by `scripts/export_ui_fixture.py`. |
 

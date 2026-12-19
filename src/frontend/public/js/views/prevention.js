@@ -2,9 +2,9 @@
 'use strict';
 
 const { goalNames, planStatus, sourceIndexes } = Finora.state.scenario;
-const { btn, head, ic, iconBox, linkBtn, pill } = Finora.components.ui;
+const { btn, head, iconBox, linkBtn, pill } = Finora.components.ui;
 const { shop, state } = Finora.state.store;
-const { columnsCard, feeCard, gaugeCard, heroArt, timingCard } = Finora.components.scenarioCharts;
+const { bindColumnPreview, columnsCard, feeCard, gaugeCard, timingCard } = Finora.components.scenarioCharts;
 const { chatPanel, paintSim, renderLog } = Finora.components.scenarioChat;
 
 function planCard(s, plan) {
@@ -16,30 +16,31 @@ function planCard(s, plan) {
 }
 
 /* ---- Màn chính ---- */
-function optimization() {
+function prevention() {
   const s = shop(), sc = state.scenario, plan = state.goals[state.store];
   if (!sourceIndexes().includes(sc.from)) sc.from = sourceIndexes()[0];
-  return `${head('Tối ưu kênh thu tiền', 'Kịch bản đang mô phỏng. Muốn thử cách khác, nhắn cho trợ lý.', btn('Quản lý đồng ý', 'panel:consent', 'shield'))}<div class="opt-split"><div class="opt-main" id="opt-sim">
-    <section class="card opt-hero" aria-labelledby="hero-title"><div class="hero-copy">
+  return `${head('Cải tiến vận hành', 'Tính thử phí thu và thời gian tiền về khi chuyển một phần giao dịch sang QR cổng.', btn('Quản lý đồng ý', 'panel:consent', 'shield'))}<div class="prevention-split"><div class="prevention-main" id="prevention-sim">
+    <section class="card prevention-hero" aria-labelledby="hero-title"><div class="hero-copy">
         <div class="hero-top">${pill('Mô phỏng', 'info')}<span class="hero-goal" data-bind="goalLabel"></span></div>
         <h2 id="hero-title" data-bind="headline"></h2>
         <div class="hero-big"><small>Phí có thể giảm</small><strong class="num" data-bind="saving"></strong><span data-bind="savingNote"></span></div>
-        <div class="hero-stats"><div><small>Giá trị chuyển</small><b class="num" data-bind="moved"></b></div><div><small>Tiền về</small><b data-bind="timeText"></b></div><div><small>Phí kênh chuyển đi</small><b class="num" data-bind="srcFee"></b></div></div>
-      </div><div class="hero-art">${heroArt()}</div>
-      <dl class="hero-params" aria-label="Giả định đang mô phỏng"><div><dt>Mục tiêu</dt><dd data-bind="paramGoal"></dd></div><div><dt>Chuyển từ</dt><dd data-bind="paramFrom"></dd></div><div class="par-share"><dt>Tỷ trọng chuyển sang QR cổng</dt><dd><b data-bind="paramShare"></b><span class="meter" aria-hidden="true"><i data-meter></i></span></dd></div></dl>
-      <p class="hero-hint">${ic('spark')}Muốn đổi giả định? Nhắn cho trợ lý ở khung bên phải.</p>
-      <div class="hero-actions">${btn('Lưu kế hoạch', 'save-plan', 'check', 'primary')}${btn('Xem giả định', 'panel:assumptions', 'info')}</div></section>
-    ${feeCard(s)}
-    <div class="os-row a">${columnsCard()}${gaugeCard()}</div>
-    <div class="os-row b">${timingCard()}${planCard(s, plan)}</div>
+        <div class="hero-actions">${btn('Lưu kế hoạch', 'save-plan', 'check', 'primary')}${btn('Xem giả định', 'panel:assumptions', 'info')}</div>
+      </div>
+      ${columnsCard()}
+      <div class="hero-stats"><div><small>Giá trị chuyển</small><b class="num" data-bind="moved"></b></div><div><small>Tiền về</small><b data-bind="timeText"></b></div><div><small>Phí kênh chuyển đi</small><b class="num" data-bind="srcFee"></b></div></div>
+    </section>
+    ${feeCard()}
+    <div class="os-row">${gaugeCard()}${timingCard()}</div>
+    ${planCard(s, plan)}
   </div>${chatPanel()}</div>`;
 }
 
 
-function initOptimize() {
+function initPrevention() {
   paintSim();
+  bindColumnPreview();
   renderLog();
 }
 
-Finora.views.optimize = { optimization, initOptimize };
+Finora.views.prevention = { prevention, initPrevention };
 })(window.Finora);

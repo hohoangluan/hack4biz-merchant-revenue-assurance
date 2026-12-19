@@ -1,33 +1,22 @@
 (function (Finora) {
   'use strict';
+
   const ids = { owner: 'ACC-LEHA', accountant: 'ACC-MAI', accountant2: 'ACC-KHOA' };
-  const params = new URLSearchParams(location.search);
-  const explicit = params.get('mock') === '1';
-  let selected = params.get('principal');
-  try {
-    selected ||= sessionStorage.getItem('finora.principal');
-  } catch {}
-  if (!Object.values(ids).includes(selected))
-    selected = ['#workspace', '#knowledge'].includes(location.hash) ? ids.accountant : ids.owner;
-  const identity = {
-    get id() {
-      return selected;
-    },
-    get roleKey() {
-      return Object.keys(ids).find((key) => ids[key] === selected);
-    },
-    select(key) {
-      if (!ids[key]) return;
-      selected = ids[key];
-      try {
-        sessionStorage.setItem('finora.principal', selected);
-      } catch {}
-    },
-    ids,
-  };
+  const keyFor = id => Object.keys(ids).find(key => ids[key] === id);
+  let principal;
+  function identify(person) {
+    if (!keyFor(person?.account_id)) throw new Error('Không xác định được tài khoản demo.');
+    principal = person;
+  }
+
   function request(path, payload) {
     return Finora.api.request(path, payload === undefined ? {} : { method: 'POST', payload });
   }
-  Finora.identity = identity;
-  Finora.accountantApi = { request, explicit, isMock: () => explicit };
+  Finora.identity = {
+    ids, keyFor, identify,
+    get id() { return principal?.account_id; },
+    get name() { return principal?.name; },
+    get roleKey() { return keyFor(principal?.account_id); },
+  };
+  Finora.accountantApi = { request, explicit: false, isMock: () => false };
 })(window.Finora);

@@ -6,9 +6,16 @@ const { caseAmount } = Finora.lib.format;
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const paths = {
+  help: '<path d="M8.4 8.8a3.7 3.7 0 1 1 5.5 3.1q-2 1.1-2 3.2"/><circle cx="11.9" cy="19" r=".6" fill="currentColor"/>',
+  fullscreen: '<path d="M8 4H5a1 1 0 0 0-1 1v3m12-4h3a1 1 0 0 1 1 1v3M4 16v3a1 1 0 0 0 1 1h3m8 0h3a1 1 0 0 0 1-1v-3"/>',
+  shrink: '<path d="M4 8h4V4m8 0v4h4M8 20v-4H4m16 0h-4v4"/>',
+  settings: '<path d="M10 3h4l.7 2.1 1.8 1 2.2-.4 2 3.5-1.5 1.7v2.2l1.5 1.7-2 3.5-2.2-.4-1.8 1-.7 2.1h-4l-.7-2.1-1.8-1-2.2.4-2-3.5 1.5-1.7v-2.2L3.3 9.2l2-3.5 2.2.4 1.8-1z"/><circle cx="12" cy="12" r="3"/>',
+  shop: '<path d="M4 11v9h16v-9M3 9l2-5h14l2 5M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M9 20v-5h6v5"/>',
+  inbox: '<path d="M5 4h14l3 10v5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-5L5 4Zm-3 10h6l1.5 2h5l1.5-2h6"/>',
+  channels: '<path d="M4 20v-8m6 8V4m6 16V8m5 12H2"/>',
   overview: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   recovery: '<path d="M9 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3"/><rect x="9" y="3" width="6" height="5" rx="1"/><path d="m8 14 2.5 2.5L16 11"/>',
-  optimize: '<path d="M3 18 9 12l4 4 7-9M15 7h5v5"/>',
+  prevention: '<path d="M3 18 9 12l4 4 7-9M15 7h5v5"/>',
   data: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>',
   audit: '<path d="M4 12a8 8 0 1 1 2.2 5.5M4 12V7m0 5h5m3-4v5l3 2"/>',
   chev: '<path d="m9 6 6 6-6 6"/>', down: '<path d="m6 9 6 6 6-6"/>',

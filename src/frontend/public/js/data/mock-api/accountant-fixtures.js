@@ -227,8 +227,11 @@
         valid_actions: [actionCode],
         involves_books: row.involves_books,
       };
+      const flow = bundle.flows?.[legacyId];
       cases[key] = {
         case: row,
+        journey: (flow?.[1] || []).map(([label, status, note]) => ({ label, status, note })),
+        stuck: flow?.[2],
         trace,
         report,
         human_disposition: null,

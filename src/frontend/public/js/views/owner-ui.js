@@ -5,7 +5,7 @@ export const esc = (value) =>
   );
 const number = new Intl.NumberFormat('vi-VN');
 export const money = (value) =>
-  Number.isFinite(value) ? `${number.format(value)}đ` : 'Chưa đủ dữ liệu';
+  Number.isFinite(value) ? `${number.format(value)} ₫` : 'Chưa đủ dữ liệu';
 export const rate = (value) =>
   Number.isFinite(value) ? `${number.format(value / 100)}%` : 'Chưa đủ dữ liệu';
 export const date = (value) =>
@@ -18,6 +18,19 @@ export const date = (value) =>
       }).format(new Date(value))
     : '—';
 const paths = {
+  plus: 'M12 5v14M5 12h14',
+  basket: 'M3 10h18l-2 10H5z M7 10l4-6m6 6-4-6M9 14v3m6-3v3',
+  shirt: 'M8 4a4 4 0 0 0 8 0l6 3-2 5-3-1v9H7v-9l-3 1-2-5z',
+  pharmacy: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
+  spark: 'M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9M19 2v6m-3-3h6',
+  growth: 'M3 18l7-7 4 4 7-10M14 5h7v7',
+  refund: 'M9 9H4V4m0 5a8 8 0 1 1 .8 8M10 13h6m-3-3v6',
+  wallet: 'M19 8V5H6a3 3 0 0 0 0 6h14v9H6a3 3 0 0 1-3-3V8 M20 14h-4v3h4',
+  down: 'M5 9l7 7 7-7',
+  bell: 'M6 10a6 6 0 0 1 12 0v3l2 4H4l2-4v-3 M10 20q2 2 4 0',
+  info: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 16v-5 M12 8v-.5',
+  expand: 'M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5',
   home: 'M3 10l9-7 9 7v10H3z M9 20v-7h6v7',
   inbox: 'M4 4h16v16H4z M4 14h5l1 2h4l1-2h5',
   channels: 'M3 6h18 M3 12h12 M3 18h7',
@@ -64,6 +77,39 @@ export const purposeCopy = {
   bank_service_offer:
     'Cho phép sử dụng doanh thu đã xác minh để gợi ý dịch vụ ngân hàng phù hợp. Không tự đăng ký sản phẩm.',
 };
+const methods = {
+  CARD:'Thẻ', CASH:'Tiền mặt', COD:'Thu hộ khi giao hàng', ESCROW:'Sàn thu hộ',
+  EWALLET:'Ví điện tử', QR_GATEWAY:'QR qua cổng', VIETQR:'Chuyển khoản VietQR',
+  TRANSFER:'Chuyển khoản', BANK_TRANSFER:'Chuyển khoản',
+};
+const partners = {
+  ONEPAY:'OnePay', SHOPEE:'Shopee', TIKTOK:'TikTok Shop', MOMO:'MoMo', ZALOPAY:'ZaloPay',
+  VIETQR:'VietQR', CASH:'Tiền mặt tại quầy', BANK_TRANSFER:'Ngân hàng', JNT:'J&T',
+  SHOPEEFOOD:'ShopeeFood', GRABFOOD:'GrabFood', VIETTELPOST:'Viettel Post',
+};
+
+export function paymentLabel(code, field = 'method') {
+  if (!code || code === 'unknown') return 'Chưa phân loại';
+  const names = field === 'partner' ? partners : methods;
+  return Object.hasOwn(names,code) ? names[code] : code;
+}
+
+export function agentPlan(item) {
+  if (item?.source !== 'ai' || item.stale) return {};
+  return Object.fromEntries(Object.entries(item.plan_vi || {}).filter(([key,value]) =>
+    typeof value === 'string' && item.narrative?.['plan_vi.' + key]?.source === 'ai'));
+}
+
+export function actionSteps(steps) {
+  const labels = { owner:'Chủ cửa hàng', accountant:'Kế toán', measure:'Cách đánh giá', stop:'Khi nào dừng hoặc báo chủ' };
+  const rows = Object.entries(labels).filter(([key]) => typeof steps?.[key] === 'string' && steps[key].trim());
+  return {
+    html: rows.length ? `<dl class="oa-steps">${rows.map(([k,label]) =>
+      `<div><dt>${label}</dt><dd>${esc(steps[k])}</dd></div>`).join('')}</dl>` : '',
+    copy: rows.map(([k,label]) => label + ' · ' + steps[k]).join('\n'),
+  };
+}
+
 export const empty = (text) => `<p class="ow-empty">${esc(text)}</p>`;
 export const head = (title, desc, controls = '') =>
   `<header class="ow-head"><div><h1>${esc(title)}</h1><p>${esc(desc)}</p></div>${controls}</header>`;
@@ -74,7 +120,7 @@ export const row = (label, value) =>
 export const card = (title, body, more = '') =>
   `<section class="ow-card"><header class="ow-section"><h2>${esc(title)}</h2>${more}</header>${body}</section>`;
 export function spark(values) {
-  if (!values?.length || values.some((value) => !Number.isFinite(value))) return '—';
+  if (!values || values.length < 2 || values.some((value) => !Number.isFinite(value))) return '—';
   const low = Math.min(...values),
     span = Math.max(...values) - low || 1;
   const points = values
@@ -83,4 +129,19 @@ export function spark(values) {
   return `<svg class="ow-spark" viewBox="0 0 60 24" role="img" aria-label="Doanh thu theo tuần: ${values.map(money).join(', ')}"><polyline points="${points}" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 export const art = (kind) =>
-  `<svg class="ow-art" aria-hidden="true" viewBox="0 0 120 100" fill="none" stroke="currentColor" stroke-width="2"><g transform="rotate(10 72 52)"><path fill="#fff1e4" d="M39 10h53v79l-6-4-6 4-7-4-7 4-7-4-7 4-6-4-7 4z"/><path d="M49 26h31M49 34h20M49 45h28"/><circle cx="76" cy="68" r="16" fill="#ffb17b"/><path d="${kind === 'lock' ? 'M69 66h14v10H69z M72 66v-3a4 4 0 0 1 8 0v3' : 'M68 68l5 5 10-12'}"/></g></svg>`;
+  `<svg class="ow-art" aria-hidden="true" viewBox="0 0 156 122" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="rotate(-14 68 62)">
+      <rect x="34" y="22" width="60" height="80" rx="6" fill="var(--lilac)"/>
+      <path d="M44 34h35M44 44h20M44 80h18" />
+    </g>
+    <g transform="rotate(9 79 62)">
+      <path fill="var(--paper)" d="M49 15h62v91l-8-5-7 5-8-5-8 5-8-5-8 5-7-5-8 5z"/>
+      <path d="M62 31h14M62 40h34M62 49h27M62 68h16M62 76h11"/>
+      <path d="M51 59h58" stroke-dasharray="3 5" opacity=".45"/>
+    </g>
+    <circle cx="107" cy="81" r="23" fill="var(--mint)"/>
+    ${kind === 'lock' ?
+      '<path d="M98 79h18v14H98z M101 79v-4a6 6 0 0 1 12 0v4 M107 84v4"/>' :
+      '<path class="ow-art-check" pathLength="1" stroke-width="3.5" d="M97 81l7 7 13-15"/>'}
+    <path d="M19 15v14m-7-7h14M138 35v9m-4.5-4.5h9" />
+  </svg>`;

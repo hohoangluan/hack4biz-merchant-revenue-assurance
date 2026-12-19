@@ -6,15 +6,16 @@ const { money } = Finora.lib.format;
 const { totalDue } = Finora.data.demo;
 const { types } = Finora.config;
 const { shop } = Finora.state.store;
+const { release } = Finora.data.fixtures;
 
 const branchCopy = {
-  received: 'Tiền đã về theo dữ liệu đã đối chiếu.', transit: 'Tiền còn trong hạn. Finora đưa vào lịch theo dõi.',
+  received: 'Tiền mặt và tiền qua ngân hàng đã gắn với đơn.', transit: 'Tiền còn trong hạn. Finora đưa vào lịch theo dõi.',
   short: 'Khoản quá hạn hoặc đã có bằng chứng nhận thiếu.',
 };
 const flowDefault = 'Chọn một nhánh để xem các khoản và chứng từ liên quan.';
 function flow(s) {
-  return `<section class="card flow-card" aria-labelledby="flow-title"><div class="panel-head"><div><h2 id="flow-title">Dòng tiền đối soát</h2><small>Từ số tiền phải nhận đến số đã về tài khoản</small></div><span class="as-of">Chốt 02/12/2026</span></div>
-    <div class="flow-layout"><div class="flow-origin">${iconBox('bank', 'info')}<small>Phải nhận sau phí</small><strong class="num">${money(totalDue(s))}</strong></div>
+  return `<section class="card flow-card" aria-labelledby="flow-title"><div class="panel-head"><div><h2 id="flow-title">Dòng tiền đối soát</h2><small>Đã nhận + đang về + đang thiếu, gồm tiền mặt và các khoản đã thu cần hoàn khách.</small></div>${release.asOf ? `<span class="as-of">Chốt ${Finora.lib.format.esc(release.asOf.split('-').reverse().join('/'))}</span>` : ''}</div>
+    <div class="flow-layout"><div class="flow-origin">${iconBox('bank', 'info')}<small>Tổng theo dõi</small><strong class="num">${money(totalDue(s))}</strong></div>
       <svg class="flow-lines" viewBox="0 0 160 170" preserveAspectRatio="none" aria-hidden="true"><path class="received" d="M0 85 C74 85 80 31 160 31"/><path class="transit" d="M0 85 H160"/><path class="short" d="M0 85 C74 85 80 139 160 139"/></svg>
       <div class="flow-targets">${['received', 'transit', 'short'].map(id => `<button type="button" class="flow-target ${id}" data-branch="${id}" data-action="metric:${id}"><small>${types[id][0]}${id === 'received' ? ` · ${s.receivedShare}` : ''}</small><strong class="num">${money(s[id])}</strong></button>`).join('')}</div>
     </div><div class="flow-key">${ic('info')}<span>${flowDefault}</span></div>

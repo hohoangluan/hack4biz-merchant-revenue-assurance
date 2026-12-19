@@ -155,6 +155,23 @@ test('frontend server serves public files and proxies /api to the backend', asyn
   assert.deepEqual(seen, ['GET /api/merchants/MCH-018/orders?q=ORD']);
 });
 
+test('proxy preserves session cookies, including attributes and multiple response headers', async t => {
+  const cookies = ['finora_session=opaque; HttpOnly; SameSite=Strict; Path=/', 'other=x; Path=/'];
+  let seen;
+  const backend = http.createServer((req, res) => {
+    seen = req.headers.cookie;
+    res.writeHead(204, { 'Set-Cookie': cookies });
+    res.end();
+  });
+  const web = createServer({ backend: await listen(backend) });
+  const url = await listen(web);
+  t.after(() => { web.close(); backend.close(); });
+  const response = await fetch(url + '/api/session', { method: 'DELETE', headers: { Cookie: 'finora_session=opaque; other=x' } });
+  assert.equal(seen, 'finora_session=opaque; other=x');
+  assert.equal(response.status, 204);
+  assert.deepEqual(response.headers.getSetCookie(), cookies);
+});
+
 test('frontend server answers 502 when the backend is down', async t => {
   const web = createServer({ backend: 'http://127.0.0.1:9' });
   const webUrl = await listen(web);
@@ -165,4 +182,16 @@ test('frontend server answers 502 when the backend is down', async t => {
 });
 
 import './accountant.test.mjs';
+import './decision-review.test.mjs';
+import './order-status.test.mjs';
+import './order-ledger.test.mjs';
+import './receipts.test.mjs';
+import './policy.test.mjs';
+import './policy-sources.test.mjs';
+import './followup.test.mjs';
+import './improvements.test.mjs';
 import './owner.test.mjs';
+import './owner-planner.test.mjs';
+import './owner-channels.test.mjs';
+import './owner-narrative.test.mjs';
+import './recommendation-board.test.mjs';

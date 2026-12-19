@@ -9,12 +9,25 @@ const stages = {
 };
 const evidenceNames = { record: ['Có chứng từ đối chiếu', 'good'], human: ['Theo xác nhận của bạn', 'info'], none: ['Thiếu chứng từ', 'warn'] };
 const types = { received: ['Đã nhận', 'good'], transit: ['Đang về', 'info'], short: ['Đang thiếu', 'warn'], refund: ['Phải hoàn khách', 'danger'], loss: ['Đã mất', 'danger'], books: ['Lệch sổ', 'neutral'], unknown: ['Chưa xác định', 'neutral'] };
-const nav = { overview: ['Tổng quan', 'overview'], recovery: ['Xử lý', 'recovery'], optimize: ['Tối ưu', 'optimize'] };
-const people = { owner: ['Lê Hà', 'Chủ cửa hàng', 'LH'], accountant: ['Nguyễn Thu Mai', 'Kế toán', 'TM'], accountant2: ['Phạm Minh Khoa', 'Kế toán', 'MK'] };
+// Keep secondary tools available in code, outside the filmed workflow.
+const extendedTools = false;
+const nav = { overview: ['Tổng quan', 'overview'], workspace: ['Đối soát', 'recovery'],
+  followup: ['Theo dõi', 'calendar'], 'policy-sources': ['Nguồn dữ liệu', 'data'],
+  ...(extendedTools ? { improvements: ['Đề xuất cải thiện', 'prevention'] } : {}) };
+const people = { owner: ['Lê Hà', 'Chủ cửa hàng', 'LH'], accountant: ['Nguyễn Thu Mai', 'Kế toán', 'TM'], accountant2: ['Phạm Minh Khoa', 'Kế toán duyệt thứ hai', 'MK'] };
 
 const filters = { all: ['Tất cả', Object.keys(stages)], verify: ['Cần xác minh', ['detected', 'needs', 'unresolved']], approvals: ['Chờ duyệt', ['awaiting', 'approved']], follow: ['Theo dõi', ['handed', 'monitoring', 'watch']], done: ['Hoàn tất', ['resolved']] };
 
 const stepIcon = { ok: 'check', bad: 'close', wait: 'clock' };
 
-Finora.config = { stages, evidenceNames, types, nav, people, filters, stepIcon };
+// Bookmark migration only. All views and new links use the canonical route names.
+function canonicalHash(hash) {
+  if (hash === '#owner-channels') return '#owner-prevention';
+  if (hash === '#optimize') return '#prevention';
+  return hash.replace(/^#owner-optimize(?=\/|$)/, '#owner-prevention');
+}
+
+const isOwnerRoute = hash => /^#owner(?:-(?:approvals|stores|prevention(?:\/[\w-]+\/(?:plan|fees|growth))?|consent|sources))?$/.test(hash);
+
+Finora.config = { extendedTools, stages, evidenceNames, types, nav, people, filters, stepIcon, canonicalHash, isOwnerRoute };
 })(window.Finora);

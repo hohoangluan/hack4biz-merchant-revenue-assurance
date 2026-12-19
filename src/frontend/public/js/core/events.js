@@ -7,7 +7,7 @@ const { $, toast } = Finora.components.ui;
 const { approvalRole } = Finora.components.caseControls;
 const { paymentCopy, paymentStatus } = Finora.views.overview;
 const { beginRun, closePanel, loadOrders, openPanel } = Finora.components.drawer;
-const { filters, people } = Finora.config;
+const { filters } = Finora.config;
 const { editContact, saveContact, selectStore } = Finora.views.profile;
 const { renderChrome } = Finora.components.chrome;
 const { chat, paintSim, renderLog, say } = Finora.components.scenarioChat;
@@ -70,6 +70,7 @@ const caseTransitions = {
 let orderSearchTimer = 0;
 
 const actions = {
+  'import-sources'() { if (!Finora.config.extendedTools) return; closePanel(); Finora.views.sourceImport.open(); },
   'payment-status'(status) {
     if (!['transit', 'short'].includes(status) || state.paymentStatus === status) return;
     state.paymentStatus = status;
@@ -77,6 +78,9 @@ const actions = {
     $('#payment-status').innerHTML = paymentStatus(shop());
     $('#payment-sub').textContent = paymentCopy[status];
   },
+  'work-filter'(id) { Finora.views.accountant.selectFilter(id); setView('workspace'); },
+  'work-alerts'() { Finora.views.accountant.selectAlerts(); setView('workspace'); },
+  'reload-overview'() { location.reload(); },
   go: setView,
   close: closePanel,
   panel(type) { type === 'run' ? beginRun() : openPanel(type); },
@@ -84,6 +88,8 @@ const actions = {
   'contact-edit'() { editContact(true); },
   'contact-cancel'() { editContact(false); },
   'orders-page'(page) { loadOrders({ page: Number(page) }); },
+  'order-info'(id) { openPanel('order-info', id); },
+  'orders-filter'(key) { openPanel('orders', key); },
   degraded() { beginRun(true); },
   case(id) {
     if (state.role !== 'owner' || state.view === 'workspace') { Finora.views.accountant.selectCase(id); closePanel(); setView('workspace'); return; }
@@ -93,15 +99,6 @@ const actions = {
   },
   metric(id) { openPanel('metric', id); },
   channel(index) { if (shop().channels[index]) openPanel('channel', index); },
-  role(id) {
-    if (!people[id]) return;
-    Finora.identity.select(id);
-    const url = new URL(location.href);
-    url.searchParams.set('principal', Finora.identity.id);
-    url.hash = id === 'owner' ? 'owner' : 'workspace';
-    location.assign(url.href);
-    if (url.href === location.href) location.reload();
-  },
   filter(id) {
     if (!filters[id]) return;
     state.filter = id;
@@ -125,7 +122,7 @@ const actions = {
     }
     const { saving, currentFee } = scenarioResult();
     state.goals[state.store] = { ...state.scenario, saving, baselineFee: currentFee, status: 'saved' };
-    log('Lưu kế hoạch tối ưu minh họa');
+    log('Lưu kế hoạch cải tiến vận hành minh họa');
     chat.log.push({ role: 'ai', html: `Đã lưu kế hoạch: chuyển <b>${state.scenario.share}%</b>, ${goalNames[state.scenario.goal].toLowerCase()}. Đây là bản mô phỏng. Việc đổi kênh thu tiền bạn làm ngoài Finora.` });
     render();
     $('[data-action="save-plan"]').focus();

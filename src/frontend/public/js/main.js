@@ -28,5 +28,6 @@ bindDrawer();
 const plan = state.goals[state.store];
 if (plan) state.scenario = { goal: plan.goal, share: plan.share, from: plan.from ?? 0, target: plan.target ?? null };
 window.addEventListener('hashchange', route);
+window.addEventListener('popstate', route);
 route();
 })(window.Finora);

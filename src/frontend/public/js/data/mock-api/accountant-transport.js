@@ -24,7 +24,7 @@
     if (method === 'GET' && path === '/api/account') return { stores: directory };
     const [, resource, mid, group, key, op] = parts;
     if (resource !== 'merchants' || !principal.roles[mid]) fail(403, 'forbidden');
-    if (principal.roles[mid] === 'manager' && (method !== 'GET' || group === 'knowledge'))
+    if (principal.roles[mid] === 'manager' && method !== 'GET')
       fail(403, 'forbidden');
     if (method === 'GET' && group === 'view') return { ...(await file(mid)), directory };
     if (method === 'GET' && group === 'orders') {
@@ -85,67 +85,102 @@
         .replace(/[\w.+-]+@[\w.-]+\.[\w]+/g, '[email đã che]')
         .replace(/(?:\+?84|0)[\s().-]*(?:\d[\s().-]*){8,10}/g, '[số đã che]');
     const at = new Date().toISOString();
+    const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+    const subjectFor = (row) => ({
+      code: row.primary_code,
+      ...(row.partner ? { partner: row.partner } : { case_key: row.case_key }),
+      ...(row.first_divergence_step && { step: row.first_divergence_step }),
+      ...(row.primary_code === 'COD_NOT_REMITTED' && { channel: 'COD' }),
+    });
+    const matchesCase = (item) => {
+      const subject = subjectFor(detail.case);
+      return Object.entries(item.subject).every(([name, value]) => value && subject[name] === value);
+    };
+    for (const item of items) {
+      if (item.valid_to && item.valid_to < today && ['active', 'pending'].includes(item.status))
+        Object.assign(item, { status: 'expired', invalidated_by: 'valid_to' });
+    }
     if (method === 'GET' && group === 'workspace') return structuredClone(workspace);
     if (method === 'GET' && group === 'knowledge')
       return {
         items: structuredClone(
-          items.filter((item) =>
+          items.filter((item) => (principal.roles[mid] !== 'manager' || item.status === 'active') &&
             ['tier', 'status'].every(
               (field) => !url.searchParams.get(field) || item[field] === url.searchParams.get(field),
             ),
           ),
         ),
       };
+    if (method === 'GET' && op === 'note' && detail) {
+      if (principal.roles[mid] === 'manager') fail(403, 'forbidden');
+      const cards = items.filter(matchesCase).map(item => ({
+        ...item, statement_vi: item.statement, about_vi: item.subject.partner || item.subject.channel || caseKey,
+      }));
+      return structuredClone({
+        pending: cards.filter(item => item.status === 'pending'),
+        confirmed: cards.filter(item => item.status === 'active' && item.tier === 'verified'),
+        note: cards.find(item => item.status === 'active' && item.tier === 'observed')?.statement || '',
+      });
+    }
     if (method === 'GET' && op === 'workspace' && detail) {
-      const matches = items.filter(
-        (item) =>
-          item.status === 'active' &&
-          (item.subject.code === detail.case.primary_code ||
-            (item.subject.channel === 'COD' && detail.case.primary_code === 'COD_NOT_REMITTED')),
-      );
+      const matches = items.filter(item => item.status === 'active' && matchesCase(item));
       return structuredClone({
         ...detail,
         knowledge: matches,
         similar_cases: Object.values(cases)
-          .filter((other) => other !== detail && other.case.primary_code === detail.case.primary_code)
+          .filter((other) => other !== detail && other.case.primary_code === detail.case.primary_code
+            && detail.case.partner && other.case.partner === detail.case.partner)
           .slice(0, 3)
           .map((other) => ({
             case_key: other.case.case_key,
             score: 0.8,
-            matched_features: ['primary_code'],
+            matched_features: ['code', 'partner'],
             outcome: other.outcome || {},
           })),
       });
     }
     if (method !== 'POST') fail(404, 'resource_not_found');
-    const addNote = (statement, subject, pending = false) => {
-      if (!clean(statement) || !subject || !Object.values(subject).some(Boolean)) fail(400, 'invalid_input');
+    const addNote = (statement, row, code, validTo = null) => {
+      if (principal.roles[mid] !== 'accountant') fail(403, 'forbidden');
+      if (!row) fail(404, 'case not found');
+      if (!clean(statement) || (validTo && (!/^\d{4}-\d{2}-\d{2}$/.test(validTo) || validTo < today)))
+        fail(400, 'invalid_input');
       const item = {
         ...items[0],
         item_id: `KNW-${crypto.randomUUID()}`,
         merchant_id: mid,
         statement: clean(statement),
-        subject,
-        tier: pending ? 'hypothesis' : 'verified',
-        status: pending ? 'pending' : 'active',
-        evidence_basis: 'human_confirmed',
-        source_refs: [],
+        subject: { ...subjectFor(row), code: code || row.primary_code },
+        tier: 'hypothesis',
+        status: 'pending',
+        evidence_basis: 'record_backed',
+        source_refs: [`case:${row.case_key}@${row.release_id}`],
         created_by: actor,
-        confirmed_by: pending ? null : actor,
+        confirmed_by: null,
         version: 1,
         valid_from: at,
-        valid_to: null,
+        valid_to: validTo,
         invalidated_by: null,
       };
       items.unshift(item);
       return item;
     };
-    if (group === 'knowledge' && key === 'notes')
-      return save({ item: addNote(payload.statement, payload.subject) });
-    if (group === 'knowledge' && ['confirm', 'reject'].includes(op)) {
+    if (group === 'knowledge' && key === 'notes') {
+      if (Object.keys(payload).some(name => !['case_key', 'statement', 'valid_to'].includes(name)))
+        fail(400, 'invalid_input');
+      return save({ item: addNote(payload.statement, cases[payload.case_key]?.case, null, payload.valid_to) });
+    }
+    if (group === 'knowledge' && ['confirm', 'reject', 'withdraw'].includes(op)) {
+      if (principal.roles[mid] !== 'accountant') fail(403, 'forbidden');
       const item = items.find((row) => row.item_id === key);
       if (!item) fail(404, 'item not found');
-      if (item.version !== payload.version || item.status !== 'pending') fail(409, 'stale_version');
+      if (item.version !== payload.version) fail(409, 'stale_version');
+      if (op === 'withdraw') {
+        if (item.status !== 'active' || item.tier !== 'verified') fail(409, 'stale_version');
+        Object.assign(item, { status: 'expired', invalidated_by: 'withdrawn', version: item.version + 1 });
+        return save({ item });
+      }
+      if (item.status !== 'pending') fail(409, 'stale_version');
       Object.assign(
         item,
         op === 'confirm'
@@ -170,7 +205,8 @@
         (payload.disposition === 'corrected' && !/^[A-Z0-9_]+$/.test(payload.corrected_code || ''))
       )
         fail(400, 'invalid_input');
-      if (payload.save_as_knowledge) addNote(payload.note, { code: detail.case.primary_code }, true);
+      if (payload.save_as_knowledge === true && payload.disposition !== 'rejected' && clean(payload.note))
+        addNote(payload.note, detail.case, payload.corrected_code);
       detail.human_disposition = { ...payload, note: clean(payload.note), case_key: caseKey, actor, at };
       return save({ disposition: detail.human_disposition, cause_status: detail.case.cause_status });
     }
@@ -207,6 +243,8 @@
       return save({ approval });
     }
     if (op === 'handoff') {
+      if (!prop || prop.proposal_id !== payload.proposal_id || prop.version !== payload.version)
+        fail(409, 'stale_version');
       if (detail.handoff) return save({ handoff: detail.handoff });
       if (detail.status !== 'approved') fail(409, 'invalid_transition');
       setStatus('sent_simulated');

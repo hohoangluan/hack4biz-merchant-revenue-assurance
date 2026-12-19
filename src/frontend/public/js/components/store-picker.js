@@ -1,37 +1,46 @@
 (function (Finora) {
 'use strict';
 
-const { state } = Finora.state.store;
 const { ic } = Finora.components.ui;
-const { directory } = Finora.data.fixtures;
 const { esc } = Finora.lib.format;
-const { accessNames, groupStores, initials } = Finora.lib.stores;
+const { groupStores, initials } = Finora.lib.stores;
+
+// Màn kế toán đọc từ state chung; màn chủ truyền danh sách riêng và thêm lựa chọn "Tất cả".
+let config;
+const source = () => config || { directory: Finora.data.fixtures.directory, current: Finora.state.store.state.store, hash: Finora.state.store.state.view };
 
 const storeUrl = id => {
   const url = new URL(location.href);
-  url.searchParams.set('shop', id);
-  url.hash = state.view;
+  if (id !== source().current) url.searchParams.delete('case');
+  if (id) url.searchParams.set('shop', id);
+  else url.searchParams.delete('shop');
+  url.hash = source().hash || url.hash;
   return `${url.pathname}${url.search}${url.hash}`;
 };
 
 const badge = name => `<span class="store-badge" aria-hidden="true">${esc(initials(name))}</span>`;
 
-const option = s => `<a class="store-option" href="${esc(storeUrl(s.id))}" ${s.id === state.store ? 'aria-current="true"' : ''}>${badge(s.name)}<span class="store-copy"><strong>${esc(s.name)}</strong><small>${esc(s.location)}</small></span>${s.id === state.store ? ic('check') : ''}</a>`;
+const option = s => `<a class="store-option" href="${esc(storeUrl(s.id))}" ${s.id === source().current ? 'aria-current="true"' : ''}>${badge(s.name)}<span class="store-copy"><strong>${esc(s.name)}</strong><small>${esc(s.location || '')}</small></span>${s.id === source().current ? ic('check') : ''}</a>`;
 
-const options = query => groupStores(directory, query)
+const everything = { id: '', name: 'Tất cả cửa hàng' };
+
+const options = query => (source().all && !query ? option(everything) : '') + (groupStores(source().directory, query)
   .map(g => `<div class="store-group" role="group" aria-label="${g.label}"><p>${g.label}</p>${g.stores.map(option).join('')}</div>`)
-  .join('') || '<p class="empty">Không tìm thấy cửa hàng.</p>';
+  .join('') || '<p class="empty">Không tìm thấy cửa hàng.</p>');
 
-function storePicker() {
-  const current = directory.find(s => s.id === state.store);
+function storePicker(custom) {
+  config = custom;
+  const { directory, current: id, all } = source();
+  const current = directory.find(s => s.id === id) || (all ? everything : null);
   if (!current) return '';
-  const role = accessNames[current.access || 'owner'];
+
   return `<div class="store-picker">
-    <button type="button" class="store-trigger" aria-expanded="false" aria-controls="store-menu" aria-label="Cửa hàng đang xem: ${esc(current.name)}. Đổi cửa hàng">${badge(current.name)}<span class="store-copy"><strong>${esc(current.name)}</strong><small>${role}</small></span>${ic('down')}</button>
+    <button type="button" class="store-trigger" aria-expanded="false" aria-controls="store-menu" aria-label="Cửa hàng đang xem: ${esc(current.name)}. Đổi cửa hàng"><span class="store-copy"><strong>${esc(current.name)}</strong></span>${ic('down')}</button>
     <div class="store-menu" id="store-menu" hidden>
       <label class="store-search">${ic('search')}<span class="sr-only">Tìm cửa hàng</span><input id="store-query" type="search" placeholder="Tìm cửa hàng" autocomplete="off"></label>
       <div class="store-options">${options('')}</div>
-      <a class="store-manage" href="#profile" data-action="go:profile">${ic('sliders')}Hồ sơ &amp; cửa hàng</a>
+      ${custom ? `<button type="button" class="store-manage" data-owner-tool="profile" aria-haspopup="dialog">${ic('shop')}Hồ sơ &amp; cửa hàng</button>`
+        : `<a class="store-manage" href="#profile" data-action="go:profile">${ic('shop')}Hồ sơ &amp; cửa hàng</a>`}
     </div>
   </div>`;
 }
@@ -55,7 +64,7 @@ function bindStorePicker() {
     if (event.target.closest('.store-trigger')) return setOpen(menu.hidden);
     const inside = event.target.closest('.store-menu');
     // Bấm vào khoảng trống trong bảng chọn thì giữ bảng mở.
-    if (inside && !event.target.closest('a')) return;
+    if (inside && !event.target.closest('a, button')) return;
     // Chọn lại cửa hàng đang xem chỉ đóng bảng chọn.
     if (inside && event.target.closest('a[aria-current]')) event.preventDefault();
     setOpen(false);

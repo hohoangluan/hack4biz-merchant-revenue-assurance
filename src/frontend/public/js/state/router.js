@@ -3,7 +3,7 @@
 
 const { $ } = Finora.components.ui;
 const { reportState, state } = Finora.state.store;
-const { initOptimize } = Finora.views.optimize;
+const { initPrevention } = Finora.views.prevention;
 const { renderChrome } = Finora.components.chrome;
 const { closePanel } = Finora.components.drawer;
 
@@ -11,8 +11,13 @@ function render() {
   const content = $('#content');
   try {
     content.innerHTML = `<div class="page">${views[state.view]()}</div>`;
-    if (['workspace','knowledge'].includes(state.view)) Finora.views.accountant.mount(content.querySelector('[data-accountant]'), state.view);
-    if (state.view === 'optimize') initOptimize();
+    if (state.view === 'overview') Finora.views.overview.mount(content.querySelector('.bento'));
+    if (state.view === 'workspace') Finora.views.accountant.mount(content.querySelector('[data-accountant]'));
+    if (state.view === 'policy-sources') Finora.views.mountPolicySources(content.querySelector('[data-policy-library]'), {
+      mid: state.store, shop: Finora.state.store.shop().name,
+    });
+    if (['followup', 'improvements'].includes(state.view)) Finora.views[state.view].mount(content.querySelector('.page'));
+    if (state.view === 'prevention') initPrevention();
     if (state.view === 'profile') Finora.views.profile.initProfile();
     const search = $('#case-query');
     if (search) search.value = state.query;
@@ -25,6 +30,7 @@ function render() {
 }
 
 function setView(view) {
+  if (!Finora.config.extendedTools && ['recovery','prevention'].includes(view)) view = 'workspace';
   if (!Object.hasOwn(views, view)) return;
   closePanel();
   Finora.debug.log('route', 'navigate', view);
@@ -32,27 +38,39 @@ function setView(view) {
     location.hash = view;
     return;
   }
+  const changed = $('#nav').dataset.route !== view;
+  if (view !== 'workspace' && new URLSearchParams(location.search).has('case')) {
+    const url = new URL(location.href);
+    url.searchParams.delete('case');
+    history.replaceState(history.state, '', url);
+  }
   state.view = view;
   render();
+  if (changed) $('.page')?.classList.add('route-enter');
   window.scrollTo(0, 0);
   $('#content').focus({ preventScroll: true });
 }
 
 
-function route() {
+function route(event) {
   const view = location.hash.slice(1);
-  if (/^owner(?:-(?:approvals|channels|consent))?$/.test(view)) return location.reload();
+  if (Finora.config.isOwnerRoute(location.hash)) return location.reload();
   Finora.debug.log('route', view);
   if (view === 'content') return;
-  setView(Object.hasOwn(views, view) ? view : Finora.identity.roleKey === 'owner' ? 'overview' : 'workspace');
+  // A history entry with both query and hash changes can emit popstate alone.
+  // If both events arrive, mount the asynchronous view only once.
+  if (event?.type === 'hashchange' && state.view === view && $('#nav').dataset.route === view) return;
+  setView(Object.hasOwn(views, view) ? view : 'overview');
 }
 
 const views = {
+  'policy-sources': () => '<div data-policy-library></div>',
   workspace: () => '<div data-accountant></div>',
-  knowledge: () => '<div data-accountant></div>',
+  followup: () => Finora.views.followup.render(),
+  improvements: () => Finora.views.improvements.render(),
   overview: () => Finora.views.overview.overview(),
   recovery: () => Finora.views.recovery.recovery(),
-  optimize: () => Finora.views.optimize.optimization(),
+  prevention: () => Finora.views.prevention.prevention(),
   profile: () => Finora.views.profile.profile(),
 };
 

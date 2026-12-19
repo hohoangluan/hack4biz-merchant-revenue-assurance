@@ -5,7 +5,7 @@ const { $, btn, compactCase, ic, linkBtn, pill } = Finora.components.ui;
 const { countPriority, log, reportState, shop, shopCases, state, storeName } = Finora.state.store;
 const { branchCopy, flow } = Finora.components.cashFlow;
 const { esc, fraction, money } = Finora.lib.format;
-const { people, types } = Finora.config;
+const { types } = Finora.config;
 const { outcomeSamples, release } = Finora.data.fixtures;
 const { eligibleExample, planStatus } = Finora.state.scenario;
 
@@ -14,7 +14,7 @@ function drawerFrame(title, subtitle, body, actions = '', label = '') {
 }
 
 function timeline(entries) {
-  return `<ol class="timeline">${entries.map(([time, label, note, icon = 'check']) => `<li><span class="step">${ic(icon)}</span><div><b>${label}</b><small>${note}</small></div><span class="stamp">${time}</span></li>`).join('')}</ol>`;
+  return `<ol class="timeline">${entries.map(([time, label, note, icon = 'check']) => `<li><span class="step">${ic(icon)}</span><div><b>${esc(label)}</b><small>${esc(note)}</small></div><span class="stamp">${esc(time)}</span></li>`).join('')}</ol>`;
 }
 
 
@@ -29,26 +29,77 @@ function renderPanel(type, key) {
     case 'flow': return basicPanel('Dòng tiền theo trạng thái', storeName(), flow(s));
     case 'channel': {
       const [name, sales, fees] = s.channels[key];
-      return basicPanel(name, 'Ảnh dữ liệu chốt 02/12/2026', `<div class="drawer-box"><div class="metric-line"><span>Giá trị giao dịch</span><b class="num">${money(sales)}</b></div><div class="metric-line"><span>Phí ghi nhận</span><b class="num">${money(fees)}</b></div><div class="metric-line"><span>Phí hiệu dụng</span><b class="num">${fraction(fees / sales * 100, 2)}%</b></div></div>`, linkBtn('Xem phí theo kênh', 'go:optimize'));
+      return basicPanel(name, 'Ảnh dữ liệu chốt 02/12/2026', `<div class="drawer-box"><div class="metric-line"><span>Giá trị giao dịch</span><b class="num">${money(sales)}</b></div><div class="metric-line"><span>Phí ghi nhận</span><b class="num">${money(fees)}</b></div><div class="metric-line"><span>Phí hiệu dụng</span><b class="num">${fraction(fees / sales * 100, 2)}%</b></div></div>`);
+    }
+    case 'order-info': {
+      const o = Finora.views.orderStatus.fact(key);
+      if (!o) return basicPanel(esc(key), storeName(), '<p class="empty">Chưa có dữ liệu chi tiết cho đơn này.</p>');
+      const actions = o.case_keys.map(id => btn(id.startsWith('BOOKS-') ? 'Mở hồ sơ sổ' : 'Mở hồ sơ đối soát', 'case:' + esc(id), 'arrow', 'primary')).join('');
+      return basicPanel(esc(o.id), esc(s.name) + ' · ' + esc(o.channel) + ' · ' + esc(o.method),
+        Finora.views.orderStatus.full(o), linkBtn('Tra cứu đơn', 'orders-filter:back') + actions);
     }
     case 'metric': {
+      if (key === 'received' && s.orderFacts) {
+        const all = s.receivedRows || [];
+        const breakdown = (id, name, match) => {
+          const rows = all.filter(([oid]) => match(s.orderFacts[oid]));
+          return `<button type="button" class="os-breakdown" data-action="orders-filter:${id}"><span>${name} · ${rows.length} đơn</span><b class="num">${money(rows.reduce((acc,r) => acc + r[5], 0))}</b>${ic('chev')}</button>`;
+        };
+        return basicPanel('Đã nhận', storeName(), `<section class="drawer-box"><h3>${money(s.received)} · ${all.length} đơn</h3>
+          ${breakdown('bank', 'Qua ngân hàng', o => o?.method_code !== 'CASH')}
+          ${breakdown('cash', 'Tiền mặt', o => o?.method_code === 'CASH')}
+          <p class="result-text">Các đơn phải hoàn đã được tính trong số nhận ở trên. Số phải hoàn là nghĩa vụ với khách, tính trước phí.</p>
+          ${breakdown('refund_credited', 'Đã nhận từ đơn cần hoàn', o => o?.refund_due_vnd)}
+          <p>Phải hoàn khách <b>${money(s.refund)}</b></p></section>
+          <section class="drawer-box"><h3>Phân bổ theo đơn</h3>${all.map(([id,,,summary,,value]) =>
+            `<button type="button" class="os-breakdown" data-action="order-info:${esc(id)}"><span>${esc(id)}<small>${esc(summary)}</small></span><b class="num">${money(value)}</b>${ic('chev')}</button>`).join('')}</section>`,
+          btn(`Tra cứu ${all.length} đơn đã nhận`, 'orders-filter:credited', 'search', 'primary'));
+      }
       const [label, tone] = types[key];
-      const entries = shopCases().filter(c => c.type === key);
+      const entries = shopCases().filter(c => c.type === key || (key === 'short' && c.type === 'loss'));
       const descriptions = { loss: 'Các khoản đã xác nhận mất được hiển thị riêng với khoản đang thiếu.', unknown: 'Các khoản thiếu dữ liệu được giữ riêng cho đến khi có đủ căn cứ.', books: 'Sai lệch ghi sổ được theo dõi riêng với trạng thái tiền.', refund: 'Khoản thuộc về khách được hiển thị riêng với số tiền phải nhận của cửa hàng.' };
       const total = typeof s[key] === 'number' ? money(s[key]) : key === 'unknown' && entries.length ? 'Chưa rõ số tiền' : entries.length ? `${entries.length} ca` : 'Chưa có ca trong mẫu';
       return basicPanel(label, storeName(), `<div class="drawer-box"><div class="inline">${pill(label, tone)}<strong class="num">${total}</strong></div><p class="result-text">${branchCopy[key] || descriptions[key]}</p></div>
-        ${entries.length ? `<section class="drawer-box"><h3>Các ca liên quan</h3>${entries.map(c => compactCase(c, true)).join('')}</section>` : `<p class="callout">${key === 'received' ? 'Tổng tiền đã về và gắn được vào đơn theo ảnh dữ liệu chốt.' : 'Ảnh chốt demo không có ca thuộc nhóm này.'}</p>`}`, linkBtn('Tra cứu đơn', 'panel:orders'));
+        ${entries.length ? `<section class="drawer-box"><h3>Các ca liên quan</h3>${entries.map(c => compactCase(c)).join('')}</section>` : `<p class="callout">${key === 'received' ? 'Tổng tiền đã về và gắn được vào đơn theo ảnh dữ liệu chốt.' : 'Ảnh chốt demo không có ca thuộc nhóm này.'}</p>`}`, linkBtn('Tra cứu đơn', 'panel:orders'));
     }
     case 'orders': {
-      const filter = Object.entries(moneyStates).map(([id, [label]]) => `<option value="${id}" ${id === orderQuery.state ? 'selected' : ''}>${label}</option>`).join('');
-      return basicPanel('Tra cứu đơn', storeName(), `<div class="drawer-box"><label for="order-query">Mã đơn, sản phẩm, phương thức hoặc mã ca</label><label class="searchbox" aria-label="Tìm trong toàn bộ đơn">${ic('search')}<input type="search" id="order-query" value="${esc(orderQuery.q)}" placeholder="Ví dụ ORD-02186"></label><label for="order-state">Trạng thái tiền</label><select id="order-state"><option value="">Tất cả đơn</option><option value="case" ${orderQuery.state === 'case' ? 'selected' : ''}>Có ca cần xử lý</option>${filter}</select><p class="result-text" id="order-total">Toàn bộ ${shop().orderCount ?? ''} đơn trong dữ liệu đã đối soát.</p></div><div class="drawer-box" id="order-rows" aria-live="polite"><p class="empty">Đang tải…</p></div><div class="inline" id="order-pager"></div>`);
+      if (key !== 'back') Object.assign(orderQuery, { q: '', state: key || '', page: 1 });
+      const sample = Finora.accountantApi.isMock();
+      const detailed = sample ? {} : {
+        credited: ['Có tiền đã nhận'], cash: ['Đã nhận tiền mặt'], bank: ['Đã nhận qua ngân hàng'],
+        refund_credited: ['Đã nhận và phải hoàn'], books: ['Lệch sổ'],
+      };
+      const filter = Object.entries({ ...detailed, ...moneyStates }).map(([id, [label]]) =>
+        `<option value="${id}" ${id === orderQuery.state ? 'selected' : ''}>${label}</option>`).join('');
+      return basicPanel('Tra cứu đơn', esc(storeName()), `<div class="drawer-box order-filters">
+        <label for="order-query">${sample ? 'Mã đơn, sản phẩm hoặc phương thức' : 'Mã đơn, giao dịch, vận đơn, lô, sao kê hoặc sản phẩm'}</label>
+        <label class="searchbox">${ic('search')}<input type="search" id="order-query" value="${esc(orderQuery.q)}" placeholder="Ví dụ ORD-02186" autocomplete="off"></label>
+        <label class="sr-only" for="order-state">Trạng thái tiền</label>
+        <select id="order-state"><option value="">Tất cả đơn</option><option value="case" ${orderQuery.state === 'case' ? 'selected' : ''}>Có ca cần xử lý</option>${filter}</select>
+        <p class="result-text" id="order-total" role="status">Toàn bộ ${shop().orderCount ?? ''} đơn trong dữ liệu đã đối soát.</p></div>
+        <div id="order-rows"><p class="empty">Đang tải…</p></div><div class="inline" id="order-pager"></div>`);
     }
-    case 'data': return basicPanel('Nguồn dữ liệu', storeName(), `<div class="drawer-box"><h3>Ảnh dữ liệu đã đối soát</h3><div class="metric-line"><span>Kỳ giao dịch</span><b>01/09 – 02/12/2026</b></div><div class="metric-line"><span>Chốt đối soát</span><b>${release.asOf ? release.asOf.split('-').reverse().join('/') : '02/12/2026'}</b></div><div class="metric-line"><span>Phiên bản engine</span><b>${release.engineVersion || 'Chưa có'}</b></div><div class="metric-line"><span>Mã release</span><b class="num">${s.releaseId || 'Chưa có'}</b></div></div><section class="drawer-box"><h3>Các nguồn đã đối chiếu</h3>${['Đơn hàng', 'Giao dịch thanh toán', 'Bảng kê quyết toán', 'Sao kê ngân hàng', 'Sổ kế toán'].map(value => `<div class="metric-line"><span>${value}</span>${pill('Bộ dữ liệu BTC', 'info')}</div>`).join('')}</section><p class="callout">Số tiền, mã ca và ngày đến hạn lấy từ engine đối soát. Các ca chưa đủ dữ liệu hiện trạng thái Chưa xác định. Ca theo dõi sau ảnh chốt vẫn dùng chứng từ kết quả demo.</p>`, btn('Chạy đối soát demo', 'panel:run', 'spark', 'primary') + btn('Mô phỏng AI gián đoạn', 'degraded', 'warning'));
+    case 'data': {
+      const sources = s.sourceSummary || [];
+      const status = {complete: 'Đủ nguồn', not_applicable: 'Không áp dụng', missing: 'Thiếu nguồn', partial: 'Thiếu một phần'};
+      const when = Finora.views.orderStatus.when;
+      return basicPanel('Nguồn dữ liệu', storeName(), `<div class="drawer-box">
+        <h3>Chốt đối soát ${when(release.asOf)}</h3><p class="result-text">Mỗi khoảng ngày dưới đây là ngày nghiệp vụ đầu và cuối trong dữ liệu. Chưa có thời điểm đồng bộ của từng nguồn.</p>
+        ${sources.map(r => `<div class="os-breakdown os-source-row"><span>${esc(r.label)} · ${r.count} dòng
+          <small>${r.earliest ? when(r.earliest) + ' – ' + when(r.latest) : 'Chưa có ngày nghiệp vụ'}</small></span>
+          ${pill(r.available ? 'Đủ nguồn' : r.status === 'complete' ? 'Cần kiểm tra' : status[r.status] || 'Chưa rõ', r.available ? 'good' : r.status === 'not_applicable' ? 'neutral' : 'warn')}</div>`).join('') || '<p>Chưa có thông tin nguồn.</p>'}
+        <small>Kỳ dữ liệu ${esc(s.releaseId || 'Chưa có')}</small></div>`, Finora.accountantApi.explicit
+          ? btn('Chạy đối soát demo', 'panel:run', 'spark', 'primary') + btn('Mô phỏng AI gián đoạn', 'degraded', 'warning')
+          : (Finora.config.extendedTools ? btn('Nhập Excel hoặc CSV', 'import-sources', 'data', 'primary') : '') + btn('Đối soát', 'go:workspace', 'arrow'));
+    }
     case 'audit': {
       const entries = state.audit.filter(entry => entry.shop === state.store);
-      return basicPanel('Nhật ký kiểm soát', storeName(), entries.length ? `<section class="drawer-box">${timeline(entries.map(entry => [entry.at, entry.message, `${entry.actor}${entry.reference ? ` · ${entry.reference}` : ''}`, 'audit']))}</section>` : '<p class="empty">Thao tác xác minh, duyệt và theo dõi sẽ xuất hiện ở đây.</p>');
+      return basicPanel('Nhật ký trên trình duyệt', esc(storeName()), entries.length
+        ? `<section class="drawer-box">${timeline(entries.map(entry => [entry.at, entry.message, `${entry.actor}${entry.reference ? ` · ${entry.reference}` : ''}`, 'audit']))}</section>`
+        : `<section class="tool-empty">${ic('audit')}<h3>Chưa có thao tác lưu cục bộ</h3>
+          <p>Xem tiến trình xử lý trong từng hồ sơ đối soát.</p>${btn('Mở Đối soát', 'go:workspace', 'recovery', 'primary')}</section>`);
     }
-    case 'role': return basicPanel('Danh tính demo', storeName(), `<div class="drawer-box"><h3>Chọn người đang thao tác</h3>${Object.entries(people).filter(([id]) => Finora.demoPrincipals.some(person => person.account_id === Finora.identity.ids[id])).map(([id, [name, role, initials]]) => `<button type="button" class="row" data-action="role:${id}"><span class="avatar">${initials}</span><span class="row-copy"><strong>${name}</strong><small>${role}</small></span>${id === state.role ? pill('Đang dùng', 'info') : ic('chev')}</button>`).join('')}</div><div class="callout">Mỗi lượt duyệt trong bản mẫu được ghi theo danh tính được giao. Kế toán duyệt hồ sơ liên quan đến sổ trước, chủ cửa hàng duyệt tiếp.</div>`);
+    case 'role': return basicPanel('Tài khoản demo', '', Finora.components.identity.switcher(storeName(), false));
     case 'run': return runPanel();
     case 'assumptions': return basicPanel('Giả định mô phỏng', storeName(), `<section class="drawer-box"><h3>Phạm vi mô phỏng</h3><p class="small muted">Chuyển một phần giao dịch đủ điều kiện từ ${s.expensive} sang QR. Doanh số giữ nguyên. Phí lấy theo tỷ lệ trên mẫu hiện tại. Thời gian tiền về, phụ phí trong phương án nhận sớm và trần tỷ trọng là giả định demo.</p></section><div class="callout">Kết quả mô phỏng sẽ được so lại với dữ liệu triển khai khi có ảnh chốt mới.</div>`);
     case 'vpbank': {
@@ -58,7 +109,7 @@ function renderPanel(type, key) {
     case 'plan': {
       const plan = state.goals[state.store];
       if (!plan) return basicPanel('Kế hoạch cải thiện', storeName(), '<p class="empty">Chưa có kế hoạch đã lưu.</p>');
-      const evaluated = plan.status === 'evaluated';
+      const evaluated = plan.status === 'evaluated' && outcomeSamples[state.store];
       const sample = outcomeSamples[state.store];
       const next = plan.status === 'saved' ? btn('Đánh dấu đã triển khai demo', 'start-tracking', 'check', 'primary') : !evaluated && eligibleExample(plan) ? btn('Nạp ảnh kết quả demo', 'evaluate-plan', 'data', 'primary') : '';
       const observation = evaluated ? `<section class="drawer-box"><h3>Ảnh kết quả mô phỏng</h3><div class="metric-line"><span>Phí theo mốc đã lưu</span><b class="num">${money(plan.baselineFee)}</b></div><div class="metric-line"><span>Phí trong ảnh kết quả</span><b class="num">${money(sample.fees)}</b></div><div class="metric-line"><span>Thời gian nhận trong ảnh kết quả</span><b>${sample.days} ngày</b></div></section>` : `<p class="callout">${eligibleExample(plan) ? 'Có ảnh kết quả demo cho kịch bản giảm phí và chuyển 20%.' : 'Khi có dữ liệu phù hợp sau triển khai, Finora sẽ so với mốc đã lưu.'}</p>`;
@@ -82,25 +133,41 @@ const orderQuery = { q: '', state: '', page: 1 };
 let orderRequest = 0;
 
 function orderRow(o) {
+  const info = Finora.views.orderStatus.fact(o.id);
+  if (info) return Finora.views.orderStatus.lookup(info, o.summary);
   const [label, tone] = moneyStates[o.moneyState] || [o.moneyState, 'neutral'];
-  const copy = `<span class="row-copy"><strong>${esc(o.id)} · ${esc(o.summary)}</strong><small>${esc(o.date)} ${esc(o.time)} · ${esc(o.method)}</small><small>Phải nhận sau phí: ${Number.isSafeInteger(o.contractual_net_vnd) ? money(o.contractual_net_vnd) : 'Chưa có số liệu'} · Dự kiến: ${o.expected_payout_date ? esc(o.expected_payout_date.slice(0,10).split('-').reverse().join('/')) : 'Chưa có ngày'}</small></span><span class="row-meta"><span class="row-amount num">${money(o.payable)}</span>${pill(label, tone)}</span>`;
+  const copy = `<span class="row-copy"><strong>${esc(o.id)} · ${esc(o.summary)}</strong><small>${esc(o.date)} ${esc(o.time)} · ${esc(o.method)}</small><small>Phải nhận sau phí: ${Number.isSafeInteger(o.contractual_net_vnd) ? money(o.contractual_net_vnd) : 'Chưa có số liệu'} · Dự kiến: ${o.expected_payout_date ? esc(o.expected_payout_date.slice(0,10).split('-').reverse().join('/')) : 'Chưa có ngày'}</small></span><span class="row-meta"><span class="row-amount num">Khách phải trả ${Finora.views.orderStatus.money(o.payable)}</span>${o.booksState === 'mismatch' ? pill('Lệch sổ', 'warn') : ''}${pill(label, tone)}</span>`;
   return o.caseId ? `<button type="button" class="row" data-action="case:${esc(o.caseId)}">${copy}${ic('chev')}</button>` : `<div class="row static">${copy}</div>`;
 }
 
 async function loadOrders(patch = {}) {
-  Object.assign(orderQuery, patch);
-  const ticket = ++orderRequest;
   const rows = $('#order-rows');
-  if (!rows) return;
+  if (!rows || !$('#drawer').open || ('q' in patch && patch.q !== $('#order-query').value)) return;
+  Object.assign(orderQuery, patch);
+  rows.setAttribute('aria-busy', 'true');
+  const ticket = ++orderRequest;
   try {
     const page = await Finora.api.orders(state.store, { ...orderQuery, size: 20 });
     if (ticket !== orderRequest || !$('#order-rows')) return;
     orderQuery.page = page.page;
     $('#order-total').textContent = `${page.total} đơn phù hợp · trang ${page.page}/${page.pages}`;
-    $('#order-rows').innerHTML = page.rows.map(orderRow).join('') || '<p class="empty">Không có đơn phù hợp với tìm kiếm.</p>';
-    $('#order-pager').innerHTML = page.pages > 1 ? `${page.page > 1 ? btn('Trang trước', `orders-page:${page.page - 1}`, 'chev') : ''}${page.page < page.pages ? btn('Trang sau', `orders-page:${page.page + 1}`, 'chev') : ''}` : '';
+    rows.innerHTML = page.rows.map(orderRow).join('') || `<section class="tool-empty">${ic('search')}<h3>Không có đơn phù hợp</h3><p>Thử một từ khóa khác hoặc chọn tất cả đơn.</p>${btn('Xóa bộ lọc', 'panel:orders')}</section>`;
+    $('#order-pager').innerHTML = page.pages > 1
+      ? (page.page > 1 ? btn('Trang trước', `orders-page:${page.page - 1}`, 'chev', 'page-prev') : '') +
+        (page.page < page.pages ? btn('Trang sau', `orders-page:${page.page + 1}`, 'chev', 'page-next') : '')
+      : '';
+    if (patch.page && !('q' in patch || 'state' in patch)) {
+      rows.closest('.drawer-body').scrollTop = 0;
+      rows.querySelector('button')?.focus({ preventScroll: true });
+    }
   } catch (error) {
-    if (ticket === orderRequest && $('#order-rows')) $('#order-rows').innerHTML = `<p class="callout" role="alert">Không tải được danh sách đơn: ${esc(error.message)}</p>`;
+    if (ticket === orderRequest && rows.isConnected) {
+      $('#order-total').textContent = '';
+      $('#order-pager').innerHTML = '';
+      rows.innerHTML = `<p class="callout" role="alert">Không tải được danh sách đơn. ${esc(error.message)}</p>`;
+    }
+  } finally {
+    if (ticket === orderRequest) rows.removeAttribute('aria-busy');
   }
 }
 
@@ -108,8 +175,8 @@ function runPanel() {
   const step = state.progress;
   const complete = step === runSteps.length;
   const body = `<div class="drawer-box"><h3>${complete ? 'Đã đối soát ảnh dữ liệu demo' : 'Tiến trình đối soát'}</h3><div class="progress" role="progressbar" aria-label="Tiến độ đối soát" aria-valuenow="${step || 0}" aria-valuemax="${runSteps.length}"><i style="width:${(step || 0) / runSteps.length * 100}%"></i></div>
-    ${runSteps.map((label, index) => `<div class="metric-line"><span>${label}</span>${index === 2 && state.degraded && step > index ? pill('Chờ xác minh thủ công', 'warn') : pill(index < step ? 'Hoàn tất' : index === step ? 'Đang chạy' : 'Đang chờ', index < step ? 'good' : 'neutral')}</div>`).join('')}</div>${complete ? `<p class="callout">${state.degraded ? 'AI tạm gián đoạn trong demo. Kết quả đã có chứng từ vẫn hiển thị. Khoản mơ hồ chờ người dùng xác minh.' : `${countPriority()} việc cần xem. Bạn có thể mở từng ca từ màn Xử lý.`}</p>` : ''}`;
-  return basicPanel('Chạy đối soát', storeName(), body, complete ? btn('Xem việc cần xử lý', 'go:recovery', 'arrow', 'primary') : btn('Hủy đối soát', 'close'));
+    ${runSteps.map((label, index) => `<div class="metric-line"><span>${label}</span>${index === 2 && state.degraded && step > index ? pill('Chờ xác minh thủ công', 'warn') : pill(index < step ? 'Hoàn tất' : index === step ? 'Đang chạy' : 'Đang chờ', index < step ? 'good' : 'neutral')}</div>`).join('')}</div>${complete ? `<p class="callout">${state.degraded ? 'AI tạm gián đoạn trong demo. Kết quả đã có chứng từ vẫn hiển thị. Khoản mơ hồ chờ người dùng xác minh.' : `${countPriority()} việc cần xem. Bạn có thể mở từng ca từ Đối soát.`}</p>` : ''}`;
+  return basicPanel('Chạy đối soát', storeName(), body, complete ? btn('Xem việc cần xử lý', 'go:workspace', 'arrow', 'primary') : btn('Hủy đối soát', 'close'));
 }
 
 let initiator = null;
@@ -121,11 +188,13 @@ function openPanel(type, key = '', refresh = false) {
   state.dialog = { type, key };
   reportState(refresh ? 'panel-refresh' : 'panel-open');
   const selectedControl = drawer.contains(document.activeElement) ? document.activeElement.dataset.action : '';
+  drawer.dataset.panel = type;
+  drawer.classList.toggle('identity-dialog', type === 'role');
   drawer.innerHTML = renderPanel(type, key);
   if (!wasOpen) drawer.showModal();
   if (type === 'orders') loadOrders();
   const matchingControl = refresh && type === 'run' && selectedControl ? [...drawer.querySelectorAll('[data-action]')].find(control => control.dataset.action === selectedControl) : null;
-  (matchingControl || $('[data-action="close"]', drawer)).focus();
+  (matchingControl || $('#order-query', drawer) || $('[data-action="close"]', drawer)).focus();
 }
 
 function closePanel() {
@@ -151,6 +220,11 @@ function beginRun(degraded = false) {
 
 
 function bindDrawer() {
+  $('#drawer').addEventListener('click', event => {
+    if (event.target !== event.currentTarget) return;
+    const { left, right, top, bottom } = event.target.getBoundingClientRect();
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) closePanel();
+  });
   $('#drawer').addEventListener('close', () => {
     if ($('#drawer').open) return;
     if (state.dialog?.type === 'run') clearInterval(runTimer);

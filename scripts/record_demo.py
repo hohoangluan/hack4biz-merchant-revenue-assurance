@@ -90,6 +90,7 @@ def services(directory, mode):
         PYTHONPATH=str(ROOT / "src"),
         PYTHONDONTWRITEBYTECODE="1",
         FINORA_DEMO="1",
+        FINORA_ALLOW_PRINCIPAL_HEADER="1",
         FINORA_DATASET=str(DATA.parent),
         FINORA_DB_PATH=str(database),
         FINORA_DB_PORT="38100",
@@ -119,7 +120,7 @@ def services(directory, mode):
     with ExitStack() as stack:
         for cmd, url in [
             ([sys.executable, "-B", "-m", "database.server"], env["FINORA_DB_URL"] + "/health"),
-            ([sys.executable, "-B", "-m", "backend.api.server"], API + "health"),
+            ([sys.executable, "-B", "-m", "backend.api.server"], API + "session/accounts"),
             ([shutil.which("node"), ROOT / "src/frontend/server.mjs"], WEB),
         ]:
             proc = subprocess.Popen(
@@ -204,7 +205,9 @@ class Director:
         self.page.locator("#card").evaluate("el=>el.hidden=true")
 
     def workspace(self, mid, order):
-        self.app.goto(f"{WEB}/?principal=ACC-MAI&shop={mid}&case={order}#workspace")
+        login = self.app.page.context.request.post(API + "session", data={"account_id": "ACC-MAI"})
+        assert login.ok
+        self.app.goto(f"{WEB}/?shop={mid}&case={order}#workspace")
         self.app.locator(".ac-dossier-head").filter(has_text=order).wait_for()
         self.show()
 
@@ -491,7 +494,7 @@ def film(director, mode, sources, revision):
             "Chủ → Dòng tiền → lọc " + mid + " → tổng quan 05/11–02/12.",
             "MVP · dòng tiền từng merchant.",
         )
-        click('a[href="#owner-channels"]')
+        click('a[href="#owner-prevention"]')
         app.locator('[data-ow="channel"]').filter(has_text=channelname).click()
         rec = next(
             row

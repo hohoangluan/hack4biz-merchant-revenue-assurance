@@ -1,10 +1,10 @@
 (function (Finora) {
 'use strict';
 
-const { demoCashOrders, priority } = Finora.data.demo;
+const { demoCashOrders } = Finora.data.demo;
 const { getCase, ownsCase, state } = Finora.state.store;
-const { caseAmount, money } = Finora.lib.format;
-const { stepIcon, types } = Finora.config;
+const { caseAmount, money, esc } = Finora.lib.format;
+const { types } = Finora.config;
 const { flows } = Finora.data.fixtures;
 const { flowBlock } = Finora.components.caseControls;
 const { $, canHover, ic, iconBox } = Finora.components.ui;
@@ -13,7 +13,12 @@ const cashRowsById = {};
 function cashPanel(id) {
   const orders = demoCashOrders(state.store, id, state.cases);
   orders.forEach(o => { cashRowsById[o.id] = o; });
-  const list = orders.map(o => `<li data-order="${o.id}"${ownsCase(o.id) ? ` class="has-case" data-action="case:${o.id}"` : ''}><span class="cash-pop-main"><b>${o.summary}</b><small>${[[o.date, o.time].filter(Boolean).join(' · '), o.method, o.id, o.note].filter(Boolean).map(part => `<span>${part}</span>`).join(' · ')}</small></span><span class="cash-pop-amount num">${money(o.amount)}</span></li>`).join('');
+  const list = orders.map(o => {
+    const info = Finora.views.orderStatus.fact(o.id);
+    const issue = info?.book_issues?.length ? 'Lệch sổ' : info?.refund_due_vnd ? 'Phải hoàn khách' : o.note;
+    const action = !info && ownsCase(o.id) ? 'case' : 'order-info';
+    return `<li data-order="${esc(o.id)}" class="has-case"><button type="button" data-action="${action}:${esc(o.id)}"><span class="cash-pop-main"><b>${esc(o.summary)}</b><small>${[[o.date, o.time].filter(Boolean).join(' · '), info?.method || o.method, o.id, issue].filter(Boolean).map(part => `<span>${esc(part)}</span>`).join(' · ')}</small></span><span class="cash-pop-amount num">${money(o.amount)}</span></button></li>`;
+  }).join('');
   return `<div class="cash-pop-head"><span>${types[id][0]}</span><span>${orders.length} đơn</span></div>
     <ul class="cash-pop-list" tabindex="0" aria-label="Các đơn ${types[id][0].toLowerCase()}">${list || '<li class="cash-pop-empty">Không có đơn nào.</li>'}</ul>`;
 }
@@ -31,13 +36,15 @@ document.body.append(veilEl, peekEl);
 let peekRow = null, peekShowTimer, peekHideTimer;
 
 function peekHtml(c) {
+  const info = Finora.views.orderStatus.fact(c.id);
+  if (info) return Finora.views.orderStatus.peek(info);
   const [typeName, tone] = types[c.type];
   const trail = flows[c.id] ? `<section class="peek-sec"><h4>Trạng thái đơn</h4>${flowBlock(c)}</section>` : '';
   return `<div class="peek-head">${iconBox(c.icon, tone)}<div><strong>${c.title}</strong><small>${c.party} · ${c.id}</small></div></div>
     <div class="peek-amount"><span>${typeName}</span><strong class="num">${caseAmount(c)}</strong></div>
     <section class="peek-sec"><h4>Tóm tắt</h4><p class="peek-text">${c.description}</p></section>
     ${trail}
-    <button type="button" class="btn dark" tabindex="-1" data-action="case:${c.id}">${priority(c) ? 'Xem chi tiết và để AI đề xuất' : 'Xem chi tiết'}${ic('arrow')}</button>`;
+    <button type="button" class="btn dark" tabindex="-1" data-action="case:${c.id}">Mở hồ sơ đối soát${ic('arrow')}</button>`;
 }
 
 function roundedRect({ left: x, top: y, width: w, height: h }, r = 22) {
@@ -96,7 +103,7 @@ function bindPeek() {
     if (!row || row === peekRow) { if (row) clearTimeout(peekHideTimer); return; }
     clearTimeout(peekHideTimer);
     clearTimeout(peekShowTimer);
-    peekShowTimer = setTimeout(() => requestAnimationFrame(() => showPeek(row)), peekRow ? 0 : 140);
+    peekShowTimer = setTimeout(() => requestAnimationFrame(() => showPeek(row)), peekRow ? 65 : 260);
   });
   document.addEventListener('pointerout', event => {
     if (!canHover.matches) return;
@@ -121,21 +128,21 @@ cashPopEl.className = 'cash-pop';
 cashPopEl.setAttribute('role', 'region');
 cashPopEl.setAttribute('aria-label', 'Danh sách đơn trong nhóm');
 document.body.append(cashPopEl);
-let cashTimer, cashActive = null;
+let cashTimer, cashOpenTimer, cashActive = null;
 function placeCash(rect) {
-  const width = cashPopEl.offsetWidth, height = cashPopEl.offsetHeight, gap = 16, edge = 12;
-  let left = rect.right + gap;
-  let top = Math.min(Math.max(edge + 72, rect.top + rect.height / 2 - height / 2), innerHeight - height - edge);
-  if (left + width > innerWidth - edge) left = rect.left - gap - width;
-  if (left < edge) {
-    left = Math.min(Math.max(edge, rect.left), innerWidth - width - edge);
-    top = Math.min(rect.bottom + gap, innerHeight - height - edge);
-  }
+  const width = cashPopEl.offsetWidth, height = cashPopEl.offsetHeight, gap = 8, edge = 12;
+  // Keep neighbouring metrics accessible, including when the page is scrolled.
+  const left = Math.max(edge, Math.min(rect.left + (rect.width - width) / 2, innerWidth - width - edge));
+  const below = rect.bottom + gap;
+  const above = rect.top - height - gap;
+  const top = below + height <= innerHeight - edge ? below : above >= edge + 64 ? above : innerHeight - height - edge;
   cashPopEl.style.left = `${left}px`;
   cashPopEl.style.top = `${Math.max(edge, top)}px`;
 }
 function openCash(item) {
+  clearTimeout(cashOpenTimer);
   clearTimeout(cashTimer);
+  if (!item.isConnected || $('#drawer').open) return;
   if (cashActive === item) return;
   hidePeek();
   cashActive?.classList.remove('is-open');
@@ -150,7 +157,8 @@ function openCash(item) {
   veilEl.style.clipPath = `path(evenodd, 'M0 0H${innerWidth}V${innerHeight}H0Z ${roundedRect(rect, 16)}')`;
   veilEl.classList.add('on');
 }
-function closeCash(delay = 220) {
+function closeCash(delay = 160) {
+  clearTimeout(cashOpenTimer);
   clearTimeout(cashTimer);
   cashTimer = setTimeout(() => {
     if (!cashActive) return;
@@ -163,8 +171,6 @@ function closeCash(delay = 220) {
 }
 const inCash = node => node?.closest?.('.cash-item[data-cash], #cash-pop, #peek.on');
 
-// Rê chuột vào một đơn có vấn đề trong bảng: bật bảng trạng thái đơn (cùng bảng xem nhanh) ngay cạnh bảng danh sách.
-// Đơn bình thường không có gì để xem thêm nên không bật.
 let cashPeekTimer;
 function hideCashPeek() {
   clearTimeout(cashPeekTimer);
@@ -173,30 +179,15 @@ function hideCashPeek() {
   peekRow.classList.remove('peek-active');
   peekRow = null;
 }
-// Bảng trạng thái cho đơn bình thường (không có vấn đề): các bước đều xong, không có nút xử lý.
-const methodIcons = { 'Thu hộ COD': 'truck', 'Thẻ': 'card', 'QR cổng': 'card', 'Ví điện tử': 'wallet', 'Tiền mặt': 'wallet', 'Chuyển khoản': 'bank' };
-const normalSteps = {
-  'Thu hộ COD': ['Giao hàng và thu tiền', 'Đơn vị vận chuyển nộp lại tiền', 'Tiền về tài khoản'],
-  'Tiền mặt': ['Thu tiền tại quầy', 'Kiểm đếm cuối ngày', 'Ghi vào sổ'],
-  'Chuyển khoản': ['Khách chuyển khoản', 'Khớp nội dung với đơn', 'Tiền về tài khoản'],
-};
-function normalPeekHtml(o) {
-  const steps = normalSteps[o.method] || ['Khách thanh toán', 'Cổng, sàn quyết toán cho cửa hàng', 'Tiền về tài khoản'];
-  const notes = [`${o.date} · ${o.time} · ${o.method}`, 'Đã đối soát đủ, không chênh lệch', 'Đã khớp dữ liệu chốt 02/12'];
-  const trail = steps.map((label, i) => `<li class="ok"><span class="step-dot">${ic(stepIcon.ok)}</span><span><b>${label}</b><small>${notes[i]}</small></span></li>`).join('');
-  return `<div class="peek-head">${iconBox(methodIcons[o.method] || 'orders', 'good')}<div><strong>${o.summary}</strong><small>${o.method} · ${o.id}</small></div></div>
-    <div class="peek-amount"><span>Đã nhận</span><strong class="num">${money(o.amount)}</strong></div>
-    <section class="peek-sec"><h4>Tóm tắt</h4><p class="peek-text">Khách thanh toán ngày ${o.date} lúc ${o.time} qua ${o.method.toLowerCase()}. Tiền đã về tài khoản theo dữ liệu chốt.</p></section>
-    <section class="peek-sec"><h4>Trạng thái đơn</h4><p class="peek-order">Đã thanh toán, tiền đã về đủ</p><ol class="peek-trail">${trail}</ol>
-    <p class="peek-stuck calm">${ic('check')}<span>Không có vấn đề. Tiền đã về đủ.</span></p></section>`;
-}
 function showCashPeek(li) {
   const id = li.dataset.order;
   const isCase = ownsCase(id);
   if ((!isCase && !cashRowsById[id]) || $('#drawer').open) return;
   peekRow?.classList.remove('peek-active');
   peekRow = li;
-  peekEl.innerHTML = isCase ? peekHtml(getCase(id)) : normalPeekHtml(cashRowsById[id]);
+  const info = Finora.views.orderStatus.fact(id);
+  peekEl.innerHTML = info ? Finora.views.orderStatus.peek(info) : isCase ? peekHtml(getCase(id)) :
+    `<p>${esc(id)} · Chưa có đủ dữ liệu chi tiết.</p>`;
   peekEl.classList.add('on');
   li.classList.add('peek-active');
   const pop = cashPopEl.getBoundingClientRect(), row = li.getBoundingClientRect();
@@ -214,7 +205,13 @@ function bindCash() {
   document.addEventListener('pointerover', event => {
     if (!canHover.matches) return;
     const item = event.target.closest?.('.cash-item[data-cash]');
-    if (item) { hideCashPeek(); openCash(item); return; }
+    if (item) {
+      if (item.contains(event.relatedTarget)) return;
+      clearTimeout(cashOpenTimer);
+      hideCashPeek();
+      cashOpenTimer = setTimeout(() => openCash(item), cashActive ? 85 : 250);
+      return;
+    }
     if (!inCash(event.target)) return;
     clearTimeout(cashTimer);
     const row = caseRow(event.target);
@@ -222,12 +219,14 @@ function bindCash() {
     else if (!row && !event.target.closest('#peek')) { clearTimeout(cashPeekTimer); cashPeekTimer = setTimeout(hideCashPeek, 120); }
   });
   document.addEventListener('pointerout', event => {
-    if (!canHover.matches || !inCash(event.target) || inCash(event.relatedTarget)) return;
-    closeCash();
+    if (!canHover.matches || !inCash(event.target)) return;
+    const item = event.target.closest?.('.cash-item[data-cash]');
+    if (item && !item.contains(event.relatedTarget)) clearTimeout(cashOpenTimer);
+    if (!inCash(event.relatedTarget)) closeCash();
   });
   document.addEventListener('focusin', event => {
     const item = event.target.closest?.('.cash-item[data-cash]');
-    if (item && canHover.matches) openCash(item);
+    if (item && canHover.matches && item.matches(':focus-visible')) openCash(item);
     else if (inCash(event.target)) clearTimeout(cashTimer);
   });
   document.addEventListener('focusout', event => { if (inCash(event.target) && !inCash(event.relatedTarget)) closeCash(0); });

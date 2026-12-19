@@ -1,39 +1,334 @@
-import { esc, money, rate, date, icon, badge, head, card, spark, empty, row, art } from './owner-ui.js';
-function trend(weekly) {
-  if (!weekly.length) return empty('Chưa có dữ liệu theo tuần trong kỳ này.');
-  const max = Math.max(
-    1,
-    ...weekly.flatMap((item) => [item.sales_vnd, item.received_vnd]).filter(Number.isFinite),
-  );
-  return `<div class="ow-legend"><span>Doanh thu bán hàng</span><span>Tiền đã về</span></div><div class="ow-trend">${weekly.map((item) => `<div class="ow-week"><div>${['sales_vnd', 'received_vnd'].map((key, idx) => `<i class="ow-bar b${idx}" style="--h:${Math.max(0, (100 * (item[key] || 0)) / max)}%" title="${money(item[key])}"></i>`).join('')}</div><small>${date(item.week).slice(0, 5)}</small></div>`).join('')}</div><details class="ow-details"><summary>Số liệu theo tuần</summary>${weekly.map((item) => row(date(item.week), `${money(item.sales_vnd)} / ${money(item.received_vnd)}`)).join('')}</details>`;
+import { balance, schedule, followUp, bindPosition, change, priority, channels as channelNames } from './owner-position.js';
+import { esc, money, rate, date, icon, badge, head, card, spark, empty, row } from './owner-ui.js';
+
+export const periods = [28, 7, 3, 1];
+
+function discrepancyNote({ cause, title, channel, label, partner, order_count }) {
+  const where = channel === 'POS' ? 'tại quầy' : channel === 'unknown' ? '' : `trên ${label}`;
+  const orders = `${order_count} đơn${where ? ` ${where}` : ''}`;
+  const notes = {
+    SETTLEMENT_LATE: partner
+      ? `${partner} chậm thanh toán ${order_count} đơn.`
+      : `${orders} quá hạn nhận tiền.`,
+    COD_NOT_REMITTED: `Chưa khớp tiền thu hộ của ${order_count} đơn với sao kê${partner ? ' · ' + partner : ''}.`,
+    PROVIDER_HOLD: `${partner || 'Đối tác'} đang giữ tiền của ${order_count} đơn.`,
+    FEE_OVERCHARGE: `${orders} bị trừ phí cao hơn hợp đồng.`,
+    SHIPPING_OMITTED: `${orders} thiếu phí giao hàng.`,
+    PAYOUT_NETTING: `${orders} cần đối chiếu căn cứ tính phạt.`,
+    DUPLICATE_CAPTURE: `${orders} bị thu tiền hai lần.`,
+    CANCEL_NOT_REFUNDED: `${orders} đã hủy, khách chưa được hoàn tiền.`,
+    FALSE_PAYMENT_SUCCESS: `${orders} báo đã thu, tiền chưa về.`,
+    PARTIAL_PAYMENT: `Khách trả thiếu tiền của ${orders}.`,
+    CHARGEBACK: `${orders} bị thu hồi tiền thanh toán.`,
+  };
+  return notes[cause] || `${title} · ${orders}.`;
 }
-export function dashboard(data, mid) {
-  const total = data.totals,
-    scope = mid
-      ? data.directory.find((item) => item.id === mid)?.name
-      : `${data.stores.length} cửa hàng`;
-  const stats = [
-    ['received_vnd', 'Tiền đã về', 'green', 'check'],
-    ['within_vnd', 'Đang trong hạn', 'blue', 'clock'],
-    ['overdue_vnd', 'Quá hạn cần kiểm tra', 'amber', 'warn'],
+
+function discrepancyList(items) {
+  return `<ul class="ow-discrepancies" role="list">${items
+    .map((item) => `<li class="ow-discrepancy">
+      <span class="tone-icon ${item.direction === 'excess' ? 'danger' : 'warn'}">${icon(item.direction === 'excess' ? 'coins' : 'clock')}</span>
+      <p>${esc(discrepancyNote(item))}</p>
+      <div class="ow-discrepancy-amount"><small>${item.direction === 'excess' ? 'Thu thừa sau phí' : 'Còn thiếu'}</small><strong>${money(item.amount_vnd)}</strong></div>
+    </li>`)
+    .join('')}</ul>`;
+}
+
+function discrepancies(items, limit) {
+  if (!items) return empty('Chưa có dữ liệu tổng hợp chênh lệch.');
+  if (!items.length) return empty('Chưa ghi nhận đơn có chênh lệch đã xác minh trong kỳ này.');
+  const visible = items.slice(0, limit);
+  const more = items.slice(limit);
+  return discrepancyList(visible) + (more.length
+    ? `<details class="ow-discrepancy-more"><summary>Xem thêm ${more.length} nhóm vấn đề</summary>${discrepancyList(more)}</details>`
+    : '');
+}
+
+const shortDate = iso => date(iso).slice(0, 5);
+function rangeLabel(week, start, end) {
+  // The API groups by Monday, including partial weeks on both ends of the selected period.
+  const sunday = new Date(Date.parse(week) + 6 * 86400000).toISOString().slice(0, 10);
+  const from = week < start ? start : week;
+  const to = sunday > end ? end : sunday;
+  return from === to ? shortDate(from) : `${shortDate(from)} – ${shortDate(to)}`;
+}
+
+const valueLabel = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+function tick(value) {
+  if (value >= 1e6) return valueLabel.format(value / 1e6) + ' tr';
+  if (value >= 1000) return valueLabel.format(value / 1000) + 'k';
+  return String(value);
+}
+export function weeklyChart({ weekly, start, end }, field) {
+  if (!weekly?.length) return empty('Chưa có dữ liệu theo tuần.');
+  const values = weekly.map(item => item[field]);
+  if (values.some(value => !Number.isFinite(value) || value < 0)) return empty('Chưa đủ dữ liệu để so sánh theo tuần.');
+  const peak = Math.max(...values);
+  const label = field === 'sales_vnd' ? 'doanh thu' : 'tiền về';
+  if (!peak) return empty(`Chưa ghi nhận ${label} trong kỳ này.`);
+  const unit = Math.max(1, 10 ** Math.floor(Math.log10(peak / 4)));
+  const ceiling = Math.ceil(peak / (4 * unit)) * 4 * unit;
+  const grid = [4, 3, 2, 1, 0].map(i => `<div><span>${tick(ceiling * i / 4)}</span></div>`).join('');
+  const bars = weekly.map(({ week }, index) => {
+    const dates = rangeLabel(week, start, end);
+    const height = 100 * values[index] / ceiling;
+    return `<button type="button" class="ow-week" style="--height:${height}%;--delay:${Math.round(Math.sqrt(index)*32)}ms"
+      aria-label="${dates}, ${money(values[index])}" aria-pressed="${index === values.indexOf(peak)}">
+      <i></i><span class="ow-bar-tip" data-range="${dates}">${money(values[index])}</span><span class="ow-week-label">${dates.slice(0, 5)}<span class="ow-end-date">${dates.slice(5)}</span></span>
+    </button>`;
+  }).join('');
+  return `<div class="ow-chart-body"><div class="ow-grid-lines" aria-hidden="true">${grid}</div>
+    <div class="ow-bars" role="group" aria-label="So sánh ${label} từng tuần trong kỳ">${bars}</div></div>`;
+}
+
+function trendValues(data, field) {
+  const title = field === 'sales_vnd' ? 'Doanh thu bán hàng' : 'Tiền về theo ngày ghi có';
+  return `<div class="ow-trend-summary" aria-live="polite" aria-atomic="true">
+    <h2>${title}</h2><div><strong class="ow-total">${money(data.totals[field])}</strong>
+      ${change(data.totals[field], data.previous?.[field])}</div>
+  </div>${weeklyChart(data, field)}`;
+}
+
+function charts(data, field) {
+  return `<div class="op-report-grid op-charts">
+    <section class="ow-card ow-trend">
+      <div class="op-switch" role="group" aria-label="Chỉ số theo tuần">
+        <button type="button" data-series="sales_vnd" aria-pressed="${field === 'sales_vnd'}" aria-controls="ow-series">Doanh thu</button>
+        <button type="button" data-series="received_vnd" aria-pressed="${field === 'received_vnd'}" aria-controls="ow-series">Tiền về</button>
+      </div>
+      <div id="ow-series">${trendValues(data, field)}</div>
+    </section>
+    ${card('Doanh thu theo kênh', distribution(data), badge(`${data.channels.length} kênh`))}
+  </div>`;
+}
+
+const percent = new Intl.NumberFormat('vi-VN', { style: 'percent', maximumFractionDigits: 1 });
+export function distribution({ channels, totals }) {
+  if (!channels.length) return empty('Chưa có doanh thu theo kênh.');
+  const sales = totals.sales_vnd;
+  const valid = Number.isFinite(sales) && sales > 0 && channels.every(row => Number.isFinite(row.sales_vnd) && row.sales_vnd >= 0)
+    && channels.reduce((sum, item) => sum + item.sales_vnd, 0) === sales;
+  if (!valid) return channels.map(item => row(item.label, money(item.sales_vnd))).join('');
+  const ordered = [...channels].sort((a, b) => b.sales_vnd - a.sales_vnd);
+  let offset = 0;
+  const slices = ordered.map((item, index) => {
+    const size = item.sales_vnd / sales * 100;
+    const gap = ordered.length > 1 ? Math.min(1, size / 6) : 0;
+    const slice = `<circle class="ow-slice" data-sector="${index}" cx="100" cy="100" r="78" pathLength="100"
+      stroke-dasharray="${size - gap} 100" stroke-dashoffset="${-offset - gap / 2}"/>`;
+    offset += size;
+    return slice;
+  }).join('');
+  const legend = ordered.map(({ label, sales_vnd }, index) =>
+    `<button type="button" class="ow-key" data-sector="${index}" aria-pressed="false">
+      <i></i><span>${esc(channelNames[label] || label)}</span><strong>${percent.format(sales_vnd / sales)}</strong>
+      <small>${money(sales_vnd)}</small></button>`).join('');
+  return `<div class="ow-distribution">
+    <div class="ow-ring"><svg viewBox="0 0 200 200" fill="none" aria-hidden="true">${slices}</svg>
+      <div class="ow-ring-label"><span>Tổng cộng</span><strong>${money(sales)}</strong></div>
+    </div><div class="ow-legend">${legend}</div></div>`;
+}
+
+// Mouse and keyboard preview a segment. Tap/click pins it until a second tap.
+export function bindDashboard(root, currentModel) {
+  let field = 'sales_vnd';
+  bindPosition(root);
+  function highlight(group, item) {
+    const index = item?.dataset.sector;
+    for (const mark of group.querySelectorAll('[data-sector]')) {
+      mark.classList.toggle('highlight', mark.dataset.sector === index);
+    }
+    const label = group.querySelector('.ow-ring-label');
+    const key = group.querySelector('.ow-key.highlight');
+    label.querySelector('span').textContent = key?.querySelector('span').textContent || 'Tổng cộng';
+    label.querySelector('strong').textContent = key?.querySelector('small').textContent || label.dataset.total;
+  }
+  function setSegment(event) {
+    const target = event.target.closest('[data-sector]');
+    if (!target || target.contains(event.relatedTarget)) return;
+    const group = target.closest('.ow-distribution');
+    const label = group.querySelector('.ow-ring-label');
+    label.dataset.total ||= label.querySelector('strong').textContent;
+    const pinned = group.querySelector('[aria-pressed="true"]');
+    const key = group.querySelectorAll('.ow-key')[Number(target.dataset.sector)];
+    if (event.type === 'click') {
+      pinned?.setAttribute('aria-pressed', 'false');
+      key.setAttribute('aria-pressed', String(key !== pinned));
+      highlight(group, key === pinned ? null : key);
+    } else {
+      highlight(group, event.type === 'pointerout' || event.type === 'focusout' ? pinned : target);
+    }
+  }
+  for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout', 'click']) {
+    root.addEventListener(type, setSegment);
+  }
+  root.addEventListener('click', event => {
+    const series = event.target.closest('[data-series]');
+    if (series && currentModel() && field !== series.dataset.series) {
+      field = series.dataset.series;
+      for (const option of series.parentElement.children) option.setAttribute('aria-pressed', String(option === series));
+      root.querySelector('#ow-series').innerHTML = trendValues(currentModel(), field);
+    }
+    const bar = event.target.closest('.ow-week');
+    if (bar) for (const item of bar.parentNode.children) item.setAttribute('aria-pressed', String(item === bar));
+    const help = event.target.closest('.ow-method-toggle');
+    if (help) {
+      const panel = root.querySelector('#ow-method');
+      panel.hidden = !panel.hidden;
+      help.setAttribute('aria-expanded', String(!panel.hidden));
+    }
+    const reports = event.target.closest('.ow-reports-toggle');
+    if (reports) {
+      const panel = root.querySelector('#ow-reports');
+      panel.hidden = !panel.hidden;
+      reports.setAttribute('aria-expanded', String(!panel.hidden));
+    }
+    const expand = event.target.closest('.ow-expand');
+    if (expand) {
+      const expanded = expand.closest('.ow-comparison').classList.toggle('expanded');
+      expand.setAttribute('aria-expanded', String(expanded));
+      expand.querySelector('span').textContent = expanded ? 'Thu gọn' : 'Chi tiết';
+    }
+    const sort = event.target.closest('[data-store-sort]');
+    if (sort) {
+      const table = sort.closest('table');
+      const th = sort.closest('th');
+      const ascending = th.getAttribute('aria-sort') === 'descending';
+      const index = th.cellIndex;
+      table.querySelectorAll('[aria-sort]').forEach(el => el.removeAttribute('aria-sort'));
+      th.setAttribute('aria-sort',ascending ? 'ascending' : 'descending');
+      const body = table.tBodies[0];
+      const value = tr => tr.cells[index].dataset.value;
+      [...body.rows].sort((a,b) => {
+        const x = value(a), y = value(b);
+        if (!x || !y) return Number(!!y) - Number(!!x);
+        return (Number(x) - Number(y)) * (ascending ? 1 : -1);
+      }).forEach(tr => body.append(tr));
+    }
+  });
+  return () => field;
+}
+
+function comparison({ stores, totals, position, end }, mid) {
+  const columns = [
+    ['Doanh thu', 'sales_vnd'], ['Đã về', 'received_vnd'], ['Trong hạn', 'transit_vnd'],
+    ['Cần kiểm tra', 'short_vnd'], ['Hoàn khách', 'refund_vnd'],
+    ['Phí thực tế', 'fee_bps'], ['Theo tuần', 'weekly_sales_vnd'],
   ];
-  const peak = Math.max(1, ...data.stores.map((shop) => shop.sales_vnd || 0));
-  return (
-    head(
-      'Tổng quan dòng tiền',
-      `${scope} · Từ ${date(data.start)} đến ${date(data.end)}`,
-      `<label class="ow-control">${icon('calendar')}<select id="ow-period" aria-label="Kỳ báo cáo"><option value="28d" ${data.period === '28d' ? 'selected' : ''}>28 ngày qua</option><option value="7d" ${data.period === '7d' ? 'selected' : ''}>7 ngày qua</option></select></label>`,
-    ) +
-    `<div class="ow-hero-grid"><section class="ow-card ow-balance"><div class="ow-section"><h2>Tổng tiền phải nhận</h2>${badge('Theo đối soát')}</div><strong class="ow-big">${money(total.due_vnd)}</strong><div class="ow-meter" aria-hidden="true">${stats.map(([key, , tone]) => `<i class="${tone}" style="flex:${Math.max(0, total[key] || 0)}"></i>`).join('')}</div><div class="ow-stats">${stats.map(([key, label, tone, symbol]) => `<div class="${tone}"><span>${icon(symbol)}${label}</span><strong>${money(total[key])}</strong></div>`).join('')}</div></section>
- <section class="ow-action"><div>${icon('inbox')} Chủ doanh nghiệp</div>${art('check')}<h2>${data.approvals_count ? `${esc(data.approvals_count)} hồ sơ chờ duyệt` : 'Đã hết hồ sơ chờ duyệt'}</h2><p>${data.approvals_count ? 'Kế toán đã duyệt bước 1. Bạn xem bằng chứng trước khi quyết định.' : 'Khi có hồ sơ cần bạn quyết định, Finora sẽ hiển thị tại đây.'}</p><a class="ow-btn dark" href="#owner-approvals">Mở hộp duyệt ${icon('arrow')}</a></section></div>` +
-    card(
-      'So sánh cửa hàng',
-      `<p class="ow-sub">Doanh thu bán hàng: <strong>${money(total.sales_vnd)}</strong>${total.refund_vnd > 0 ? ` · Phải hoàn khách: <strong>${money(total.refund_vnd)}</strong>` : ``}. Chọn cửa hàng để lọc.</p><div class="ow-table-wrap" tabindex="0" aria-label="Bảng so sánh cửa hàng, có thể cuộn ngang"><table class="ow-table"><thead><tr>${['Cửa hàng', 'Doanh thu bán hàng', 'Tiền đã về', 'Trong hạn', 'Quá hạn', 'Phí hiệu dụng', 'Xu hướng tuần'].map((name) => `<th scope="col">${name}</th>`).join('')}</tr></thead><tbody>${data.stores.map((shop) => `<tr><th scope="row"><button class="ow-shop" data-ow="shop" data-key="${esc(shop.id)}"><b>${icon('shop')}</b><span>${esc(shop.name)}<small>${esc(shop.id)}</small></span></button></th><td><strong>${money(shop.sales_vnd)}</strong><i class="ow-mini" style="--w:${(Math.max(0, shop.sales_vnd || 0) / peak) * 100}%"></i></td><td>${money(shop.received_vnd)}</td><td>${money(shop.within_vnd)}</td><td>${money(shop.overdue_vnd)}</td><td>${rate(shop.fee_bps)}</td><td>${spark(shop.weekly_sales_vnd)}</td></tr>${shop.refund_vnd > 0 ? `<tr class="ow-refund"><td colspan="7">${icon('warn')} ${esc(shop.name)} phải hoàn khách <strong>${money(shop.refund_vnd)}</strong></td></tr>` : ''}`).join('')}</tbody></table></div>`,
-      mid
-        ? '<button class="ow-link" data-ow="all">Xem tất cả cửa hàng</button>'
-        : badge(`${data.stores.length} cửa hàng`),
-    ) +
-    `<div class="ow-pair">${card('Doanh thu và tiền về theo tuần', trend(data.weekly))}${card('Doanh thu theo kênh', data.channels.length ? data.channels.map((item) => `<div class="ow-rail">${row(item.label, money(item.sales_vnd))}<i style="--w:${(100 * (item.sales_vnd || 0)) / (total.sales_vnd || 1)}%"></i></div>`).join('') + row('Tổng doanh thu bán hàng', money(total.sales_vnd)) + row('Ghi có ngoài bán hàng (tách riêng)', money(total.non_sales_vnd)) + row('Phí hiệu dụng toàn kỳ', rate(total.fee_bps)) : empty('Chưa có doanh thu theo kênh.'))}</div>
- <div class="ow-pair">${card('Vấn đề kế toán báo chủ', data.issues.length ? data.issues.map((item) => `<div class="ow-issue"><div><strong>${esc(item.title)}</strong><p>${esc(data.directory.find((shop) => shop.id === item.merchant_id)?.name)} · ${esc(item.assignee)}</p></div><strong>${money(item.amount_vnd)}</strong></div>`).join('') : empty('Không có cảnh báo được báo lên trong kỳ.'))}${card('Tiền về có bằng chứng', row('Tự về, không quy công xử lý', money(data.recovered.self_arrived_vnd)) + row('Về sau xử lý', money(data.recovered.after_intervention_vnd)) + row('MÔ PHỎNG · không cộng vào tiền thật', money(data.recovered.simulated_vnd)))}</div>`
-  );
+  const rows = stores.map(shop => {
+    const current = position?.stores.find(item => item.merchant_id === shop.id);
+    const data = { ...shop, ...current };
+    return `<tr>
+      <th scope="row"><button class="ow-shop" data-ow="shop" data-key="${esc(shop.id)}">
+        <b>${icon('shop')}</b><span>${esc(shop.name)}<small>${esc(shop.location || shop.id)}</small></span>
+      </button></th>
+      ${columns.map(([label,key]) => `<td data-label="${label}" data-value="${Number.isFinite(data[key]) ? data[key] : ''}" class="${data[key] ? 'has-'+key : ''}">${key === 'weekly_sales_vnd' ? spark(data[key]) : key === 'fee_bps' ? rate(data[key]) : money(data[key])}</td>`).join('')}
+    </tr>`;
+  }).join('');
+  const headers = columns.map(([label,key]) => {
+    const sortable = !mid && stores.length > 1 && key !== 'weekly_sales_vnd';
+    return `<th scope="col">${sortable ? `<button type="button" data-store-sort="${key}" title="Sắp xếp theo ${label.toLowerCase()}">${label}${icon('down')}</button>` : label}</th>`;
+  }).join('');
+  return `<section class="ow-card ow-comparison">
+    <header class="ow-section"><h2>${mid ? 'Chi tiết cửa hàng' : 'So sánh cửa hàng'}</h2><div class="ow-actions">
+      ${mid ? '<button class="ow-link" data-ow="all">Xem tất cả cửa hàng</button>' : ''}
+      <button class="ow-expand" type="button" aria-controls="ow-comparison" aria-expanded="false"><span>Chi tiết</span>${icon('expand')}</button>
+    </div></header>
+    <p class="op-muted">Doanh thu, tiền đã về và phí theo kỳ. Các khoản đang theo dõi tính đến ${shortDate(end)}, gồm cả kỳ trước.</p>
+    <div id="ow-comparison" class="ow-table-wrap"><table class="ow-table">
+      <thead><tr><th scope="col">Cửa hàng</th>${headers}</tr></thead><tbody>${rows}</tbody>
+    </table></div>
+    <div class="ow-accounting">${row('Tỷ lệ phí thanh toán thực tế', rate(totals.fee_bps))}${row('Ghi có ngoài bán hàng', money(totals.non_sales_vnd))}</div>
+  </section>`;
+}
+
+function reports({issues = [], directory}) {
+  if (!issues.length) return '';
+  return `<section id="ow-reports" class="ow-card" hidden>
+    <h2>Kế toán báo chủ</h2><p class="op-muted">Thông báo của các cửa hàng đang xem, không lọc theo kỳ.</p>
+    <ul>${issues.map(issue => {
+      const name = directory.find(item => item.id === issue.merchant_id)?.name;
+      return `<li><strong>${esc(issue.title)}</strong>
+        <small>${esc(name || issue.merchant_id)} · ${esc(issue.assignee || 'Chưa rõ người báo')}</small>
+        ${Number.isFinite(issue.amount_vnd) ? `<b>${money(issue.amount_vnd)}</b>` : ''}</li>`;
+    }).join('')}</ul>
+  </section>`;
+}
+
+function recovery({ recovered, start, end }) {
+  if (!recovered) return '';
+  return `<details class="ow-recovery"><summary>Tiền về sau xử lý <strong>${money(recovered.after_intervention_vnd)}</strong>${icon('chevron')}</summary>
+    <p>${date(start)} – ${date(end)} · Hồ sơ đã đóng theo ngày chứng từ hoặc ngày chốt xác minh.</p>
+    ${Number.isInteger(recovered.received_cases) ? row('Hồ sơ có chứng từ tiền về', recovered.received_cases) : ''}
+    ${Number.isInteger(recovered.attributed_vnd) ? row('Trong tiền về sau xử lý, có mã tham chiếu khớp', money(recovered.attributed_vnd)) : ''}
+    ${row('Tiền tự về', money(recovered.self_arrived_vnd))}
+    ${Number.isInteger(recovered.refund_cases) ? row('Đã hoàn cho khách · ' + recovered.refund_cases + ' hồ sơ', money(recovered.refunded_vnd)) : ''}
+    ${row('Mô phỏng, không tính vào tiền về', money(recovered.simulated_vnd))}
+    <p>Các khoản tiền về đã được đối chiếu riêng. Không cộng thêm vào tổng ghi có.</p>
+  </details>`;
+}
+
+function rejectedRefunds(item) {
+  if (!item) return '';
+  const known = item.cases > 0 && Number.isSafeInteger(item.amount_vnd) && item.amount_vnd > 0;
+  return `<details class="ow-recovery"><summary>Đề xuất hoàn bị từ chối
+    <strong>${known ? money(item.amount_vnd) : 'Chưa có căn cứ'}</strong>${icon('chevron')}</summary>
+    ${known ? row('Hồ sơ có quyết định từ chối trong kỳ', item.cases) : '<p>Chưa có hồ sơ đủ bằng chứng từ chối trong kỳ này.</p>'}
+    <p>Chỉ tính bản hiện hành có người từ chối và nhật ký khớp, còn phải hoàn, chưa có lệnh chờ. Loại hồ sơ đã hoàn hoặc đã đổi phiên bản.</p>
+    <p>Giá trị đề xuất bị từ chối chưa chứng minh khoản chi sai đã được ngăn chặn hay số tiền tiết kiệm.</p>
+  </details>`;
+}
+
+function report(data, periodLabel) {
+  const { totals, previous } = data;
+  return `<section class="op-report">
+    <header class="ow-section"><h2>Báo cáo trong kỳ</h2><span class="ow-meta">${icon('calendar')} ${periodLabel}</span></header>
+    <div class="op-report-grid">
+      <section class="ow-card op-reconcile"><h2>Đối soát tiền bán hàng</h2>
+        ${row('Phải nhận sau phí theo đơn trong kỳ',money(totals.due_vnd))}
+        ${row('Đã về theo ngày ghi có',money(totals.received_vnd))}
+        ${change(totals.received_vnd,previous?.received_vnd)}
+        ${row('Đơn trong kỳ còn trong hạn',money(totals.within_vnd))}
+        ${recovery(data)}
+        ${rejectedRefunds(data.rejected_refunds)}
+      </section>
+      <section class="ow-card ow-issues"><header class="ow-section"><h2>Chênh lệch phát sinh trong kỳ</h2></header>
+        ${totals.refund_vnd > 0 ? `<div class="ow-customer">${icon('refund')}Hoàn khách theo đơn trong kỳ <strong>${money(totals.refund_vnd)}</strong></div>` : ''}
+        ${discrepancies(data.discrepancies,3)}
+        ${totals.refund_vnd > 0 ? '<p class="op-muted">Hoàn đủ tiền khách đã trả. Thu thừa sau phí là số đối chiếu của cùng giao dịch.</p>' : ''}
+      </section>
+    </div>
+  </section>`;
+}
+
+export function periodControl(data) {
+  return `<label class="ow-control">${icon('calendar')}<select id="ow-period" aria-label="Kỳ báo cáo">
+    ${periods.map(days => `<option value="${days}d" ${data.period === days+'d' ? 'selected' : ''}>${days} ngày qua</option>`).join('')}
+  </select></label>`;
+}
+
+function watchedAlerts(rows = []) {
+  if (!rows.length) return '';
+  const top = rows[0];
+  return `<details class="wm-alert"><summary>${icon('bell')}<span>${rows.length} nhóm chênh lệch chạm ngưỡng · ${esc(top.store_name)} · ${money(top.amount_vnd)}</span></summary>
+    <p>So với ngưỡng riêng của từng cửa hàng theo ngày bán trong kỳ. Các khoản này đã có trong báo cáo.</p>
+    ${rows.map(row => `<div><b>${esc(row.store_name)} · ${esc(row.label)} · ${esc(row.title)}</b>
+    <span>${row.order_count} đơn · ${row.direction === 'excess' ? 'Thừa sau phí' : 'Thiếu'} ${money(row.amount_vnd)} · Ngưỡng ${money(row.threshold_vnd)}</span></div>`).join('')}</details>`;
+}
+
+export function dashboard(data, mid, field = 'sales_vnd', preview = false) {
+  const scope = mid ? data.directory.find(item => item.id === mid)?.name : `${data.stores.length} cửa hàng`;
+  const periodLabel = data.start === data.end ? `Ngày ${date(data.end)}` : `${date(data.start)} – ${date(data.end)}`;
+  const period = periodControl(data);
+  const pending = data.approvals_count;
+  const alerts = data.issues?.length;
+  const alertButton = alerts ? `<button type="button" class="ow-reports-toggle" aria-label="Kế toán báo ${alerts} vấn đề" aria-expanded="false" aria-controls="ow-reports">${icon('bell')}<span>Kế toán báo ·</span>${alerts}</button>` : '';
+  const approval = `<a class="ow-btn primary${pending === 0 ? ' cleared' : ''}" href="#owner-approvals">${icon('inbox')}${pending > 0 ? `<span>${pending} hồ sơ chờ <span class="ow-pending-long">bạn </span>ký</span>` : 'Hộp duyệt'}${icon('arrow')}</a>`;
+  return head('Dòng tiền', `${scope} · ${periodLabel}`, `<div class="ow-actions">${period}${alertButton}${approval}</div>`) +
+    (data.lagging_stores?.length ? `<details class="wm-alert"><summary>${data.lagging_stores.length} cửa hàng chưa đủ dữ liệu đến ngày ${date(data.end)}</summary>
+    ${data.lagging_stores.map(store => `<div>${esc(store.name)} · Đã chốt đến ${date(store.through)}</div>`).join('')}</details>` : '') +
+    watchedAlerts(data.watched) + reports(data) + balance(data) + priority(data) + charts(data, field) +
+    (data.position ? `<div class="op-overview">${schedule(data)}${followUp(data, preview)}</div>` :
+      empty('Chưa có lịch tiền về và số theo dõi xuyên kỳ. Vui lòng cập nhật dịch vụ dữ liệu để xem đủ các khoản.')) +
+    comparison(data, mid) + report(data, periodLabel);
 }
