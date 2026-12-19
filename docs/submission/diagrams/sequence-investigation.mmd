@@ -1,0 +1,37 @@
+sequenceDiagram
+ actor K as Kế toán
+ participant W as Web
+ participant A as API và luật
+ participant D as Dữ liệu
+ participant T as AI
+ K->>W: Mở Finora
+ W->>A: GET /api/session
+ opt Chưa có phiên hoặc phiên hết hạn · 401
+ W->>A: GET /api/session/accounts
+ A-->>W: Ba tài khoản demo
+ K->>W: Chọn Nguyễn Thu Mai
+ W->>A: POST /api/session với account_id
+ A-->>W: Danh tính và cookie HttpOnly đã ký
+ end
+ W->>A: GET /api/account
+ A-->>W: Các cửa hàng được giao
+ K->>W: Mở hồ sơ
+ W->>A: GET K/workspace
+ break Thiếu phiên hoặc ngoài phạm vi
+ A-->>W: 401 hoặc 403
+ end
+ A->>D: Đọc bản chốt và chứng từ của cửa hàng
+ D-->>A: Số tiền, hạn và nghĩa vụ
+ A-->>W: Hồ sơ và kết quả hiện có
+ opt Cần chạy lại điều tra
+ W->>A: POST K/investigation/run
+ A->>A: Xác định điều khoản theo hồ sơ
+ A->>T: Ngữ cảnh đã lọc và công cụ chỉ đọc
+ T->>A: Hỏi chứng từ trong phạm vi
+ A-->>T: Các trường được phép đọc
+ T-->>A: Nhận định và nguồn
+ A->>A: Kiểm số, nguồn, phản chứng và phiên bản
+ A->>D: Lưu báo cáo đã kiểm hoặc mẫu dự phòng
+ A-->>W: Trả kết quả kèm nguồn
+ end
+ W-->>K: Đối chiếu chứng từ và phần còn thiếu

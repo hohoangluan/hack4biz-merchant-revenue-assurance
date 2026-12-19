@@ -1,134 +1,141 @@
-# Finora — Prompt Engineering Document (#8)
+# Finora | Prompt, giới hạn quyết định và kiểm soát đầu ra
 
-**Hack4Biz S1 · Round 2 · Topic 2 — AI Merchant Revenue Assurance (VPBank).** Tài liệu phân biệt ba lớp: chỉ dẫn trong prompt, điều kiện backend thực sự kiểm tra, và quyết định nghiệp vụ chỉ người có thẩm quyền mới được thực hiện. C02 là nguồn sự thật về tiền, hạn và trạng thái; C14 cung cấp ngữ cảnh, không biến ví dụ quá khứ thành chứng từ của vụ đang xét.
+Mục 8 · Mỗi liên kết mở mã nguồn của phiên bản này. Văn bản trong tệp prompt là chỉ dẫn cho mô hình. Quyền, số tiền, ngày, tập phương án, điều kiện ký và việc giữ hồ sơ do mã kiểm tra độc lập. [Kết quả và sai sót đã đo](evaluation.md).
 
-## Runtime dùng chung
+### Runtime và phạm vi
 
-| Thuộc tính | C03 Investigation, C05 Recovery, C07 Optimization |
-|---|---|
-| Model / endpoint | Cùng runtime `OpenAICompatibleLLM`; model đọc từ `AGENT_MODEL`, URL từ `AGENT_API_URL`, Bearer từ `AGENT_API_KEY`. Không hard-code tên model. Gửi HTTP `POST` OpenAI-compatible Chat Completions: thêm `/chat/completions` nếu base kết thúc `/v1`, nếu không thêm `/v1/chat/completions`. Biến tiến trình ưu tiên hơn `.env`; không công bố giá trị `.env`. |
-| Tham số | `temperature=0.2`, `response_format={"type":"json_object"}`; không gửi `max_tokens`/`max_completion_tokens`, `top_p`, `seed` hay `tool_choice`. Chỉ có `tools` trong body khi danh sách khác rỗng. JSON mode không phải schema enforcement từ nhà cung cấp: backend tự parse và kiểm `check_schema`. |
-| Timeout / retry | `FINORA_AI_TIMEOUT`, mặc định **180 s** cho vòng gọi một agent (không gồm toàn bộ nghiệp vụ). Mỗi `complete` có budget `min(remaining, 120 s)` và tối đa hai HTTP attempt trong cùng budget; retry lỗi mạng/timeout, HTTP 408/429/5xx, không retry lỗi parse/schema hay từ chối HTTP khác. Không theo redirect. Request dùng timeout còn lại; không phải bảo đảm cứng cho thời gian wall-clock của toàn HTTP stream. |
-| Tool-loop | `MAX_ROUNDS=6` lần gọi model. Một response có thể xin tối đa 6 tool call; round 6 không thực thi tool nữa. C03 giới hạn riêng 6 tool call thực thi cho cả run. C05/C07 không khai báo tool. Runtime không cấp tool ghi, duyệt, gửi hay chuyển tiền. |
-| `live`, `cached`, `off` | `live`: không đọc/ghi `AgentCache`. `cached` (mặc định): thử đọc Z/AI cache nếu agent có cache và `case_version`, cache miss mới gọi live nếu cấu hình model tồn tại; lỗi đi fallback. `off`: runner trả `disabled`, không gọi model. Đây là replay cache, không phải chế độ `replay` riêng; `ScriptedLLM` là client test, không phải model mặc định. Các artifact ứng dụng có cơ chế tái sử dụng riêng, mô tả dưới. |
-| Scope và lỗi | Tool phải có tên trong allowlist, đối số đúng schema và chạy qua merchant/case scope; runner từ chối object có trường `merchant_id` lệch. Không xuất credential trong lỗi runtime. JSON không parse được → `invalid_response`; JSON parse được nhưng sai schema/scope → `validation_failed`; timeout do runner → `timeout`; lỗi mạng hoặc timeout bị transport gộp → `model_or_tool_unavailable`. |
+- [agents/llm.py:116](../../src/backend/agents/llm.py#L116) đọc AGENT_MODEL, AGENT_API_URL và bí mật từ môi trường ưu tiên hơn .env. Cấu hình đo được là cx/gpt-6.1-terra qua 9router cổng 20129. OpenAI-compatible Chat Completions, temperature 0.2, response_format json_object, không đặt seed, max_tokens, top_p hay tool_choice. Chỉ gửi tools khi có. Tối đa hai lần HTTP trong cùng ngân sách ≤45 giây mỗi complete, retry lỗi mạng, 408/429/5xx, cấm redirect. Không gửi khóa vào log.
+- [agents/runner.py:77](../../src/backend/agents/runner.py#L77) dùng system từ file và user JSON đã lọc, kiểm schema cục bộ và merchant_id/merchantId. FINORA_AI_TIMEOUT mặc định 75 giây mỗi vòng chạy, tối đa 6 lượt model, ≤6 yêu cầu tool mỗi phản hồi, lượt cuối không cấp tool. Hết thời gian, sai JSON/schema, sai scope, lỗi model hoặc quá lượt thì dùng fallback của caller. Không có quyền ghi hay duyệt. `off` trả disabled, `cached` mặc định chỉ đọc/ghi AgentCache nếu có cache và case_version, miss có thể gọi mạng. `live` bỏ AgentCache. Cache theo merchant và hash agent, case, knowledge, policy, prompt version, model tại [agents/cache.py:11](../../src/backend/agents/cache.py#L11). Artifact ứng dụng có vòng đời riêng. Phân biệt source của report, stop_reason của runner, nguồn từng đoạn và receipt Gemini.
+- [agents/pii.py:80](../../src/backend/agents/pii.py#L80) chặn khóa nhạy cảm, free text nguồn, email/điện thoại và giá trị cá nhân đã biết. omit bỏ free text, scan giữ phần hệ thống soạn đã rà, guard còn loại chuỗi có dấu hiệu riêng tư trong các trường đó. C03/C05 dùng thêm tập nhạy cảm theo merchant. Đây là heuristic. Khi gửi tới mô hình, `guard` ẩn toàn bộ trường ghi chú cá nhân. Ghép cột và tư vấn chủ cửa hàng còn giới hạn đầu vào theo danh sách cho phép.
 
-**Ranh giới PII.** `pii.py` tách (1) trường danh tính/liên hệ như buyer/customer/payer name, phone, address, email và các dạng key đã chuẩn hóa; (2) free text nguồn như `memo`, `description`, `latest_note`, `buyer_note`, `failure_reason`, `hold_reason`; (3) text soạn trong Finora như `note`, `statement`, `explanation`, `draft_message_vi`, v.v. Nhóm (1) và (2) bị thay bằng `[redacted]` khi còn hiện diện; nhiều trường nguồn đã không nằm trong allowlist C03. `guard` cho input/tool output: trên các slot authored đã nhận diện, bỏ text có dấu hiệu tên/địa chỉ/liên hệ; `scan` giữ text authored nhưng thay giá trị nhạy cảm biết trước và regex email/phone. `omit` mặc định không giữ free text. C03/C05 đưa thêm tập PII buyer đã đọc từ snapshot đúng merchant; C07 dùng metrics/alert/owner context, không đưa dòng buyer gốc. Đây là lọc theo key, giá trị đã biết và heuristic, không phải nhận diện mọi tên/địa chỉ hay bộ lọc injection ngữ nghĩa.
+### Sáu agent qua runner
 
-## C03 — Investigation
-
-**System prompt đang chạy:** [`investigation.v3.md`](../../src/backend/agents/prompts/investigation.v3.md), version `v3`. **Trích nguyên văn** (Role và điều kiện abstain):
-
-> Your job is to add what the engine cannot: read the source records, find evidence that supports **and evidence that contradicts** the engine's view, name the data that is missing and who holds it, notice when business knowledge or similar past cases point to a different cause, and explain the case in plain Vietnamese for two readers.
-
-> If no tool returned usable evidence, return `{"claims": [], "ai_assessment": "insufficient"}`.
-
-**Input.** `case` (`CaseRef`: ID merchant/case/release, finding/obligation IDs, mã/trạng thái nguyên nhân, `money_state`, `amount_at_stake_vnd`, cờ tiền khách/sổ sách, bước lệch), `cause_codes`, `allowed_source_fields`, `contract_ids` của đơn trong scope, `task_kinds`. Không gửi toàn bộ snapshot; `CaseScope` chỉ mở neighborhood của case trong release khớp merchant, snapshot, policy, thời điểm. `read_records` giới hạn trường bằng `RECORD_FIELDS`: sales order, payment, refund, COD, settlement/header/line, bank statement, AR subledger; chủ yếu là trạng thái, ngày, kênh/đối tác, giá trị kế toán. Không đưa description hay buyer contact. Policy/catalog là ngữ cảnh; contract riêng đúng case có thể cấp trường cho claim.
-
-| Tool chỉ đọc | Schema đối số thực (object đóng) | Kết quả / giới hạn |
+| Agent và nguồn system | Quyết định, đầu vào và tool | Kiểm tra, thoái lui và ví dụ |
 |---|---|---|
-| `read_trace` | `{case_key: text!}` | Checkpoint, expected/actual/deduction, refs nguồn đúng scope; tối đa 30. |
-| `read_records` | `{ref_list: text[0..16]!, fields: text[0..16]!}` | Chỉ refs trong case và các field có mặt trong allowlist theo collection. Không đọc qua merchant. |
-| `search_link_candidates` | `{case_key: text!}` | Link và ứng viên/xung đột xếp theo code, tối đa 30. |
-| `read_policy` | `{contract_id?: text, code?: text}` | Runtime đòi đúng một trường; contract thuộc đơn và merchant, hoặc code trong case. Taxonomy/playbook không claimable. |
-| `search_knowledge` | `{subject: {channel?, partner?, code?, fee_type?, account?, step?}!}` | Mỗi giá trị subject là `text`; tối đa 5 item C14, không claimable. Hiện `statement` bị `[redacted]` ngay trong tool; model vẫn nhận metadata như tier/subject/version. |
-| `find_similar_cases` | `{case_key: text!}` | Tối đa 5 case tương tự trong merchant/cut; `score`, `matched_features`, `outcome`, không claimable. |
-| `list_alerts` | `{}` | Tối đa 10 alert cùng merchant; loại/subject/metric/threshold, không claimable. |
+| C03 Investigation v4 · [agents/prompts/investigation.v4.md](../../src/backend/agents/prompts/investigation.v4.md#L1) · [investigation/api.py:67](../../src/backend/investigation/api.py#L67), [investigation/agent.py:21](../../src/backend/investigation/agent.py#L21) | Case, mã nguyên nhân, trường được phép, hợp đồng, loại task, review_feedback. Tám tool chỉ đọc bên dưới. Xuất claims, đánh giá, hai lời giải thích, dữ liệu thiếu, câu hỏi và giả thuyết. | [investigation/validate.py:147](../../src/backend/investigation/validate.py#L147) kiểm claim trên trường đã đọc, thay câu thiếu căn cứ, loại phản chứng sai đích. Sai tiền/trạng thái/mã hoặc phản chứng bị loại làm mất tin cậy diễn giải. Không có claim đúng → no_valid_claims. Có conflict hoặc review nhạy cảm thì giữ mẫu giải thích. Guard investigation có thể cho thử lại một lần khi review với gateway mới, nếu vẫn giữ thì dùng [investigation/fallback.py:83](../../src/backend/investigation/fallback.py#L83). Ví dụ hãng báo chuyển không đồng nghĩa ngân hàng báo có. |
+| C12 Policy v2 · [agents/prompts/policy.v2.md](../../src/backend/agents/prompts/policy.v2.md#L1) · [policy_agent/service.py:181](../../src/backend/policy_agent/service.py#L181) | Không tool. resolve_policy chạy cục bộ trước. Chỉ gửi guidance, deadline_state, topic/status, không gửi phụ lục, ID, số tiền, ngày hay liên hệ. AI viết summary và chọn topics. | Prompt yêu cầu hai câu ≤360 ký tự, schema 24–400 và 1–6 topic trong danh sách. Chặn số, ký hiệu, thông tin cá nhân, quyền phạt vô căn cứ, cam kết và tuyên bố hành động. Guard policy. Lỗi → fallback_summary, topics rỗng. Ví dụ hạn chưa biết thì xin chứng từ, không tự đặt ngày. |
+| C05 Recovery v5 · [agents/prompts/recovery.v5.md](../../src/backend/agents/prompts/recovery.v5.md#L1) · [recovery/agent.py:115](../../src/backend/recovery/agent.py#L115) | Không tool. Nhận case, cut, đơn, trace, hồ sơ nguồn, kết quả và gap C03, tri thức liên quan, ca gần, các option đủ điều kiện. Chọn OPT-n-prefix theo request, trả action_code, recoverable_vnd, amount_basis, knowledge_cited và tư vấn có ref. | [recovery/agent.py:118](../../src/backend/recovery/agent.py#L118), [recovery/checks.py:37](../../src/backend/recovery/checks.py#L37) khôi phục ID đầy đủ, đối chiếu action, tiền, basis và citation. Lịch sử chỉ được gợi chờ khi code cho phép, có dẫn chứng đủ điều kiện. Sai → [recovery/fallback.py:6](../../src/backend/recovery/fallback.py#L6) xếp hạng tất định, ưu tiên hoàn hợp lệ. [recovery/narrative.py:14](../../src/backend/recovery/narrative.py#L14) thay từng mục, giữ mẫu khi vướng chứng cứ. [recovery/advisory.py:83](../../src/backend/recovery/advisory.py#L83) kiểm số, ngày, ref và chỉ dẫn, giữ tối đa sáu mục. Ký/bàn giao qua C11 riêng. Ví dụ hoàn pending chỉ chờ tra lại. |
+| C07 Prevention v6 · [agents/prompts/prevention.v6.md](../../src/backend/agents/prompts/prevention.v6.md#L1) · [prevention/api.py:117](../../src/backend/prevention/api.py#L117) | Không tool. Theo kênh, mục tiêu và ràng buộc chủ, đối tác/phương thức, metrics, window, alerts, so sánh VPBank và mô phỏng từng decision. Chọn enum do code cấp. | [prevention/agent.py:42](../../src/backend/prevention/agent.py#L42) bỏ order_refs khỏi signal, xét đúng phân khúc, kiểm tỷ lệ, lợi ích và phí chưa biết. Thay riêng rationale, tradeoffs, câu hỏi, ghi chú VPBank, loại bước plan sai. Guard improvement giữ → tính lại từ lựa chọn đầu. Hết lựa chọn → blocked. process_change hiển thị giữ kênh và thử đổi quy trình tại [prevention/api.py:77](../../src/backend/prevention/api.py#L77). Có thể dùng lại artifact dù live nếu input_key trùng. |
+| Note v1 hiện tại · [agents/prompts/note.v1.md](../../src/backend/agents/prompts/note.v1.md#L1) · [presentation/note.py:55](../../src/backend/presentation/note.py#L55) | Không tool. Loader không ghim phiên bản, chọn số cao nhất theo [agents/prompts.py:18](../../src/backend/agents/prompts.py#L18). Tiêu đề vấn đề và tối đa bốn statement dùng được, tier khác verified. Quy ước verified hiện riêng. AgentCache theo context, timeout 30 giây. | Prompt yêu cầu 1–2 câu dưới 220 ký tự, schema 1–280. Kiểm số/ngày, trạng thái, hành động và guard knowledge. Không có facts → source none, ghi chú trống. Lỗi → nối tối đa hai fact đầu. Ví dụ nhắc kinh nghiệm đối soát, không xác nhận đã hoàn. API không luôn trả trace runner. |
+| Owner Advice v2 · [agents/prompts/owner_advice.v2.md](../../src/backend/agents/prompts/owner_advice.v2.md#L1) · [prevention/advice.py:173](../../src/backend/prevention/advice.py#L173) | Không tool. Quan sát nhiều kênh, cảnh báo, ngữ cảnh đã xác nhận và loại hình kinh doanh. [Bộ lọc yêu cầu](../../src/backend/prevention/advice.py#L137) chỉ chuyển các cụm khớp 12 chủ đề cố định. Văn bản tự do và số liệu chủ nhập không được gửi hoặc dùng làm chứng cứ. Có brief thì không dùng AgentCache. Prompt xin 1–3 kế hoạch, người làm, thước đo và điều kiện dừng. | Schema runner chỉ yêu cầu object. [prevention/advice.py:46](../../src/backend/prevention/advice.py#L46) kiểm câu, số, tỷ lệ, điều khoản ngân hàng, liên kết, cam kết, bỏ phần sai. Guard advice kiểm cả kế hoạch. Không có dữ liệu, tắt, lỗi hoặc không còn plan → plans rỗng và reason. Ví dụ thử thay quy trình đối chiếu và dừng nếu không hiệu quả, không tự đổi kênh. |
 
-`!` = bắt buộc; `text` = chuỗi 1–180 ký tự; object đóng không nhận key dư. Trace, link và contract đã lộ qua tool có refs tổng hợp (`trace:*`, `link:*`, `contract:*`) có thể đối chiếu claim; claim **contradicting** phải dùng ref chứng từ thật trong `scope.records`.
+### Policy, Điều tra và Recovery
 
-**Schema output thực.** Object đóng, bắt buộc `claims` (0–16). Mỗi item bắt buộc `{statement,ref,field,relation,value,stance}`; `statement/ref/field` là `text`; `relation ∈ eq|gt|lt|before|after|missing|present`; `value` là `string(≤180)|integer|boolean|null`; `stance ∈ supporting|contradicting`. `against?: {kind,target}` dùng `engine_cause|knowledge|similar_case|expected_step` + `text`; khi `contradicting`, validator đòi target đã được xác định. `missing`/`present` chuẩn hóa `value=null`. Các trường khác:
+Hai truy vấn dưới đây chạy trong backend, kể cả khi `FINORA_AI_MODE=off`. Chúng không thêm công cụ vào prompt hoặc yêu cầu mô hình chọn điều khoản.
 
-- `ai_assessment?: agrees|alternative_suspected|insufficient`; `explanation?: {accountant,owner}` (cả hai nếu có object, mỗi chuỗi 1–900 ký tự).
-- `missing_data?`, `questions_for_accountant?`: tối đa 5 `{ref,field,what,holder}`, `holder ∈ accountant|payment_provider|carrier|bank|platform`. `proposed_hypotheses?`: tối đa 5 `{code,statement,refs: text[0..16]}`.
-- `knowledge_used?`, `similar_cases?`: mỗi mảng tối đa 5 ID; `amount_at_stake_vnd?: integer|null`, `cause_status?: unknown|suspected|verified`, `cause_codes?: text[0..16]` chỉ được lặp đúng giá trị C02.
+- Trước khi lập báo cáo, [C03](../../src/backend/investigation/api.py#L74) hỏi [Policy](../../src/backend/policy_agent/service.py#L96) về chứng từ cần kiểm cho hai giả thuyết của `PAYOUT_NETTING`. [Điều tra](../../src/backend/investigation/scope.py#L25) đối chiếu riêng giờ giao khách và giờ bàn giao cho hãng. Báo cáo lưu `trace.hypothesis_tests` cả khi dùng [quy tắc dự phòng](../../src/backend/investigation/fallback.py#L88).
+- Trước khi chọn phương án, [C05](../../src/backend/recovery/api.py#L154) hỏi [Policy](../../src/backend/policy_agent/service.py#L109) về hành động được phép theo bản chốt, điều khoản và phiên bản của hồ sơ. [Quy tắc khoản phạt](../../src/backend/policy_catalog/paths.py#L90) loại khiếu nại khi thiếu căn cứ hoặc hạn. Thông tin riêng để chuyển hồ sơ được xử lý cục bộ. Phần [diễn giải Policy v2](../../src/backend/policy_agent/service.py#L168) chỉ nhận hướng dẫn soạn sẵn và trạng thái đã chọn lọc.
 
-**Few-shot trong prompt — trích nguyên văn.** Ca COD giao xong, phí đã ghi nhận, chưa có mốc nộp tiền:
+Phát lại các lần thu tiền trên ORD-00373 là thao tác đọc chứng từ trong demo. Không gọi mô hình, không xử lý giao dịch trực tiếp.
 
-```json
-{"statement": "Chưa có thời điểm hãng nộp tiền.", "ref": "cod_shipments:SHP-1", "field": "remitted_at", "relation": "missing", "value": null, "stance": "supporting"}
-```
+### Kiểm tra điều khoản nội bộ
 
-**Điều backend thực thi.** `checked_report` chỉ dùng ref/field đã tool mở (trừ giá trị redacted), kiểm quan hệ bằng dữ liệu, không đổi `cause_codes`, `cause_status` hay số tiền. Sai engine echo làm rơi prose ứng viên; sai claim quá ngưỡng `max(1, accepted // 3)` theo số claim không qua `validate_claims` cũng làm prose mất tin cậy. Không còn claim hợp lệ → `no_valid_claims`, giữ báo cáo fallback. Câu hỏi/gap phải trỏ field thực đã trả `null`, de-duplicate theo `(ref, field)`; giả thuyết cần code catalog và tập refs đã qua kiểm. Nếu `alternative_suspected` không có claim đối nghịch hoặc không có cả hypothesis và knowledge/similar refs hợp lệ, hạ về `insufficient`. Câu của từng claim, explanation, gap và hypothesis đi qua `check_narrative`: pattern đã làm, mất tiền đang về, nhận đủ khi chưa nhận, ngày và số chưa biết; số nguyên dương tách được từ 100 trở lên, không phải bộ kiểm chứng mọi con số/đơn vị/dấu. `fallback_report` giữ facts C02; giải thích theo code/bước lệch và gap từ tác vụ, `ai_assessment=insufficient`, không sinh claim AI. Khi prose bị thay, phần còn lại có thể vẫn `source=ai` vì còn claim hợp lệ.
+Trong [tủ hồ sơ của cửa hàng](api-spec.md#nguồn-chính-sách-của-một-cửa-hàng), chủ hoặc kế toán tải PDF nội bộ. [Bộ đọc PDF](../../src/backend/policy_catalog/pdf_reader.py#L131) lấy lớp chữ theo trang và dùng OCR tiếng Việt cục bộ cho trang quét nếu có cấu hình. Hệ thống ghép hợp đồng theo mã hoặc đối tác duy nhất. Tài liệu chưa ghép được lưu để xem, chưa dùng trong hồ sơ giao dịch. API nhận cả XLSX và văn bản khi nhập thủ công. Tra cứu web chỉ dùng [trang chính thức đã cấu hình](../../src/backend/policy_agent/external.py#L72) cho đúng nhà cung cấp. Nguồn công khai chỉ để tham khảo.
 
-## C05 — Recovery
-
-**System prompt đang chạy:** [`recovery.v3.md`](../../src/backend/agents/prompts/recovery.v3.md), version `v3`. **Trích nguyên văn:**
-
-> Help the accountant decide what to do next, then prepare a draft for review. Prefer protecting customer funds over recovering merchant funds. Write clear, professional Vietnamese.
-
-**Input / tools.** Không tool. `case`, `as_of`, `order_ids`, `trace`, `options`, `investigation`, `knowledge`, `similar_cases`, `investigation_gaps`. `options` chứa ID gắn release, action/kind, counterparty, số tiền và basis, deadline/recheck, evidence checklist, preconditions, record IDs, evidence refs, lý do cho phép và citation IDs. `investigation` chỉ dùng `explanation`, `claims`, `cause_codes`, `cause_status`, `missing_data` từ report đúng release/merchant; `investigation_gaps` chỉ `ref/field/holder/what` từ `trace.question_gaps`. C14 chỉ item active được truy xuất, lọc tiếp theo code/partner/channel/step và option; `similar_cases` là đối chiếu tham khảo. Không gửi contact của người mua hay dữ liệu buyer thô; chỉ truyền các ID nghiệp vụ và ngữ cảnh đã mask. `deadline_basis` là khái niệm trong prompt/engine, **không phải key trực tiếp** trong `option_views`; deadline chưa rõ được truyền bằng `deadline=null` và checklist/preconditions review tương ứng.
-
-**Schema output thực.** Object đóng, bắt buộc `option_id:string`, `action_code:string`, `recoverable_vnd:integer`, `amount_basis:net|gross|none`, `knowledge_cited:string[]` tối đa 5. `rationale?:string` nếu có phải là reason code đúng option. `rationale_vi`, `rejected_vi`, `checklist_additions_vi`, `draft_message_vi` là key tùy chọn, schema runtime `{}`; hậu kiểm lần lượt kiểm string ≤700, `{option_id,reason_vi}` gắn với từng phương án khác (≤400), mảng tối đa 5 đề nghị (≤300 mỗi mục), draft ≤1200. Model không thể gửi trường `approval_requirement`, tiền/hạn tùy ý hay update ledger.
-
-**Few-shot trong prompt — trích nguyên văn:**
+1. **Điều kiện gọi mô hình.** Với PDF tải từ giao diện, hệ thống tự kiểm thủ tục bằng `cx/gpt-6.1-terra` nếu mã hợp đồng khớp trên lớp chữ, `FINORA_AI_MODE=live` và [máy chủ](../../src/backend/policy_agent/library.py#L232) có cấu hình đúng mô hình. `FINORA_POLICY_PROCEDURE_CHECKS` mặc định là `1`, đặt `0` để tắt. Hợp đồng chỉ ghép theo tên đối tác chưa đủ điều kiện. Quyền chia sẻ dữ liệu ngân hàng có luồng riêng.
+2. **Đối chiếu cục bộ.** [Policy](../../src/backend/policy_agent/library.py#L125) xác minh trích dẫn trên đúng trang, kiểm mã hợp đồng, hiệu lực và mâu thuẫn. Đoạn OCR, thông tin về tiền, quyền hoặc hạn không được xác minh tự động. Đoạn có dấu hiệu chứa thông tin cá nhân hoặc chỉ dẫn bất thường có thể bị bỏ qua. Nguồn lẫn trang chữ và bản quét vẫn có thể có thủ tục đủ điều kiện trên trang chữ nếu xác minh được phạm vi và chất lượng tài liệu.
+3. **Giới hạn dữ liệu gửi đi.** [Bộ lọc](../../src/backend/governance/policy_gate.py#L83) đối chiếu hiệu lực và yêu cầu toàn bộ đoạn khớp các mẫu đã biết. [Bộ đọc Terra](../../src/backend/policy_agent/contract_reader.py#L40) kiểm lại từng nhãn, chỉ nhận dòng chứng từ hoặc đầu mối trong danh sách cho phép. Tệp gốc, tiêu đề, mã hợp đồng, số tiền và ngày nằm lại cục bộ. Mỗi lô tối đa 12 thủ tục. Ví dụ sau minh họa một lô có một thủ tục.
 
 ```json
-{"rationale_vi":"Xác minh tình trạng hoàn cho khoản thu trùng trước; bù trừ với khoản tiền cửa hàng nhận không giải quyết quyền lợi của khách."}
+[{"citation":["chứng từ: mã đơn, vận đơn"],"extracted":{"evidence":["mã đơn","vận đơn"]}}]
 ```
 
-Ca chờ còn trong hạn minh họa `rejected_vi:[]`, `checklist_additions_vi:[]`, `draft_message_vi:null` và đối chiếu sao kê ở mốc kiểm tra lại, không khiếu nại sớm.
+4. **Đọc kết quả.** [Prompt của Terra](../../src/backend/policy_agent/contract_reader.py#L14) yêu cầu đối chiếu mỗi dòng với trích dẫn cùng dòng. [Bộ kiểm đầu ra](../../src/backend/policy_agent/contract_reader.py#L75) cần đúng thứ tự `index`, một cờ `labels` cho mỗi chứng từ rồi tới đầu mối nếu có, cùng hai cờ `complete` và `unsafe`. Ví dụ hợp lệ cho lô trên là `{"checks":[{"index":0,"labels":[true,true],"complete":true,"unsafe":false}]}`. Tất cả nhãn đúng, đầy đủ và an toàn mới cho `auto_verified`. Nếu có nghi vấn, [Policy](../../src/backend/policy_agent/library.py#L188) chuyển sang `needs_review`. Lô thiếu dòng, sai kiểu, có khóa lạ hoặc lỗi mô hình không cấp kết quả tự kiểm. Các đoạn giữ `reference_only`, có thể thử lại.
+5. **Sử dụng trong hồ sơ.** Chủ không tham gia nhập nguồn có thể xác nhận hoặc loại một đoạn `needs_review`. [Bộ lọc hướng dẫn](../../src/backend/governance/policy_sources.py#L41) chỉ giữ thủ tục từ nguồn nội bộ đã xác minh phạm vi, đúng mã hoặc điều khoản chung, còn hiệu lực tại giao dịch, đã rà hoặc tự kiểm, không mâu thuẫn, không bị chặn và không chứa điều kiện tài chính. [C03](../../src/backend/investigation/api.py#L113) ghi `trace.policy_evidence`, [C05](../../src/backend/recovery/api.py#L80) bổ sung chứng từ, đầu mối cần đối chiếu khi đủ điều kiện và tham chiếu có phiên bản. Rà nguồn không tự thay tiền, quyền hay hạn xử lý. Muốn áp dụng điều kiện mới, người dùng vẫn cần trình và duyệt phụ lục theo hồ sơ.
 
-**Điều backend thực thi.** `options_for` dựng và lọc option bằng nghĩa vụ, trạng thái, refs, basis, playbook, hạn, điều kiện, scope trùng và quyền lợi khách. `select` có thể bổ sung historical recheck theo điều kiện hẹp cho khoản thiếu đã xác minh, không tiền khách/không vướng hạn, có ứng viên lịch sử phù hợp. Sai option ID, action/basis/tiền/legacy reason code, citation ID không được phép hoặc historical recheck không có citation đủ điều kiện → cả selection và prose rơi fallback. Fallback ưu tiên refund, wait đủ điều kiện, rồi chargeback/claim/sửa sổ/yêu cầu dữ liệu/no-action (historical recheck xếp sau). Số tiền, hạn, owner, chứng từ bắt buộc, bước và approval lấy từ option/code, không lấy từ văn bản AI. `NarrativeReview` xét riêng slot: PII heuristic/redaction, số/ngày, các cụm đã làm, mâu thuẫn trạng thái; sai slot thay lời quy tắc. Draft AI phải có case key, ít nhất một ID/ref được yêu cầu nếu có và số tiền nếu basis khác `none`; basis trong **prose** không được parser kiểm ngữ nghĩa độc lập. `wait_and_recheck`/`no_action`: không có checklist bổ sung, `draft_package=null`, không yêu cầu duyệt/thực thi. Case có công việc thi hành cần người duyệt có tên; hơn 1.000.000 VND có thể thu hồi hoặc liên quan sổ sách/sửa sổ → hai người khác nhau. Handoff chỉ mô phỏng sau các cổng kiểm tra.
+### Công cụ đúng của C03
 
-## C07 — Optimization
+[investigation/tools.py:136](../../src/backend/investigation/tools.py#L136) và [investigation/scope.py:13](../../src/backend/investigation/scope.py#L13). Riêng C03 giới hạn sáu lần gọi tool thực thi trên một lần chạy. Mỗi đối số theo schema đóng. Bản ghi, trace, liên kết và hợp đồng trong phạm vi mới có thể cấp trường kiểm claim. Tri thức, playbook, cảnh báo, ca gần không phải chứng từ.
 
-**System prompt đang chạy:** [`optimization.v3.md`](../../src/backend/agents/prompts/optimization.v3.md), version `v3`. **Trích nguyên văn:**
-
-> Help the owner decide what to keep, change or test for this collection channel. Write plain Vietnamese; explain the consequence of the decision, not just the metrics.
-
-**Input / tools.** Không tool. `channel`, `metrics` (segment C02 đúng merchant/cut), `window`, `owner_goal`, `confirmed_owner_context`, `alerts` C14 theo channel/partner, `scenarios_by_decision` C08, `focus_by_decision`, `vpbank_comparisons`, và `options`. Code tính các kịch bản có điều kiện và so sánh với sản phẩm phù hợp; không đưa buyer records, thông tin cá nhân hay báo giá VPBank tự sinh. `confirmed_owner_context` chỉ nhận key và kiểu giá trị đã quy định; bỏ trống là chưa biết.
-
-**Schema output thực.** Object đóng, bắt buộc `decision:string` thuộc enum tạo từ ứng viên (`keep|change_provider|add|drop|process_change`, chỉ các giá trị thực sự có trong input). `rationale_vi`, `tradeoffs_vi`, `questions_for_owner_vi`, `vpbank_note_vi` tùy chọn, schema `{}`; hậu kiểm giới hạn lần lượt 700 ký tự, tối đa 4 × 350, tối đa 4 × 300, và 700 ký tự/null khi không có comparison. Không nhận trường metrics mới, kịch bản, bảng xếp hạng hay hành động thi hành.
-
-**Few-shot trong prompt — trích nguyên văn:**
-
-```json
-{"decision":"keep","rationale_vi":"Giữ cách thu hiện tại và chờ báo giá có thể so sánh. Ưu tiên kiểm tra các khoản cần hoàn cho khách trước khi đề xuất đổi kênh."}
-```
-
-Ví dụ COD thứ hai trong prompt minh họa `process_change` và MerchantQR chỉ bổ sung trả trước, không thay việc thu hộ lúc giao.
-
-**Điều backend thực thi.** `candidates` dựng tập theo metrics/ràng buộc chủ cửa hàng, `choose` gắn enum dynamic; sai JSON/decision → chọn option đầu, render lý do và câu hỏi từ code. Nếu không có option → `status=blocked` không gọi model. Số và ngày của prose được đối chiếu với baseline, comparison, alerts và scenario của **decision đã chọn** (bao gồm quy đổi bps/tỷ lệ, cặp tử–mẫu đếm phù hợp); không dùng số tuổi tự suy ra. `NarrativeReview` chặn pattern PII, đã thực thi, đặt tiền đang về thành mất, v.v.; `_bank_issue` chặn một số mẫu xếp hạng VPBank vô căn cứ. `vpbank_note_vi` có comparison phải nêu phí chưa được xác minh, không chấp nhận số trích ra được; nếu không qua kiểm dùng câu chữ so sánh từ code. Đây không phải phân tích ngữ nghĩa toàn bộ hay báo giá; quyết định công bố là `advisory`, không đổi kênh hay triển khai thật.
-
-## C14 — Knowledge và giả thuyết
-
-**Không có agents/transport/prompt riêng cho C14.** `build_knowledge` dùng code để dựng profile, policy, quan sát, lịch sử/cảnh báo từ dữ liệu và event đúng merchant; kho Z11 có mốc thời gian. `search_knowledge` chỉ dùng item active thuộc `verified|policy|observed`, loại quá hạn/pending và đối chiếu subject; `find_similar_cases` xếp trọng số theo code, partner, channel, bước lệch, dải tiền, ngày payout, bám release/merchant/thời điểm. `list_alerts` dùng view ở cut. Handoff/simulation không trở thành outcome lịch sử thật; `record_case_outcome` bỏ event có `simulated=true`. Đầu vào prompt qua C03 tool, C05 retrieval, C07 alert (context owner của C07 là artifact Z7a riêng, không phải item C14).
-
-LLM chỉ đề xuất `proposed_hypotheses` trong C03 như schema ở trên. `run_investigation` emit `InvestigationCompleted`; `_harvest_investigation` chuyển các hypothesis vào `submit_candidate` dưới `tier=hypothesis`, `status=pending`, không được retrieval dùng làm bằng chứng. Người có tên và quyền đúng merchant mới confirm/reject; `confirm` kiểm version pending, schema/ref dạng cấu trúc và tạo phiên bản `verified` với `evidence_basis=human_confirmed`, không xác minh nội dung từng chứng từ thay người duyệt. Text tự do của merchant không được cấp quyền chỉ vì nó xuất hiện trong một item `verified`.
-
-## Ca biên và hành vi
-
-| Ca | Hành vi và giới hạn |
+| Tool | Phạm vi |
 |---|---|
-| AI off / timeout / JSON hỏng | Off → `disabled`; budget chạm trần ở runner hoặc transport lỗi → reason tương ứng và fallback; malformed JSON hoặc schema sai → fallback, không publish kết quả JSON AI như sự thật; các đường fallback khác nhau theo từng agent như trên. |
-| AI sửa amount / status | C03 giữ engine và bỏ prose nếu echo sai; C05 sai số hoặc basis loại cả lựa chọn; C07 schema không có field để thay baseline. Kiểm structured không đồng nghĩa chặn tất cả số bịa trong prose. |
-| Merchant note chứa prompt injection | Source `memo`/`description`/note của buyer bị redacted; note nội bộ không chứa PII có thể còn là dữ liệu trong user/tool message. Không có bộ dò ý đồ riêng. Schema, tool/case scope, tập option và phê duyệt vẫn áp dụng; không kết luận rằng mọi ảnh hưởng lên lời văn đã bị loại. |
-| `ORD-02186` / chờ, không làm | Tiền đang về không phải thất thoát; code dựng option chờ/xem lại khi có mốc (hoặc `no_action` phù hợp). Baseline chọn `wait_and_recheck` khi có. Lựa chọn nháp, không gửi claim, không yêu cầu duyệt trong nhánh disposition. |
-| `ORD-00373` / tiền khách trước | Nghĩa vụ trả dư/thu trùng của khách được tách khỏi recoverable doanh thu; nếu có quyền lợi khách thì `eligible_options` ưu tiên refund/kiểm chứng hồ sơ refund, không bù trừ với tiền cửa hàng. |
-| `ORD-00655` / chưa biết hạn | `PAYOUT_NETTING`: code dựng khiếu nại khoản phạt dựa chứng từ, yêu cầu rà hạn thay vì tự điền; nói rõ `recheck` là mốc xem lại, không phải hạn từ đối tác. |
-| Chưa biết phí VPBank | Hiển thị so sánh có điều kiện; không lấy phí incumbent hay scenario làm biểu phí VPBank. Draft note phải nêu bất định, không có số của một báo giá chưa xác minh. |
-| Probe tái hiện bằng `ScriptedLLM`, không phải số liệu live | Với `ORD-02186`, sau `read_trace` và một claim `trace:1.step=order` hợp lệ, C03 giữ nguyên prose `Finora de xuat doi chieu -989898 VND.` và `The refund was completed.` với source `ai`. Dấu `-` lọt bộ tách số của `check_narrative`, và câu tiếng Anh không nằm trong mẫu hoàn tất. C02 không đổi; lỗi là guard của **văn bản**. |
-| Probe C14 không gọi model | Với `ORD-00047`, `InvestigationTools.search_knowledge` nhận item `observed` cùng merchant và một statement chuẩn, không PII, nhưng `_mask` dùng mặc định `authored='omit'`; statement trả về `[redacted]`. Đây là giới hạn hiện tại của tác động Knowledge lên C03, không phải bằng chứng về chất lượng model. |
+| read_trace(case_key) | Tối đa 30 bước và 10 review facts, mỗi fact tối đa 30 ref, kể cả remaining_vnd và max_new_request_vnd. |
+| read_records(ref_list, fields) | Mỗi danh sách ≤16, thuộc hồ sơ, giao với allowlist đơn, giao dịch, hoàn, vận đơn, lô, dòng quyết toán, sao kê và sổ. |
+| search_link_candidates(case_key) | ≤30 liên kết hoặc ứng viên. |
+| read_contract(contract_id) | Hợp đồng thuộc đơn và merchant. |
+| read_playbook(code) | Mã có trong hồ sơ, taxonomy và hướng xử lý. |
+| search_knowledge(subject) | Chủ đề tùy chọn trường channel, partner, code, fee_type, account, step. Tối đa 5, giữ statement qua guard, lưu version. |
+| find_similar_cases(case_key) | ≤5 ca cùng merchant, điểm, đặc trưng và kết quả. |
+| list_alerts({}) | ≤10 cảnh báo đúng phạm vi. |
 
-## Phiên bản & truy vết
+### Khi nào dữ liệu đi qua mô hình
 
-- `load_prompt(..., 3)` đọc nguyên file UTF-8 từ `src/backend/agents/prompts/` vào system message. Cache key gồm agent, case/input version, knowledge snapshot version (nếu call site truyền), policy version, prompt version và model; thay nội dung phải bump version để không nhầm cache cũ. C03 có cache **report** ở Z4a theo release/case, digest C14, policy, model/prompt; `force`/`live` bỏ nhánh đọc report bình thường. `mode='fallback'` là đường ablation riêng của API C03 (Z4a key hậu tố `/fallback`, reason `ablation`); không phải giá trị cấu hình runtime. C05 nhúng input (gồm retrieval) trong digest; C07 đưa settings, segments, owner context, alert vào run/input key. C07 có thể tái sử dụng artifact Z7a theo key kể cả `live`; điều đó riêng với `AgentCache` và không xảy ra giữa các nhánh SQLite mới của ablation.
-- Trace runner ghi `rounds`, tool/ref/status và `stop_reason`; không cần lưu request/response gốc để kiểm reason. Z4a `InvestigationReport`: `source`, `prompt_version`, model/cache key, `rejected_claims`, `trace.narrative` dạng `slot → 'ai' | reason`; slot không ghi coi là mặc định từ template. Z5 proposal artifact và Z7a recommendation: `source`, version/model/cache key, `trace.narrative` dạng `slot → {source:'ai'|'fallback',reason?}`; list có slot theo chỉ mục, alternative theo option. `source=ai` ngoài cùng không khẳng định mọi đoạn do AI viết. UI projection Recovery/Optimization lấy các slot trace này; kết quả raw ablation chỉ giữ chỉ số và ví dụ đã quét an toàn, không giữ giá trị `.env` hay model raw.
+Trong **Nguồn dữ liệu**, tab **Hợp đồng** dùng bộ đọc PDF và kiểm tra thủ tục đã mô tả ở trên. Tab **Dữ liệu** cho xem kết quả theo đơn và tra cứu bảng đã tải. [Luồng Excel và CSV tự động](../../src/frontend/public/js/views/uploaded-data.js#L41) lưu bảng rồi gọi `inspect`, `preview` và `apply` với `auto=true` nếu đủ điều kiện. [Bộ ghép cột](../../src/backend/api/source_import.py#L91) dùng quy tắc trên tiêu đề tệp, không gọi mô hình, không dùng mẫu ghép đã lưu và không suy đoán cửa hàng. Bảng chưa nhận diện được có thể tra cứu riêng mà chưa tham gia đối soát.
 
-## Tuyên bố → file:dòng
+Khi Recovery đề xuất điều chỉnh sổ, mô hình không có quyền ghi. Trong demo, [API điều chỉnh sổ](../../src/backend/api/book_adjustment.py#L158) tính lại chênh lệch từ chứng từ, kiểm tra hai người ký cùng phiên bản và yêu cầu kế toán ký bước một xác nhận riêng. Thao tác thành công tạo bản chốt nội bộ mới. Không có công cụ nào để agent tự xác nhận thay người dùng.
 
-Đường dẫn tương đối từ `src/backend/`; link trỏ đúng mã kiểm định.
+### Ba đường gọi ngoài runner
 
-| Tuyên bố | File:dòng và hàm đối chiếu |
+- **contract_reader**, [prompt trực tiếp](../../src/backend/policy_agent/contract_reader.py#L14) và [lượt kiểm tra](../../src/backend/policy_agent/contract_reader.py#L103) của Terra 6.1. Một lệnh `complete` cho cả lô, timeout 20 giây, không tool, không AgentCache. `decision.source=terra`, `rubric=contract-procedure.v1`. Bản đối chiếu dùng SHA-256 của chuỗi `_PROMPT` mã hóa UTF-8, `b4a97a6c8a17dc5b2dc46ae5665efcc8f7ce056f0e4cc337281aceb637ac76bb`.
+
+- **source_mapping**, prompt inline không số phiên bản ở [api/column_mapping.py:23](../../src/backend/api/column_mapping.py#L23). Cùng Terra và tham số JSON, một complete timeout 20 giây, không tool, không AgentCache. Khi API nhập thủ công nhận `suggest=true`, [bộ lọc cột](../../src/backend/api/column_mapping.py#L11) chỉ xét cột chưa ghép có tên chuẩn hóa khớp khóa, nhãn hoặc bí danh trong schema. Gửi loại nguồn, chỉ số cột, chuỗi cố định từ danh mục và danh sách trường còn trống. Không chuyển nguyên văn tiêu đề nhập, dòng mẫu hoặc tên tệp. Nếu không có cột đủ điều kiện hoặc không còn trường cần ghép thì trả `unavailable` trước khi gọi mô hình. Chỉ giữ field hợp lệ và index nguyên trong tập, bác index trùng, cần Decision 2 source_mapping pass. Trả mapping trống cùng uncertain, review hoặc unavailable nếu không dùng được. [api/source_import.py:160](../../src/backend/api/source_import.py#L160) ghép với mẫu lưu hoặc guess, validate_mapping kiểm bắt buộc, ghi có/nợ và merchant trước nhập. Không suy ra số tiền giao dịch từ số dư đầu kỳ. Kết quả [9/12 bảng lạ](evaluation.md) thuộc phép thử trước khi giới hạn tiêu đề. Cần đo lại trên bản nộp để đánh giá bộ lọc hiện tại.
+- **Gemini Decision 2**, [agents/gemini_decision.py:149](../../src/backend/agents/gemini_decision.py#L149). Google Decisions API v1beta/decisions, gemini-decision-2, câu hỏi yes/no theo lô type noul, timeout 10 giây, không tool hoặc tham số sinh văn bản. Đọc noul, không dùng confidence. Retry một lần khi reset/aborted hoặc 502/503/504 đủ điều kiện, khóa dự phòng khi khóa chính bị từ chối theo mã cụ thể. Không retry phán quyết tại transport. Điểm cao nhất ≥0,80 block, ≥0,35 review, thấp hơn pass. Thiếu dữ liệu, lỗi hoặc điểm không hợp lệ → unavailable. Đây là ngưỡng thử nghiệm. FINORA_DECISION2_MODE mặc định enforce.
+- Riêng với nguồn chính sách, đường Gemini chỉ còn trong [API nhập thủ công](../../src/backend/policy_agent/library.py#L247) để tương thích. Cần `allow_remote=true`, nguồn nội bộ, chế độ `live`, `enforce` và cấu hình hợp lệ. Tối đa ba đoạn đủ điều kiện được kiểm theo [policy-clause.v1](../../src/backend/governance/policy_gate.py#L44). Ba câu hỏi kiểm sai lệch trích xuất, vượt phạm vi thủ tục và chỉ dẫn bất thường. Tủ hợp đồng trên giao diện dùng đường Terra ở trên.
+- [governance/output_guard.py:80](../../src/backend/governance/output_guard.py#L80), agent-output.v1 xét evidence, authority và kiểm riêng meaning (source_mapping), cause/state (investigation), coverage/certainty (policy), comparison/benefit (improvement, advice), scope (knowledge). Lọc trường riêng, tối đa 32.000 ký tự. [governance/decision_review.py:148](../../src/backend/governance/decision_review.py#L148), decision-review.v1 xét bản đề xuất C05 theo phiên bản, evidence, reasoning, action, authority, thêm refund khi hoàn. Risk code về hoàn hoặc bỏ qua thiếu hụt còn mở có thể chặn độc lập. Receipt gắn fingerprint, không cấp quyền.
+- [governance/approval.py:46](../../src/backend/governance/approval.py#L46), [governance/approval.py:63](../../src/backend/governance/approval.py#L63), [resolution/api.py:304](../../src/backend/resolution/api.py#L304). Mỗi đề xuất cần thực thi đều phải có người duyệt đích danh. Trên 1.000.000 đ hoặc có thay đổi sổ cần hai người khác nhau, kế toán ký trước. Trước khi ký và bàn giao mới, hệ thống kiểm lại phiên bản đề xuất, nghĩa vụ, số tiền, bản chốt, điều khoản và kết quả kiểm tra độc lập. Khi bàn giao qua API, hệ thống [kiểm lại quyền người ký](../../src/backend/resolution/api.py#L295). Với [hoàn tiền](../../src/backend/governance/refund.py#L31), người ký đầu cung cấp mã phiếu và xác nhận từng giao dịch gốc còn phải hoàn. Hệ thống kiểm lại bằng chứng này ở bước hai và lúc bàn giao. Phiên bản đang bị giữ không thể ký hoặc bàn giao mới. wait_and_recheck và no_action là trạng thái không thực thi, số người ký bằng 0 tại [recovery/api.py:192](../../src/backend/recovery/api.py#L192). Không agent nào chuyển tiền, gửi khiếu nại hoặc ghi sổ.
+
+## Bố cục bảng đề xuất
+
+C05 tiếp tục chọn option hợp lệ. C07 chọn decision theo phương án đủ điều kiện. Trong **cùng JSON trả về**, cả hai có thêm trường tùy chọn `board`. Agent chọn mẫu ứng với loại quyết định, chọn cách diễn đạt, thứ tự các khối, điểm nhấn và chứng từ. Ví dụ phần bổ sung cho một hồ sơ đang về, dùng lại khóa có thật trong `source_records` của chính hồ sơ đó.
+
+```json
+{"board":{"template":"wait","wording":"cautious","emphasis":"timing","blocks":["timing","evidence","owner","approval"],"refs":["sales_orders:ORD-02186","cod_shipments:SHP-000136"]}}
+```
+
+Với kế hoạch theo kênh, mỗi tên khối tham chiếu đến chỉ số của nhóm được chọn. So sánh ngân hàng luôn nằm cạnh khuyến nghị. Agent không được đổi đối tác so sánh.
+
+```json
+{"board":{"template":"trial","wording":"cautious","emphasis":"exposure","blocks":["exposure","matching","fees"],"refs":[]}}
+```
+
+| Trường | Ràng buộc |
 |---|---|
-| Endpoint/model/runtime parameters/timeout/retry | [`agents/llm.py:16`](../../src/backend/agents/llm.py#L16), [`agents/llm.py:30`](../../src/backend/agents/llm.py#L30) `_settings`, [`agents/llm.py:68`](../../src/backend/agents/llm.py#L68) `OpenAICompatibleLLM` |
-| JSON, scope, mode/cache, 6 round | [`agents/runner.py:19`](../../src/backend/agents/runner.py#L19), [`agents/runner.py:77`](../../src/backend/agents/runner.py#L77) `run_agent`, [`agents/schema.py:12`](../../src/backend/agents/schema.py#L12) `check_schema`, [`agents/cache.py:11`](../../src/backend/agents/cache.py#L11) `cache_key` |
-| Mặt nạ nguồn và authored | [`agents/pii.py:13`](../../src/backend/agents/pii.py#L13), [`agents/pii.py:80`](../../src/backend/agents/pii.py#L80) `mask_pii` |
-| C03 release/context/tools/hạn mức | [`investigation/api.py:53`](../../src/backend/investigation/api.py#L53) `run_investigation`, [`investigation/agent.py:16`](../../src/backend/investigation/agent.py#L16) `investigate`, [`investigation/scope.py:9`](../../src/backend/investigation/scope.py#L9) `RECORD_FIELDS`, [`investigation/tools.py:133`](../../src/backend/investigation/tools.py#L133) `definitions`, [`investigation/tools.py:149`](../../src/backend/investigation/tools.py#L149) `_tool` |
-| C03 schema/ref/engine echo/gap/trace và fallback | [`investigation/validate.py:25`](../../src/backend/investigation/validate.py#L25) `SCHEMA`, [`investigation/validate.py:63`](../../src/backend/investigation/validate.py#L63) `_gaps`, [`investigation/validate.py:73`](../../src/backend/investigation/validate.py#L73) `checked_report`, [`investigation/fallback.py:16`](../../src/backend/investigation/fallback.py#L16) `fallback_report` |
-| Kiểm prose số/ngày/PII/trạng thái, giới hạn C03 | [`governance/validation.py:78`](../../src/backend/governance/validation.py#L78) `check_narrative`, [`governance/validation.py:109`](../../src/backend/governance/validation.py#L109) `NarrativeReview.text`, [`investigation/validate.py:49`](../../src/backend/investigation/validate.py#L49) `narrative_issue` |
-| C05 options/amount/priority/prose/truy vết | [`recovery/policy.py:67`](../../src/backend/recovery/policy.py#L67) `options_for`, [`recovery/agent.py:37`](../../src/backend/recovery/agent.py#L37) `select`, [`recovery/checks.py:34`](../../src/backend/recovery/checks.py#L34) `verify`, [`recovery/fallback.py:5`](../../src/backend/recovery/fallback.py#L5) `fallback`, [`recovery/narrative.py:13`](../../src/backend/recovery/narrative.py#L13) `reviewed`, [`recovery/api.py:64`](../../src/backend/recovery/api.py#L64) `propose` |
-| Duyệt có tên, hai người và handoff mô phỏng | [`governance/approval.py:19`](../../src/backend/governance/approval.py#L19) `approval_requirement`, [`resolution/api.py:162`](../../src/backend/resolution/api.py#L162) `approve`, [`resolution/api.py:198`](../../src/backend/resolution/api.py#L198) `decide_step_two`, [`resolution/api.py:224`](../../src/backend/resolution/api.py#L224) `handoff` |
-| C07 baseline/enum/narrative/giá/mức advisory | [`optimization/api.py:23`](../../src/backend/optimization/api.py#L23) `channel_metrics`, [`optimization/api.py:37`](../../src/backend/optimization/api.py#L37) `_channel_payload`, [`optimization/agent.py:38`](../../src/backend/optimization/agent.py#L38) `choose`, [`optimization/agent.py:92`](../../src/backend/optimization/agent.py#L92) `_bank_issue` |
-| C14 không đổi finding; pending → human; time fence và giới hạn statement C03 | [`knowledge/build.py:30`](../../src/backend/knowledge/build.py#L30) `build_knowledge`, [`knowledge/retrieval.py:15`](../../src/backend/knowledge/retrieval.py#L15) `search_knowledge`, [`knowledge/retrieval.py:66`](../../src/backend/knowledge/retrieval.py#L66) `find_similar_cases`, [`orchestrator/service.py:168`](../../src/backend/orchestrator/service.py#L168) `_harvest_investigation`, [`knowledge/lifecycle.py:46`](../../src/backend/knowledge/lifecycle.py#L46) `submit_candidate`, [`knowledge/lifecycle.py:95`](../../src/backend/knowledge/lifecycle.py#L95) `confirm`, [`investigation/tools.py:47`](../../src/backend/investigation/tools.py#L47) `_mask` |
+| template | Đúng mã ứng với action_kind hoặc decision đã qua kiểm tra |
+| wording | direct hoặc cautious. Hai lối nói được biên soạn trước, một cách nói thẳng việc, một cách nhấn bước xác minh. Không nhận văn bản tự do trong thẻ |
+| blocks | Mảng 1–4 mã hồ sơ hoặc 1–3 mã kênh. Loại trùng và nối lại khối bắt buộc còn thiếu |
+| emphasis | Một mã cùng danh sách, nhấn bằng chấm và chữ đậm |
+| refs | 0–2 khóa hồ sơ hiện tại. Kênh luôn dùng mảng rỗng. Trình duyệt kiểm lại với evidence trước khi tạo nút |
+| Trường khác | Bỏ bố cục agent. Không đưa giá trị lạ vào DOM, thuộc tính, CSS, href hoặc lý do từ chối |
+
+[agents/board.py:34](../../src/backend/agents/board.py#L34) kiểm schema riêng sau khi kiểm quyết định. Phần bổ sung system prompt `board.v1` dùng chung trên Recovery v5 và Prevention v6. Phiên bản tham gia cache key, không thêm lượt gọi. Trạng thái `trace["board.v1"]` gồm accepted, omitted, invalid_layout, unknown_reference hoặc rules. Nếu cả quyết định bị loại thì sản phẩm dùng quy tắc như cũ. Nếu riêng bố cục lỗi, giữ quyết định hợp lệ và dùng mẫu mặc định. Bộ kiểm tra độc lập vẫn ở chế độ enforce. Màn hình đổi tên kỹ thuật thành ngôn ngữ phổ thông.
+
+## Danh mục
+
+| Quyết định | Mẫu | Điểm cần nhìn thấy |
+|---|---|---|
+| claim | claim | Bên cần tra soát, trị giá, chứng từ, hạn thật hoặc yêu cầu xác minh hạn |
+| refund | refund | Số phải hoàn theo giao dịch gốc, cảnh báo hoàn trùng, chữ ký |
+| wait_and_recheck | wait | Ngày kiểm lại trong tiêu đề, số đang về lấy từ hồ sơ thay vì số được phép đòi bằng 0 |
+| request_data | evidence | Nơi cần hỏi và giao dịch. Số cần xác minh khác giá trị được yêu cầu |
+| book_correction | books | Số điều chỉnh, tác động lên sổ, hai người duyệt |
+| chargeback_response, no_action | response, monitor | Chuẩn bị phản hồi hoặc theo dõi |
+| keep, process_change | keep, trial | Giữ kênh hay thử đổi quy trình. Chỉ số nhóm, việc phải kiểm tra và phương án VPBank |
+| change_provider, add, drop | compare, add, drop | Đánh giá phương án tương ứng trước khi chủ quyết định |
+
+Các khối hồ sơ là `owner, timing, approval, evidence`. Các khối kênh là `exposure, matching, fees`. Tên và số liệu do ứng dụng điền. Ví dụ thêm trường lạ hoặc trỏ chứng từ của đơn khác khiến bố cục trở về mẫu. Với ORD-02186, 120.990 đ đang về, số tiền được phép đòi là 0 đ.
+
+## Đối chiếu system prompt
+
+Bảng dưới dùng SHA-256 trên UTF-8 của chuỗi trả về từ loader, sau khi nối board.v1 nếu có. Bấm tệp ở bảng agent để đọc nguyên văn phần gốc. Xem [agents/board.py:16](../../src/backend/agents/board.py#L16) cho phần nối, [governance/output_guard.py](../../src/backend/governance/output_guard.py#L1), [governance/decision_review.py](../../src/backend/governance/decision_review.py#L1) và [governance/policy_gate.py](../../src/backend/governance/policy_gate.py#L44) cho các bộ câu hỏi gửi riêng. Decision 2 không nhận system role.
+
+| Lượt gọi | SHA-256 của system |
+|---|---|
+| investigation v4 | `4c583ea8f70de6d1ee8c84105e08d0711da3d1384a96549d353e14ee28f7a548` |
+| policy v2 | `fa3a20bcfe4ea1c799dfbda144d27881a745ec077df7455cebd1305608483d2a` |
+| recovery v5 | `a8a15837f5ec3aa3ed7024c24da2cc709eabddf30d34c209fb1be28ada72b68e` |
+| prevention v6 | `90f0197245cda157ebb3700061abb4b3de66dc7c1468024b89e7b9b57990c655` |
+| note v1 | `7d48cc55415248678b29ab6da8db92cf1b7cdb0f55f176a6335bce07f56a0135` |
+| owner_advice v2 | `d9953baa6ca4aeec651b7d05e052e1fa3fa243fa5fc6a7619774de315d36ff21` |
+
+**Thử nghiệm G07 ngày 19/12/2026.** Một câu đảo vai trò của 436.000 đ đã thu và 418.460 đ cần tra soát. Cả hai số đều đúng. Gemini chặn câu đảo với điểm evidence 0,946. [Nhật ký xác nhận](evaluation/confirmation.csv) ghi phán quyết của hai lần lặp cho mỗi biến thể. Phép thử lịch sử này đánh giá diễn giải C03. Cần thử lại trên bản tích hợp và kiểm riêng luồng ký C05.
+
+## Ví dụ kiểm đầu ra theo tác vụ
+
+| Tình huống thử | Kết quả chấp nhận | Khi thiếu căn cứ |
+|---|---|---|
+| J&T thu 436.000 đ, phí 17.540 đ | Điều tra dẫn đúng vận đơn. Recovery chọn claim_cod, chỉ yêu cầu 418.460 đ. | Bác đề nghị đòi 436.000 đ. Nếu hãng đã báo chuyển, kiểm chứng từ lô trước. |
+| Hai giao dịch thu riêng trên ORD-00373 | Kiểm hoàn gốc và yêu cầu đang chờ. Đề xuất 931.000 đ, hai người duyệt vì thay đổi sổ. | Giữ ký khi chưa qua kiểm độc lập hoặc thiếu xác minh. |
+| ORD-02186 còn trong hạn | wait_and_recheck, theo dõi 120.990 đ, không có yêu cầu đòi. | Loại câu gọi tiền đang về là thiệt hại. |
+| ORD-00655 · Shopee trừ 15.000 đ | Khách nhận sớm 20 phút. Chưa có giờ bàn giao cho hãng hoặc căn cứ tính phạt. `request_evidence` yêu cầu chứng từ, `recoverable_vnd=0`. | Loại `dispute_penalty` và hạn tự đặt. 02/12 chỉ là mốc kiểm lại. Ở cấp kênh vẫn giữ Shopee. |
+
+Xem [tham số mỗi lần gọi](../../src/backend/agents/llm.py#L123), [ngân sách agent](../../src/backend/agents/llm.py#L79) và [cấu hình launcher](../../scripts/run_services.py). Launcher mặc định live khi không khai báo chế độ. README chủ động đặt off để kiểm luật không cần khóa. Decision 2 vẫn enforce.

@@ -1,0 +1,42 @@
+sequenceDiagram
+ actor K as Kế toán
+ participant W as Web
+ participant A as API và luật
+ participant AI as AI và Gemini
+ participant DB as Dữ liệu
+ actor O as Chủ DN
+ participant S as Mô phỏng
+ K->>W: Đề nghị lập phương án
+ W->>A: POST K/propose
+ A->>DB: Kiểm quyền, nghĩa vụ, nguồn và điều khoản
+ A->>AI: Đề xuất và kiểm độc lập khi có cấu hình
+ AI-->>A: Kết quả hoặc lỗi
+ A->>DB: Ghi đề xuất theo phiên bản
+ A-->>W: Phương án và trạng thái kiểm
+ break Còn trong kỳ chi trả
+ W-->>K: Hẹn kiểm, không đòi, không ký
+ end
+ K->>W: Xác minh giao dịch nếu hoàn khách
+ W->>A: POST P/approve
+ break Bản sai hoặc kiểm độc lập chưa đạt
+ A-->>W: 409 stale_version hoặc review_blocked
+ end
+ A->>DB: Ghi người ký và nguồn của đúng bản
+ opt Trên 1 triệu đồng hoặc đổi sổ
+ Note over W,A: Ký trùng khi đang chờ người thứ hai trả 403
+ O->>W: Đăng nhập độc lập, kiểm đúng bản
+ W->>A: POST K/approvals/step-2
+ A->>DB: Kiểm khác người và lưu quyết định
+ Note over W,A: Kế toán khác có quyền dùng POST P/approve
+ end
+ W->>A: POST K/handoff
+ A->>A: Kiểm chứng cứ, phiên bản và số chữ ký
+ alt Còn thiếu chữ ký
+ A-->>W: 409 approval_required
+ else Đủ điều kiện
+ A->>S: Bàn giao mô phỏng
+ S-->>A: Biên nhận
+ A-->>W: Theo dõi chứng từ tiền về
+ end
+ W->>A: GET K/audit?version=1
+ A-->>W: Nguồn và người duyệt bản 1

@@ -1,128 +1,192 @@
 1
-00:00:00,000 --> 00:00:10,000
-Một khoản lệch, ba quyết định khác nhau.
-Theo chân kế toán và chủ cửa hàng qua bốn hồ sơ.
+00:00:00,000 --> 00:00:04,500
+Sao kê khớp đến từng đồng. Vậy tại sao cửa
+hàng vẫn nợ khách chín trăm ba
 
 2
-00:00:10,000 --> 00:00:22,000
-ORD-00047 · J&T đã thu 436.000 đ.
-Trừ phí 17.540 đ, cửa hàng phải nhận 418.460 đ.
+00:00:04,500 --> 00:00:09,000
+mươi mốt nghìn?
 
 3
-00:00:22,000 --> 00:00:32,000
-Đến hạn 14/09, đã qua cả ân hạn; ngân hàng nhận 0 đ.
-Kế toán đối chiếu vận đơn, lập yêu cầu tra soát J&T.
+00:00:09,000 --> 00:00:18,000
+Đây là Finora, bản nộp [đọc H12]. Mai kiểm
+tiền khách trước.
 
 4
-00:00:32,000 --> 00:00:44,000
-ORD-00373 · Một đơn 931.000 đ nhưng có hai lần thu thành công.
-PAY-000368 + PAY-000369 = 1.862.000 đ.
+00:00:18,000 --> 00:00:24,500
+Mai phát lại hai lần thu mô phỏng.
+Lần đầu khách đã trả đủ.
 
 5
-00:00:44,000 --> 00:00:55,000
-Chưa có bản ghi hoàn. Dù quyết toán khớp ngân hàng,
-cửa hàng đang giữ thừa 931.000 đ của khách, không phải số sau phí.
+00:00:24,500 --> 00:00:31,000
+Ba phút sau, giao dịch khác thu thêm
+chín trăm ba mươi mốt nghìn đồng.
 
 6
-00:00:55,000 --> 00:01:04,000
-Mai kiểm hồ sơ hoàn 931.000 đ và ký bước 1.
-Chữ ký chỉ có hiệu lực cho đúng phiên bản đề xuất.
+00:00:31,000 --> 00:00:37,000
+Chưa thấy biên nhận hoàn. Mai cần tra yêu
+cầu đang xử lý tại VNPAY để tránh
 
 7
-00:01:04,000 --> 00:01:13,000
-Thử ký sai bản: HTTP 409. Mai ký lần hai: HTTP 403.
-Cả hai yêu cầu đều không thêm chữ ký.
+00:00:37,000 --> 00:00:43,000
+hoàn hai lần. Số cần trả tính theo tiền
+khách đã trả thừa, trước phí.
 
 8
-00:01:13,000 --> 00:01:21,000
-Mai đã ký. Chuyển sang Lê Hà để chủ cửa hàng xét duyệt độc lập.
+00:00:43,000 --> 00:00:48,333
+Khoản này dưới một triệu, nhưng ảnh hưởng
+sổ nên cần hai người duyệt. Mai
 
 9
-00:01:21,000 --> 00:01:31,000
-Chuyển sang Lê Hà. Hộp duyệt cho thấy chữ ký bước 1.
-Chủ xem chứng từ rồi mới quyết định có duyệt bước 2.
+00:00:48,333 --> 00:00:53,667
+kiểm trước, Hà duyệt độc lập. Thiếu kiểm
+tra thì dừng. Finora không tự hoàn
 
 10
-00:01:31,000 --> 00:01:39,000
-Lê Hà xác nhận đúng bản cho hồ sơ hoàn khách.
-Duyệt không gửi yêu cầu, cũng không chuyển tiền.
+00:00:53,667 --> 00:00:59,000
+tiền.
 
 11
-00:01:39,000 --> 00:01:49,000
-MÔ PHỎNG · Hồ sơ đã bàn giao, không hạch toán, không hoàn thật.
-Chưa có chứng từ tiền về: thu hồi ghi nhận vẫn là 0 đ.
+00:00:59,000 --> 00:01:05,000
+Sang Organic Góc Bếp. J&T đã thu bốn trăm
+ba mươi sáu nghìn. Vận đơn xác
 
 12
-00:01:49,000 --> 00:02:00,000
-ORD-02186 · 134.000 − 13.010 = 120.990 đ đang về.
-Tại ngày cắt 02/12, khoản COD này vẫn trong thời gian chờ.
+00:01:05,000 --> 00:01:11,000
+nhận thu hộ, nhưng chưa thấy chuyển trả
+hay ghi có cho đơn này.
 
 13
-00:02:00,000 --> 00:02:09,000
-Hẹn kiểm tra lại ngày 04/12.
-Không khiếu nại, không xin duyệt, không ghi nhận thất thoát.
+00:01:11,000 --> 00:01:18,000
+Từ ngày đặt đơn, áp lịch làm việc và hạn
+COD bảy ngày. Trừ phí hãng, còn bốn
 
 14
-00:02:09,000 --> 00:02:19,000
-ORD-00655 · Đáng lẽ nhận 146.100 đ; thực nhận 131.100 đ.
-Vì sao tiền vào ngân hàng thiếu đúng 15.000 đ?
+00:01:18,000 --> 00:01:25,000
+trăm mười tám nghìn bốn trăm sáu mươi
+đồng. Đã qua cả ngày ân hạn.
 
 15
-00:02:19,000 --> 00:02:32,000
-Năm dòng đầu giải thích số phải nhận; dòng 006 trừ phí phạt.
-Đối chiếu giờ giao thực tế với giờ hẹn: lý do “giao trễ” không khớp.
+00:01:25,000 --> 00:01:30,000
+Mai xin chứng từ chuyển tiền của hãng. Nếu
+vẫn thiếu, một người có tên duyệt
 
 16
-00:02:32,000 --> 00:02:42,000
-Kế toán đề nghị Shopee xem lại khoản phạt 15.000 đ.
-Chưa xác minh hạn khiếu nại: gửi sớm kèm quyết toán và bằng chứng giao hàng.
+00:01:30,000 --> 00:01:35,000
+hồ sơ tra soát đúng phần sau phí.
 
 17
-00:02:42,000 --> 00:02:51,000
-Nhãn AI: đọc nhận định cùng mã chứng từ để kiểm lại.
-Nhận định không thay số đối soát hay quyền phê duyệt.
+00:01:35,000 --> 00:01:41,500
+Đơn GHTK đặt tối thứ Bảy. Tính từ thứ Hai,
+cộng bảy ngày làm việc, khoản sau
 
 18
-00:02:51,000 --> 00:03:01,000
-28 ngày · Phải nhận 19.854.021 đ; đã về 16.239.675 đ.
-Trong hạn 3.614.346 đ; số quá hạn trong kỳ không phải toàn bộ hồ sơ lịch sử.
+00:01:41,500 --> 00:01:48,000
+phí vừa đến hạn hôm nay.
 
 19
-00:03:01,000 --> 00:03:11,000
-Shopee: Điều chỉnh quy trình. Thanh toán trên sàn theo cơ chế của Shopee.
-So lợi ích kỳ vọng với chi phí và ràng buộc trước khi đổi.
+00:01:48,000 --> 00:01:54,000
+Ngày mai vẫn trong ân hạn. Mai chỉ đặt mốc
+kiểm lại ngày bốn tháng mười hai.
 
 20
-00:03:11,000 --> 00:03:20,000
-EcomPay chỉ để so cho doanh số độc lập khi shop kiểm soát checkout.
-Không có báo giá; không mặc định VPBank rẻ hơn Shopee.
+00:01:54,000 --> 00:02:00,000
+Hôm nay không đòi hãng, không ghi mất
+tiền.
 
 21
-00:03:20,000 --> 00:03:30,000
-28 ngày · Phải nhận 3.391.067 đ; đã về 1.802.268 đ.
-Trong hạn 1.511.869 đ; số quá hạn trong kỳ không phải toàn bộ hồ sơ lịch sử.
+00:02:00,000 --> 00:02:06,500
+Ở Shopee, sổ và sao kê cùng ghi
+một trăm ba mươi mốt nghìn một trăm.
 
 22
-00:03:30,000 --> 00:03:40,000
-Website: Điều chỉnh quy trình. Kiểm tra khả năng khớp tham chiếu theo đơn.
-So lợi ích kỳ vọng với chi phí và ràng buộc trước khi đổi.
+00:02:06,500 --> 00:02:13,000
+So với hợp đồng, có khoản phạt
+mười lăm nghìn cần xác minh.
 
 23
-00:03:40,000 --> 00:03:49,000
-VPBank EcomPay là phương án đối chiếu cho website.
-Cần kiểm phí, kỳ tiền về và khả năng ghép mã đơn trước khi chọn.
+00:02:13,000 --> 00:02:20,000
+Policy nêu hai mốc cần kiểm tra.
+Giờ giao khách và giờ bàn giao cho hãng.
 
 24
-00:03:49,000 --> 00:03:57,000
-Đối soát không đồng nghĩa với chia sẻ doanh thu.
-Chủ đọc mục đích và chủ động cấp quyền riêng cho cửa hàng.
+00:02:20,000 --> 00:02:27,000
+Điều tra cho thấy khách nhận hàng
+sớm hai mươi phút so với giờ hẹn.
 
 25
-00:03:57,000 --> 00:04:05,000
-Lịch sử ghi ai cấp, lúc nào, cho mục đích gì.
-Quyền còn lại không tự bật; chủ có thể thu hồi.
+00:02:27,000 --> 00:02:33,500
+Chưa có giờ bàn giao cho hãng.
+Căn cứ tính phạt cũng chưa rõ.
 
 26
-00:04:05,000 --> 00:04:16,000
-AI: trực tiếp. Quy tắc xác lập số tiền; con người chịu trách nhiệm.
-Xem README → Testing để tái hiện bốn hồ sơ.
+00:02:33,500 --> 00:02:40,000
+Finora chỉ đề nghị xin chứng từ.
+Chưa rõ quyền và hạn khiếu nại.
+
+27
+00:02:40,000 --> 00:02:46,000
+Hà thấy hơn mười sáu triệu đã về trong hai
+mươi tám ngày. Để quyết định có
+
+28
+00:02:46,000 --> 00:02:52,000
+rời Shopee, chị mở số liệu từng kênh.
+
+29
+00:02:52,000 --> 00:02:59,000
+Một trong mười một đơn Shopee cần kiểm
+tra. Khoản phạt đáng hỏi lại, nhưng
+
+30
+00:02:59,000 --> 00:03:06,000
+chưa đủ căn cứ để đổi kênh. Hà giữ cách
+thu hiện tại.
+
+31
+00:03:06,000 --> 00:03:12,000
+EcomPay chỉ để so cho website mà cửa hàng
+tự kiểm soát thanh toán. Nó không
+
+32
+00:03:12,000 --> 00:03:18,000
+thay cơ chế sàn giữ tiền và bảo vệ đơn.
+
+33
+00:03:18,000 --> 00:03:24,000
+Ở Organic Góc Bếp, hơn một triệu rưỡi còn
+trong hạn. Riêng nhóm thẻ OnePay,
+
+34
+00:03:24,000 --> 00:03:30,000
+hai trong tám đơn cần kiểm tra phí vận
+chuyển.
+
+35
+00:03:30,000 --> 00:03:34,667
+Giữ kênh, thử đối chiếu phí khách trả với
+bảng kê. So EcomPay trên cùng nhóm
+
+36
+00:03:34,667 --> 00:03:39,333
+khách. Chỉ ưu tiên nếu tổng chi phí thấp
+hơn hoặc tiền về sớm hơn, vẫn khớp
+
+37
+00:03:39,333 --> 00:03:44,000
+từng đơn.
+
+38
+00:03:44,000 --> 00:03:48,500
+Dùng doanh thu cho mục đích khác
+cần đồng ý riêng.
+
+39
+00:03:48,500 --> 00:03:53,000
+Người có quyền phải duyệt
+trước khi thực thi.
+
+40
+00:03:53,000 --> 00:04:00,000
+Sao kê có thể khớp. Câu cần trả lời là ai
+còn nợ ai.

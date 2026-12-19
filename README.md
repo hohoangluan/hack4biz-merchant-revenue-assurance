@@ -1,129 +1,148 @@
-# Finora · Đối soát doanh thu cho merchant
+# Finora | Đối soát doanh thu cho SME bán lẻ đa kênh
 
-[BTC] Hack4Biz S1, Vòng 2, Chủ đề 2 của VPBank: **AI Merchant Revenue Assurance**. [THIẾT KẾ] Finora giúp kế toán trả lời: tiền nào còn thiếu, ai phải trả, đã đến lúc tra soát chưa? Chủ doanh nghiệp xem dòng tiền theo cửa hàng, duyệt hồ sơ và chọn phương án thu tiền. Code xác lập số tiền; AI giải thích và đề xuất; người có tên quyết định.
+Một đơn 931.000 đ bị thu hai lần. Lô quyết toán khớp sao kê đến từng đồng, nhưng cửa hàng vẫn nợ khách 931.000 đ. Finora giúp kế toán lần từ khoản ghi có về từng lần thu, xác định ai cần xử lý và trình đúng người duyệt. Chủ doanh nghiệp xem dòng tiền và cân nhắc thay đổi cách thu theo kênh.
 
-**Hồ sơ kỹ thuật:** [màn hình và wireframe](docs/submission/ui/README.md) · [đặc tả API](docs/submission/api-spec.md) · sơ đồ [điều tra](docs/submission/diagrams/sequence-investigation.svg), [thu hồi](docs/submission/diagrams/sequence-recovery.svg), [quyết định kênh](docs/submission/diagrams/sequence-owner.svg) · [đề bài](docs/competition/H4B%20S1_Round%202_Topic%202_Case.md).
+**Hack4Biz S1 · Vòng 2 · Chủ đề 2** · Đã tích hợp Policy Agent v2 và kho dữ liệu theo cửa hàng.
 
-## Chạy demo
+**Mở nhanh** · [Tải hợp đồng PDF và xem trích dẫn](docs/examples/policy/README.md) · [Bộ tệp Excel và CSV](docs/examples/merchant-import/README.md) · [Phạm vi kiến trúc v2 đã chạy](docs/architecture/implementation-map.md#policy-now)
 
-[THIẾT KẾ] Từ root cần Python ≥3.11 (`pyproject.toml`), Node trên `PATH` và gói BTC đã giải nén tại `H4B S1_Round 2_Topic 2_dataset/ai-merchant-revenue-assurance/` (chỉ đọc; có thể đổi `FINORA_DATASET`). Runtime backend chỉ cần thư viện chuẩn. [DATA] Kiểm ngày 13/12/2026: `python -V` → 3.13.12; `node -v` → v24.15.0.
+Trong **Nguồn dữ liệu**, kế toán thả tệp vào **Hợp đồng** hoặc **Dữ liệu**. Hệ thống tự đọc PDF, giữ tệp gốc theo cửa hàng, nhận diện bảng tính và đối chiếu từng đơn. Để đọc trang quét tiếng Việt, chạy `python scripts/setup_policy_ocr.py --install --download` một lần. Dùng tài liệu giả lập khi thử.
 
-```bash
-# Git Bash: chạy không cần khóa hay kết nối đến mô hình
-FINORA_AI_MODE=off python -B scripts/run_services.py
+## Hồ sơ theo mục 8 của đề
+
+| Mục | Tài liệu và vị trí kiểm chứng |
+|---|---|
+| 1 | [Tổng quan PowerPoint](docs/submission/finora-project-overview.pptx) · [Bản HTML](docs/submission/finora-deck.html) · [Mô hình tài chính](docs/submission/financial-model.xlsx) |
+| 2 | [BRD Word](docs/submission/finora-brd.docx) · [Bản đọc trên GitHub](docs/brd/brd.md) |
+| 3 | [Quy trình hiện tại](docs/submission/diagrams/business-flow-as-is.svg) · [Với Finora](docs/submission/diagrams/business-flow-to-be.svg) |
+| 4 | [Use Cases & User Stories](docs/brd/brd.md#use-cases) · BRD §§13–14 |
+| 5 | [Màn hình theo vai trò](docs/submission/ui/README.md) |
+| 6 | [Điều tra](docs/submission/diagrams/sequence-investigation.svg) · [Duyệt và bàn giao](docs/submission/diagrams/sequence-recovery.svg) · [Chủ doanh nghiệp](docs/submission/diagrams/sequence-owner.svg) |
+| 7 | [Đặc tả API](docs/submission/api-spec.md) · 77 thao tác HTTP khi bật demo |
+| 8 | [Prompt, công cụ và kiểm soát](docs/submission/prompt-engineering.md) |
+| 9 | [Mã nguồn](src/) · [Khởi chạy](scripts/run_services.py) |
+| 10 | README này · [Testing](#testing) |
+| 11 | Video và phụ đề nộp riêng qua form, cùng commit ứng dụng · [Kịch bản](docs/submission/video/script.md) |
+
+## Chạy đúng bản nộp
+
+Lấy mã GitHub tại đúng commit ghi trong form và phim. Nếu dùng thẻ `round2-final`, kiểm tra thẻ trỏ tới cùng commit bằng `git rev-parse "round2-final^{commit}"`. Mở terminal tại thư mục gốc có `pyproject.toml`. Máy cần Python 3.11 trở lên, Node.js trên PATH và mạng lúc cài thư viện. Bản kiểm tra môi trường trước tích hợp dùng Python 3.13.12 với Node 24.15.0 trên Windows và Python 3.12.13 với Node 22.16.0 trên Ubuntu qua WSL. Không cần npm install hay khóa AI cho bài thử quy tắc.
+
+**Dữ liệu đầu vào.** Dùng gói Topic 2 do BTC cấp. Giải nén nguyên trạng để có `H4B S1_Round 2_Topic 2_dataset/ai-merchant-revenue-assurance/data/_manifest.json` ngay dưới gốc repo. Cùng cấp với `data/` phải có `reference/`, `docs/` và `practice_set/`. Không lưu lại CSV qua Excel. Khi đường dẫn gói khác, đặt `FINORA_DATASET` trỏ đến thư mục chứa `data/` để chạy web. Bộ kiểm thử và lệnh tạo tình huống bên dưới vẫn cần đường dẫn mặc định. Không tải dữ liệu thật của cửa hàng lên demo.
+
+### Windows PowerShell
+
+Trong terminal mới, chọn thư mục trống cho cơ sở dữ liệu. Không cần bật quyền chạy script kích hoạt môi trường.
+
+```powershell
+python --version
+node --version
+if (!(Test-Path -LiteralPath 'H4B S1_Round 2_Topic 2_dataset/ai-merchant-revenue-assurance/data/_manifest.json')) { throw 'Thieu goi BTC' }
+python -m venv .venv
+$py = '.\.venv\Scripts\python.exe'
+& $py -m pip install "openpyxl>=3.1,<4" "pypdf>=5,<8" "defusedxml>=0.7,<1" tzdata
+$env:FINORA_DEMO = '1'
+$env:FINORA_AI_MODE = 'off'
+$env:FINORA_DECISION2_MODE = 'enforce'
+$env:FINORA_DB_PORT = '59105'
+$env:FINORA_API_PORT = '59005'
+$env:FINORA_WEB_PORT = '59085'
+$run = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ("finora-" + [guid]::NewGuid()))
+$env:FINORA_DB_PATH = Join-Path $run.FullName 'finora.sqlite'
+& $py -B scripts/run_services.py
 ```
 
-[THIẾT KẾ] Chờ `Finora ready`, mở `http://127.0.0.1:8080/`. `Ctrl+C` dừng cả ba dịch vụ. Lệnh chung: `python -B scripts/run_services.py`; thêm `--refresh` để tính lại. Frontend Node `:8080` phục vụ hai UI và proxy `/api/*` → backend Python `:8000` chạy workflow → database service Python `:8100` sở hữu SQLite (`var/finora.sqlite`). Frontend và backend không tự mở SQLite.
+### Ubuntu hoặc Bash
 
-[THIẾT KẾ] Khóa cấu hình AI (chỉ tên): `AGENT_API_URL`, `AGENT_API_KEY`, `AGENT_MODEL`, `FINORA_AI_MODE`, `FINORA_AI_TIMEOUT` (giây/lượt agent). `live` gọi mô hình; `cached` dùng kết quả hợp lệ cùng khóa và **có thể gọi mô hình khi trượt cache**; `off` không gọi mô hình. Launcher mặc định `cached` nếu chưa đặt biến môi trường, nên đặt mode trong shell khi chạy. Lỗi mô hình/timeout có đường lui từ dữ kiện. Không đưa nội dung `.env` vào báo cáo hay log.
+Cần `venv` và `pip` của Python. Trên Ubuntu, nếu thiếu hãy cài gói `python3-venv` phù hợp với phiên bản Python trước. Nếu đã tạo venv trên Windows, dùng thư mục khác cho Linux.
 
-[THIẾT KẾ] Chọn vai trong UI hoặc gửi header `X-Finora-Principal`: `ACC-MAI` (kế toán), `ACC-LEHA` (chủ DN), `ACC-KHOA` (kế toán thứ hai, không mở được hộp duyệt chủ). `src/backend/api/demo-stores.txt` cấu hình MCH-018, MCH-011, MCH-025, MCH-003 và MCH-005; danh bạ demo không đồng nghĩa có quyền xử lý ở mọi merchant. Mở thẳng hồ sơ qua `/?shop=MCH-018&principal=ACC-MAI&case=ORD-00047&step=3#workspace`.
+```bash
+python3 --version
+node --version
+test -f 'H4B S1_Round 2_Topic 2_dataset/ai-merchant-revenue-assurance/data/_manifest.json' || { echo 'Thieu goi BTC'; exit 1; }
+python3 -m venv .venv
+.venv/bin/python -m pip install 'openpyxl>=3.1,<4' 'pypdf>=5,<8' 'defusedxml>=0.7,<1' tzdata
+export FINORA_DEMO=1 FINORA_AI_MODE=off FINORA_DECISION2_MODE=enforce
+export FINORA_DB_PORT=59105 FINORA_API_PORT=59005 FINORA_WEB_PORT=59085
+run=$(mktemp -d) || exit 1
+export FINORA_DB_PATH="$run/finora.sqlite"
+.venv/bin/python -B scripts/run_services.py
+```
 
-## Kiến trúc
+Khi thấy **Finora ready**, mở `http://127.0.0.1:59085/` và đăng nhập. Lần đầu chạy với cơ sở dữ liệu trống, Finora ưu tiên các cửa hàng demo rồi nạp phần còn lại và chuẩn bị đề xuất ở nền. Kiểm tra bằng cách mở hồ sơ ORD-00373 ở MCH-011 và ORD-00047 ở MCH-018. Chờ đề xuất của từng hồ sơ hoàn tất trước khi đối chiếu. Dừng cả ba dịch vụ bằng Ctrl+C ở terminal đã chạy. Nếu cổng bận, đổi ba biến và sửa URL tương ứng.
 
-[THIẾT KẾ] [Bản đồ component → source, zone và endpoint](docs/architecture/implementation-map.md) · [Tổng quan hệ thống](docs/finora-system-overview.md). Đây là ranh giới trách nhiệm, không phải 14 tiến trình triển khai.
+- Nếu không mở được hai hồ sơ, kiểm tra thư mục gói BTC, quyền đọc, dung lượng đĩa và thông báo `sync deferred` hoặc `catalogue incomplete` trong log. Sửa nguyên nhân và thử lại với DB mới. Không đưa log thô vào hồ sơ.
+- Windows báo `ZoneInfoNotFoundError` thì kiểm `tzdata` trong đúng venv. Trên Linux dùng múi giờ hệ thống hoặc `tzdata`.
+- Khi `off`, engine vẫn dự báo, đối chiếu và tạo phương án quy tắc. `source=fallback` là kết quả dự phòng. Decision 2 vẫn kiểm soát ký. Khi chưa kiểm tra được, màn hình giữ ký và bàn giao. Để kiểm AI thật cần cấu hình riêng `AGENT_API_URL`, `AGENT_API_KEY`, `AGENT_MODEL`, `GEMINI_API_KEY`, đặt `FINORA_AI_MODE=live`, giữ `FINORA_DECISION2_MODE=enforce` và dùng DB mới. Không dùng khóa thật trong Git. Chế độ `cached` vẫn có thể gọi mô hình nếu thiếu kết quả.
 
-| Component | Trách nhiệm trong MVP |
-|---|---|
-| C01 Data Integration | Chuẩn hóa bản ghi nguồn, giữ tham chiếu và độ bao phủ của snapshot. |
-| C02 Financial Intelligence Engine | Đối soát theo hợp đồng và lịch; phát hành nghĩa vụ, số tiền, hạn, trace và baseline kênh. |
-| C03 AI Verification | Điều tra trong phạm vi case, kiểm claim hoặc trả giải thích fallback. |
-| C04 Human Verification | Ghi người xác nhận, bác hoặc sửa nhận định; lời khai không phải chứng từ. |
-| C05 Recovery Agent | Từ nghĩa vụ, chuẩn bị phương án xử lý và bộ chứng từ hoặc đề nghị chờ. |
-| C06 Resolution Lifecycle | Gắn phiên bản đề xuất vào case, theo dõi bàn giao, tiến độ và chứng cứ kết quả. |
-| C07 Optimization Agent | Đề xuất giữ/đổi kênh hoặc đổi quy trình theo mục tiêu của chủ. |
-| C08 Strategy & Simulation | So sánh baseline, kịch bản và lựa chọn VPBank có điều kiện. |
-| C09 Shared Financial & Merchant State | Lưu snapshot, release, artifact có version, audit và outbox qua HTTP nội bộ. |
-| C10 Workflow Orchestrator | Điều phối theo merchant, xử lý sự kiện và replay riêng cho demo. |
-| C11 Trust & Governance | Kiểm quyền, claim, chữ ký độc lập, phiên bản và consent theo mục đích. |
-| C12 Policy & Capability Catalog | Cấp hợp đồng có hiệu lực, lịch, quy tắc và tập hành động được phép. |
-| C13 Merchant Experience | Chiếu dữ liệu thành bàn đối soát kế toán và màn đa cửa hàng của chủ DN. |
-| C14 Business Knowledge | Lưu tri thức có nguồn và cảnh báo; giả thuyết cần người xác nhận. |
+### Đăng nhập và đổi vai
+
+Chọn **Nguyễn Thu Mai** (ACC-MAI) để mở hồ sơ kế toán. Đăng xuất rồi chọn **Lê Hà** (ACC-LEHA) để xem dòng tiền và hộp duyệt của chủ. **Phạm Minh Khoa** (ACC-KHOA) là kế toán thứ hai. Mỗi người chỉ thấy các cửa hàng mình được giao. Tài khoản demo không cần mật khẩu. Máy chủ cấp cookie phiên đã ký, có hiệu lực tối đa 8 giờ. Mã cửa hàng và đơn trên URL chỉ chọn màn hình. API nghiệp vụ trả 401 nếu phiên thiếu hoặc hết hạn và 403 nếu người dùng thiếu quyền. Giữ `FINORA_ALLOW_PRINCIPAL_HEADER` tắt khi chạy web.
+
+Chỉ chạy thử trên máy cục bộ với dữ liệu giả lập. Dùng SSO/OIDC và kiểm định phân quyền trước khi xử lý dữ liệu thật. Xem [cấu hình mẫu](.env.example). Đặt biến trong môi trường tiến trình, không đưa khóa vào tệp theo dõi bằng Git.
 
 ## Testing
 
-**Chạy test** [THIẾT KẾ]: nếu thiếu pytest, cài `python -m pip install "pytest>=8"`. Từ root chạy `python -m pytest -q` và `node tests/frontend/run.mjs`. Test LLM live là opt-in, không cần cho các ca dưới đây.
+**Phân quyền theo cửa hàng.** Lê Hà mở **Phân quyền**, chọn **Phạm Minh Khoa** rồi kiểm tra các cửa hàng đã giao. Chọn **Cấp quyền** tại MCH-025 và xác nhận. Khoa tải lại trang để thấy cửa hàng mới. Lê Hà có thể **Thu hồi** tại cùng dòng. Phiên Khoa cũ không còn đọc được cửa hàng này ở yêu cầu kế tiếp. Chỉ cấp vai trò kế toán hiện hành, bao gồm quyền tham gia duyệt khi đúng quy tắc. Không chuyển quyền chủ hoặc quyền đồng ý sử dụng dữ liệu. [Đặc tả](docs/submission/api-spec.md) và [bài thử trên DB demo riêng](tests/frontend/store-access-browser.py).
 
-**Tái hiện số liệu** [DATA] · Lần kiểm 13/12/2026 dùng DB mới, AI `off`, cutoff `2026-12-02T23:59:59+07:00`. Trong PowerShell tại root, dùng các cổng riêng nếu đang rảnh:
+Gói BTC gồm 40 merchant, 2.400 đơn giả lập, chốt 23:59:59 ngày 02/12/2026 giờ Việt Nam. Trong DB demo mới với cấu hình mặc định, Lê Hà sở hữu năm cửa hàng đã đăng ký. Mai phụ trách năm cửa hàng. Khoa phụ trách MCH-018 và MCH-011. DB đã có tài khoản giữ phân công cũ. Phạm vi cửa hàng và quyền thao tác được kiểm theo từng tài khoản. Kiểm riêng mức bao phủ của dữ liệu bằng [bài kiểm tra nhập 40 cửa hàng](tests/backend/acceptance/test_btc_ingest.py) và [bài kiểm tra mỗi đơn chỉ có một trạng thái](tests/backend/financial_intelligence/test_full_dataset_invariants.py), cùng chạy trong bộ pytest bên dưới. Dữ liệu dùng cho nghiệm thu, không dùng để suy ra tỷ lệ lỗi thị trường.
 
-```powershell
-$tmp = New-Item -ItemType Directory (Join-Path $env:TEMP ("finora-" + [guid]::NewGuid()))
-$env:FINORA_DB_PATH = Join-Path $tmp.FullName 'finora.sqlite'
-$env:FINORA_DB_PORT='58100'; $env:FINORA_API_PORT='58000'; $env:FINORA_WEB_PORT='58080'
-$env:FINORA_AI_MODE='off'; python -B scripts/run_services.py
-```
+### Bốn tình huống
 
-Trong PowerShell thứ hai, cùng thư mục repo, dùng các lệnh đọc sau. `CaseData` chỉ chọn trường nghiệp vụ, không in payload người mua. Chạy `Kenh` trước khi đổi context hay chọn chiến lược.
+Sau khi đăng nhập, mở các đường dẫn tương đối dưới đây trên cùng máy chủ web bằng vai kế toán Nguyễn Thu Mai. Trong từng hồ sơ, xem **Đối chiếu → Hành trình → Chứng từ → Cách xử lý**. Đối chiếu số thực nhận với tiền hợp đồng và ngày phải về. Phí lấy theo hợp đồng hiệu lực. COD bắt đầu từ thời điểm đặt hàng, áp cut-off và lịch làm việc, cộng 7 ngày làm việc rồi 1 ngày làm việc ân hạn. Chỉ coi là quá hạn khi ngày chốt muộn hơn ngày hết ân hạn.
 
-```powershell
-function Api($path,$actor='ACC-MAI') {
-  Invoke-RestMethod ("http://127.0.0.1:58000/api/"+$path) -Headers @{'X-Finora-Principal'=$actor}
-}
-function CaseData($mid,$ord) {
-  $d=Api "merchants/$mid/cases/$ord/workspace"; $o=Api "merchants/$mid/orders?q=$ord"
-  $o.rows | Select-Object id,contractual_net_vnd,expected_payout_date,received | ConvertTo-Json
-  $d.trace | Select-Object step,expected_vnd,actual_vnd,status,source_refs | ConvertTo-Json -Depth 4
-  $d.case | Select-Object primary_code,money_state,amount_at_stake_vnd,partner | ConvertTo-Json
-  $d.proposal | Select-Object action_code,recheck_on,approval_requirement | ConvertTo-Json -Depth 4; $d.report.source
-}
-function TongQuan($mid) { (Api "owner/dashboard?merchant_id=$mid&period=28d" 'ACC-LEHA').totals }
-function Kenh($mid) { (Api "merchants/$mid/recommendations?view=owner" 'ACC-LEHA').items |
-  Select-Object channel,decision,source,@{n='VPBank';e={$_.vpbank.product}} }
-```
-
-### Bốn tình huống nghiệm thu
-
-[BTC] Ba đơn đầu theo §7; nhóm chọn ca thứ tư để phân biệt khoản bị sàn khấu trừ với một khoản COD chưa chuyển. [DATA] Đây là kết quả trên snapshot, không phải thanh toán sau demo. Cả bốn báo cáo trả `source=fallback` khi AI tắt. [THIẾT KẾ] Khi bật AI, C03 giải thích bằng claim dẫn nguồn; C11 kiểm lại. Mã `DX-*` nằm trong `src/backend/financial_intelligence/diagnosis.py`; C02, không phải AI, quyết định nghĩa vụ.
-
-| Lệnh kiểm [DATA] | Chứng từ → phép đối soát → kết luận | Quyết định của con người [THIẾT KẾ] |
+| Tình huống | Chứng từ và phép kiểm | Kết quả đúng và việc tiếp theo |
 |---|---|---|
-| `CaseData MCH-018 ORD-00047` | `PAY-000045`, `SHP-000003`: J&T đã thu 436.000 đ, phí hợp đồng 17.540 đ, net **418.460 đ**, dự kiến trả 14/09/2026. Đã qua hạn và ân hạn, không có remittance/payout; ngân hàng nhận 0 đ. `DX-COD-01` → `COD_NOT_REMITTED`. | Kế toán kiểm vận đơn rồi duyệt `claim_cod` để tra soát J&T. Cần một chữ ký; số tiền đòi không phải tiền đã thu hồi. |
-| `CaseData MCH-011 ORD-00373` | Một đơn 931.000 đ, hai capture `PAY-000368`, `PAY-000369` tổng 1.862.000 đ. Hai lần net 922.807 đ = 1.845.614 đ; trace có `STL-00203-001`…`004`, `BNK-000512`. Khớp tổng payout **không** loại trừ thu trùng. `DX-DUP-01` nhận diện capture thành công khác mã giao dịch; phải hoàn **gross 931.000 đ**, không phải net. Không có dòng refund cho đơn¹. | Ưu tiên tiền khách. `refund_customer`: kế toán kiểm, chủ duyệt bước hai **vì đổi sổ**, dù tiền dưới ngưỡng. Finora không tự hoàn hay hạch toán. |
-| `CaseData MCH-018 ORD-02186` | `PAY-002183`, `SHP-000136`: 134.000 − 13.010 = **120.990 đ** đang về. Ngày dự kiến 02/12/2026, còn trong SLA + grace ở cutoff. `DX-TRANSIT-01` → `IN_TRANSIT`; remittance/bank là `pending`, không phải mất tiền. | **Không làm gì, chờ** (`wait_and_recheck`): kế toán theo dõi ngày 04/12/2026; không claim, không duyệt, không tính 120.990 đ là thất thoát. |
-| `CaseData MCH-011 ORD-00655` | Shopee: net theo hợp đồng **146.100 đ**, thực nhận **131.100 đ** (`BNK-000518`). Sổ cũng ghi 131.100 đ: chỉ khớp sổ với ngân hàng sẽ bỏ sót khoản phạt. Trong `STL-00513-001`…`006`, dòng `006` trừ **15.000 đ** vì giao trễ. Đơn ghi giao lúc 10:31:44, trước giờ hứa 10:51:44 cùng ngày 25/09/2026 (+07:00). `DX-NET-01` → `PAYOUT_NETTING`: khoản phạt không phù hợp với giờ giao². | `dispute_penalty` **15.000 đ**: kế toán kiểm sáu dòng quyết toán và mốc giao, một người có tên duyệt rồi bàn giao khiếu nại (mô phỏng). Dữ liệu không có hạn khiếu nại của sàn nên `deadline_basis=review`: đề xuất ghi hạn chưa xác minh, cần xác nhận với sàn và gửi sớm; hạn đã biết mà đã qua thì không đề xuất. Khác ca chờ trong SLA: ở đây chênh lệch đã có chứng cứ. |
+| MCH-011 · ORD-00373 · `/?shop=MCH-011&case=ORD-00373#workspace` · Ưu tiên tiền khách | Vào **Hồ sơ → Phát lại giao dịch** và bấm **Từng bước** hai lần. Ngày 14/09, PAY-000368 lúc 11:12:56 thu đủ. PAY-000369 lúc 11:15:56 có mã giao dịch khác. Đơn 931.000 đ, đã thu 1.862.000 đ, chưa thấy hoàn. STL-00203 và BNK-000512 cùng ghi 1.845.614 đ sau phí. Khớp lô vẫn có thể thu trùng. | `DUPLICATE_CAPTURE` → `refund_customer` **931.000 đ** theo tiền trả thừa. Bộ phận thanh toán kiểm giao dịch gốc và yêu cầu đang treo tại VNPAY trước khi đề nghị hoàn. Mai và Lê Hà duyệt độc lập vì ảnh hưởng sổ, kể cả dưới 1 triệu. |
+| MCH-018 · ORD-00047 · `/?shop=MCH-018&case=ORD-00047#workspace` · COD quá hạn | PAY-000045 và SHP-000003 xác nhận J&T thu 436.000 đ. Trừ 17.540 đ còn 418.460 đ. Hẹn 14/09, hết ân hạn 15/09, chưa có chứng từ chuyển trả và sao kê phân bổ. | `COD_NOT_REMITTED` → `claim_cod` **418.460 đ**. Kế toán hỏi chứng từ chuyển tiền, một người có tên duyệt tra soát. Chưa ghi thu hồi. |
+| MCH-018 · ORD-02186 · `/?shop=MCH-018&case=ORD-02186#workspace` · Chờ | PAY-002183 và SHP-000136, GHTK thu 134.000 đ trừ 13.010 đ. Đặt thứ Bảy 21/11 lúc 18:58, qua giờ chốt 17:00. Dời sang thứ Hai 23/11, cộng 7 ngày làm việc đến 02/12, hết ân hạn 03/12. | `IN_TRANSIT` → `wait_and_recheck`. **120.990 đ đang về**. Kế toán kiểm lại 04/12, không tra soát, không ghi thất thoát, không cần chữ ký cho việc chờ. |
+| MCH-011 · ORD-00655 · `/?shop=MCH-011&case=ORD-00655#workspace` · Căn cứ tính phạt | Mở **Hồ sơ** và đối chiếu **Dòng bảng kê STL-00513-006** với **Đơn bán hàng ORD-00655**. Theo hợp đồng 146.100 đ, sổ và BNK-000518 ghi 131.100 đ. Ngày 25/09, khách nhận lúc 10:31:44, sớm 20 phút so với hẹn 10:51:44. Chưa có giờ bàn giao cho hãng. | `PAYOUT_NETTING` → `request_evidence` (`request_data`). **15.000 đ cần xác minh, 0 đ yêu cầu thu hồi**. Xin Shopee xác nhận mốc tính phạt, mức phạt, ngoại lệ và hạn khiếu nại. Ngày 02/12 là mốc kiểm lại. Chưa xác lập quyền đòi tiền. |
 
-¹ [DATA] Kiểm độc lập chỉ in số dòng: `@(Import-Csv 'H4B S1_Round 2_Topic 2_dataset/ai-merchant-revenue-assurance/data/refunds.csv' | Where-Object order_id -eq ORD-00373).Count` → `0`.
+**Phạm vi bản thi.** [Phát lại giao dịch](src/backend/financial_intelligence/capture_replay.py#L13) chỉ đọc chứng từ đã chốt, có nhãn **Dữ liệu mô phỏng**. Dữ liệu không truyền trực tiếp từ cổng thanh toán. Xem lại không thay đổi số dư hoặc hồ sơ. Với khoản phạt của sàn, [Policy](docs/architecture/judges.md) đặt hai giả thuyết, Điều tra đối chiếu hai mốc riêng và Thu hồi chỉ chọn trong tập phương án đủ căn cứ. PDF quét được đọc cục bộ. Chính sách công khai tra theo danh mục GHN và GHTK. Chỉ các trường hợp phí, hoa hồng có đủ chứng từ và hai lượt ký mới cho phép ghi bản điều chỉnh sổ trong DB demo.
 
-² [DATA] Kiểm chứng từ gốc và lập lại đề xuất (PowerShell). Chỉ chọn trường cần đối chiếu, không xuất dữ liệu người mua:
+### Hai cửa hàng của chủ Lê Hà
 
-```powershell
-$data = 'H4B S1_Round 2_Topic 2_dataset/ai-merchant-revenue-assurance/data'
-Import-Csv "$data/sales_orders.csv" | Where-Object order_id -eq 'ORD-00655' | Select-Object order_id,promise_deliver_by,delivered_at
-Import-Csv "$data/settlement_lines.csv" | Where-Object line_id -like 'STL-00513-*' | Select-Object line_id,line_type,amount_vnd
-$url = 'http://127.0.0.1:58000/api/merchants/MCH-011/cases/ORD-00655/propose'
-(Invoke-RestMethod $url -Method Post -ContentType 'application/json' -Body '{}' -Headers @{'X-Finora-Principal'='ACC-MAI'}).proposal | Select-Object action_code,approval_requirement | ConvertTo-Json
+Chọn **Dòng tiền → 28 ngày qua**, sau đó **Cải tiến vận hành → Xem phương án → Phương án VPBank**. Các số dưới đây là mốc kiểm trên DB mới khi AI tắt, trước khi chọn chiến lược.
+
+| Cửa hàng | Dòng tiền 05/11–02/12 | Kết quả và lựa chọn VPBank |
+|---|---|---|
+| MCH-011 · Denim Dust Studio · `/?shop=MCH-011#owner` | Doanh số 21.090.000 đ, đã về 16.239.675 đ, trong hạn 3.614.346 đ. Thẻ phải hoàn đến ngày chốt còn 1.854.000 đ trên hai đơn. | Shopee · `/?shop=MCH-011#owner-prevention/SHOPEE/plan` giữ, 1/11 đơn cần kiểm tra. TikTok giữ. EcomPay chỉ có thể phục vụ thanh toán riêng, không thay ký quỹ của sàn. Website giữ kênh, thử kiểm phiên bản biểu phí MoMo theo ngày hiệu lực (2/7 đơn, lệch sổ 4.264 đ). |
+| MCH-018 · Organic Góc Bếp · `/?shop=MCH-018#owner` | Doanh số 3.326.000 đ, đã về 1.802.268 đ, trong hạn 1.511.869 đ. Bảy đơn còn thiếu cần kiểm tra đến ngày chốt, tổng 1.853.890 đ. | Website · `/?shop=MCH-018#owner-prevention/WEB/plan` giữ kênh, thử so phí vận chuyển khách trả với dòng bán hàng. Nhóm OnePay lệch 70.000 đ trên 2/8 đơn. So EcomPay cho thanh toán web. Tại quầy, nhóm đang xem là 9 đơn tiền mặt, giữ cách thu, kiểm đếm cuối ca. |
+
+Kỳ tổng hợp của kênh MCH-011 là 02/09–02/12, MCH-018 là 01/09–01/12. Chỉ so các nhóm tương đồng. `process_change` là đổi quy trình, có thể vẫn giữ kênh. Với cả hai website, chỉ cân nhắc EcomPay khi thử trên cùng nhóm khách cho thấy tổng phí sau tích hợp thấp hơn hoặc tiền về sớm hơn, vẫn khớp được từng đơn. Chưa có báo giá hay SLA VPBank. Không gán phí của nhà cung cấp hiện tại cho VPBank. Tiền mặt không phải dịch vụ xử lý thanh toán bên thứ ba.
+
+### Thử lại và kiểm biên
+
+Dùng terminal thứ hai từ gốc repo. Trên Windows gán `$py = '.\.venv\Scripts\python.exe'` rồi thay `python` đầu mỗi dòng bằng `& $py`. Trên Bash chạy `source .venv/bin/activate`. Giữ tắt các cờ opt-in kiểm thử AI thật.
+
+```bash
+python -m pip install "pytest>=8"
+python -B -m scripts.merchant_scenarios.build
+python -B -m pytest -q
+node tests/frontend/run.mjs
 ```
 
-### Hai góc nhìn chủ doanh nghiệp
+Lệnh build tái tạo riêng 52 tình huống, 56 đơn tổng hợp. Không gộp chúng vào gói chứng minh bốn ca. Phân biệt ca tự động, kiểm bằng giao diện và ca cần cấu hình thật.
 
-[DATA] Cùng kỳ 28 ngày **05/11–02/12/2026**, lọc từng merchant. Doanh số khác tiền phải về do phí và lịch chi trả; **quá hạn trong kỳ** không phải toàn bộ hồ sơ lịch sử. Vì vậy cột quá hạn có thể bằng 0 dù hồ sơ COD tháng 9 còn mở. `fee_bps` là điểm cơ bản (100 bps = 1%).
-
-| Lệnh kiểm | Doanh số | Phải về | Đã về | Còn trong hạn | Quá hạn | Phí hiệu dụng |
-|---|---:|---:|---:|---:|---:|---:|
-| `TongQuan MCH-018` | 3.326.000 đ | 3.391.067 đ | 1.802.268 đ | 1.511.869 đ | 0 đ | 235 bps |
-| `TongQuan MCH-011` | 21.090.000 đ | 19.854.021 đ | 16.239.675 đ | 3.614.346 đ | 0 đ | 171 bps |
-
-| Lệnh kiểm [DATA] | Đề xuất trên baseline · đối chiếu VPBank |
+| Phép thử | Điều kiện đạt |
 |---|---|
-| `Kenh MCH-018` | POS: **giữ** (`keep`), so với MerchantQR; WEB: **đổi quy trình** (`process_change`), so với EcomPay. |
-| `Kenh MCH-011` | SHOPEE và TIKTOK: **giữ**, so với EcomPay chỉ cho doanh số độc lập khi merchant kiểm soát checkout; WEB: **giữ**, so với MerchantQR. |
+| So phạm vi thời gian | `/api/owner/dashboard?merchant_id=MCH-018&period=28d` với phiên chủ Lê Hà trả `totals.overdue_vnd=0`. Thẻ thiếu đến ngày chốt vẫn có thể chứa đơn tháng 9. Không cộng hai phạm vi. |
+| Hai giao dịch và một khoản hoàn | Kiểm theo mã giao dịch, số đã hoàn và trạng thái đang chờ. Không hoàn lần hai nếu đã đủ. Dùng các mẫu `docs/examples/receipts/` trên DB thử riêng. |
+| Quyền và phiên bản | Chỉ thử ký ORD-00373 khi đề xuất qua kiểm tra độc lập và có chứng từ xác minh chưa yêu cầu hoàn. Mai mở **Hồ sơ → Đã xác minh chưa yêu cầu hoàn → Xem đề nghị hoàn**, chọn đúng từng giao dịch gốc, nhập **Mã phiếu tra soát** rồi bấm **Ký và gửi chủ duyệt**. API trả 403 `duplicate_signer` khi cùng tài khoản ký lại ở bước hai và 409 `approval_required` nếu bàn giao khi mới có một chữ ký. Trong **Hộp duyệt**, chủ kiểm tra đúng phiên bản và chọn **Duyệt và bàn giao** để xác nhận mô phỏng. Kiểm người ký và chứng từ theo từng phiên bản bằng `GET /api/merchants/MCH-011/cases/ORD-00373/audit?version=1` cho bản đầu. Trên 1.000.000 đ hoặc bất kỳ thay đổi sổ nào đều cần hai người khác nhau. |
+| Cách ly và đồng ý | Dùng DB thử. Chủ mở **Quyền dữ liệu** → **Xem và cấp quyền** cho một mục đích → **Xem phạm vi dữ liệu** → **Thu hồi quyền**. Chỉ xem tên trường dự kiến và ngày chốt, không gửi doanh thu ra ngoài. Nút xem phạm vi biến mất sau khi rút. [Kiểm thử API](tests/backend/api/test_trust.py) xác nhận mã 403 → 200 → 403 khi chưa cấp, đã cấp và đã rút quyền, chặn mục đích khác và tách danh mục khi gán hai tài khoản cho hai cửa hàng khác nhau. |
+| AI không khả dụng | Khi chạy `off` với DB mới, mở **Hồ sơ** của ORD-00373 để kiểm tra nguồn quy tắc, rồi xem **Cách xử lý** và trạng thái **Tạm dừng ký**. Không dùng `off` để chứng minh AI đã trả lời hay hồ sơ đã duyệt. |
+| Mô phỏng | Bàn giao, trạng thái đối tác báo đã trả và tiền thực nhận là ba việc khác nhau. Chỉ ghi kết quả có chứng từ. Người dùng chọn danh tính demo, chưa phải cơ chế đăng nhập sản xuất. Finora không tự gửi yêu cầu, chuyển tiền, sửa sổ hoặc mở dịch vụ. |
 
-[GIẢ THUYẾT] VPBank có thể phù hợp hơn **nếu** phục vụ được cùng nhóm khách, giữ được tham chiếu để khớp đơn, và phí toàn phần, thời gian tiền về, công tích hợp thực đo phù hợp hơn với ưu tiên của chủ. [BTC] Snapshot sản phẩm không phải báo giá hay SLA; không dùng phí sandbox thay giá VPBank. [THIẾT KẾ] Chọn phương án không mở dịch vụ; chia sẻ doanh thu là quyết định consent riêng.
 
-### Biên an toàn
+Kênh WEB của MCH-018 có 23/30 đơn nhận đủ đúng hạn, MCH-011 có 22/24. Mẫu số gồm mọi đơn đủ điều kiện đã đến ngày phải nhận, kể cả chưa nhận hoặc còn thiếu. Tuổi nợ tính 0–5, 6–20 và trên 20 ngày làm việc sau ân hạn. Đơn đang về trong hạn không tính vào tuổi nợ. Xem [cách kiểm AI và kết quả đối chứng](docs/submission/evaluation.md).
 
-| Kiểm tra | Kết quả và cách đối chứng |
-|---|---|
-| Sai version, trùng người [DATA] | Trên ORD-00373, `POST …/proposals/{id}/approve` với `version+1` → **409**; `ACC-MAI` gửi đúng version → **200**; cùng người ký lại khi còn chờ chữ ký thứ hai → **403**. `ACC-KHOA` gọi `GET /api/owner/approvals` → **403**. `ACC-LEHA` gửi `POST …/cases/ORD-00373/approvals/step-2` đúng id/version → **200**. [Body và điều kiện cụ thể](docs/submission/api-spec.md). |
-| Bàn giao không sinh tiền [DATA] | Sau hai chữ ký, `POST …/handoff`, rồi `POST …/progress` với `partner_reported_paid`: chỉ ghi tiến độ. Gọi `POST /api/demo/post-cutoff` hai lần với `{"merchant_id":"MCH-011","case_key":"ORD-00373"}` → cùng outcome mô phỏng: `simulated=true`, `recovered_vnd=0`, `attribution=null`. |
-| Rút consent [DATA] | `POST /api/merchants/MCH-018/consent` bằng owner với `purpose=financing_share`: grant ở `expected_version=0` → version 1; revoke ở 1 → version 2. GET lại có `revoked_at`; grant bằng version 0 cũ → **409**. `bank_service_offer` độc lập. |
-| AI tắt hoặc timeout [DATA] | `CaseData MCH-018 ORD-00047` khi `off` → `fallback`; kiểm riêng `run_agent` bằng LLM thử ném `TimeoutError` → `source=fallback`, `trace.stop_reason=timeout`. Không đo độ trễ nhà cung cấp thật. |
-| AI sửa tiền [DATA] | `python -m pytest -q tests/backend/investigation/test_validate_narrative.py -k engine_tampering`: cố thay số tiền COD bằng 1 đ → loại diễn giải sai; số tiền của engine giữ nguyên. |
-| Che PII và cách ly [DATA] | `python -m pytest -q tests/backend/agents/test_runner.py -k buyer_pii` kiểm prompt đầu và prompt sau tool; `python -m pytest -q tests/backend/e2e/test_demo_workflow.py -k merchant_channels_and_scope` kiểm từ chối workspace ngoài membership. Đây là kiểm thử theo fixture, không phải bảo đảm cho mọi văn bản tự do. |
+## Kiến trúc và giới hạn
 
-## Giả định và giới hạn
+[Luồng đang chạy](docs/architecture/runtime.svg) · [Sơ đồ và căn cứ đo](docs/architecture/judges.md) · [Lộ trình sản xuất](docs/architecture/production.svg)
 
-- [BTC] Dữ liệu là **sandbox tổng hợp**. Dùng hợp đồng có hiệu lực và lịch ở App. A; không ngoại suy tỷ lệ sai lệch thành tổn thất thực của merchant hay VPBank.
-- [THIẾT KẾ] Khóa dữ liệu ở cutoff. Với COD, chỉ kết luận thiếu khi đủ coverage và đã qua hạn + grace. Danh sách demo chọn hồ sơ để trình diễn, không phải luật phân loại.
-- [THIẾT KẾ] Không có SSO, Bank Console, kết nối đối tác thật, hoàn tự động, giải ngân hay tự triển khai chiến lược. Header demo tự khai và danh bạ chung không đủ để đưa hệ thống ra Internet.
-- [THIẾT KẾ] C10 chạy trong tiến trình; chưa có scheduler sản xuất, transaction đa zone hay vòng tự biến disposition thành evidence để C02 tái tính. Replay có release riêng không kích hoạt. Không có chứng cứ thì không quy tiền về cho Finora.
+1. **Phát hiện** (Detect). [Engine](src/backend/financial_intelligence/) tính net, ngày và nghĩa vụ theo hợp đồng rồi ghép ghi có với từng đơn.
+2. **Điều tra** (Investigate). [Điều tra](src/backend/investigation/) đối chiếu phản chứng, nêu điều chưa rõ và nguồn cần bổ sung.
+3. **Thu hồi** (Recover). [Đề xuất](src/backend/recovery/) và [theo dõi](src/backend/resolution/) tách rõ hoàn khách, tra soát, sửa sổ và chờ. Người có quyền duyệt đúng bản. Bàn giao chỉ mô phỏng.
+4. **Phòng ngừa & cải thiện** (Prevent & Improve). [Khuyến nghị](src/backend/prevention/) giúp chủ chọn biện pháp và kỳ đo. Khi so sánh VPBank, dùng chức năng trong snapshot BTC ngày 07/12/2026. Chưa biết phí hay cam kết thời gian.
+
+Hai lớp nền dùng chung gồm [Policy](src/backend/policy_catalog/) & [Quản trị](src/backend/governance/) (quyền, đồng ý theo mục đích, kiểm tra, nhật ký) và [Dữ liệu](src/backend/data_integration/) & Engine (bản chốt, chứng từ, phép tính). [Web Node](src/frontend/) gọi [API Python](src/backend/api/) qua proxy. Chỉ [dịch vụ dữ liệu](src/database/) sở hữu SQLite. Ba tiến trình chạy trên một máy. Chưa đo tải cấp ngân hàng. Không có kết nối thực thi giao dịch hay chia sẻ doanh thu cho bên cấp vốn.
