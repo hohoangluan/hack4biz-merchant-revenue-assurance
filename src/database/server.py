@@ -1,0 +1,138 @@
+"""Database service: HTTP JSON API over the SQLite store. Only the backend calls it.
+
+Run:  python -B -m database.server        (env FINORA_DB_PORT=8100, FINORA_DB_PATH=var/finora.sqlite)
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+from .store import Conflict, Store
+
+DEFAULT_PATH = Path(__file__).resolve().parents[2] / "var" / "finora.sqlite"
+MAX_BODY = 64 * 1024 * 1024
+ID = r"([A-Za-z0-9_.:-]+)"
+
+
+class HttpError(Exception):
+    def __init__(self, status: int, message: str) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+def _routes(store: Store):
+    def need(body: dict, *fields: str) -> dict:
+        missing = [f for f in fields if f not in body]
+        if missing:
+            raise HttpError(400, f"missing fields: {', '.join(missing)}")
+        return body
+
+    def found(value):
+        if value is None:
+            raise HttpError(404, "not found")
+        return value
+
+    return [
+        ("GET", r"/health", lambda m, q, b: {"status": "ok", "service": "database"}),
+        ("GET", rf"/snapshots/{ID}", lambda m, q, b: found(store.get_snapshot(m[0], q.get("payload") == ["1"]))),
+        ("PUT", rf"/snapshots/{ID}", lambda m, q, b: store.put_snapshot(
+            m[0], *(need(b, "snapshot_digest", "semantic_digest", "payload")[k]
+                    for k in ("snapshot_digest", "semantic_digest", "payload")))),
+        ("GET", rf"/releases/{ID}", lambda m, q, b: found(store.get_release(m[0]))),
+        ("PUT", rf"/releases/{ID}", lambda m, q, b: store.put_release(
+            m[0], need(b, "merchant_id", "run_mode", "may_activate", "as_of", "snapshot_digest", "payload"))),
+        ("GET", r"/views", lambda m, q, b: {"views": store.list_views()}),
+        ("GET", rf"/views/{ID}", lambda m, q, b: found(store.get_view(m[0]))),
+        ("PUT", rf"/views/{ID}", lambda m, q, b: store.put_view(
+            m[0], need(b, "release_id", "snapshot_digest", "engine_version", "payload"))),
+    ]
+
+
+def make_handler(store: Store, quiet: bool = False):
+    routes = [(method, re.compile(pattern + "$"), fn) for method, pattern, fn in _routes(store)]
+
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "FinoraDB/1"
+
+        def log_message(self, fmt, *args):  # noqa: N802 - stdlib name
+            if not quiet:
+                sys.stderr.write("[database] " + fmt % args + "\n")
+
+        def _send(self, status: int, body: dict) -> None:
+            data = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            try:
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+                pass   # client went away; nothing to answer
+
+        def _dispatch(self, method: str) -> None:
+            url = urlsplit(self.path)
+            try:
+                body = {}
+                if method == "PUT":
+                    size = int(self.headers.get("Content-Length") or 0)
+                    if size > MAX_BODY:
+                        raise HttpError(413, "body too large")
+                    try:
+                        body = json.loads(self.rfile.read(size) or b"{}")
+                    except json.JSONDecodeError as exc:
+                        raise HttpError(400, f"invalid JSON: {exc.msg}") from exc
+                    if not isinstance(body, dict):
+                        raise HttpError(400, "body must be a JSON object")
+                matched_path = False
+                for verb, pattern, fn in routes:
+                    m = pattern.match(url.path)
+                    if not m:
+                        continue
+                    matched_path = True
+                    if verb == method:
+                        return self._send(200, fn(m.groups(), parse_qs(url.query), body))
+                raise HttpError(405 if matched_path else 404, "method not allowed" if matched_path else "not found")
+            except HttpError as exc:
+                self._send(exc.status, {"error": str(exc)})
+            except Conflict as exc:
+                self._send(409, {"error": str(exc)})
+            except Exception as exc:  # pragma: no cover - last-resort guard, keeps the service up
+                self._send(500, {"error": f"{type(exc).__name__}: {exc}"})
+
+        def do_GET(self):  # noqa: N802
+            self._dispatch("GET")
+
+        def do_PUT(self):  # noqa: N802
+            self._dispatch("PUT")
+
+    return Handler
+
+
+def serve(port: int, path: str | Path, host: str = "127.0.0.1", quiet: bool = False) -> ThreadingHTTPServer:
+    store = Store(path)
+    httpd = ThreadingHTTPServer((host, port), make_handler(store, quiet))
+    httpd.store = store
+    return httpd
+
+
+def main() -> None:
+    port = int(os.environ.get("FINORA_DB_PORT", "8100"))
+    path = os.environ.get("FINORA_DB_PATH", str(DEFAULT_PATH))
+    httpd = serve(port, path)
+    print(f"[database] listening on http://127.0.0.1:{httpd.server_address[1]} ({path})", flush=True)
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        httpd.server_close()
+        httpd.store.close()
+
+
+if __name__ == "__main__":
+    main()
