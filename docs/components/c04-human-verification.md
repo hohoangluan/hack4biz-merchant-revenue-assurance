@@ -2,13 +2,13 @@
 
 **Finora · Hack4Biz S1 · Round 2 · Topic 2**
 
-**Version:** 1.3 · 12/12/2026 — L2 freeze
+**Version:** 1.4 · 13/12/2026 — L2 freeze + sửa đổi vai trò và C14 (§12)
 
 **Level:** L2 — Component Architecture
 
-**Status:** Đã chốt L2 (freeze 12/12/2026) theo integration review lần 1–4; chưa triển khai, chưa nghiệm thu bằng fixture liên component.
+**Status:** L2 chốt ngày 12/12/2026. MVP đã triển khai một phần. Phần vNext ngày 15/12/2026 chưa nghiệm thu.
 
-**Parent:** `finora-system-overview.md` (§2, §5–6, §9–12, §14–18); `docs/components/c02-financial-intelligence.md` (§4 S05/S07, §5–8).
+**Parent:** [System Overview v1.4](../finora-system-overview.md) (§2, §5–6, §9–12, §14–18) và [C02](c02-financial-intelligence.md) (§4 S05/S07, §5–8).
 
 ## 0. Phạm vi tài liệu
 
@@ -16,7 +16,7 @@ C04 biến khoảng trống bằng chứng thành câu hỏi có mục tiêu, th
 
 | Level | Đối tượng | Câu hỏi thiết kế |
 |---|---|---|
-| L1 — System Architecture | Finora và các component | Xác minh nằm ở đâu trong Understand → Resolve → Optimize? |
+| L1 — System Architecture | Finora và các component | Xác minh nằm ở đâu trong Understand → Resolve → Prevention & Improvement? |
 | **L2 — Component Architecture** | **C04 và các subsystem** | **Hỏi gì, hỏi ai, ghi với quyền và provenance nào, bàn giao ra sao?** |
 | L3 — Subsystem & Algorithm Design | Câu hỏi, routing, evidence, decision lifecycle | Định danh, guard, transition và fixtures cụ thể thế nào? |
 | L4 — Implementation | Code, schema, tests, UI tích hợp | Hiện thực và nghiệm thu bằng giao diện kỹ thuật nào? |
@@ -50,7 +50,7 @@ Chỉ hỏi khi câu trả lời/chứng từ có thể phân biệt giả thuy�
 | Phát hành `HumanDecision` / `Attestation` / `Unresolved` trong Verification State | C05 chọn hành động dựa trên `Obligation` của C02; C06 quản case; C11 sở hữu Human Approval/Consent |
 | Xác định hiệu lực phản hồi và đề xuất bước tiếp theo | C10 điều phối trigger/retry/timeout; C09 lưu phiên bản và scoped views |
 
-Merchant Owner là người dùng trung tâm duy nhất; Accountant chỉ dùng luồng hỗ trợ theo quyền, không có dashboard riêng. Không có Bank Console. C04 không sửa nguồn, Finding, Obligation, trạng thái tài chính, case hay kịch bản. C02 chỉ phát hành baseline quan sát; giả định/kịch bản thuộc C08. C04 không hoàn tiền, ghi sổ, gửi claim hay thực thi nghiệp vụ.
+Kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định; hai UI theo C13 §1.4 (overview v1.2 §2). Không có Bank Console. C04 không sửa nguồn, Finding, Obligation, trạng thái tài chính, case hay kịch bản. C02 chỉ phát hành baseline quan sát; giả định/kịch bản thuộc C08. C04 không hoàn tiền, ghi sổ, gửi claim hay thực thi nghiệp vụ.
 
 ### 1.3 Design principles
 
@@ -180,7 +180,7 @@ Các mã dưới đây là design inventory. L3 phải chốt input/output, deci
 | Algorithm ID | Phương pháp đề xuất | Đầu ra |
 |---|---|---|
 | A03.1 | Consume quyền xem, trả lời, đính kèm, sửa/rút từ C11 theo principal, merchant, mục đích và loại dữ kiện. Kiểm lúc render, submit và trước commit | Eligible scope hoặc deny |
-| A03.2 | Ưu tiên Owner cho sự kiện vận hành họ biết, Accountant cho chứng từ/sổ được phân quyền. Chỉ chuyển người nếu còn đúng quyền và phù hợp | Routing có provenance, không đồng nghĩa vai trò duyệt |
+| A03.2 | Mặc định gửi kế toán (người dùng chính) cho chứng từ, sổ và đối soát; gửi chủ doanh nghiệp cho sự kiện vận hành hoặc bối cảnh kinh doanh chỉ chủ biết. Chỉ chuyển người nếu còn đúng quyền và phù hợp | Routing có provenance, không đồng nghĩa vai trò duyệt |
 | A03.3 | Dùng deadline C10 và scoped view đã mask; C13 hiện “Trả lời câu hỏi”, “Gửi chứng từ”, “Không biết” | View và assignment cho lượt hỏi |
 
 **Phương án:** broadcast nhanh hơn nhưng làm lộ dữ liệu và tăng xung đột phản hồi. Chọn một người phụ trách mỗi lượt; chuyển giao có guard và budget.
@@ -221,6 +221,20 @@ Các mã dưới đây là design inventory. L3 phải chốt input/output, deci
 
 **[DESIGN]** (chốt theo integration review OI-03) Ghim từng exact task ref và kiểm all-or-reject khi commit bundle; rút/tranh chấp làm attestation mất hiệu lực ở `verification_inputs`, giữ history. C02 dedupe fact chung và quyết mức chứng cứ.
 
+<a id="verification-vnext"></a>
+
+### INV-03 và MEM-02 · Xác nhận có giới hạn · vNext 15/12/2026
+
+[Thiết kế mục tiêu](../plans/2026-12-15-six-core-values-spec.md) · Chưa nghiệm thu trên phần mềm.
+
+Trên câu hỏi ghi đúng điều đang cần kiểm, điều đã biết, cửa hàng, người trả lời được phép, phạm vi tác động và nguồn có thể xem. Ví dụ kế toán có thể xác nhận công ty thường xuất file bằng Excel mà chưa thể xác nhận đối tác đã trừ nhầm tiền. Cho phép cung cấp chứng từ, trả lời một phần, chưa biết hoặc chuyển đúng người tiếp nhận. Phần còn thiếu giữ mở theo mệnh đề. Chứng từ mới đi qua C01 để C02 kiểm tra.
+
+Mặc định lời trả lời chỉ phục vụ vụ hiện tại. Khi người dùng muốn lưu kinh nghiệm, tách quyết định xác nhận sự việc và ý định `save_as_knowledge` kèm nguồn, phạm vi áp dụng, hiệu lực, ngoại lệ. C14 nhận đề nghị sau khi có bản ghi, C11 kiểm quyền theo loại thông tin. Không ngầm nâng ngoại lệ một lần thành quy định. Sửa hoặc rút lời xác nhận giữ lịch sử, thông báo phụ thuộc qua C10 và kiểm lại đề xuất liên quan.
+
+**Làm rõ căn cứ cho [C12 Policy Agent](c12-policy-capability-catalog.md#policy-agent).** Khi thiếu phụ lục, hỏi người giữ hợp đồng “Anh chị có bản áp dụng cho cửa hàng An vào ngày chốt phiên P42, gồm điều khoản K9 và ngày hiệu lực không?”. Tách câu hỏi đó khỏi việc mã kiện nào thực sự bị trừ. Tệp đi qua C01, C10 chuyển tham chiếu theo quyền C11. Xác nhận của kế toán hoặc chủ chỉ ghi nhận lời khai và phạm vi chứng từ. Duyệt `PolicyChangeProposal` và công bố `PolicySnapshot` thuộc quy trình C12 riêng, kể cả khi cùng người có quyền ở cả hai bước.
+
+Khi C10 yêu cầu kiểm lại sau công bố, nếu phụ lục đã đủ thì dừng nhắc xin phụ lục. Vẫn giữ câu hỏi về kiện gốc nếu chưa có chứng từ nối K9 với G7.
+
 ## 5. Shared Domain Model & Data Flow
 
 ### 5.1 Domain model
@@ -229,7 +243,7 @@ Các mã dưới đây là design inventory. L3 phải chốt input/output, deci
 |---|---|
 | `VerificationTaskBinding` | Lõi duy nhất ở C10 §5, dùng task sub-ref C02 §5; `escalation_ref` nằm riêng ngoài lõi, chỉ có khi chuyển từ C03. |
 | `VerificationQuestion` | `question_key`, `question_version`, fact discriminator, subject, fact time/window, template revision, options gồm `unknown`, evidence request, task bindings, assignment ref/revision, current status và deadline ref; không phải Z4a `HumanQuestion` |
-| `VerificationAnswer` | Command từ C13: question/version, option, typed value, source basis, attachment refs, idempotency key; principal/thời điểm nhận do hệ thống xác lập |
+| `VerificationAnswer` | Command từ C13: question/version, option, typed value, source basis, attachment refs, cờ `save_as_knowledge` (tùy chọn, C14 tạo candidate), idempotency key; principal/thời điểm nhận do hệ thống xác lập |
 | `HumanDecision` | Kết quả ghi nhận `attested`, `abstained`, `evidence_submitted`, `revised`, `withdrawn` hoặc `unresolved`; kèm refs, question revision, actor, timestamps, lineage và reason |
 | `Attestation` | Mệnh đề/giá trị đã khai, basis, principal ref, `recorded_at`, `occurred_at` nếu biết, scope và binding; provenance `human_confirmed`, không phải xác nhận tài chính |
 | `Unresolved` | Mệnh đề còn thiếu hoặc contested, reason, affected refs, last attempt/revision; abstention có actor nhưng không xác nhận fact |
@@ -410,6 +424,12 @@ Hai `Attestation` không phải hai `ApprovalRecord` và approval không chứng
 
 **Fixture tích hợp cần đạt:** C04 trực tiếp không có hint; C03 fallback giữ binding; timeout–submit cạnh tranh cùng revision; attachment commit đến trước/sau answer và evidence-only không phát snapshot giả; withdrawn/contested loại khỏi effective inputs nhưng còn history.
 
+### Tình huống nghiệm thu bổ sung · vNext
+
+Kế toán gửi tệp trước khi biết nguyên nhân, chủ xác nhận riêng một ngoại lệ. Không sinh lời khai giả khi chỉ nhận tệp. Lần sau không mặc định lặp ngoại lệ. Khi người cũ rút xác nhận, hiển thị phần nhu cầu cần xác minh lại cho người mới, không xóa quyết định lịch sử.
+
+Chủ xác nhận qua lời kể “hãng thường giữ K9”, không có phụ lục. C04 lưu lời khai, không kích hoạt điều khoản hay đổi nghĩa vụ. Khi nhận bản ký chỉ áp dụng cho Bình, câu hỏi của An vẫn mở và người chỉ có quyền tại An không thấy nội dung của Bình.
+
 ## 11. L3 Design Roadmap & Implementation Handoff
 
 | Thứ tự | Đặc tả cần viết | Nội dung và dependency |
@@ -424,6 +444,8 @@ Hai `Attestation` không phải hai `ApprovalRecord` và approval không chứng
 Không freeze schema, framework, DB, transport hoặc tham số timeout trước review. Handoff ghi rõ authority của từng guard và hành vi khi dependency vắng mặt.
 
 ## 12. Open decisions & cross-component sync
+
+**17/12/2026 · [Cập nhật bản web](../reviews/finora-2026-12-17/product-upgrades.md).** Thông tin hãng báo đã chuyển do kế toán ghi nhận có thể chặn bản nháp đòi tiền cũ. Chỉ dữ liệu chứng từ sau đối soát mới xác lập tiền đã nhận.
 
 | ID | [OPEN] — Quyết định/hợp đồng cần review | Đồng bộ |
 |---|---|---|
@@ -468,6 +490,18 @@ Lần 3:
 
 **Lần 4 (freeze 12/12/2026):** 
 - V4-05 — `DataSnapshotReady` không route trực tiếp tới C04; câu hỏi chỉ recheck gián tiếp qua release C02.
+
+### Sửa đổi 13/12/2026 — vai trò người dùng và C14
+
+- Vai trò: kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định (overview v1.2 §2). Không đổi hợp đồng khác của file này.
+- A03.2: routing mặc định theo vai trò mới.
+- `VerificationAnswer` thêm cờ `save_as_knowledge`; C14 đọc `HumanDecisionRecorded` và tạo candidate. Cờ không đổi giá trị bằng chứng của câu trả lời.
+
+### Sửa đổi 15/12/2026 · vNext
+
+[INV-03 và MEM-02 · Xác nhận có giới hạn](#verification-vnext) · Đồng bộ xác minh theo mệnh đề với C03 và C02, tách ý định lưu vào C14 khỏi phê duyệt phương án C05 và tiếp nhận việc C06.
+
+**Policy Agent · vNext 15/12/2026.** §4 và §10 tách xác nhận chứng từ tại C04 khỏi thẩm quyền phê duyệt và công bố tại C12.
 
 ## 13. Sources & review limitations
 

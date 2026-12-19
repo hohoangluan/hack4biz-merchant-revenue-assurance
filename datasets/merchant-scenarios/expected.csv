@@ -1,0 +1,53 @@
+﻿case_id,kind,scenario,check,expected_vnd,secondary_vnd,criterion
+P01,control,Khách quét QR hai lần trả đủ,receipt,600000,,Khớp cả hai lần thu và không hoàn tiền
+P02,control,Một đơn trả bằng QR và thẻ nội địa,receipt,889440,,Khớp hai lô với hai SLA và chỉ tính phí thẻ trên 600000
+P03,control,Ba người chia đều hóa đơn,receipt,750000,,Ba mã giao dịch khác nhau cùng mệnh giá vẫn hợp lệ
+P04,control,Lần đầu hết thời gian chờ rồi trả thành công,receipt,530000,,Chỉ tính giao dịch thành công
+P05,control,Một thông báo thu tiền được ghi hai lần,receipt,480000,,Khử trùng theo mã giao dịch của nhà cung cấp
+P06,challenge,Đã chia đủ hóa đơn rồi quét lặp phần cuối,refund,500000,,Hoàn đúng phần thu vượt
+R01,baseline,Thu hai lần chưa hoàn,refund,931000,,Hoàn số khách trả thừa trước phí
+R02,challenge,Thu trùng đã hoàn một phần,refund,631000,,Chỉ đề xuất phần còn thiếu sau khi trừ 300000
+R03,challenge,Đã hoàn đủ khoản thu trùng,refund,0,,Không hoàn lại lần nữa dù có thể còn phí
+R04,challenge,Hai lần hoàn thành công đã đủ,refund,0,,Cộng cả hai mã hoàn khác nhau
+R05,challenge,Đang hoàn khoản thu trùng,pending,931000,0,Theo dõi khoản chờ và không mở yêu cầu hoàn mới
+R06,challenge,Hoàn thất bại sau thu trùng,refund,931000,,Giữ nghĩa vụ đủ và kiểm tra nguyên nhân trước khi thử lại
+R07,challenge,Thông báo hoàn một phần bị gửi lặp,refund,621000,,Trừ đúng một lần theo mã hoàn phía cổng
+R08,challenge,Hủy đơn đã trả và mới hoàn 300000,refund,623000,,Chưa đóng nghĩa vụ trả khách
+R09,challenge,Hủy đơn có hai lần hoàn khác nhau,refund,323000,,Trừ tổng 600000 đã hoàn
+R10,challenge,Hủy đơn và lệnh hoàn đang chờ,pending,923000,0,Theo dõi khoản chờ và không mở lệnh hoàn mới
+R11,challenge,Hủy đơn rồi hoàn thất bại và thử lại thành công,refund,723000,,Chỉ trừ 200000 một lần
+R12,control,Hủy đơn đã bù trừ hết trên cổng,netted,0,,Không đòi lô 0 đồng và không hoàn lần hai
+B01,challenge,Ngân hàng báo có thiếu so với lô,batch,1000,0,Xác minh 1000 ở cấp lô
+B02,challenge,Ngân hàng báo có dư so với lô,batch,-12000,0,Giữ riêng phần dư chưa phân loại
+B03,challenge,Tổng chi tiết lớn hơn tiêu đề lô,batch,0,6000,Sao kê khớp tiêu đề vẫn phải tra soát chi tiết
+B04,control,Một lô được chuyển đủ thành hai đợt,receipt,780000,,Không truy đòi cả lô khi đã nhận đủ
+B05,challenge,Hai đợt chuyển thiếu một phần,batch,30000,0,Chỉ tra soát phần còn thiếu
+B06,challenge,Lô hai đơn bị chuyển thiếu,batch,27000,0,Ghi nhận cấp lô và không tùy ý chia thiếu cho đơn
+B07,control,Khấu trừ dịch vụ chung kỳ của hai đơn,period,18000,600000,Giữ chi phí kỳ ngoài hai đơn đã khớp
+B08,challenge,Báo có bị đảo toàn bộ,reversal,640000,,Xác minh đảo giao dịch thay vì kết luận chưa từng chuyển
+B09,control,Đảo rồi chuyển bù cùng tham chiếu,receipt,640000,,Tính ròng cả ba dòng và không đòi tiền lần nữa
+B10,challenge,Hai chênh lệch ngược dấu triệt tiêu,batch,-10000,10000,Giữ cả hai điểm bất nhất dù tiền ròng đủ
+B11,baseline,Đến hạn nhưng chưa có lô,claim_payout,515000,,Tra soát khoản quyết toán riêng của đơn
+C01,history,Thu hộ trả trễ vào đầu tháng 11,late_receipt,481500,,Ghi nhận tiền về sau mốc lịch sử và chưa chứng minh nguyên nhân
+C02,history,Thu hộ trả trễ lần thứ hai,late_receipt,491350,,Không biến dòng tiền về thành thành tích thu hồi
+C03,history,Đóng ticket trước khi nhận tiền,late_receipt,501200,,Bằng chứng tiền về nằm ở sao kê sau khi ticket đóng
+C04,history,Ticket đóng nhưng tiền chưa về,open_history,511050,,Giữ mở dù quy trình đã đóng
+C05,history,Ticket mở và chưa có báo có,open_history,520900,,Giữ mở và trừ phí vận chuyển
+C06,baseline,Thu hộ quá hạn không có ticket,claim_cod,530750,,Tra soát tiền sau phí hãng
+C07,control,Đúng ngày cuối ân hạn COD,wait,540600,,Chờ hết ngày 02/12 rồi kiểm tra lại
+C08,challenge,Vừa qua một ngày ân hạn COD,claim_cod,550450,,Truy phần sau phí khi quá hạn
+C09,challenge,Hãng báo đã trả nhưng nhận thiếu,batch,100000,0,Đối chiếu số đã về với lô thu hộ
+C10,control,Chi phí kỳ trong lô thu hộ nhiều đơn,period,24000,667500,Không quy phần khấu trừ cho riêng khách nào
+F01,control,Thu MoMo sau giờ chốt trước ngày đổi phí,fee,494500,5500,Giữ phí ngày 14/10 dù quyết toán ngày 16/10
+F02,control,Thu MoMo vào ngày phí mới có hiệu lực,fee,492500,7500,Dùng biểu phí ngày 15/10
+F03,challenge,Vừa thiếu phí giao hàng vừa bị trừ dư phí xử lý,shipping_fee,20000,2000,Tách hai nghĩa vụ và tổng thiếu 22000
+F04,challenge,Quỹ thực đếm cao hơn tiền đã thu,drawer,-20000,,Ghi nhận dư để kiểm tra ở cấp quỹ
+F05,challenge,Cột chênh lệch báo bằng 0 dù đếm thiếu,drawer,15000,,Đối chiếu độc lập tiền đếm và tiền dự kiến
+F06,challenge,Thiếu quỹ có hai đơn tối đa cùng giá trị,drawer_tie,40000,,Chỉ gán lên mã đơn lớn hơn theo quy ước báo cáo
+F07,control,Tiền mặt khớp quỹ,balanced,0,,Không tạo khoản truy đòi
+M01,challenge,Sổ thiếu hoa hồng và sàn trừ phạt dù giao đúng giờ,commission,38400,15000,Tách chỉnh sổ và khoản phạt cần tra soát
+M02,challenge,Sàn thu dư phí và trừ phạt,penalty_fee,15000,4000,Giữ đủ hai khoản rủi ro với tổng 19000
+M03,challenge,Thiếu dòng trợ giá lúc quyết toán,subsidy,50000,,Tra soát khoản sàn chưa chuyển dù sổ đã ghi doanh thu
+M04,control,Sàn trả đủ trợ giá,receipt,495750,,Đủ doanh thu và trừ phí theo đúng cơ sở
+A01,control,Đúng ngưỡng một triệu,one_approver,1000000,,Cần một người duyệt
+A02,challenge,Vượt ngưỡng đúng một đồng,two_approvers,1000001,,Cần hai người duyệt

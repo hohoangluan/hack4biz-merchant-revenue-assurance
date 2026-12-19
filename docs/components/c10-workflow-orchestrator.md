@@ -1,14 +1,14 @@
 # C10 — Workflow Orchestrator
 
 **Finora · Hack4Biz S1 · Round 2 · Topic 2**  
-**Version:** 1.3 · 12/12/2026 — L2 freeze
+**Version:** 1.4 · 13/12/2026 — L2 freeze + sửa đổi vai trò và C14 (§12)
 **Level:** L2 — Component Architecture  
 **Status:** Đã chốt L2 (freeze 12/12/2026) theo integration review lần 1–4; chưa triển khai, chưa nghiệm thu bằng fixture liên component.  
 **Parent:** `finora-system-overview.md` (§5, §9–§12, §14, §16–§18); `docs/components/c02-financial-intelligence.md` (§5–§8).
 
 ## 0. Phạm vi tài liệu
 
-C10 điều phối **Understand → Resolve → Optimize** ở application level. Tài liệu chốt semantics, điểm commit, điều kiện chạy lại và quyền phát hành; không chọn framework, database, transport, broker hay scheduler.
+C10 điều phối **Understand → Resolve → Prevention & Improvement** ở application level. Tài liệu chốt semantics, điểm commit, điều kiện chạy lại và quyền phát hành; không chọn framework, database, transport, broker hay scheduler.
 
 | Level | Đối tượng | Câu hỏi thiết kế |
 |---|---|---|
@@ -42,7 +42,7 @@ C10 điều phối **Understand → Resolve → Optimize** ở application level
 | Chuyển yêu cầu kiểm lại; ghi lựa chọn merchant hợp lệ và baseline refs theo overview §9 | C13 phát hành MerchantContext qua command hợp lệ; C07 phát hành khuyến nghị/plan, C08 sở hữu giả định và số mô phỏng |
 | Theo dõi delivery lỗi, yêu cầu owner recheck, giữ link audit | Không tính tiền, suy luận root cause, xác nhận outcome, chọn strategy, ghi approval hoặc thực thi tiền/sổ/claim |
 
-Merchant Owner là người dùng trung tâm duy nhất. Người duyệt có tên tham gia bước hỗ trợ theo quyền; không có Bank Console trong MVP. Bàn giao là mốc có kiểm soát, không phải Finora đã thực thi; con người thực hiện ngoài Finora.
+Kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định; hai UI theo C13 §1.4 (overview v1.2 §2). Người duyệt có tên tham gia bước hỗ trợ theo quyền; không có Bank Console trong MVP. Bàn giao là mốc có kiểm soát, không phải Finora đã thực thi; con người thực hiện ngoài Finora.
 
 ### 1.3 Design principles
 
@@ -60,12 +60,12 @@ flowchart LR
     ORCH -->|WorkflowStatus| UI
     SRC["C01 Data Integration"] -->|Committed snapshot and evidence refs| STATE["C09 Shared State"]
     GOV["C11 Trust and Governance"] -->|Scoped decisions| ORCH
-    CAT["C12 Policy and Capability Catalog"] -->|Versioned inputs| ORCH
+    CAT["C12 Policy Intelligence & Capability Catalog"] -->|Versioned inputs| ORCH
     ORCH <-->|Read cut, commit and outbox| STATE
     ORCH <-->|Evaluation context and candidate| FIN["C02 Financial Intelligence"]
     ORCH <-->|VerificationTask and committed refs| VER["C03 AI / C04 Human Verification"]
     ORCH <-->|Plans, case triggers and receipt refs| REC["C05 Recovery / C06 Lifecycle"]
-    ORCH <-->|Optimization triggers and result refs| OPT["C07 Optimization / C08 Simulation"]
+    ORCH <-->|Sự cố và kết quả kiểm tra| PRE["C07 Prevention &amp; Improvement Agent / C08 Simulation"]
     STATE -->|Scoped business views| UI
 ```
 
@@ -75,7 +75,7 @@ flowchart LR
 | Financial gate | C02 | `evaluate(context)` trả candidate hoặc lỗi; chỉ C02 quyết kết quả và event intents tài chính |
 | Verification | C03, C04 | Consume EvidenceProposal, InvestigationResult, HumanQuestion, HumanDecision / Attestation / Unresolved |
 | Resolve | C05, C06 | Consume plan refs, `ResolutionCase`, `ActionStatus` và `CaseOutcome`; C06 sở hữu transition. |
-| Optimize | C07, C08 | Consume ImprovementPlan, ScenarioResult, Assumptions và kết quả so sánh từ owner; C10 chỉ route và ghi selection |
+| Prevention & Improvement | C07, C08 | Consume ImprovementPlan, ScenarioResult, Assumptions và kết quả so sánh từ owner; C10 chỉ route và ghi selection |
 | State & control | C09, C11, C12 | Consume `ScopedView<T>`/`History`, `CommitReceipt`, `ValidationDecision`, `ApprovalRecord`, `ConsentRecord`, `PolicySnapshot`, `AllowedCapabilities` |
 | Experience | C13 | Consume receipt/status/refresh refs và đọc state nghiệp vụ riêng theo quyền; không cần biết transport |
 
@@ -83,7 +83,7 @@ flowchart LR
 
 ### 3.1 Problem decomposition
 
-Tách **yêu cầu** khỏi **thay đổi đã ghi**, **task logic** khỏi **attempt**, và **workflow status** khỏi **trạng thái nghiệp vụ**. Release có thể đã được công bố dù nhánh xác minh đang chờ hoặc Optimize thất bại; không dùng một cờ thành công cho cả ba lớp.
+Tách **yêu cầu** khỏi **thay đổi đã ghi**, **task logic** khỏi **attempt**, và **workflow status** khỏi **trạng thái nghiệp vụ**. Release có thể đã được công bố dù nhánh xác minh đang chờ hoặc Prevention & Improvement thất bại; không dùng một cờ thành công cho cả ba lớp.
 
 | ID | Subsystem | Vấn đề chính |
 |---|---|---|
@@ -193,6 +193,29 @@ C03/C05/C07 sở hữu **Goal → Observe → Plan → Act (tools) → Evaluate 
 
 **Phương án / edge cases [OPEN].** Cô lập lỗi theo route thay vì rollback toàn luồng. Projection Z10, freshness wording, quyền redrive, retention và checkpoint cần chốt với C09/C11/C13; không mở Bank Console cho thao tác này.
 
+<a id="routing-vnext"></a>
+
+### TRK-01 đến TRK-03 và MEM-03 · Điều phối theo bằng chứng · vNext 15/12/2026
+
+[Thiết kế mục tiêu](../plans/2026-12-15-six-core-values-spec.md) · Chưa nghiệm thu trên phần mềm.
+
+| Khi có thay đổi | Cách điều phối và giới hạn |
+|---|---|
+| Nguồn hoặc thông báo mới tới | Xác thực phạm vi, nối phản hồi với đúng hồ sơ. Chứng từ qua C01 và C02. Nếu thay đổi căn cứ, đánh dấu bản phụ thuộc để kiểm lại. C06 giữ nguyên việc và người nhận trong lúc chờ. Không coi lời hứa là tiền về. |
+| Đến hạn hoặc đổi người | C06 xác định việc còn mở, mốc và người thay thế. Chống nhắc lặp theo việc, loại hẹn và phiên bản mốc. Đóng một lời hẹn không hủy các hẹn độc lập. Chuyển người không chuyển quyền. |
+| Agent hoàn tất | Chỉ chuyển ứng viên có nguồn từ kết quả đã ghi thành công cho C14. Ánh xạ tham chiếu đã dùng và giả thuyết theo [C14 §7.4](c14-business-knowledge.md#memory-contract). Chống xử lý trùng khi nhận lại. |
+| `KnowledgeUpdated` | Làm mới V1, vô hiệu phần lưu tạm liên quan. Lần dùng tiếp kiểm lại kể cả khi sự kiện chậm. Không tự gọi Agent lập lại đề xuất, tạo chữ ký hay sinh thêm tiền lệ từ chính sự kiện này. |
+| Chủ chọn thay đổi quy trình | Tách lựa chọn khỏi xác nhận triển khai. Chỉ điều phối C08 so kết quả khi có mốc áp dụng và dữ liệu sau áp dụng. Phản hồi về C14 phải phân biệt quyết định, triển khai và kết quả đo. |
+
+### Điều phối tra cứu và kiểm lại chính sách · vNext 15/12/2026
+
+1. **Khi có câu hỏi.** C03, C05, C07 hoặc người dùng qua C13 yêu cầu tra cứu. C10 gắn `PolicyQuery` với công việc, danh tính, phạm vi, mục đích, mốc nghiệp vụ và bản chính sách từ ngữ cảnh đã xác thực. C11 kiểm quyền trước từng bước. C10 chuyển câu hỏi tới [C12 S08](c12-policy-capability-catalog.md#policy-agent) trong ngân sách tác vụ. Không cho Agent tự mở rộng quyền, gọi chéo nhau hoặc lấy toàn bộ V10.
+2. **Khi nhận `PolicyAnswer`.** `resolved` dẫn tới mục do bộ tra cứu tất định chọn trong `PolicySnapshot` đã công bố và đúng hiệu lực. `candidate` chỉ cho xem nguồn chờ thẩm định. `conflict` chuyển xung đột cho người có thẩm quyền. `insufficient` chỉ ra nguồn còn thiếu. `denied` dừng truy cập và không tiết lộ tài liệu. Hết thời gian thì giữ kết quả độc lập đã có và chặn riêng quyết định thiếu căn cứ. Không tự gửi lại cùng câu hỏi cho đến khi có dữ kiện mới.
+3. **Khi cần nguồn mới.** Thiếu dữ kiện giao dịch thì chuyển C03/C04. Thiếu nguồn công khai thiết yếu thì S08 chỉ yêu cầu S09 tra khi đã bật và C11 cho phép. S10 lập `PolicyChangeProposal` kèm danh sách ảnh hưởng dự kiến để người có quyền xem xét. Nếu được tiếp nhận, C12 S01 lập `PolicyChangeSet` để kiểm theo S06. Đề xuất chưa làm đổi trạng thái hồ sơ. Theo dõi nguồn công khai định kỳ là bước phát triển sau.
+4. **Sau phát hành.** Dùng `PublicationReceipt` đã ghi của C12 theo §5, không tạo sự kiện chính sách mới. Chống lặp theo phiên bản kích hoạt, phạm vi và đối tượng cần xét. Đổi quyền hưởng thì C02 đánh giá lại theo kỳ liên quan, C03/C04 kiểm kết luận và câu hỏi phụ thuộc. Đổi thủ tục gửi thì C05/C06 và C11 kiểm bản đang trình. Đổi điều kiện thử thì C07/C08 kiểm lại. C14 xem lại mục phụ thuộc, C13 làm mới phần liên quan. Không chuyển chữ ký sang bản thay đổi trọng yếu, tự gửi hồ sơ hay tự mở lại toàn bộ vụ đã đóng.
+
+**MVP vận hành đích.** Trong thử nghiệm thực tế, nhận biên nhận sau khi phát hành, xử lý cả mốc đến hiệu lực trong tương lai và kiểm lại ngay tại điểm dùng bằng giờ hệ thống đáng tin cậy. Lưu tiến độ bền vững để tiếp tục sau gián đoạn. Nếu bỏ lỡ biên nhận, đối chiếu với phiên bản kích hoạt hiện hành, xử lý bù và đo độ trễ tới lúc hồ sơ được kiểm lại. Không chờ lượt kiểm định kỳ để chặn bản bị thu hồi. MVP hiện tại chưa chứng minh đường xử lý này.
+
 ## 5. Shared Domain Model & Data Flow
 
 ### 5.1 Các hợp đồng tham chiếu
@@ -235,7 +258,7 @@ stateDiagram-v2
     failed --> [*]
 ```
 
-Continuation từ `waiting_input` là task mới có operation key và giữ lineage/budget, không sửa context đã đóng băng; task trước chỉ hoàn tất khi bàn giao bền. Redrive là thao tác tường minh sau `failed`, không tự enqueue. Workflow tổng hợp theo nhánh; Understand có thể `succeeded` trong khi Verify `waiting_input` hoặc Optimize `failed`. Status này không thay `Finding`, `ActionStatus` hoặc quyết định của C11.
+Continuation từ `waiting_input` là task mới có operation key và giữ lineage/budget, không sửa context đã đóng băng; task trước chỉ hoàn tất khi bàn giao bền. Redrive là thao tác tường minh sau `failed`, không tự enqueue. Workflow tổng hợp theo nhánh; Understand có thể `succeeded` trong khi Verify `waiting_input` hoặc Prevention & Improvement `failed`. Status này không thay `Finding`, `ActionStatus` hoặc quyết định của C11.
 
 **[DESIGN]** (chốt theo integration review M01 / M02 / OI-03) C10 dựng một `VerificationTaskBinding` từ C02/C09: `task_ref` = (release_id, task_key, task_version), merchant/target/evidence scope, `read_token`/cut, `as_of`, `run_mode` và pinned input refs (snapshot, policy, config, verification inputs, governance decisions và previous release nếu cần). C03/C04 dùng cùng lõi, `escalation_ref` tùy chọn nằm riêng. C13 đọc exact `VerificationQuestion` Z4b; submit kiểm assignment, current question/task revisions và hạn bằng trusted receipt; guard C04/C09 phân xử trước timeout. C10 chờ essential evidence ref, không chờ snapshot giả và không reask cùng gap.
 
@@ -262,10 +285,10 @@ Continuation từ `waiting_input` là task mới có operation key và giữ lin
 
 1. `DataSnapshotReady` từ C01 hoặc `ReconcileRequested` qua C13 đến C10. Xác thực scope/mode, chọn `as_of` tường minh; resolve snapshot, policy, engine config, verification inputs, governance decisions, engine version và `previous_release` qua C09/các nguồn có thẩm quyền. Không lấy thời điểm retry thay `as_of`.
 2. C02 chạy deterministic, trả candidate hoặc lỗi. C10/C09 guard và publish nguyên tử. UI có thể đọc bản đã commit; AI không nằm trên critical path. Historical replay chỉ đọc/đánh giá lịch sử và có status riêng; không đổi active release, phát intent vào workflow hiện hành, mở case hay phát nghĩa vụ hiện hành.
-3. Sau `FindingsPublished`, refresh view và route lifecycle/optimization khi đủ điều kiện. Dispatch verification từ `VerificationRequired` mới/đổi. Nếu C03 không phù hợp, unavailable hoặc hết budget, consume fallback có nhãn: C04 nếu có câu hỏi được phép, nếu không giữ unresolved. Không trả lời thay merchant.
+3. Sau `FindingsPublished`, làm mới màn hình và điều phối C06 cùng [C07](c07-prevention-improvement-agent.md#prevention-agent) theo điều kiện riêng của từng nhánh. Dispatch verification từ `VerificationRequired` mới/đổi. Nếu C03 không phù hợp, unavailable hoặc hết budget, consume fallback có nhãn: C04 nếu có câu hỏi được phép, nếu không giữ unresolved. Không trả lời thay merchant.
 4. `EvidenceProposed`/`HumanDecisionRecorded` dẫn đến C02 kiểm trên context mới nếu có input eligible. Chứng từ C01 giữ provenance riêng với attestation; chờ exact ref thiết yếu nếu lệch thứ tự, không tự hỏi lại khi no-change/unknown. `OutcomeEvidenceReceived` và disposition-only có continuation riêng theo §5, không đợi verification hoặc snapshot mới. C02 quyết kết quả; C10 không publish candidate lỗi.
 5. Resolve: C05 trả `VerifiedDraftCandidate` nội bộ đã qua local checks. C10 gọi C11, chỉ commit exact plan/pass refs và `ResolutionPlanProposed` tại Z5 sau gate. C06 author `plan_bindings[]` và commit cùng CAS Z6 trước khi readback. Khi C06 yêu cầu replan, route C05 phần còn mở theo C06 §5 và đi lại pre-gate; không dùng progress/handoff cũ để giao lại. C13 gửi `RequestHandoff` riêng với `ReportProgress`; C06 recheck gate/currentness, author Z6 và event hậu commit. Watch không Finding chỉ chiếu `OrderState`.
-6. Optimize: context đã xác nhận ở Z8; `StrategySelected` chỉ thông báo Z7c sau commit selection. `RecordRollout` command riêng, C10 giữ ref đã commit. `NewMonitoringData` hoặc post-release đến trước rollout thì giữ pending theo selection và ghép lại khi có rollout, baseline/selection và committed post-release. Chỉ C08 quyết comparability; không ghi đè baseline. MVP không route controlled strategy handoff.
+6. Prevention & Improvement: context đã xác nhận ở Z8; `StrategySelected` chỉ thông báo Z7c sau commit selection. `RecordRollout` command riêng, C10 giữ ref đã commit. `NewMonitoringData` hoặc post-release đến trước rollout thì giữ pending theo selection và ghép lại khi có rollout, baseline/selection và committed post-release. Chỉ C08 quyết comparability; không ghi đè baseline. MVP không route controlled strategy handoff.
 
 ### 6.2 Identity, concurrency và retry
 
@@ -330,6 +353,9 @@ Ghi receipt và task đầu tiên trong cùng ranh giới bền, hoặc ghi inte
 | `GoalsOrConstraintsChanged` | Intent theo xác nhận merchant qua C13, phát qua C10 sau commit Z8 | C07 tạo lại kịch bản liên quan với C08 theo `MerchantContext` đã commit; không sửa historical baseline. |
 | `StrategySelected` | Event — C10 theo quyết định merchant qua C13 | Tách command chọn với event hậu commit `StrategySelection`; C07/C08/C13 đọc refs, C11 guard quyền/version. Không phải rollout, approval hay handoff. |
 | `NewMonitoringData` | Event — C01 | Điều phối C02 khi cần post-release; giữ pending đến đủ `RolloutRecord`, baseline/selection và committed post-release. Route C07/C08, C13 chỉ đọc projection; không suy rollout từ thứ tự event. |
+| `KnowledgeUpdated` | Event — C14 sau commit Z11 | Route C13 refresh. Không route C05/C07 lập lại plan; tri thức mới dùng ở lượt chạy sau. |
+| Gọi C14 | Sau commit `FindingsPublished`, `FindingChanged`, `HumanDecisionRecorded`, `HandoffRecorded`, `OutcomeVerified`, `GoalsOrConstraintsChanged`, `StrategySelected`, `ResolutionPlanProposed`, `EvidenceProposed`, PolicySnapshot mới | Truyền exact committed refs; idempotent theo (merchant, ref, version). C14 lỗi không chặn luồng chính. |
+| `ConfirmKnowledge` / `RejectKnowledge` / `AddBusinessNote` / `EscalateAlert` | Command — người dùng qua C13 | C11 kiểm quyền (A01.5) rồi gọi C14 commit Z11. |
 | `RecordDisposition` | Command — merchant qua C13 | C11 author Z9; lưu intent cùng commit Z9, enqueue C02 sau commit theo §5. Không tạo event L1. |
 | `RecordRollout` | Command — merchant qua C13 | C10 ghi Z7c sau C11 guard, C07/C08 đọc exact `RolloutRecord`; có thể giải phóng pending monitoring. |
 | `VerificationAnswer` / `DocumentSubmission` / `HumanQuestion` | Input lần lượt từ C13 / C04 / C03 | C10 route C04 / C01 / C04 theo scope; không phải ba event mới. |
@@ -386,7 +412,7 @@ Mọi tiêu chí dưới đây là **đề xuất nghiệm thu**, chưa có kế
 | Replay / crash matrix | Duplicate command/event; crash trước commit, sau commit trước poll, sau durable enqueue trước ack, sau owner commit trước checkpoint | Không event trước commit; mỗi route hợp lệ có đúng một hiệu ứng logic hoặc dead-letter truy vết được; 0 case/action/approval nhân đôi |
 | Concurrency / invalidation | Release đảo thứ tự, write race, đổi finding/evidence/policy/context trong khi chờ duyệt, đổi dependency không liên quan | 0 stale promotion/handoff; không kế thừa approval cũ; unrelated release không reset binding hợp lệ |
 | Budget / liveness | AI trả cùng proposal, đổi wrapper không đổi evidence, rớt phản hồi, kết quả muộn, người trả lời “không biết” | Dispatch/retry/re-evaluate và chi phí được admit không vượt cap; dừng có lý do; không hỏi trùng gap/basis; không promote late attempt |
-| History / fallback | Historical replay, AI offline sau C02 commit, Optimize thiếu outcome mới | 0 active write do replay; release vẫn đọc được theo quyền; fallback có nhãn; không báo cải thiện/thu hồi thiếu chứng cứ |
+| History / fallback | Historical replay, AI offline sau C02 commit, Prevention & Improvement thiếu outcome mới | 0 active write do replay; release vẫn đọc được theo quyền; fallback có nhãn; không báo cải thiện/thu hồi thiếu chứng cứ |
 | Governance | Đúng 1.000.000, trên ngưỡng, đổi sổ dù giá trị thấp, lặp cùng principal, revoke consent, cross-tenant | Hai approver khác nhau khi bắt buộc; 0 handoff thiếu gate hoặc sai version; 0 đọc/log/export ngoài scope. C11/C06 là oracle, C10 chứng minh không bypass |
 | Recovery / compensation | Dead-letter rồi redrive, route khác đã xong, stale sau handoff | Giữ lịch sử và receipts; không lặp hiệu ứng đã commit; 0 thao tác ghi tiền/sổ/approval do C10 |
 
@@ -398,13 +424,21 @@ Mọi tiêu chí dưới đây là **đề xuất nghiệm thu**, chưa có kế
 | ORD-00373 — tiền khách | Từ obligation của C02 đến proposal được kiểm và đúng version approval; không tự refund, thử duplicate và stale decision |
 | ORD-02186 — chờ đúng hạn | Không tự tạo hành động truy thu/duyệt giả; theo dõi hoặc recheck theo owner/policy, không dựa mã đơn để route |
 | Tình huống đội chọn — ví dụ xung đột định danh | Chỉ route xác minh nếu có gap/task; không biến proposal thành kết luận khi C02 chưa kiểm |
-| Hai merchant views / channel recommendation | Optimize đọc đúng scope và observed baseline; goals đổi không mutate historical baseline; trace refs lựa chọn và nguồn so sánh |
+| Hai merchant views / channel recommendation | Prevention & Improvement đọc đúng scope và observed baseline; goals đổi không mutate historical baseline; trace refs lựa chọn và nguồn so sánh |
 
 Practice 50 case và 21 worked examples kiểm phần C02 có đáp án, không đo AI accuracy. C10 kiểm refs/version/route và giữ kết quả nullable; fixture độc lập đổi tên ID, thứ tự dòng, cách diễn đạt để phát hiện luật hard-code. Outcome sau snapshot dùng fixture có nhãn, không trình bày như dữ liệu thực.
 
 **Eval AI liên component [DESIGN].** C10 cung cấp cùng read cut, fixture và trace để owner so với baseline overview §12: C03 matching cố định + manual review; C05 rule-to-action + template; C07 khuyến nghị cố định. Đo evidence/plan được verifier chấp nhận, số câu hỏi, effort, latency/cost, stop reasons và fallback rate. C10 kiểm không bypass và so route/delivery, không chấm relevance thay owner. Ngưỡng giá trị tăng thêm và p95 runtime/chi phí [OPEN] sau benchmark L3; không tuyên bố đã đạt.
 
 **Fixture tích hợp cần đạt:** crash trước/sau durable receipt/ack, event cùng type nhiều subject và delivery out-of-order không nhân route effects; post-release đến trước rollout giữ pending; late agent result bị fence, hết budget không mất release, re-arm chỉ khi có điều kiện mới.
+
+### Tình huống nghiệm thu bổ sung · vNext
+
+Phiếu R17 bị nhận hai lần khi đổi ca và có báo có muộn. Chỉ xử lý một lần cho mỗi sự kiện có định danh nguồn, giữ riêng hẹn khách. Khi sự kiện cập nhật bộ nhớ đến trễ, kiểm lại quyền và phiên bản trước khi bàn giao vẫn chặn bản cũ. Không được kích hoạt vòng C14 → Agent → C14 không có dữ kiện mới.
+
+**Ca kiểm chính sách.** Thủ tục gửi hồ sơ đổi sau phiên P42. Nhận hai lần cùng `PublicationReceipt` chỉ kiểm lại một lần đối với bản nháp phụ thuộc. Giữ nguyên phép tính phiên cũ nếu quyền hưởng không đổi. Khi từ chối truy cập nội bộ, không tự chuyển sang tìm công khai.
+
+**Ca kiểm vận hành.** Dừng bộ xử lý trước giờ chuyển hiệu lực rồi thử bàn giao ngay sau mốc đó. Bản cũ phải bị chặn tại điểm dùng nếu điều kiện gửi đã đổi. Khởi động lại phải tìm đủ hồ sơ bỏ lỡ, không gửi lặp và truy được độ trễ từ mốc hiệu lực đến lúc kiểm xong.
 
 ## 11. L3 Design Roadmap & Implementation Handoff
 
@@ -420,6 +454,8 @@ Practice 50 case và 21 worked examples kiểm phần C02 có đáp án, không 
 Test scope/authority và trace từ bước đầu; không đợi UI hoặc agent hoàn thiện. Không chọn hạ tầng trước khi chốt semantics và điểm lỗi.
 
 ## 12. Open decisions & cross-component sync
+
+**17/12/2026 · [Cập nhật bản web](../reviews/finora-2026-12-17/product-upgrades.md).** Theo dõi triển khai và thời gian thực hiện theo cửa hàng, kênh, lựa chọn đã lưu và phiên bản. Chỉ chủ xác nhận thay đổi thực tế. Kế toán xem cùng số liệu.
 
 | ID | Điểm cần chốt [OPEN] | Owner / gate |
 |---|---|---|
@@ -460,7 +496,7 @@ Test scope/authority và trace từ bước đầu; không đợi UI hoặc agen
 - OI-04 — Một cửa commit, route/ack bền và phân biệt receipt.
 - OI-05 — Dùng matrix C09 và owner materiality.
 - OI-06 — Điều phối đúng phase proposal/binding/handoff.
-- OI-07 — Dẫn gate C11 và khóa handoff Optimize.
+- OI-07 — Dẫn gate C11 và khóa handoff Prevention & Improvement.
 - OI-08 — Giữ correlation từ evidence tới case outcome.
 - OI-10 — Giữ pending monitoring tới đủ inputs.
 - OI-12 — Định nghĩa episode ledger và tick/drain.
@@ -474,7 +510,7 @@ Lần 2:
 - M05 — Route riêng handoff/progress và notification của C06.
 - M06 — Route evidence C01 vào lane C02.
 - M07 — Reuse envelope C09, receipt/ack theo route/target.
-- M09 — Giữ khóa handoff Optimize.
+- M09 — Giữ khóa handoff Prevention & Improvement.
 - M10 — Pin đủ rollout/baseline/post-release, giữ pending lệch thứ tự.
 - M13 — Nối disposition-only đến C02.
 - R-B02 — Pre-gate trước Z5, bind hậu commit.
@@ -525,6 +561,19 @@ Lần 3:
 - V4-01 — lấy `GateDecision` C11 cho `ApprovalRecorded` và lấy lại tại `RequestHandoff`.
 - V4-03 — map `MonitoringContext.comparison_spec` từ plan target_specs + RolloutRecord.
 - V4-05 — bỏ route trực tiếp `DataSnapshotReady` → C04.
+
+### Sửa đổi 13/12/2026 — vai trò người dùng và C14
+
+- Vai trò: kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định (overview v1.2 §2). Không đổi hợp đồng khác của file này.
+- §7.1: thêm route tới C14, event `KnowledgeUpdated`, command tri thức.
+
+### Sửa đổi 15/12/2026 · vNext
+
+[TRK-01 đến TRK-03 và MEM-03 · Điều phối theo bằng chứng](#routing-vnext) · Đồng bộ đường đi giữa C01, C02, C03, C05–C09, C11, C13 và C14. Đây là hành vi mục tiêu, không bổ sung tên sự kiện vào registry đang chạy.
+
+### Sửa đổi 15/12/2026 · Policy Agent [vNext]
+
+Đồng bộ [C12 S08–S10](c12-policy-capability-catalog.md#policy-agent) và C11. Gọi theo công việc, dùng biên nhận hiện có để điều phối kiểm lại từng phụ thuộc. Theo [tổng quan v1.4](../finora-system-overview.md), đây là yêu cầu cho bản đích, chưa nghiệm thu trên MVP hiện tại.
 
 ## 13. Sources & review limitations
 

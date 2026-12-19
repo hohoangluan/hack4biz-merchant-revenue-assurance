@@ -1,10 +1,10 @@
 # C09 — Shared Financial & Merchant State
 
 **Finora · Hack4Biz S1 · Round 2 · Topic 2**  
-**Version:** 1.3 · 12/12/2026 — L2 freeze
+**Version:** 1.4 · 13/12/2026 — L2 freeze + sửa đổi vai trò và C14 (§12)
 **Level:** L2 — Component Architecture  
 **Status:** Đã chốt L2 (freeze 12/12/2026) theo integration review lần 1–4; chưa triển khai, chưa nghiệm thu bằng fixture liên component.  
-**Parent:** [`finora-system-overview.md`](../../finora-system-overview.md) (§4–5, §9–14, §16–18); consume hợp đồng [`c02-financial-intelligence.md`](c02-financial-intelligence.md) (§6–7, §12 O10).
+**Parent:** [`finora-system-overview.md`](../finora-system-overview.md) (§4–5, §9–14, §16–18); consume hợp đồng `c02-financial-intelligence.md` (§6–7, §12 O10).
 
 ## 0. Phạm vi tài liệu
 
@@ -37,7 +37,7 @@ C09 cung cấp **một nguồn sự thật logic, nhất quán, có chủ sở h
 
 C09 không tạo nội dung nghiệp vụ. Mọi con số, kết luận, phương án, phê duyệt lưu trong C09 đều do component sở hữu tạo ra; C09 bảo đảm chúng được lưu đúng chủ, đúng scope, không mất và được đọc nhất quán.
 
-**[DESIGN]** C09 phục vụ Understand → Resolve → Optimize; không có UI riêng hay Bank Console. Merchant Owner là người dùng trung tâm duy nhất; người duyệt được phân quyền không có dashboard riêng. Code C02 xác lập financial truth và `Obligation`; C05 chọn đề xuất hành động, code kiểm chứng, người có thẩm quyền duyệt và thực thi **ngoài Finora**. Baseline quan sát thuộc C02; assumptions và số liệu mô phỏng thuộc C08.
+**[DESIGN]** C09 phục vụ Understand → Resolve → Prevention & Improvement; không có UI riêng hay Bank Console. Kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định; hai UI theo C13 §1.4 (overview v1.2 §2). Code C02 xác lập financial truth và `Obligation`; C05 chọn đề xuất hành động, code kiểm chứng, người có thẩm quyền duyệt và thực thi **ngoài Finora**. Baseline quan sát thuộc C02; assumptions và số liệu mô phỏng thuộc C08.
 
 ### 1.2 Responsibility & boundary
 
@@ -148,12 +148,13 @@ S02–S05 và Commit Log cùng tham gia **một đơn vị nguyên tử**. S06 c
 | Z4b | Human verification | `VerificationQuestion`, `HumanDecision`, `Attestation`, `Unresolved` | C04 | C11 kiểm principal/assignment; question đã lọc, decision giữ provenance riêng với chứng từ C01 | (merchant, question_key) → revision/current status; decision append-only theo task | C02 qua C10, C04 và C13 theo quyền |
 | Z5 | Recovery plan | `ResolutionPlan`, `EvidencePackage`, `FollowUpProposal` | C05 | Chỉ commit cùng intent `ResolutionPlanProposed` sau `ValidationDecision` C11 pass đúng digest/use; không lưu `VerifiedDraftCandidate` như plan active | (merchant, plan/subject key) → plan version | C06, C11, C13 |
 | Z6 | Resolution State | `ResolutionCase`, `PlanBinding`, `ActionStatus`, `HandoffRecord`, `CaseOutcome` | C06 | Commit `plan_bindings[]` của C06 cùng CAS con trỏ active của case/membership; không suy binding từ Z5 hay approval. Handoff hậu gate C11, cùng intent `HandoffRecorded`; outcome tài chính pin `OutcomeEvaluation` của C02 | (merchant, case key); handoff bất biến theo exact action/intent | C05, C07, C11, C13 |
-| Z7a | Optimization / Plan | StrategyRecommendation, ImprovementPlan | C07 | Refs baseline, scenario, context; không ghi số mô phỏng có thẩm quyền | (merchant, strategy key) | C08, C13 |
-| Z7b | Optimization / Scenario | `ScenarioResult`, `VPBankComparison`, `MonitoringComparison`; assumptions và trade-offs của C08 | C08 | Giữ validity/assumptions; monitoring pin rollout, baseline/selection và post-release | Append-only theo scenario/comparison | C07, C10, C11, C13 |
-| Z7c | Optimization / Selection & rollout | `StrategySelection`, `RolloutRecord` | C10 ghi nhân danh merchant từ command C13 | C11 kiểm principal, scope và exact plan/version; selection không phải rollout hoặc approval | (merchant, selection key); exact rollout ref riêng | C07, C08, C10, C13 |
+| Z7a | Prevention & Improvement / Plan | StrategyRecommendation, ImprovementPlan | C07 | Refs baseline, scenario, context; không ghi số mô phỏng có thẩm quyền | (merchant, strategy key) | C08, C13 |
+| Z7b | Prevention & Improvement / Scenario | `ScenarioResult`, `VPBankComparison`, `MonitoringComparison`; assumptions và trade-offs của C08 | C08 | Giữ validity/assumptions; monitoring pin rollout, baseline/selection và post-release | Append-only theo scenario/comparison | C07, C10, C11, C13 |
+| Z7c | Prevention & Improvement / Selection & rollout | `StrategySelection`, `RolloutRecord` | C10 ghi nhân danh merchant từ command C13 | C11 kiểm principal, scope và exact plan/version; selection không phải rollout hoặc approval | (merchant, selection key); exact rollout ref riêng | C07, C08, C10, C13 |
 | Z8 | MerchantContext | `MerchantContext` (goals, constraints, priorities, feedback đã xác nhận) | C13 qua command hợp lệ | C11 authz; đề xuất AI nằm trong output của owner đề xuất, không ghi vào Z8 | (merchant, context key) | C05, C07, C08, C13 |
 | Z9 | Approval / Consent / Audit | `ApprovalRecord`, `ConsentRecord`, `ValidationDecision`, `GovernedDisposition`, `AuditTrail` | C11 | Binding theo kind; disposition pin obligation/basis và commit cùng continuation §5, consent revision theo purpose; audit giữ links có quyền | Consent active theo purpose; quyết định/audit append-only | C02 qua C10 nhận disposition; C06/C13 đọc projection và refs theo quyền |
 | Z10 | WorkflowStatus ref [OPEN] | WorkflowStatus, không phải trạng thái nghiệp vụ | C10 | Nếu cần projection, chỉ C10 phát hành | (merchant, workflow key) | C10, C13 theo quyền |
+| Z11 | Business Knowledge | `BusinessProfile`, `KnowledgeItem`, `KnowledgeCandidate`, `PatternAlert` | C14 | Refs nguồn đã commit; `verified` chỉ từ command người dùng đã qua C11; khóa merchant bắt buộc | (merchant, item key) → version; profile theo (merchant, as_of) | C03, C05, C07 qua V10; C13 qua V1; C11 audit |
 
 Ghi chú:
 
@@ -260,15 +261,16 @@ Không chọn dual write hoặc event broker bắt buộc. Crash trước dispat
 
 | View | Reader | Nội dung chính |
 |---|---|---|
-| V1 MerchantStateView | C13 | Overview, Recovery, Optimization: release, coverage, case/plan/action, scenario và approval summary theo quyền; approver chỉ nhận lát cắt được giao. |
+| V1 MerchantStateView | C13 | Không gian kế toán và Màn chủ doanh nghiệp (projection theo vai trò), gồm tri thức/cảnh báo/profile Z11: release, coverage, case/plan/action, scenario và approval summary theo quyền; approver chỉ nhận lát cắt được giao. |
 | V2 RecoveryContextView | C05 | Finding, Obligation, evidence theo case; MerchantContext, case history, AllowedCapabilities/PolicySnapshot refs; không có danh bạ approver hoặc công cụ thực thi. |
 | V3 VerificationScopeView | C03; C04 theo quyền | Records trong evidence scope của `VerificationTaskBinding`; C04 đọc `HumanQuestion` hint nếu có. C13 nhận projection `VerificationQuestion` đúng assignment, current revision/status và hạn; không nhận hint thô hoặc answer của người khác. |
-| V4 OptimizationContextView | C07 | Observed metrics + `release_id`, findings/outcomes theo phạm vi, goals/constraints và scenarios tách rõ nhãn; không mặc định cấp buyer-level data. |
+| V4 PreventionContextView | C07 | Observed metrics + `release_id`, findings/outcomes theo phạm vi, goals/constraints và scenarios tách rõ nhãn; không mặc định cấp buyer-level data. |
 | V5 SimulationBaselineView | C08 | Baseline quan sát pin release, policy refs và inputs được phép, assumptions do C08 sở hữu. |
 | V6 GovernanceAuditView | C11 | Refs/lineage, plan/action version, approvals, consent theo purpose, evaluation/outcome và mốc commit; export kiểm quyền và mask riêng. |
 | V7 WorkflowStatusView [OPEN] | C13 | Trạng thái do C10 cung cấp nếu cần projection: running, pending, degraded; không trả log kỹ thuật thô. |
 | V8 EvaluationInputView | C10 thay C02 | Refs bất biến và read-set revisions để dựng `EvaluationContext`; không mở cho agent. |
 | V9 ResolutionStateView [OPEN] | C06 | Plan/finding dependencies, case history, decision refs và `OutcomeEvaluation` để C06 xử lý lifecycle. |
+| V10 KnowledgeView | C03, C05, C07 | Z11 cắt theo mốc T của task (`valid_from ≤ T`, observed từ dữ liệu ≤ T), lọc `subject`, nhãn tier và "dùng làm căn cứ"; chỉ trong một merchant. C14 đọc committed refs Z1–Z9 qua view nội bộ khi rút tri thức. |
 
 Không chọn một view toàn quyền dùng cho mọi reader. Edge: cursor, token hoặc ref scope cũ không được dùng sau revoke; `not_found` không tiết lộ object của tenant khác. **[OPEN]** Allowlist field và độ dài token L3; mask theo C11 §5.
 
@@ -285,6 +287,24 @@ Không chọn một view toàn quyền dùng cho mọi reader. Edge: cursor, tok
 | C09-A7.5 | Availability | Archive vẫn đúng ref/digest và kiểm quyền. Nếu payload được phép hết hạn hoặc redact bắt buộc, công bố availability marker tối thiểu theo C11; không thế bằng dữ liệu mới, không tuyên bố replay đầy đủ, không purge record active/đang bị pin hoặc hold. |
 
 Không chọn migration ghi đè hoặc giữ PII vô hạn theo mặc định. Edge: archived evidence chưa sẵn sàng không phải evidence không tồn tại; read token hết hạn khác artifact hết retention. **[OPEN]** C02/C10 chốt compatibility matrix; C11 chốt thời hạn, quyền và thủ tục PII (O5, O7, O12).
+
+<a id="memory-scope"></a>
+
+### MEM-01 và MEM-02 · Phiên bản khi dùng bộ nhớ · vNext 15/12/2026
+
+Thiết kế mục tiêu · Chưa nghiệm thu trên phần mềm.
+
+Z11 thuộc C14. V10 phục vụ C03, C05 và C07. V1 cấp cho C13 phần được phép hiển thị. Áp dụng hợp đồng đọc và ghi của C14 trước khi truy vấn, đếm kết quả hoặc truy tìm theo độ tương đồng. Gắn phạm vi merchant, điểm bán được xác thực nếu có, tác vụ, mục đích, phiên bản quyền, hiệu lực và mốc biết vào các tham chiếu và khóa bộ nhớ đệm liên quan. Thiếu liên kết điểm bán không cho truy vấn mục riêng của điểm khác.
+
+Gắn bản kết quả của Agent với phiên bản mục đã dùng và phần đề xuất phụ thuộc. Khi nguồn, quyền hoặc hiệu lực thay đổi, kiểm tra lại cả lúc phục vụ bản lưu tạm. Ghi thay đổi C14, dấu vết C11 và ý định phát sự kiện theo cùng ranh giới nhất quán. Không cho một lần phát lại tạo hai mục hay hai lần sử dụng. Bản bàn giao lấy trạng thái đang mở mới nhất từ C06 theo quyền và chốt dữ liệu, không đọc tóm tắt lịch sử thay cho trạng thái sống.
+
+### Phiên bản chính sách và phụ thuộc · vNext 15/12/2026
+
+Z2 tiếp tục trỏ tới `PolicySnapshot` bất biến đã được C12 công bố. C09 gắn kết quả của bên sử dụng với tham chiếu truy vấn, trạng thái `PolicyAnswer`, mục và phiên bản thực dùng, phạm vi, thời điểm nghiệp vụ và mốc đã biết. Giữ riêng tham chiếu căn cứ đang thiếu để kiểm lại khi có nguồn mới. Không đưa `PolicyChangeProposal`, tài liệu tìm được hoặc kinh nghiệm Z11 vào danh sách điều khoản đang áp dụng.
+
+Khi C10 nhận `PublicationReceipt`, đối chiếu phiên bản, phạm vi, khoảng hiệu lực và mục bị thay thế hoặc thu hồi với tập phụ thuộc §5. Chỉ đánh dấu phần phải kiểm lại. Khóa tra cứu tách theo doanh nghiệp, cửa hàng có định danh, tác vụ, mục đích, quyền, phiên bản chính sách và hai mốc thời gian. Kiểm quyền cả khi đọc lại. Không cấp thêm quyền V10 cho C12.
+
+**MVP vận hành đích.** Kiểm phiên bản kích hoạt và quyền hiện hành tại lần đọc và lần ghi có bảo vệ, kể cả khi cập nhật vô hiệu bộ nhớ đệm đến chậm. Chưa xác minh được độ mới thì chặn phần phụ thuộc. Bản làm việc thuộc C12, C09 chỉ lưu tham chiếu được cấp phép.
 
 ## 5. Shared Domain Model & Data Flow
 
@@ -481,6 +501,7 @@ C09 **không produce hoặc consume event nghiệp vụ để ra quyết định
 | `GoalsOrConstraintsChanged` | C13 author `MerchantContext` Z8 theo xác nhận merchant (actor), C10 phát sau commit → C07 tạo lại kịch bản liên quan | Context version qua C13; baseline cũ không đổi; owner Z8 không đổi (V4-04). |
 | `StrategySelected` | C10 ghi theo quyết định merchant qua C13 → C07/C08/C13 | Hậu commit `StrategySelection` Z7c, không xác nhận rollout. |
 | `NewMonitoringData` | C01 → C10 điều phối C02 và chờ đủ refs trước khi route C07/C08 | Giữ committed data refs; không tính kết quả hoặc suy rollout. |
+| `KnowledgeUpdated` | C14 → C10 route C13 refresh; C03/C05/C07 dùng ở lượt sau | Hậu commit Z11; không kích hoạt lập lại plan. |
 
 ### 7.2 Decision authority
 
@@ -559,6 +580,12 @@ C11 §4 S03 là rule duy nhất về approval amount, người duyệt và exact
 
 **Fixture tích hợp cần đạt:** nhiều intent cùng type khác role/subject trong một publication; out-of-order không đổi authority/currentness; crash trước/sau commit và ack không mất hoặc nhân đôi effect; retry khác digest bị chặn; stale writer phải lập candidate mới từ cut mới. Replay không đổi live; release đổi ngoài read-set không invalidate; revoke giữa read và commit/egress chặn dùng mới.
 
+### Tình huống nghiệm thu bổ sung · vNext
+
+Cùng một chủ mở hai cửa hàng có cùng mã phiếu. Truy xuất lần hai không được trúng bộ nhớ đệm lần đầu. Thay quyền trong lúc đọc trang tiếp theo phải chặn dữ liệu đã mất quyền, kể cả số lượng mục. Phát lại cùng lệnh sửa hai lần chỉ có một phiên bản kế tiếp.
+
+**Ca kiểm chính sách.** Cùng mã K9 nhưng khác cửa hàng hoặc kỳ hiệu lực không dùng chung kết quả tra. Thêm bản nháp không đổi Z2. Phát lại cùng biên nhận không đánh dấu lặp hoặc sửa bản đã dùng trong lịch sử.
+
 ## 11. L3 Design Roadmap & Implementation Handoff
 
 Cấu trúc tài liệu **đề xuất** (các file L3 chưa được tạo bởi bản L2 này):
@@ -589,6 +616,8 @@ components/
 | 4 | Test độc lập và BTC theo §10; ghi bằng chứng gắn với bản code/test khi có implementation. |
 
 ## 12. Open decisions & cross-component sync
+
+**17/12/2026 · Cập nhật bản web.** Ghi gói nguồn, cách ghép cột, snapshot, phiên bản tài chính và nhật ký trong cùng giao dịch công bố. Kiểm tra phiên bản tài chính hiện hành khi trình hoặc duyệt phụ lục để tránh ghi trên dữ liệu đã thay đổi.
 
 ### 12.1 Open decisions trước freeze
 
@@ -686,6 +715,21 @@ Lần 3:
 - R-M13 — thêm `continuation_poll` / `continuation_settle` cho `continuation_intents[]`, tách khỏi outbox event.
 - V3-03 — `compare` pin exact `ComparisonCriteriaSpec` Z7a.
 - V4-04 — `GoalsOrConstraintsChanged`: C13 author Z8 theo xác nhận merchant, C10 phát sau commit.
+
+### Sửa đổi 13/12/2026 — vai trò người dùng và C14
+
+- Vai trò: kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định (overview v1.2 §2). Không đổi hợp đồng khác của file này.
+- Thêm zone Z11 Business Knowledge (author C14), view V10 KnowledgeView, event `KnowledgeUpdated`. V1 phục vụ hai UI.
+
+### Sửa đổi 15/12/2026 · vNext
+
+[MEM-01 và MEM-02 · Phiên bản khi dùng bộ nhớ](#memory-scope) · Cụ thể hóa Z11, V10 và V1 cho C03, C05, C07, C10, C11, C13 và C14. Bản ghi công việc C06 vẫn độc lập với bản ghi kinh nghiệm.
+
+V4 dùng tên `PreventionContextView` để khớp `PreventionContext` của C07. Giữ quyền đọc, phạm vi và chủ sở hữu các vùng Z7a–Z7c.
+
+### Sửa đổi 15/12/2026 · Policy Agent [vNext]
+
+Giữ Z2 cho tham chiếu đã phát hành, phân biệt hỏi chính sách với dùng điều khoản và bổ sung phụ thuộc theo phạm vi, hiệu lực cho C10. Theo [tổng quan v1.4](../finora-system-overview.md), đây là yêu cầu cho bản đích, chưa nghiệm thu trên MVP hiện tại.
 
 ## 13. Sources & review limitations
 

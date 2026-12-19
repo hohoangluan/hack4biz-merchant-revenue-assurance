@@ -52,3 +52,81 @@ CREATE TABLE IF NOT EXISTS outbox (
     attributes_json TEXT NOT NULL,
     committed_at TEXT
 );
+
+-- Presentation view model per merchant (C13 projection of a release), served to the frontend through the backend.
+CREATE TABLE IF NOT EXISTS ui_views (
+    merchant_id TEXT NOT NULL,
+    release_id TEXT NOT NULL,
+    snapshot_digest TEXT NOT NULL,
+    engine_version TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (merchant_id, release_id)
+);
+
+-- Sign-in identities and their current store assignments.
+CREATE TABLE IF NOT EXISTS accounts (
+    account_id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS account_merchants (
+    account_id TEXT NOT NULL,
+    merchant_id TEXT NOT NULL,
+    access TEXT NOT NULL CHECK (access IN ('owner', 'manager', 'accountant')),
+    position INTEGER NOT NULL,
+    PRIMARY KEY (account_id, merchant_id)
+);
+
+CREATE TABLE IF NOT EXISTS store_access_versions (
+    owner_id TEXT PRIMARY KEY NOT NULL,
+    version INTEGER NOT NULL CHECK (version >= 0)
+);
+
+-- Contact details edited in the app. Source snapshots stay untouched; this only overrides what is displayed.
+CREATE TABLE IF NOT EXISTS merchant_contacts (
+    merchant_id TEXT PRIMARY KEY NOT NULL,
+    contact_email TEXT NOT NULL,
+    address TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS artifacts (
+    merchant_id TEXT NOT NULL,
+    zone TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    artifact_key TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    digest TEXT NOT NULL,
+    author TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    supersedes INTEGER,
+    PRIMARY KEY (merchant_id, zone, kind, artifact_key, version)
+);
+
+CREATE TABLE IF NOT EXISTS active_pointers (
+    merchant_id TEXT NOT NULL,
+    zone TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    artifact_key TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    revision INTEGER NOT NULL,
+    PRIMARY KEY (merchant_id, zone, kind, artifact_key),
+    FOREIGN KEY (merchant_id, zone, kind, artifact_key, version)
+        REFERENCES artifacts (merchant_id, zone, kind, artifact_key, version)
+);
+
+CREATE TABLE IF NOT EXISTS audit_log (
+    audit_id TEXT PRIMARY KEY NOT NULL,
+    merchant_id TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    action TEXT NOT NULL,
+    subject_ref TEXT NOT NULL,
+    detail_json TEXT NOT NULL,
+    at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS audit_merchant ON audit_log (merchant_id, subject_ref);
+CREATE INDEX IF NOT EXISTS outbox_merchant ON outbox (merchant_id, event);

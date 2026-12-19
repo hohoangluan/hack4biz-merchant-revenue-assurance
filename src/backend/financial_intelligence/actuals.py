@@ -48,9 +48,9 @@ def order_actuals(ix: MatchIndex, order_id: str, money_evidence_usable: bool) ->
     rec = [l for l in lines if ix.settled(l)]
     a = OrderActuals(order_id, caps, [p for p in caps if p.get("status") in CAPTURE_OK], lines, rec,
                      [l for l in lines if not ix.settled(l)])
-    pay_of_txn = {p.get("provider_txn_id"): p.key for p in caps if p.get("provider_txn_id")}
     for l in rec:
-        pid = pay_of_txn.get(l.get("provider_txn_id"))
+        pay = ix.pay_by_txn.get((l.get("provider_code"), l.get("provider_txn_id")))
+        pid = pay.key if pay else None
         comps = a.components_by_payment.setdefault(pid, defaultdict(int))
         comps[l.get("line_type")] += l.get("amount_vnd")
     a.components_by_payment = {k: dict(v) for k, v in a.components_by_payment.items()}
@@ -63,4 +63,11 @@ def order_actuals(ix: MatchIndex, order_id: str, money_evidence_usable: bool) ->
         a.attributed_receipt_vnd = (sum(l.get("amount_vnd") for l in rec)
                                     + sum(b.get("amount_vnd") for b in a.transfer_credits)
                                     + sum(b.get("amount_vnd") for b in a.provider_debits))
+        for sid in {l.get("settlement_id") for l in rec} & ix.unbalanced_settlements:
+            if ix.sole_order(sid) != order_id:
+                # No basis to assign the missing cash to one member of this batch.
+                a.attributed_receipt_vnd = None
+                break
+            detail, _, bank = ix.settlement_amounts(sid)
+            a.attributed_receipt_vnd += bank - detail
     return a

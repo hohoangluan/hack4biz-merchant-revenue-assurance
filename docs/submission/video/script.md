@@ -1,0 +1,55 @@
+# Finora | 04:00 để quyết định tiền của ai
+
+Kịch bản 4 phút cho bản thử tùy chọn `policy-preview`, dùng cho mục 11 nếu chọn bản này để nộp. Mọi số tiền dưới đây là VND của gói mô phỏng chốt **23:59:59 ngày 02/12/2026, giờ Việt Nam**. Tên màn và số liệu lấy từ bản chạy sạch với AI tắt. Không dùng video cũ làm hình minh họa cho phiên bản mới.
+
+**Commit ứng dụng.** H40 là kết quả `git rev-parse HEAD` trên bản nộp đã khóa. H12 là 12 ký tự đầu của H40.
+
+## Khóa bản quay
+
+- Từ bản tải sạch, ghi `git rev-parse HEAD` thành **H40** và `git rev-parse --short=12 HEAD` thành **H12**. Kiểm tra `git status --porcelain --untracked-files=all` trống sau khi gắn gói BTC đã loại khỏi Git. Ghi màn hình lệnh in H40, cắt bỏ đường dẫn máy. Thay H40/H12 bằng giá trị thật trong phim, lời đọc, phụ đề và form. **Không xuất nếu còn biến.** Kiểm lại H40 trên bản tải xuống trước khi xuất phim.
+- Dùng một DB mới của H40, `FINORA_DEMO=1`, một profile trình duyệt trống, không dùng mock. Chạy trước khi ghi. Kiểm đủ 40 merchant, mở bốn hồ sơ và hai màn chủ, ghi riêng nguồn điều tra, đề xuất, từng khuyến nghị và trạng thái Decision 2. Ghi giờ, phiên bản, người thao tác và nguồn vào nhật ký nội bộ. Giữ nguyên bản ghi đầu trước mọi diễn tập ký.
+- Quay 16:9 ở 1920×1080, chữ đủ lớn để đọc ở 720p. Cắt gần vùng mang chứng cứ, giữ tên cửa hàng và mã đơn. Không quay tài khoản máy, console chứa cấu hình, thông tin người mua, trường nhập tự do hoặc danh sách của cửa hàng khác. Phụ đề tiếng Việt hai dòng, tránh che số tiền. Nhãn dựng phim nằm ngoài vùng ứng dụng. Tên người duyệt là danh tính mô phỏng.
+
+## Đăng nhập và mở hồ sơ
+
+Mở trang chủ web, chọn **Nguyễn Thu Mai** (ACC-MAI). Giữ phiên trên cùng trình duyệt và mở `/?shop=MCH-011&case=ORD-00373#workspace`. Thay đúng cặp merchant và đơn trong bảng. Tab **Hồ sơ** mở mặc định, có bảng đề xuất và số tiền. Chuyển tab bằng các nhãn **Đối chiếu**, **Hành trình**, **Hợp đồng**, **Cách xử lý**, **Chứng từ**. Không dùng bộ chọn bước của trình quay cũ.
+
+Đăng xuất, chọn **Lê Hà** (ACC-LEHA), mở `/?shop=MCH-011#owner` hoặc thay bằng MCH-018. Chọn **28 ngày qua**, rồi **Cải tiến vận hành**. Chọn **Xem phương án** đúng thẻ. Kiểm lại hai đích `#owner-prevention/SHOPEE/plan` và `#owner-prevention/WEB/plan`. Cuộn tới **Phương án VPBank**. Bảng kênh có kỳ riêng.
+
+Trước khi bấm máy, thử **Phát lại giao dịch** trong tab **Hồ sơ** của ORD-00373, khi chưa có hoàn hoặc yêu cầu đang chờ. Giữ nhãn **Dữ liệu mô phỏng** trong khung hình. Màn hình phát lại chứng từ đã chốt, không nhận giao dịch trực tiếp. Với ORD-00655, kiểm tra hai liên kết đến dòng phạt và đơn hàng. Policy, Điều tra và Thu hồi chạy theo quy tắc trong bản thử khi AI tắt.
+
+## Bảng quay liên tục 240 giây
+
+| Thời gian | Màn hình và thao tác theo thứ tự | Lời đọc | Chữ trên phim |
+|---|---|---|---|
+| 00:00–00:09 | MCH-011, ORD-00373, **Chứng từ**. Cận lô và sao kê bằng nhau rồi kéo lên hai giao dịch. | “Sao kê khớp đến từng đồng. Vậy tại sao cửa hàng vẫn nợ khách chín trăm ba mươi mốt nghìn?” | Sao kê khớp. Ai còn nợ ai? |
+| 00:09–00:18 | Hiện H40 ít nhất 5 giây. Cắt sang trang đăng nhập → chọn **Nguyễn Thu Mai** → mở lại hồ sơ. | “Đây là Finora, bản nộp [đọc H12]. Mai kiểm tiền khách trước.” | Commit H40 · Dữ liệu mô phỏng · 02/12/2026 |
+| 00:18–00:31 | **Hồ sơ → Phát lại giao dịch**. Giữ nhãn **Dữ liệu mô phỏng**. Bấm **Từng bước** hai lần. Trỏ TXN-000362 lúc 11:12:56 và TXN-000363 lúc 11:15:56. Giữ khung **Phát hiện thu dư**. | “Mai phát lại hai lần thu mô phỏng. Lần đầu khách đã trả đủ. Ba phút sau, giao dịch khác thu thêm chín trăm ba mươi mốt nghìn đồng.” | Mô phỏng · ORD-00373 · Đã thu 1.862.000 · Thu dư 931.000 đ |
+| 00:31–00:43 | Bấm **Về hồ sơ**, giữ dòng chưa có hoàn. Bấm **Cách xử lý**. | “Chưa thấy biên nhận hoàn. Mai cần tra yêu cầu đang xử lý tại VNPAY để tránh hoàn hai lần. Số cần trả tính theo tiền khách đã trả thừa, trước phí.” | 1.862.000 − 931.000 − 0 = 931.000 đ |
+| 00:43–00:59 | Chọn nhánh ký bên dưới. Nếu chưa kiểm, giữ rõ **Tạm dừng ký** và **Lập lại đề xuất**. Nếu đã đạt, quay hai danh tính, cùng phiên bản. | “Khoản này dưới một triệu, nhưng ảnh hưởng sổ nên cần hai người duyệt. Mai kiểm trước, Hà duyệt độc lập. Thiếu kiểm tra thì dừng. Finora không tự hoàn tiền.” | 2 người vì thay đổi sổ · Chưa chuyển tiền |
+| 00:59–01:11 | Mai → MCH-018 Organic Góc Bếp → ORD-00047. **Chứng từ** rồi **Hành trình**. | “Sang Organic Góc Bếp. J&T đã thu bốn trăm ba mươi sáu nghìn. Vận đơn xác nhận thu hộ, nhưng chưa thấy chuyển trả hay ghi có cho đơn này.” | PAY-000045 · SHP-000003 · Nhận 0 đ |
+| 01:11–01:25 | **Hợp đồng** → **Đối chiếu**. Giữ ngày dự kiến và hết ân hạn, tô đường tính ở vùng phụ đề. | “Từ ngày đặt đơn, áp lịch làm việc và hạn COD bảy ngày. Trừ phí hãng, còn bốn trăm mười tám nghìn bốn trăm sáu mươi đồng. Đã qua cả ngày ân hạn.” | 436.000 − 17.540 = 418.460 đ · Hẹn 14/09 · Hết ân hạn 15/09 |
+| 01:25–01:35 | **Hồ sơ** → mở **Căn cứ truy vết** hoặc **Cần bổ sung gì?** nếu có. | “Mai xin chứng từ chuyển tiền của hãng. Nếu vẫn thiếu, một người có tên duyệt hồ sơ tra soát đúng phần sau phí.” | ORD-00047 · Tra soát J&T · Chưa thu hồi |
+| 01:35–01:48 | Cùng cửa hàng → ORD-02186 → **Chứng từ**, **Đối chiếu**. Cận dòng GHTK và ngày dự kiến. | “Đơn GHTK đặt tối thứ Bảy. Tính từ thứ Hai, cộng bảy ngày làm việc, khoản sau phí vừa đến hạn hôm nay.” | PAY-002183 · SHP-000136 · 134.000 − 13.010 = 120.990 đ |
+| 01:48–02:00 | **Hồ sơ**, trỏ mốc kiểm tra lại 04/12 và dòng **Không cần ký**. | “Ngày mai vẫn trong ân hạn. Mai chỉ đặt mốc kiểm lại ngày bốn tháng mười hai. Hôm nay không đòi hãng, không ghi mất tiền.” | ORD-02186 · 02/12 đến hạn → 03/12 ân hạn → 04/12 kiểm lại |
+| 02:00–02:13 | MCH-011 Denim Dust Studio → ORD-00655 → **Đối chiếu**, **Chứng từ**. Cận sổ, BNK-000518 và số phải nhận. | “Ở Shopee, sổ và sao kê cùng ghi một trăm ba mươi mốt nghìn một trăm. So với hợp đồng, có khoản phạt mười lăm nghìn cần xác minh.” | Hợp đồng 146.100 · Đã nhận 131.100 · Xác minh 15.000 đ |
+| 02:13–02:27 | Trong **Hồ sơ**, mở **Dòng bảng kê STL-00513-006**, rồi **Đơn bán hàng ORD-00655**. Trỏ hai giờ của lần giao khách. Quay lại thẻ để thấy thiếu giờ bàn giao hãng. | “Policy nêu hai mốc cần kiểm tra. Giờ giao khách và giờ bàn giao cho hãng. Điều tra cho thấy khách nhận hàng sớm hai mươi phút so với giờ hẹn.” | Policy → Điều tra · Khách nhận 10:31:44 · Hẹn 10:51:44 |
+| 02:27–02:40 | Giữ thẻ **Đề nghị Shopee bổ sung chứng từ**, dòng **Cần xác minh** và nhãn nguồn. Trỏ **Kiểm tra lại** ngày 02/12. Không ghi đây là hạn khiếu nại. | “Chưa có giờ bàn giao cho hãng. Căn cứ tính phạt cũng chưa rõ. Finora chỉ đề nghị xin chứng từ. Chưa rõ quyền và hạn khiếu nại.” | Recovery · Xin chứng từ · 15.000 đ cần xác minh · Yêu cầu thu hồi 0 đ |
+| 02:40–02:52 | Đăng xuất → chọn chủ Lê Hà, MCH-011 → **Dòng tiền** → **28 ngày qua**. Giữ bộ lọc rồi chuyển **Cải tiến vận hành**. | “Hà thấy hơn mười sáu triệu đã về trong hai mươi tám ngày. Để quyết định có rời Shopee, chị mở số liệu từng kênh.” | MCH-011 · Ghi có 05/11–02/12 · 16.239.675 đ |
+| 02:52–03:06 | Trỏ thẻ Shopee 1/11 đơn, bấm **Xem phương án**, cận **Giữ cách thu hiện tại**. | “Một trong mười một đơn Shopee cần kiểm tra. Khoản phạt đáng hỏi lại, nhưng chưa đủ căn cứ để đổi kênh. Hà giữ cách thu hiện tại.” | Shopee · Giữ · Kiểm riêng khoản phạt |
+| 03:06–03:18 | Cuộn **Phương án VPBank**, trỏ **Chưa có báo giá** và điều kiện áp dụng. | “EcomPay chỉ để so cho website mà cửa hàng tự kiểm soát thanh toán. Nó không thay cơ chế sàn giữ tiền và bảo vệ đơn.” | EcomPay · Chỉ cho giao dịch riêng · Chưa có báo giá |
+| 03:18–03:30 | Đổi sang MCH-018 → **Dòng tiền**, cùng kỳ → **Cải tiến vận hành**. Cận Website · Thẻ · OnePay. | “Ở Organic Góc Bếp, hơn một triệu rưỡi còn trong hạn. Riêng nhóm thẻ OnePay, hai trong tám đơn cần kiểm tra phí vận chuyển.” | MCH-018 · Trong hạn 1.511.869 đ · OnePay lệch 70.000 đ |
+| 03:30–03:44 | Website → **Xem phương án** → **Thử ở kỳ sau** → **Phương án VPBank**. | “Giữ kênh, thử đối chiếu phí khách trả với bảng kê. So EcomPay trên cùng nhóm khách. Chỉ ưu tiên nếu tổng chi phí thấp hơn hoặc tiền về sớm hơn, vẫn khớp từng đơn.” | Thử quy trình · Đo chi phí, ngày về và khả năng khớp đơn |
+| 03:44–03:53 | **Quyền dữ liệu**, chỉ trỏ mục đích, không cấp quyền. Cắt về cảnh ký thật hoặc cảnh chặn cùng H40. | “Dùng doanh thu cho mục đích khác cần đồng ý riêng. Người có quyền phải duyệt trước khi thực thi.” | Trên 1 triệu hoặc đổi sổ → 2 người · Không tự thực thi |
+| 03:53–04:00 | Giữ khung thật với hai giao dịch đầu phim, thêm thẻ kết và H40. | “Sao kê có thể khớp. Câu cần trả lời là ai còn nợ ai.” | Hoàn khách · Tra soát · Chờ · Xin chứng từ · H40 |
+
+## Phương án ghi AI và ký
+
+1. **Có kết quả thật.** Chuẩn bị bằng đúng commit, đúng dữ liệu, Decision 2 `enforce`. Ghi từ lúc gửi đến lúc có kết quả. Nếu cắt chờ, ghi “Đã lược thời gian chờ · X giây” với X đo thật. Nếu mở lại kết quả đã lưu, ghi “Đề xuất AI đã lưu · bản N”. Cận câu giải thích có tham chiếu và nguồn của chính đoạn ấy. Ở 02:27, giữ đúng nguồn của thẻ. Hai phép kiểm thời điểm và giới hạn phương án do mã xử lý. Chỉ gắn nhãn AI cho phần diễn giải có bằng chứng từ lần chạy.
+2. **Đủ điều kiện ký.** Tại 00:43, chỉ khi đã qua kiểm tra độc lập và có chứng từ xác minh, Mai mở **Hồ sơ → Đã xác minh chưa yêu cầu hoàn → Xem đề nghị hoàn**. Chọn từng giao dịch gốc, kiểm số còn phải hoàn, nhập **Mã phiếu tra soát** và bấm **Ký và gửi chủ duyệt**. Đăng xuất → đăng nhập Lê Hà → **Hộp duyệt** → kiểm đúng ORD-00373, phiên bản và chứng từ → **Duyệt và bàn giao** → xác nhận mô phỏng. Dựng nối hai cảnh thật, ghi rõ đã lược thao tác. Không minh họa giao dịch ngân hàng. Khi thiếu chứng từ, giữ cảnh dừng. Kiểm lại nhãn, nguồn và trạng thái trên H40 trước khi thu lời.
+3. **Chậm, lỗi hoặc bị chặn.** Khi dùng dự phòng, quay nhãn **Theo quy tắc · Không dùng AI** trên bảng đề xuất hoặc **Đề xuất theo quy tắc** nếu không có bảng. Mở **Cách xử lý** để quay lý do và thông báo giữ ký. Nếu đề xuất từ AI đã bị chặn, giữ nguyên nhãn nguồn thật của nó. Thay câu 00:43 bằng “Đề xuất này cần hai người vì ảnh hưởng sổ. Kiểm tra chưa hoàn tất nên Mai chưa thể ký. Hà chưa được nhận hồ sơ để duyệt.” Nếu chỉ có bản quy tắc, ghi rõ trên phim từ đầu. Không đổi chế độ để mở khóa, ghép DB cũ, dựng nút ký, sửa chữ kết quả hay gọi fallback là AI. Nếu mọi đoạn đều dự phòng thì vẫn có bản chứng minh bốn ca, nhưng chưa chứng minh giá trị AI. Ưu tiên quay bổ sung một ca thật cùng H40.
+4. Nếu UI ẩn dòng phạt, chèn trích đoạn **từ chính dữ liệu đầu vào của H40**, chỉ mã dòng, loại và tiền, ghi “Chứng từ nguồn · không phải màn ứng dụng”. Không dùng thẻ dựng thay kết quả sản phẩm. Nếu quyết định đổi sau khi tích hợp, đối chiếu nguyên nhân rồi thu lại cả thoại, README và slide liên quan.
+5. Kiểm bản xuất 240 giây cả khi tắt tiếng. Đọc rõ H40 trong ít nhất 5 giây, đủ 4 mã đơn, 2 tên cửa hàng, 2 so sánh VPBank, 1 tình huống chờ và 1 ranh giới duyệt. So phụ đề với lời đọc từng cảnh. Xem lại bản tải qua đường dẫn nộp bằng tài khoản có quyền như giám khảo.
+
+
+Bản SRT là lời đọc dự kiến. Thay [đọc H12] bằng mã thật, chọn câu đúng với trạng thái ký và căn lại phụ đề theo âm thanh của lần quay cuối. Không nộp bản SRT nháp.

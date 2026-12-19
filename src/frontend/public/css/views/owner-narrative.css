@@ -1,0 +1,45 @@
+.on-prose {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.on-prose > * { margin: 0; }
+.on-prose > * + * { margin-top: 10px; }
+.on-prose .on-text { color: inherit; font: inherit; }
+.on-prose strong { color: inherit; font-size: inherit; font-weight: 600; }
+.on-prose .on-heading {
+  margin: 20px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -.02em;
+}
+.on-prose h4.on-heading { font-size: 15px; margin-top: 14px; }
+.on-prose .on-heading:first-child { margin-top: 0; }
+.on-prose .on-heading + * { margin-top: 5px; }
+.on-prose :is(ul, ol) { padding-left: 1.55em; }
+.on-prose li { padding-left: .2em; }
+.on-prose li + li { margin-top: 5px; }
+.on-prose li::marker { color: var(--accent-ink); font-weight: 600; }
+.on-prose blockquote {
+  padding: 7px 14px;
+  border-left: 3px solid var(--mint);
+  background: var(--surface);
+  color: var(--ink);
+}
+.on-prose .on-table {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.on-prose .on-table:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.on-prose table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.5; }
+.on-prose :is(th, td) { min-width: 7.5em; text-align: left; vertical-align: top; padding: 9px 12px; }
+.on-prose th { background: var(--surface); font-weight: 600; }
+.on-prose td { border-top: 1px solid var(--line); }
+@media (max-width: 480px) {
+  .on-prose :is(th, td) { min-width: 6.5em; padding: 8px; }
+}

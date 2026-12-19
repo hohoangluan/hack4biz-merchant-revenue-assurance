@@ -1,0 +1,2 @@
+﻿shipment_id;order_id;merchant_id;carrier;tracking_no;picked_at;delivered_at;cod_amount_vnd;carrier_fee_vnd;expected_remit_date;remittance_status;remitted_at
+DEMO-IMPORT-SHIP-02;DEMO-IMPORT-ORD-02;MCH-011;GHN;DEMOIMPORTTRACK02;2026-11-30T15:00:00;2026-12-01T14:00:00;550000;19250;2026-12-10;pending;

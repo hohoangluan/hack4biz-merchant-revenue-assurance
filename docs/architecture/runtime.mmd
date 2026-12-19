@@ -1,0 +1,17 @@
+flowchart TB
+ U["Kế toán và chủ doanh nghiệp · Web Node.js"] <-->|"JSON · cookie phiên"| API["API Python · kiểm quyền theo cửa hàng"]
+ subgraph Flow["Bốn bước trong backend Python"]
+ direction LR
+ D["1 · Phát hiện<br/>Net, hạn và nghĩa vụ"] --> I["2 · Điều tra<br/>Kiểm chứng từ và phản chứng"]
+ I --> R["3 · Thu hồi<br/>Đề xuất, duyệt, theo dõi"]
+ R --> P["4 · Phòng ngừa và cải thiện<br/>Chọn biện pháp và đo theo kỳ"]
+ end
+ API --> Flow
+ Flow <-.-> AI["Terra gợi ý · Gemini kiểm độc lập<br/>Dữ liệu đã lọc, không quyền ký"]
+ Flow --- G["Policy và Quản trị · Hợp đồng, quyền, đồng ý theo mục đích, phê duyệt và nhật ký"]
+ G --- E["Dữ liệu và Engine · Bản chốt theo cửa hàng, chứng từ, phép tính và lịch"]
+ E <-->|"HTTP nội bộ"| DB[("Dịch vụ dữ liệu Python · SQLite")]
+ class AI,G guard
+ class E,API dark
+ classDef guard fill:#D9F3E9,stroke:#116A58,color:#12483F
+ classDef dark fill:#302520,stroke:#302520,color:#FFFFFF

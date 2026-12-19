@@ -1,0 +1,4 @@
+﻿ticket_id,merchant_id,order_id,opened_at,updated_at,status,priority,assigned_team,symptom,amount_claimed_vnd,latest_note
+TKT-80034,MCH-902,ORD-80034,2026-10-28T09:00:00+07:00,2026-10-29T11:00:00+07:00,closed,medium,merchant_finance,Kiểm tra chuyển khoản thu hộ,501200,Đã liên hệ hãng vận chuyển.
+TKT-80035,MCH-902,ORD-80035,2026-10-31T09:00:00+07:00,2026-11-01T11:00:00+07:00,closed,medium,merchant_finance,Kiểm tra chuyển khoản thu hộ,511050,Đã liên hệ hãng vận chuyển.
+TKT-80036,MCH-902,ORD-80036,2026-11-01T09:00:00+07:00,2026-11-02T11:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản thu hộ,520900,Đã liên hệ hãng vận chuyển.

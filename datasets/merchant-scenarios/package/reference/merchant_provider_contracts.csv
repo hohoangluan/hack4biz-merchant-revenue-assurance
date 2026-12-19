@@ -1,0 +1,10 @@
+﻿contract_id,merchant_id,rail_code,provider_code,method_code,effective_from,effective_to,percent_bps,fixed_fee_vnd,commission_bps,payment_fee_bps,withholding_bps,sla_business_days,cutoff_hour,notes
+SIM-901-CTR-0103,MCH-901,VIETQR,VIETQR,VIETQR,2026-01-01,,0,0,0,0,0,1,17,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
+SIM-901-CTR-0107,MCH-901,VNPAY,VNPAY,QR_GATEWAY,2026-01-01,,88,0,0,0,0,1,17,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
+SIM-901-CTR-0108,MCH-901,CARD_DOM,ONEPAY,CARD,2026-01-01,,176,0,0,0,0,2,17,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
+SIM-901-CTR-0109,MCH-901,CARD_INT,ONEPAY,CARD,2026-01-01,,275,0,0,0,0,2,17,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
+SIM-902-CTR-0111,MCH-902,COD,GHN,COD,2026-01-01,,150,11000,0,0,0,7,17,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
+SIM-903-CTR-0102,MCH-903,CASH,CASH,CASH,2026-01-01,,0,0,0,0,0,0,24,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
+SIM-903-CTR-0104,MCH-903,MOMO,MOMO,EWALLET,2026-01-01,2026-10-14,110,0,0,0,0,1,17,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
+SIM-903-CTR-0105,MCH-903,MOMO,MOMO,EWALLET,2026-10-15,,150,0,0,0,0,1,17,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
+SIM-904-CTR-0114,MCH-904,SHOPEE,SHOPEE,ESCROW,2026-01-01,,0,0,800,150,150,2,17,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."

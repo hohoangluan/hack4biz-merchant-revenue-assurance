@@ -1,0 +1,5 @@
+﻿merchant_id,business_date,expected_cash_vnd,counted_cash_vnd,variance_vnd,note
+MCH-903,2026-11-02,330000,350000,20000,Kiểm quỹ cuối ngày
+MCH-903,2026-11-03,290000,275000,0,Kiểm quỹ cuối ngày
+MCH-903,2026-11-04,540000,500000,-40000,Kiểm quỹ cuối ngày
+MCH-903,2026-11-05,280000,280000,0,Kiểm quỹ cuối ngày

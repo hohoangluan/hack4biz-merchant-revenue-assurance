@@ -1,0 +1,8 @@
+{
+  "title": "Finora — AI Revenue Assurance Agent · Hack4Biz S1 Topic 2",
+  "lang": "vi",
+  "footer": "<b>Finora</b><i></i>VPBank Hack4Biz S1<i></i>Topic 2",
+  "sections": ["Bài toán", "Giải pháp", "Demo", "Giá trị", "Lộ trình"],
+  "palette": "palettes/sunset.css",
+  "output": "../finora-deck.html"
+}

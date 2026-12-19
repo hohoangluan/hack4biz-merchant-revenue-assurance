@@ -1,0 +1,17 @@
+flowchart TD
+ A["Cửa hàng · Đơn bán và sổ kế toán"] --> C["Kế toán · Gom tệp theo kỳ"]
+ B["Đối tác · Thu, hoàn, lô và sao kê"] --> C
+ C --> D["Kế toán · Ghép đơn, tính phí và hạn thủ công"]
+ D --> E{"Đủ chứng từ?"}
+ E -->|Thiếu| F["Kế toán · Hỏi bên giữ bảng kê"]
+ F --> C
+ E -->|Đủ| G{"Phát hiện chênh lệch?"}
+ G -->|Có| H["Người có thẩm quyền · Xem xét và duyệt"]
+ H --> I["Cửa hàng · Thực hiện ngoài hệ thống"]
+ I --> J["Kế toán · Kiểm chứng từ mới và cập nhật sổ"]
+ G -->|Không| K["Kế toán · Kết thúc kỳ đối chiếu"]
+ J --> K
+ class H guard
+ class K dark
+ classDef guard fill:#D9F3E9,stroke:#116A58,color:#12483F
+ classDef dark fill:#302520,stroke:#302520,color:#FFFFFF

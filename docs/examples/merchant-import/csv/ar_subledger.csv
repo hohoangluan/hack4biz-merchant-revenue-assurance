@@ -1,0 +1,4 @@
+﻿merchant_id;order_id;invoice_ar_vnd;vat_amount_vnd;revenue_511_vnd;fee_booked_vnd;commission_booked_vnd;withholding_booked_vnd;shipping_expense_booked_vnd;bank_booked_vnd;cash_booked_vnd;open_ar_vnd;liability_3387_vnd;updated_at
+MCH-011;DEMO-IMPORT-ORD-01;440000;40000;400000;6600;37400;0;0;396000;0;0;0;2026-12-02T17:00:00
+MCH-011;DEMO-IMPORT-ORD-02;550000;50000;500000;0;0;0;0;0;0;550000;0;2026-12-02T17:00:00
+MCH-011;DEMO-IMPORT-ORD-03;220000;20000;200000;0;0;0;0;0;220000;0;0;2026-12-02T17:00:00

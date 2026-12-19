@@ -1,0 +1,5 @@
+﻿merchant_id,legal_name,trade_name,business_type,mst,industry_code,industry_name,city,district,address,vat_registered,size_band,bank_name,bank_account_no,bank_account_name,contact_email,onboarded_date,channels
+MCH-901,Mô phỏng 901 · Cửa hàng đa thanh toán,Mô phỏng 901 · Cửa hàng đa thanh toán,household,TEST-901,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST901,Mô phỏng 901 · Cửa hàng đa thanh toán,,2026-08-01,POS|WEB
+MCH-902,Mô phỏng 902 · Cửa hàng giao tận nơi,Mô phỏng 902 · Cửa hàng giao tận nơi,household,TEST-902,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST902,Mô phỏng 902 · Cửa hàng giao tận nơi,,2026-08-01,WEB
+MCH-903,Mô phỏng 903 · Cửa hàng tại quầy,Mô phỏng 903 · Cửa hàng tại quầy,household,TEST-903,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST903,Mô phỏng 903 · Cửa hàng tại quầy,,2026-08-01,POS
+MCH-904,Mô phỏng 904 · Cửa hàng trên sàn,Mô phỏng 904 · Cửa hàng trên sàn,household,TEST-904,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST904,Mô phỏng 904 · Cửa hàng trên sàn,,2026-08-01,SHOPEE

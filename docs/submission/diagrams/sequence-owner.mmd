@@ -1,0 +1,47 @@
+sequenceDiagram
+ actor U as Chủ doanh nghiệp
+ participant W as Web
+ participant A as API và luật
+ participant D as Dữ liệu
+ participant T as AI
+ U->>W: Chọn cửa hàng và kỳ
+ W->>A: GET /api/owner/dashboard
+ A->>D: Kiểm quyền và đọc bản chốt
+ A-->>W: Dòng tiền theo kỳ và khoản còn mở
+ U->>W: Xem kênh thu
+ par Chỉ số của toàn kỳ quan sát
+ W->>A: GET M/channels?view=owner
+ A-->>W: Mẫu số, tỷ lệ đúng hạn và tuổi nợ
+ and Đề xuất gần nhất
+ W->>A: GET M/recommendations?view=owner
+ A-->>W: Phương án và so sánh VPBank
+ end
+ opt Khi yêu cầu tính lại qua API
+ W->>A: POST M/recommendations/run
+ A->>T: Lựa chọn hợp lệ và căn cứ
+ T-->>A: Lựa chọn, lý do hoặc lỗi
+ A->>A: Kiểm lại, dùng luật khi cần
+ A-->>W: Kết quả kèm nguồn
+ end
+ U->>W: Mở Quyền dữ liệu
+ W->>A: GET M/consent
+ A-->>W: Mục đích, phiên bản và release_id
+ U->>W: Cấp một mục đích
+ W->>A: POST M/consent · grant
+ A->>D: Lưu người cấp và phiên bản
+ W->>A: GET M/consent
+ U->>W: Xem phạm vi dữ liệu
+ W->>A: POST M/consent/preview
+ A->>D: Kiểm quyền, mục đích và bản chốt
+ alt Chưa cấp hoặc đã rút
+ A-->>W: 403 consent_required
+ else Phiên bản không còn đúng
+ A-->>W: 409 stale_version
+ else Đúng quyền và dữ liệu
+ A-->>W: 200 · Chỉ tên trường, shared=false
+ end
+ U->>W: Thu hồi quyền
+ W->>A: POST M/consent · revoke
+ A->>D: Lưu lịch sử và tăng phiên bản
+ A-->>W: Ẩn nút xem phạm vi sau khi tải lại
+ Note over W,A: Gọi lại preview sau khi rút trả 403

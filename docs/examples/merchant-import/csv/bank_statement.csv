@@ -1,0 +1,2 @@
+﻿statement_line_id;merchant_id;bank_name;booking_date;value_date;amount_vnd;description;bank_ref;end_to_end_id
+DEMO-IMPORT-BANK-01;MCH-011;Vietcombank;2026-12-01;2026-12-01;396000;Chi trả Shopee DEMOIMPORTBANK01;DEMOIMPORTBANK01;DEMOIMPORTBANK01

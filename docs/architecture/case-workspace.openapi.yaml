@@ -1,0 +1,267 @@
+openapi: 3.1.1
+info:
+  title: Finora · Ghi chú và sửa đề xuất
+  version: 0.1.0
+  description: >-
+    Mẫu đối chiếu hai route của MVP ngày 14/12/2026. Chỉ mô tả hành vi hiện tại
+    của workspace.py và các dịch vụ liên quan. Không phải toàn bộ API nộp BTC.
+    Ghi chú chỉ là ngữ cảnh. Sửa nội dung tạo phiên bản mới của bản nháp.
+    Không có thao tác hoàn tiền hoặc gửi hồ sơ thật trong hai route này.
+servers:
+  - url: /api
+    description: Cùng origin qua proxy của frontend hoặc gọi thẳng backend nội bộ
+paths:
+  /merchants/{merchant_id}/cases/{case_key}/note:
+    parameters:
+      - $ref: '#/components/parameters/Merchant'
+      - $ref: '#/components/parameters/Case'
+      - $ref: '#/components/parameters/Principal'
+    get:
+      operationId: getCaseNote
+      summary: Xem ghi chú nghiệp vụ của một hồ sơ
+      description: >-
+        Cần quyền investigate của kế toán hoặc chủ cửa hàng. Có thể gọi mô hình khi được cấu hình.
+        Phần pending là các mục chờ xác nhận. Không dùng chúng làm bằng chứng tài chính.
+      responses:
+        '200':
+          description: Ghi chú cùng các mục chờ xác nhận
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+              example:
+                note: ''
+                source: none
+                pending: []
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        default:
+          $ref: '#/components/responses/Other'
+  /merchants/{merchant_id}/cases/{case_key}/revise:
+    parameters:
+      - $ref: '#/components/parameters/Merchant'
+      - $ref: '#/components/parameters/Case'
+      - $ref: '#/components/parameters/Principal'
+    post:
+      operationId: reviseCaseProposal
+      summary: Tạo phiên bản mới của bản nháp đang có hiệu lực
+      description: >-
+        Cần quyền propose của kế toán hoặc chủ cửa hàng. Gửi version hiện hành và nội dung mới.
+        Server dựng danh sách đơn từ hồ sơ, giữ số tiền theo kết quả đối soát và không chuyển
+        chữ ký cũ sang phiên bản mới. Nếu phản hồi thất lạc, đọc lại workspace trước khi gửi lại.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, message]
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                  description: Phiên bản hiện tại của đề xuất
+                message:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                  pattern: '\S'
+                  description: Nội dung có ít nhất một ký tự ngoài khoảng trắng
+            example:
+              version: 1
+              message: Kính nhờ đối tác đối chiếu các vận đơn đính kèm.
+      responses:
+        '200':
+          description: Bản đề xuất vừa tạo với version tăng một
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [proposal]
+                properties:
+                  proposal:
+                    $ref: '#/components/schemas/Proposal'
+        '400':
+          description: Sai kiểu, thiếu trường, thừa trường hoặc sai cấu trúc JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: {error: invalid_input}
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/Missing'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          description: Body vượt 64 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: Body có dữ liệu nhưng thiếu hoặc sai Content-Type application/json
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        default:
+          $ref: '#/components/responses/Other'
+components:
+  parameters:
+    Merchant:
+      name: merchant_id
+      in: path
+      required: true
+      schema: {type: string, minLength: 1}
+      example: MCH-018
+    Case:
+      name: case_key
+      in: path
+      required: true
+      description: Mã hồ sơ có thể đại diện cho nhiều đơn
+      schema: {type: string, minLength: 1}
+      example: ORD-00047
+    Principal:
+      name: X-Finora-Principal
+      in: header
+      required: false
+      description: >-
+        Danh tính giả lập. Khi bỏ qua, server chọn tài khoản mặc định rồi kiểm tra quyền.
+        Không dùng làm phương thức xác thực cho môi trường thật.
+      schema: {type: string}
+      example: ACC-MAI
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: {type: string}
+    Note:
+      type: object
+      required: [source, note, pending]
+      properties:
+        source: {type: string, enum: [ai, fallback, none]}
+        note:
+          type: string
+          description: Văn bản do AI sinh giới hạn 280 ký tự. Mẫu dự phòng có thể dài hơn.
+        pending:
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            required: [item_id, version, statement_vi]
+            properties:
+              item_id: {type: string}
+              version: {type: integer}
+              statement_vi: {type: string}
+      allOf:
+        - if:
+            properties:
+              source: {const: ai}
+          then:
+            properties:
+              note: {minLength: 1, maxLength: 280}
+    Proposal:
+      type: object
+      required:
+        - proposal_id
+        - case_key
+        - version
+        - action_code
+        - action_kind
+        - recheck_on
+        - rationale
+        - knowledge_cited
+        - responsible_party
+        - evidence_checklist
+        - recoverable_vnd
+        - amount_basis
+        - priority_rank
+        - preconditions
+        - approval_requirement
+        - draft_package
+        - source
+        - valid_actions
+        - involves_books
+      properties:
+        proposal_id: {type: string}
+        case_key: {type: string}
+        version: {type: integer, minimum: 1}
+        action_code: {type: string}
+        action_kind:
+          type: string
+          enum: [claim, refund, book_correction, wait_and_recheck, request_data, chargeback_response, no_action]
+        recheck_on: {type: [string, 'null'], format: date}
+        rationale: {type: string}
+        knowledge_cited: {type: array, items: {type: string}}
+        responsible_party: {type: [string, 'null']}
+        evidence_checklist: {type: array, items: {type: string}}
+        recoverable_vnd:
+          type: integer
+          minimum: 0
+          description: Số VND của hành động được đề xuất. Chưa xác nhận tiền thực thu hồi.
+        amount_basis: {type: string, enum: [net, gross, none]}
+        priority_rank: {type: integer}
+        preconditions: {type: array, items: {type: string}}
+        approval_requirement:
+          type: object
+          required: [approvers_required, reason]
+          properties:
+            approvers_required: {type: integer, enum: [0, 1, 2]}
+            reason: {type: string}
+        draft_package:
+          type: object
+          required: [message, body]
+          properties:
+            message: {type: string}
+            body: {type: string}
+        source: {type: string, enum: [ai, fallback]}
+        valid_actions: {type: array, items: {type: string}}
+        involves_books: {type: boolean}
+  responses:
+    Forbidden:
+      description: Danh tính hoặc quyền theo cửa hàng không hợp lệ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example: {error: forbidden}
+    Missing:
+      description: Không tìm thấy hồ sơ hoặc dữ liệu đối soát
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: >-
+        Dữ liệu hoặc phiên bản đã thay đổi. Hiện tại route revise cũng có thể trả mã này
+        nếu tin nhắn trống, vượt 2.000 ký tự, nội dung tổng hợp vượt 8.000 ký tự hoặc không có bản nháp.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example: {error: stale_version}
+    Unavailable:
+      description: Dịch vụ phụ thuộc chưa sẵn sàng
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example: {error: unavailable}
+    Other:
+      description: Lỗi HTTP khác từ backend
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

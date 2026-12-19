@@ -36,6 +36,22 @@ def check_integrity(snapshot: NormalizedDataSnapshot, ix: MatchIndex, diag: Diag
     line_alloc = [a for a in ix.allocations if a.layer in ("settlement->order", "settlement->period")]
     if len(line_alloc) != len(lines) or sum(a.amount_vnd for a in line_alloc) != sum(l.get("amount_vnd") for l in lines):
         v.append("settlement line allocation not conserved")
+    # Global totals alone allow equal and opposite errors on two different sources.
+    expected = Counter((row.collection, row.key, row.get("amount_vnd")) for row in (*ix.bank_lines.values(), *lines))
+    actual = Counter((a.source.collection, a.source.key, a.amount_vnd) for a in ix.allocations)
+    if actual != expected:
+        v.append("allocation ledger differs from signed source records")
+
+    for item in diag.obligations:
+        if item.kind != "refund_customer":
+            continue
+        balances = (item.original_vnd, item.settled_vnd, item.pending_vnd, item.amount_vnd, item.max_new_request_vnd)
+        if (any(type(n) is not int or n < 0 for n in balances)
+                or item.original_vnd - item.settled_vnd != item.amount_vnd
+                or item.pending_vnd > item.amount_vnd
+                or item.max_new_request_vnd > item.amount_vnd
+                or (item.pending_vnd and item.max_new_request_vnd)):
+            v.append(f"invalid customer refund balance {item.obligation_id}")
 
     # tenant isolation: every evidence ref resolves to a record of this merchant
     known = {f"{coll}:{r.key}" for coll, recs in snapshot.collections.items() for r in recs

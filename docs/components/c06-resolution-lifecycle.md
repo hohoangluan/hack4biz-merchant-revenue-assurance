@@ -1,16 +1,18 @@
 # C06 — Resolution Lifecycle
 
 **Finora · Hack4Biz S1 · Round 2 · Topic 2**  
-**Version:** 1.3 · 12/12/2026 — L2 freeze
+**Version:** 1.4 · L2 đã chốt + mục tiêu vNext ngày 15/12/2026 (§4 S06, §10, §12)\
 **Level:** L2 — Component Architecture  
-**Status:** Đã chốt L2 (freeze 12/12/2026) theo integration review lần 1–4; chưa triển khai, chưa nghiệm thu bằng fixture liên component.  
-**Parent:** [`finora-system-overview.md`](../../finora-system-overview.md) (§5, §7, §9–§14, §16–§18); consume hợp đồng [`c02-financial-intelligence.md`](c02-financial-intelligence.md) (§4 S07, §5–§7).
+**Status:** L2 chốt ngày 12/12/2026. Mã MVP đã triển khai một phần. Các mục vNext là đặc tả đề xuất, chưa nghiệm thu.\
+**Parent:** [System Overview v1.4](../finora-system-overview.md) (§5, §7, §9–§14, §16–§18) và [`c02-financial-intelligence.md`](c02-financial-intelligence.md) (§4 S07, §5–§7).
 
 ## 0. Phạm vi tài liệu
 
+**“Người phụ trách cũ đã nghỉ. Tôi cần tiếp tục việc nào và việc nào tuyệt đối không được làm lại?”** Xem [Tracking · TRK-01 đến TRK-03](#tracking-vnext) để biết cách áp dụng S01–S05 khi xử lý phản hồi và chuyển người phụ trách.
+
 | Level | Đối tượng | Câu hỏi thiết kế |
 |---|---|---|
-| L1 — System Architecture | Finora, Understand → Resolve → Optimize | Trách nhiệm và quyền quyết định nằm ở đâu? |
+| L1 — System Architecture | Finora, Understand → Resolve → Prevention & Improvement | Trách nhiệm và quyền quyết định nằm ở đâu? |
 | **L2 — Component Architecture** | **C06 và các subsystem** | **Quản lý case, phiên bản phương án, duyệt, bàn giao và kết quả ra sao?** |
 | L3 — Subsystem & Algorithm Design | Transition guards, dependency diff, correlation, replay | Cập nhật và kiểm thử từng tình huống cụ thể thế nào? |
 | L4 — Implementation | Code, schema, tests | Hiện thực bằng cấu trúc và giao diện kỹ thuật nào? |
@@ -25,7 +27,7 @@
 
 ### 1.1 Goal
 
-Giúp Merchant Owner biết việc nào cần làm tiếp, ai chịu trách nhiệm, bản nào được phép mang đi xử lý, và phần nào **thực sự** đã được giải quyết.
+Giúp kế toán đang phụ trách, người tiếp quản và chủ doanh nghiệp biết việc nào cần làm tiếp, ai chịu trách nhiệm, bản nào được phép mang đi xử lý và phần nào **thực sự** đã được giải quyết.
 
 | Câu hỏi | C06 trả lời bằng |
 |---|---|
@@ -42,7 +44,7 @@ Giúp Merchant Owner biết việc nào cần làm tiếp, ai chịu trách nhi�
 | Chiếu `ActionStatus` từ plan hiện hành, quyết định C11 và bằng chứng bàn giao. | Không chọn hành động, viết claim hay sinh `ResolutionPlan`, `EvidencePackage`, `FollowUpProposal` thay C05. |
 | Đặt mốc theo dõi, nhắc, yêu cầu đánh giá lại và ghi `CaseOutcome` dựa trên C02. | Không phát hành Approval/Consent/Audit thay C11; không gửi claim, hoàn tiền, phản hồi chargeback, sửa sổ hay xóa nợ. |
 
-Merchant Owner là người dùng trung tâm duy nhất. Kế toán và người duyệt thứ hai chỉ tham gia theo phạm vi được giao; không có Bank Console. C02 phát hành baseline quan sát; mọi giả định/kịch bản thuộc C08. C06 không dùng payout kỳ vọng hay lợi ích mô phỏng làm bằng chứng thực tế.
+Kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định; hai UI theo C13 §1.4 (overview v1.2 §2); mặc định kế toán duyệt lần 1, chủ doanh nghiệp duyệt lần 2, đúng phạm vi được giao; không có Bank Console. C02 phát hành baseline quan sát; mọi giả định/kịch bản thuộc C08. C06 không dùng payout kỳ vọng hay lợi ích mô phỏng làm bằng chứng thực tế.
 
 ### 1.3 Design principles
 
@@ -190,6 +192,65 @@ flowchart TD
 
 **[DESIGN]** (chốt theo integration review G08) Case lệch sổ không có `Obligation` giữ loại finding C02, chỉ đóng phi tài chính nếu `FinancialStateRelease` hiện hành chứng minh finding đã được sửa/hết hiệu lực theo exact lineage và không còn membership/blocker mở. Giữ correlation từ input evidence-only/disposition-only qua exact evaluation hoặc release C02 đến projection; không tạo `ObligationOutcome`, ghi recovered/refunded hoặc coi ticket/receipt là chứng minh. Watch không tự là `resolved`. Nếu thiếu kết luận nguồn, giữ mở hoặc `unresolved`; reversal theo lineage mở lại.
 
+<a id="tracking-vnext"></a>
+
+### S06 — Tracking · Theo đến khi có kết quả, kể cả khi đổi người
+
+**[DESIGN · vNext 15/12/2026]** [Sáu giá trị sản phẩm](../plans/2026-12-15-six-core-values-spec.md) · TRK-01 đến TRK-03. Chủ cần biết “đã nhận lại bao nhiêu, còn mắc ở đâu?”. Kế toán ca sau cần biết “hôm nay tôi phải gọi ai, đã hứa điều gì, làm sao tránh gửi lần hai?”. Hai câu trả lời phải xuất phát từ cùng hồ sơ.
+
+**Hiện có.** [`CaseLifecycle`](../../src/backend/contracts/models.py) và [C06](../../src/backend/resolution/api.py) lưu phiên bản, `HandoffRecord`, `ProgressRecord` cùng kết quả đối chiếu. MVP mô phỏng bàn giao và chỉ ghi phản hồi sau khi bàn giao. [Kết ca](../../src/frontend/public/js/views/followup.js) xuất CSV theo ngày bán hoặc ghi có. Những yêu cầu dưới đây mở rộng hành vi và bằng chứng cần lưu. Tên trạng thái trong §5.2 là khái niệm L2, không tự bổ sung giá trị vào API hiện tại.
+
+#### TRK-01 · Giao việc và đặt mốc
+
+Mỗi `MonitoringItem` gắn đúng cửa hàng, hồ sơ, nghĩa vụ hoặc phần đang theo dõi, phiên bản phương án và lần bàn giao nếu có. Tại mọi thời điểm, kế toán phải đọc được một dòng như sau.
+
+> **J&T · đang chờ bảng kê cho vận đơn JNT00000002.** Kế toán phụ trách đối chiếu mã lô với sao kê. Đối tác báo đã trả, chưa có chứng từ ngân hàng. Còn 418.460 đ cần xác minh theo lần chốt gần nhất. Không mở yêu cầu mới khi chưa kiểm tra mã đang theo dõi.
+
+Đây là phản hồi giả lập. Giao diện cần hiện người cụ thể và mốc theo các quy tắc sau.
+
+| Nội dung lưu và hiển thị | Cách xử lý khi có thay đổi |
+|---|---|
+| Người phụ trách có quyền, người phải phản hồi, việc tiếp theo, tài liệu đang đợi và nơi lấy | Nếu thiếu người phụ trách hoặc người cũ đã mất quyền, đưa vào danh sách cần phân công của chủ, giữ nguyên hạn. Người phụ trách không mặc nhiên có quyền duyệt. |
+| Hạn tiền về từ C02, hạn phản hồi có nguồn, ngày đối tác hẹn, giờ hứa cập nhật cho khách và `next_review_at` nội bộ | Lưu từng mốc riêng kèm nguồn, múi giờ, lần cập nhật. Khi đối tác dời hẹn, giữ cả hẹn cũ và mới. Hẹn mới không kéo dài hạn tranh chấp hoặc tự lùi lời hứa với khách. Thiếu hạn thì nêu người cần xác minh và mốc kiểm nội bộ theo chính sách hoặc do người có quyền đặt. Nếu chưa có mốc, hiện việc cần đặt lịch ngay. |
+| Lần liên hệ cuối, mã yêu cầu ngoài hệ thống, trạng thái được báo, người ghi, lúc xảy ra, lúc nhập, tài liệu và mốc phản hồi | Cùng sự kiện nhập lại trả kết quả cũ. Nếu không đủ căn cứ nhận diện trùng hoặc phản hồi mâu thuẫn, giữ cả hai nguồn để rà soát. Sự kiện đến muộn không tự thay thế kết luận tài chính mới hơn. |
+| Việc đến mốc hoặc quá mốc | C10 kích hoạt theo §5 của C10 hoặc người dùng làm mới. C06 kiểm lại phiên bản, quyền, bằng chứng và phần còn mở. Nhắc một lần cho cùng người, việc, mốc và phiên bản. Hủy nhắc hết lý do khi phản hồi đến sớm. Quá hẹn thì báo người phụ trách hoặc tuyến dự phòng. Mốc đến trước dữ liệu mới thì yêu cầu cập nhật nguồn. |
+
+**Hai loại bàn giao khác nhau.** `RequestHandoff` tạo bản giao phương án đã duyệt cho người thực hiện. Chuyển việc giữa hai kế toán theo TRK-03 chỉ đổi trách nhiệm theo dõi. Nếu ký thành công nhưng chưa rõ kết quả bàn giao, hiển thị “Đủ chữ ký, đang kiểm tra bàn giao”, đọc lại đúng phiên bản và biên nhận trước khi thử lại. Không ký lại hoặc tạo yêu cầu mới để xử lý lỗi kết nối.
+
+**Yêu cầu đã mở trước khi dùng Finora.** Kế toán có thể khai báo mã tra soát cũ, ngày liên hệ, phạm vi và nơi lưu bằng chứng khi nhận việc. Lưu nguồn khai báo trong lịch sử hồ sơ, đánh dấu chờ xác minh và tạm dừng lập yêu cầu trùng. Nếu thiếu quyền xem, giao người có quyền kiểm tra. Không tạo `HandoffRecord`, chữ ký hoặc báo cáo thực thi hồi tố. Khi có chứng từ, đưa qua C01/C02 nếu liên quan đến kết quả tài chính.
+
+**Khi điều khoản thay đổi.** Phát hiện của [C12 Policy Agent](c12-policy-capability-catalog.md#policy-agent) hoặc `PolicyChangeProposal` từ C12 S10 chưa làm đổi hạn. Sau khi C12 S06 công bố, C10 dùng `PublicationReceipt` để chọn đúng hồ sơ theo điều khoản, phạm vi và thời gian hiệu lực. C06 kiểm lại mốc bị ảnh hưởng theo nguồn có thẩm quyền, giữ mốc cũ, mốc mới và lý do. Nếu chưa xác định được hạn mới, báo người phụ trách xác minh ngay. Không đặt lại ngày hẹn của đối tác hay thời điểm đã nhận hồ sơ.
+
+Khi căn cứ trọng yếu thay đổi, chặn bàn giao bản cũ, chuyển C05 lập lại phần cần sửa và kiểm quyền C11 khi duyệt, khi giao. Với bản đã giao, giữ biên nhận và mã đang mở, theo dõi yêu cầu bổ sung. Chỉ điều chỉnh số còn mở sau khi C02 kiểm lại.
+
+#### TRK-02 · Phản hồi, kết quả và mở lại
+
+C06 lưu diễn biến theo từng lần liên hệ. [C05 RES-03](c05-recovery-agent.md#resolution-vnext) soạn bước thích hợp khi cần, C11 kiểm duyệt hành động mới. C01 tiếp nhận chứng từ, C02 kiểm lại. Không dùng diễn giải AI, nhãn đối tác hoặc số ghi trong ghi chú để giảm số dư.
+
+| Sự kiện | Việc C06 giao tiếp theo | Điều chưa được kết luận |
+|---|---|---|
+| `submitted`, `partner_acknowledged` | Lưu mã, kênh, thời điểm và hẹn. Thiếu biên nhận thì hỏi lại theo yêu cầu cũ. | Tiếp nhận hồ sơ chưa xác nhận số tiền. |
+| `partner_requested_evidence` | So tài liệu yêu cầu với bản đã giao, giao đúng người bổ sung phần thiếu. Bản bổ sung có phiên bản riêng và trỏ về yêu cầu trước. | Không mở thêm yêu cầu đòi cùng khoản. |
+| `partner_declined`, `no_response` | Ghi lý do từ chối hoặc lần liên hệ không thành. Trước khi hết hạn, chuyển người có quyền cân nhắc bằng chứng mới hoặc chuyển cấp. Chưa có căn cứ thì giữ phần đang tranh chấp. | Không tự xóa công nợ hay chấp nhận mất tiền. |
+| `partner_reported_paid`, kể cả báo trả một phần | Đợi tham chiếu, bảng phân bổ, kỳ sao kê đủ bao phủ và đối chiếu sổ. Nếu còn phần chưa rõ, gắn việc kiểm tra ngay trên hồ sơ cũ. | Chưa ghi nhận thực thu, chưa tự trừ số được báo. |
+| C02 phát kết quả mới hoặc đính chính | Đối chiếu đúng nghĩa vụ và phiên bản đánh giá. Hiện riêng đã xác minh, còn mở, chưa đủ dữ liệu. Giữ kết quả cũ trong lịch sử, bỏ nhắc đã hết hiệu lực. | Không cộng lũy kế hai phiên bản hoặc phục hồi chữ ký cũ. |
+
+**Điều kiện xong theo nghiệp vụ**
+
+- **Tra soát, công nợ, tạm giữ.** Được gỡ giữ hoặc đối tác đóng phiếu thì chuyển sang kiểm tra tiền. Chỉ ghi đã về phần C02 phân bổ được. Nếu bù trừ, tách tiền thực nhận và khoản điều chỉnh có căn cứ. Khi phát sinh lệch sổ độc lập, giữ riêng việc sửa sổ. Thiếu kết quả cho một phần thì hồ sơ liên quan vẫn mở.
+- **Tiền khách.** Kiểm mã giao dịch gốc, mã hoàn thành công, số đã hoàn, phần đang chờ, số còn phải hoàn và tác động sổ. Có báo cáo đã yêu cầu hoàn nhưng chưa có kết quả thì chặn lặp và giao việc xác minh. Ghi riêng kết quả hoàn, không tính vào tiền thu hồi. Lời hứa cập nhật cho khách được theo dõi đến khi có người ghi thời điểm, kênh và căn cứ đã thông báo. Tiền đã hoàn vẫn có thể còn việc báo khách.
+- **Sổ và phân bổ.** Cần chứng từ điều chỉnh ngoài hệ thống và kết luận đối chiếu mới theo từng dòng, từng kỳ. Một kỳ đã sửa không đóng hộ kỳ khác. Khoản sửa phân bổ không tăng tiền thực nhận. Chấp nhận tổn thất phải có quyết định C11 và kết quả C02 theo S05.
+- **Đảo giao dịch.** Khi C02 xác lập nghĩa vụ mở lại cùng nguồn gốc, chuyển `reopened`, nêu phần bị đảo, giao người kiểm tra, giữ mã hồ sơ và lịch sử đã gửi. Chặn lập lại hành động trên phần chưa rõ kết quả. Nếu chỉ có phản ánh chưa kiểm chứng, tạo việc xác minh và giữ nguyên số đã công bố.
+
+**Báo cáo cho chủ.** Phân biệt tiền tự về (`self_arrived`), tiền về sau xử lý (`after_intervention`) và tiền thu hồi gắn được với đúng yêu cầu (`attributed_recovery`). Không đủ căn cứ quy kết thì ghi chưa xác định. Tách dữ liệu mô phỏng khỏi hiệu quả thực tế. Một khoản tiền có thể đã về dù việc sửa sổ vẫn còn.
+
+#### TRK-03 · Bàn giao ca và tiếp quản sau khi nhân sự nghỉ
+
+1. **Chốt việc tồn xuyên kỳ.** Từ mọi nghĩa vụ, hồ sơ và việc xem lại đang mở của cửa hàng tại thời điểm bàn giao, tách việc mới trong kỳ và việc còn từ kỳ trước. Đưa cả đơn chưa có ngày ghi có, khoản khách đang chờ, việc thiếu bằng chứng, việc chưa có người nhận và hạn sắp tới vào phần tồn. Hiện số việc ngoài bộ lọc báo cáo. Khử trùng theo thành viên hồ sơ và phần nghĩa vụ. Nếu thiếu quyền hoặc nguồn, ghi rõ phạm vi chưa kiểm được.
+2. **Bàn giao đủ để tiếp tục.** Lưu trong hệ thống bản có phiên bản gồm người giao, người nhận, mốc cắt, căn cứ số dư, việc đã làm, bản đã gửi, mã ngoài hệ thống, lần hẹn gần nhất, chứng từ còn thiếu, lần từ chối và lý do, việc tiếp theo, hạn và việc cần tránh làm lại. Mỗi dòng mở được nguồn theo quyền. Không lưu thông tin đăng nhập của người cũ. CSV chỉ là bản trích có ngày và phạm vi.
+3. **Xác nhận trách nhiệm.** Người nhận xem từng việc, nhận hoặc ghi vướng mắc như thiếu quyền truy cập cổng đối tác. Nếu người cũ đã nghỉ, chủ có quyền khởi tạo từ trạng thái đã lưu và ghi phần chưa rõ. Chủ theo dõi phần chưa có người nhận. Biên nhận theo người, thời điểm và phiên bản không xác nhận số dư lịch sử. Việc đổi sau mốc chốt hiển thị chênh lệch để nhận lại phần thay đổi. Chuyển giao hoàn tất khi mọi việc có người nhận hợp lệ và mốc hoặc điều kiện theo dõi.
+4. **Giữ lịch sử đúng cửa hàng.** Kiểm quyền lại theo C11 ngay khi nhận việc và khi sử dụng bản đã duyệt. Nếu thay đổi người thực hiện làm mất hiệu lực bản ký, chặn giao và lập bản mới. [C14](c14-business-knowledge.md#business-memory) chỉ rút kinh nghiệm từ trạng thái đã lưu trong phạm vi được phép. Ghi chú riêng của hồ sơ không tự trở thành quy ước chung. Người mới thấy nguồn, ai xác nhận, khi nào còn áp dụng và cả tiền lệ chưa thành công.
+
 ## 5. Shared Domain Model & Data Flow
 
 ### 5.1 Model và lineage
@@ -332,7 +393,7 @@ ResolutionStateCandidate = {
 | `ApprovalRecorded` | C11 | Consume: resolve refs và kiểm đủ duyệt, exact version, scope trước handoff. |
 | `HandoffRecorded` | C06 | Notification hậu commit ghim `HandoffRecord`; C06 theo dõi state đã ghi, không xử lý như command hoặc progress. |
 | `OutcomeEvidenceReceived` | C01 duy nhất | Pin evidence ref Z1 và checked case/action/obligation binding; C10 route C02, C06 chỉ theo dõi, không coi evidence receipt là kết quả. |
-| `OutcomeVerified` | C02 | Consume evaluation đã commit; cập nhật kết quả và close/reopen. C07 dùng kết quả cho Optimize. |
+| `OutcomeVerified` | C02 | Consume evaluation đã commit; cập nhật kết quả và close/reopen. [C07](c07-prevention-improvement-agent.md#prevention-agent) dùng kết quả để tìm cách ngăn lỗi tái diễn. |
 
 **Commands logic [DESIGN]:** C10 chuyển `RequestHandoff` và `ReportProgress` riêng theo intent merchant; C06 author record/transition, C10 không author Z6. Group/recheck/tick là trigger nội bộ, không thêm event §10. `EvidenceProposed`/`HumanDecisionRecorded` đi C02. MVP không bind `ImprovementPlan.external_steps[]`, selection hay action strategy vào Recovery case (M09).
 
@@ -385,7 +446,7 @@ Các tiêu chí sau là **mục tiêu kiểm thử**, chưa phải kết quả. 
 |---|---|---|
 | State machine | Đi qua mọi nhánh §5.2; thử transition sai thứ tự và không đủ guard | 100% transitions hợp lệ đúng expected phase/ref; 0 handoff/close trái guard. |
 | Idempotency & concurrency | Retry/reorder cùng input; crash sau commit trước ack; concurrent duplicate create/handoff; merge cạnh tranh | Một case membership chính và một handoff cho mỗi scope đã duyệt; 0 duplicate side effect; replay lịch sử không chạm live. |
-| Approval & race | Dưới/bằng/trên 1.000.000 VND; action sổ ở dưới ngưỡng; người duyệt lặp; cùng tên nhưng khác principal; event đổi finding đến muộn | Kết quả khớp oracle C11 §4 S03. 0 approval carry-over, 0 bàn giao bản stale. |
+| Approval & race | Các biên duyệt và thay đổi sổ theo C11 §4 S03, người duyệt lặp, cùng tên nhưng khác principal, sự kiện đổi finding đến muộn | Kết quả khớp oracle C11 §4 S03. 0 approval carry-over, 0 bàn giao bản stale. |
 | Grouping & invariants | Nhiều finding cùng obligation; nhiều obligation cùng case; overlap và split/merge; hai merchant có refs trùng | 0 double count, 0 chuyển approval/handoff qua gộp; không mở lại case không cùng lineage; 0 dữ liệu lộ qua scope. |
 | Outcome closure | Handoff chưa thực thi; ticket đóng không có tiền; partial → settled; accepted loss; hoàn khách; tiền tự về; C02 đảo evaluation | Mọi số hiển thị khớp evaluation có refs; partial giữ phần mở; terminal từng loại tách riêng; 0 false-recovered và 0 cộng trùng evaluation. |
 | Failure & audit | C05 timeout, C02 chưa có coverage, C11 invalid, thiếu người duyệt, evidence PII | Fallback có nhãn và next step; mọi handoff truy được finding/evidence/plan/approvers; 0 execution call ra ngoài. |
@@ -406,6 +467,21 @@ Case code, wording và thứ tự dòng chỉ để chọn/thay fixture, không 
 
 **Fixture tích hợp cần đạt:** merge/split với alias giữ đúng lineage và handoff history, alias mơ hồ giữ riêng; watch zero-action không tạo case/approval. Sau `ResolutionPlanProposed`, C06/C11 đọc được exact `PlanBinding` đã commit, không suy từ Z5. Partial trước handoff không tự vào monitoring; replan sau handoff chỉ scope còn mở, không dùng chữ ký cũ hoặc giao lại slice đã giao. Retry `RequestHandoff` trả đúng một record, `ReportProgress` không phát lại event. C02 reversal mở lại đúng lineage, không khôi phục quyền bản cũ.
 
+### Fixture nghiệm thu Tracking · vNext 15/12/2026
+
+Dùng dữ liệu BTC làm điểm bắt đầu. Phản hồi, thay đổi nhân sự và chứng từ mới bên dưới là tình huống giả lập để kiểm hành vi.
+
+| Yêu cầu | Tình huống | Kết quả quan sát bắt buộc |
+|---|---|---|
+| TRK-01, TRK-02, TRK-03 | Phiên P42 của An theo đặc tả chung §2. Đã có R17, đối tác hứa bù đủ 50.000 đ, người cũ nghỉ, C02 mới xác nhận 30.000 đ cho G7. | Người mới thấy R17, phần 20.000 đ còn mở và mốc kế tiếp. Nếu thiếu quyền xem thông báo, chỉ dẫn tới đầu mối cấp quyền, không tóm tắt phần bị giới hạn. Nếu tiền về đủ trước khi gửi, dừng thư yêu cầu bù. Tiếp tục theo dõi sửa sổ nếu còn lệch. |
+| TRK-01 | Ký xong thì mất kết nối. Người dùng tải lại rồi thử bàn giao cùng bản. | Tối đa một `HandoffRecord` cho cùng phạm vi, không nhân chữ ký, không báo đã gửi thật. |
+| TRK-01, TRK-02 | Nhập hai lần cùng phản hồi yêu cầu bổ sung, đối tác dời hẹn qua hạn tranh chấp có nguồn. | Một việc cho cùng tài liệu, lưu lịch sử hẹn và cảnh báo theo hạn thật. Không tự gửi lại hồ sơ. |
+| TRK-02 | Đối tác báo trả đủ 418.460 đ. C02 chỉ xác nhận 300.000 đ, sau đó xác nhận đủ rồi phát đính chính đảo 50.000 đ. | Lời báo không thay số. Lần xác nhận đầu còn 118.460 đ. Lần sau đóng nếu hết mọi việc liên quan. Đảo thì mở lại đúng 50.000 đ theo C02. Không cộng hai kết quả hay giao lại bản cũ. |
+| TRK-02 | Người duyệt trả bản 1 vì thiếu chứng từ, kế toán bổ sung bản 2. Phản hồi của bản 1 đến muộn. | Người kế toán kế tiếp thấy lý do bác, người quyết định, thời điểm và phần thay đổi. Phản hồi cũ không đổi quyền bản 2. |
+| TRK-03 | Tại MCH-011 ngày 02/12, báo cáo theo ngày bán từ 26/11. Giả lập kế toán cũ nghỉ đột ngột và hai nghĩa vụ tháng 9 vẫn mở. | Báo cáo kỳ giữ bộ lọc. Phần tồn vẫn có ORD-00373 và ORD-00700 cùng hạn hoặc điều kiện kiểm lại. Người mới có thể ghi thiếu quyền cổng đối tác. Chủ nhìn thấy việc chưa được nhận. Nhận việc không đóng nghĩa vụ hay chuyển quyền ký. |
+| TRK-03 | Người nhận mở hai cửa hàng, có hồ sơ cùng mã đối tác. Một việc thay đổi sau lúc chốt. | Chỉ thấy chứng từ và tiền lệ đúng cửa hàng đang bàn giao. Yêu cầu nhận lại đúng việc thay đổi. Từ chối truy cập của người cũ đã mất quyền, giữ nguyên dấu vết lịch sử. |
+| TRK-01, TRK-02 | Có đề xuất rút hạn bổ sung. Sau đó C12 công bố bản áp dụng cho R17 của An, không áp dụng cho Bình. C10 kiểm lại hai lần khi bản bổ sung đã ký nhưng chưa giao. | Đề xuất chưa đổi mốc. Sau công bố, hiện hạn cũ và mới của An, cảnh báo một lần nếu đã quá hạn, chặn giao bản cũ. Giữ R17 và lịch sử đã giao, không đổi số dư hoặc hạn của Bình. |
+
 ## 11. L3 Design Roadmap & Implementation Handoff
 
 | Thứ tự | Đặc tả L3 | Phụ thuộc / exit gate |
@@ -419,6 +495,10 @@ Case code, wording và thứ tự dòng chỉ để chọn/thay fixture, không 
 L4 mới chọn lưu trữ, scheduling, schema/transport và cách triển khai. Không bắt buộc broker, microservices hay scheduler thực cho handoff này. Thứ tự ưu tiên: an toàn phiên bản và giữ phần mở trước tự động hóa theo dõi.
 
 ## 12. Open decisions & cross-component sync
+
+**17/12/2026 · [Cập nhật bản web](../reviews/finora-2026-12-17/product-upgrades.md).** Phân công theo hồ sơ và bàn giao theo ca có người nhận, thời hạn và lịch sử phiên bản. Khi nhiều biên nhận chuyển trạng thái, mở lại đúng phần chưa hoàn đã có bằng chứng thất bại và không còn khoản chờ.
+
+**17/12/2026.** C06 chuyển phiên dữ liệu hiện hành cho C11 ở hai lượt ký. Bàn giao hoàn tiền mô phỏng kiểm tra lại và lưu phiếu tra soát cùng giao dịch gốc trong gói đã duyệt. Xuất hồ sơ không kích hoạt chuyển trạng thái hoặc bàn giao.
 
 | ID | Quyết định còn mở | Owner / next design gate |
 |---|---|---|
@@ -468,7 +548,7 @@ Lần 2:
 - M05 — Tách command, progress và notification C06 hậu commit.
 - M06 — Chỉ theo dõi evidence C01, không coi intake là outcome.
 - M08 — Watch không Finding chỉ chiếu `OrderState`.
-- M09 — Không bind external steps của Optimize vào Recovery.
+- M09 — Không bind external steps của Prevention & Improvement vào Recovery.
 - M13 — Tách disposition và closure/recovered khỏi approval.
 - R-B02 — Không bind pre-gate candidate.
 - R-M05 — `HandoffRecorded` chỉ đến từ C06.
@@ -498,6 +578,27 @@ Lần 3:
 **Lần 4 (freeze 12/12/2026):** 
 - V4-01 — `ScopedLifecycleContext.gate_decisions_by_action[]` mang kết luận gate C11 theo exact `PlanBinding`; thiếu/lệch gate giữ nguyên phase.
 - V4-02 — khóa chống trùng chéo case/bản dùng identity ổn định cho cả `monetary` (obligation + slice) và `non_monetary` (subject/scope/capability từ C12).
+
+### Sửa đổi 13/12/2026 — vai trò người dùng và C14
+
+- Vai trò: kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định (overview v1.2 §2). Không đổi hợp đồng khác của file này.
+- Mặc định kế toán duyệt lần 1, chủ doanh nghiệp duyệt lần 2. Case/handoff/outcome Z6 là nguồn tri thức `observed` của C14 (chỉ đọc).
+
+### Sửa đổi 13/12/2026 — duyệt và thực hiện một lượt
+
+- Luật số chữ ký không đổi. Đơn một người duyệt: giao diện gọi duyệt rồi bàn giao mô phỏng trong một thao tác "Duyệt & thực hiện". Đơn hai người duyệt: kế toán "Gửi chủ duyệt" (chữ ký bước 1), chủ "Duyệt & thực hiện" (chữ ký bước 2 rồi bàn giao mô phỏng).
+- Thao tác theo cụm gọi lần lượt từng case; mỗi case giữ phiên bản, chữ ký, chống trùng và nhật ký riêng.
+
+### Đề xuất 15/12/2026 — Tracking · vNext
+
+- §4 S06 và §10 cụ thể hóa TRK-01, TRK-02, TRK-03. C06 lưu việc theo dõi, tiến độ, biên nhận chuyển trách nhiệm và kết quả đối chiếu từ C02. Việc chuyển ca tách khỏi bàn giao phương án đã ký. C05 soạn nhánh tiếp theo, C10 điều phối mốc, C11 kiểm quyền, C13 hiển thị và C14 đọc lịch sử trong phạm vi cửa hàng.
+- Giữ tên `CaseLifecycle`, `HandoffRecord`, `ProgressRecord` của MVP. Chi tiết lưu xác nhận tiếp quản và liên hệ ngoài hệ thống cần chốt ở L3. Không thêm sự kiện chuẩn hoặc quyền thay đổi tiền và sổ.
+
+**Policy Agent · vNext 15/12/2026.** §4 và §10 quy định kiểm lại hạn và bản đang chờ giao theo `PublicationReceipt` qua C10, bảo toàn lịch sử và tránh nhắc trùng.
+
+### Sửa đổi 17/12/2026 — Kiểm tra đề xuất trước khi duyệt
+
+C06 kiểm trạng thái giữ phiếu ở lần bàn giao đầu. Thử lại khi đã có biên nhận dùng lại biên nhận cũ. Với đề xuất `no_action` bị giữ, hồ sơ chuyển sang `reopened` để kế toán xem lại. Với `wait_and_recheck`, lịch kiểm tra vẫn được duy trì. [Phạm vi và kiểm thử](../reviews/finora-2026-12-17/live-results.md).
 
 ## 13. Sources & review limitations
 

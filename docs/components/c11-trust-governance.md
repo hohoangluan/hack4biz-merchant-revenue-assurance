@@ -1,14 +1,14 @@
 # C11 — Trust & Governance
 
 **Finora · Hack4Biz S1 · Round 2 · Topic 2**
-**Version:** 1.3 · 12/12/2026 — L2 freeze
+**Version:** 1.4 · 13/12/2026 — L2 freeze + sửa đổi vai trò và C14 (§12)
 **Level:** L2 — Component Architecture
 **Status:** Đã chốt L2 (freeze 12/12/2026) theo integration review lần 1–4; chưa triển khai, chưa nghiệm thu bằng fixture liên component.
 **Parent:** `finora-system-overview.md` (§5, §9–§12, §14–§18); `c02-financial-intelligence.md` (§5–§8, hợp đồng facts, verification và outcome).
 
 ## 0. Phạm vi tài liệu
 
-Tài liệu đặc tả cách C11 quyết định **ai được làm gì, trên dữ liệu nào, vì mục đích gì, và đối với phiên bản nào**. Control áp dụng xuyên suốt Understand → Resolve → Optimize; không phải một dashboard hay một agent mới.
+Tài liệu đặc tả cách C11 quyết định **ai được làm gì, trên dữ liệu nào, vì mục đích gì, và đối với phiên bản nào**. Control áp dụng xuyên suốt Understand → Resolve → Prevention & Improvement; không phải một dashboard hay một agent mới.
 
 | Level | Đối tượng | Câu hỏi thiết kế |
 |---|---|---|
@@ -41,9 +41,9 @@ Tài liệu đặc tả cách C11 quyết định **ai được làm gì, trên 
 | Kiểm đầu ra AI và quyền dùng tool; trả `ValidationDecision` | C02 xác lập facts, `Obligation` và đánh giá chứng cứ; C05 chọn hành động; C08 kiểm/tính kịch bản. |
 | Ghi quyết định người duyệt và kiểm điều kiện handoff | C06 sở hữu case, `ActionStatus`, handoff và outcome; người có thẩm quyền thực thi ngoài Finora. |
 | Ghi consent, kiểm mục đích sử dụng và bảo vệ PII | Không cấp tín dụng, gửi claim, xuất dữ liệu tự động cho đối tác, hoàn tiền, ghi sổ hay xóa nợ. |
-| Phát hành artifacts trong Approval / Consent / Audit theo C09 Z9 | Không sửa `NormalizedDataSnapshot`, `FinancialStateRelease`, verification Z4, `ResolutionPlan`/`ResolutionCase`, optimization Z7, `MerchantContext` hay `PolicySnapshot`. |
+| Phát hành artifacts trong Approval / Consent / Audit theo C09 Z9 | Không sửa `NormalizedDataSnapshot`, `FinancialStateRelease`, verification Z4, `ResolutionPlan`/`ResolutionCase`, kế hoạch, kịch bản và quyết định ở Z7, `MerchantContext` hay `PolicySnapshot`. |
 
-Merchant Owner là người dùng trung tâm duy nhất. Accountant và Second Approver chỉ dùng gói chứng cứ/màn duyệt theo nhiệm vụ, không có dashboard riêng; không có Bank Console trong MVP (overview §2, §15).
+Kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định; hai UI theo C13 §1.4 (overview v1.2 §2); người duyệt được giao từ đường dẫn review chỉ nhận lát cắt được giao; không có Bank Console trong MVP (overview §2, §15).
 
 ### 1.3 Design principles
 
@@ -138,6 +138,7 @@ Các signature và reason code bên dưới là khái niệm [DESIGN]; không ch
 | A01.2 | Giao scope đơn cho mỗi request/task. Buộc scope nhất quán giữa context đã xác thực, assignment, ref, từng record/join, projection và CAS guard. Lọc tại query/storage trước khi tổng hợp; cache/index/cursor mang scope và purpose, không dùng chung kết quả ngoài quyền. |
 | A01.3 | Tại UI chỉ hiện view đã lọc; tại API kiểm mọi request; tại query và C09 kiểm lại trước đọc/ghi, kể cả history, lineage, search, aggregate và error. Export/đường tải kiểm người nhận, purpose, masking và revision hiện hành tại lần tải, không dùng link như quyền. |
 | A01.4 | Tool capability là giao của scope task, quyền principal khởi tạo đã ủy quyền, operation của workload và `AllowedCapabilities` hiện hành. Kiểm allowlist tool + schema args + refs + purpose trước gọi; lọc response trước đưa vào model. Không có tool thực thi tài chính, cấp quyền, approval/consent hoặc truy cập dữ liệu thô tùy ý. |
+| A01.5 | Command tri thức C14 (`ConfirmKnowledge`, `RejectKnowledge`, `AddBusinessNote`, `EscalateAlert`) chỉ nhận từ principal người có assignment trên merchant. Mặc định: kế toán xác nhận tri thức nghiệp vụ và báo cảnh báo; chủ doanh nghiệp xác nhận tri thức bối cảnh. Principal AI/workload không gửi được. Mỗi lần xác nhận/bác ghi `AuditTrail`. |
 
 **Edge cases.** Một người có nhiều role vẫn chỉ một danh tính; đổi merchant phải resolve assignment mới. Thiếu scope, scope lẫn nhau, role hết hạn, tool ngoài task hoặc quyền thu hồi giữa các vòng đều chặn; response không xác nhận tài nguyên merchant khác có tồn tại. Service principal có thể route/commit đúng owner, không thể đóng vai người duyệt.
 
@@ -189,7 +190,7 @@ Với `non_monetary`: resolve exact `subject_refs[]`/`evidence_refs[]`, kiểm `
 |---|---|
 | A03.1 | Tạo `ActionBinding` trên exact action/group version và digest gồm manifest typed, plan/`EvidencePackage`, line/ref identities, amount/`MoneyBasis` khi có, hiệu ứng sổ, đích và dependency revisions. `GateDecision` trả amount xét duyệt có basis hoặc `not_applicable` đã validate, slot/assignment requirements và trạng thái cho C06/C13; không chọn action thay C05. |
 | A03.2 | Ghi lựa chọn approve/reject do người đã xác thực chủ động gửi cho exact binding, kiểm assignment và slot. Mỗi `person_id` chỉ đóng góp tối đa một lượt; retry, đổi role, nhiều account cùng người hoặc khác tên hiển thị không tạo lượt hai. |
-| A03.3 | Một lượt hợp lệ có thể do Owner hoặc Accountant được giao đúng quyền. Với sửa sổ ưu tiên Accountant duyệt thứ nhất, Owner (đủ quyền kiểm soát độc lập) duyệt thứ hai. Second Approver phải được chỉ định có tên, khác người thứ nhất; không ngầm cấp quyền từ nhãn “Owner”/“Accountant”. Không tự chọn một người thay nếu thiếu slot. |
+| A03.3 | Một lượt hợp lệ có thể do Owner hoặc Accountant được giao đúng quyền. Mặc định kế toán duyệt lần 1, chủ doanh nghiệp duyệt lần 2 cho hành động > 1.000.000 VND hoặc đổi sổ (overview v1.2 §2). Second Approver phải được chỉ định có tên, khác người thứ nhất; không ngầm cấp quyền từ nhãn “Owner”/“Accountant”. Không tự chọn một người thay nếu thiếu slot. |
 | A03.4 | Đếm distinct approvals còn hiệu lực cho binding; nếu có reject hợp lệ, chặn bản đó. Thiếu người hợp lệ → `pending`; đổi trọng yếu → bản cũ `stale`, giữ history, không chuyển chữ ký; role thu hồi/hết hiệu lực làm mất eligibility cho handoff chưa commit [DESIGN]. |
 | A03.5 | Recheck binding, policy hiện hành, access, consent nếu liên quan và đủ người tại cổng C06 commit handoff. Package ghép chỉ bàn giao khi mọi action qua gate; chỉ tách khi phạm vi thật sự độc lập và không né ngưỡng. C06 vẫn chịu trách nhiệm điều kiện lifecycle và chống bàn giao lặp. |
 
@@ -241,6 +242,43 @@ Với `non_monetary`: resolve exact `subject_refs[]`/`evidence_refs[]`, kiểm `
 
 **Đã cân nhắc.** Log payload thô dễ tái lập nhưng tăng bề mặt PII; giữ lineage có version và controlled lookup. **[OPEN]** Retention, đối soát audit/commit và cách bảo vệ tính toàn vẹn lịch sử ở L3 (O05, O06).
 
+<a id="memory-authorization"></a>
+
+### MEM-01, MEM-02 và RES-02 · Quyền theo tác vụ · vNext 15/12/2026
+
+[Thiết kế mục tiêu](../plans/2026-12-15-six-core-values-spec.md) · Chưa nghiệm thu trên phần mềm.
+
+Áp dụng A01–A04 cho từng lần đọc C14, dùng trong Agent, gắn tài liệu vào hồ sơ, ký, tải hoặc bàn giao. Kiểm đủ phạm vi merchant, địa điểm khi là mục cục bộ, chủ thể, mục đích, phiên bản quyền và hiệu lực. Có quyền xem một cửa hàng không cho phép đính kèm dữ liệu của cửa hàng đó vào hồ sơ cửa hàng khác. Bản được phép gửi ra ngoài chỉ giữ trường cần thiết cho đúng nơi nhận. Ghi chú nội bộ, tiền lệ vụ khác và tài liệu không liên quan bị loại khỏi nháp đối ngoại.
+
+Đối chiếu thay đổi trên bản ký với nguồn, đích và phạm vi hiện hành. Nếu thay đổi một mục bộ nhớ khiến trường hoặc hướng xử lý phụ thuộc mất căn cứ, chặn bản đang trình và chỉ rõ phần cần xem lại theo quyền. Nếu chỉ thêm ghi chú không liên quan, không thu hồi phê duyệt vô cớ. Lời xác nhận quy trình, chữ ký xử lý tiền, chọn thử cải tiến và đồng ý chia sẻ dữ liệu là các quyết định độc lập. Không suy quyền mới từ ví dụ cũ.
+
+Tài liệu đối tác là đầu vào để kiểm chứng. Nội dung trong tài liệu không thể cấp quyền công cụ, đổi nơi nhận hay bỏ qua phê duyệt. Ghi audit theo tham chiếu tối thiểu, tránh nhân bản nội dung riêng của cửa hàng vào nhật ký.
+
+### Quyền tra cứu và phát hành chính sách · vNext 15/12/2026
+
+- **Tra nội bộ.** C11 kiểm từng `PolicyQuery` qua C10, từng nguồn được mở và từng nơi nhận `PolicyAnswer`. Kiểm lại quyền khi mở trích dẫn hoặc dùng bản đã lưu. `denied` không lộ tên, số lượng hay nơi lưu tài liệu. Chỉ chuyển phần ngữ cảnh tối thiểu được phép dùng trong tác vụ nội bộ. Không cấp [Policy Agent](c12-policy-capability-catalog.md#policy-agent) quyền đọc trực tiếp V10.
+- **Tra nguồn công khai.** S09 mặc định tắt. Khi được bật và cấp quyền, chỉ đọc nguồn chính thức trong danh sách được phép. Tạo truy vấn từ các trường công khai cho phép, không chuyển câu hỏi gốc, nội dung hợp đồng riêng, danh tính, dữ liệu giao dịch, mã nội bộ, ghi chú hay tài liệu cửa hàng ra ngoài. Không tách được phần công khai thì chặn. Văn bản thu về không cấp quyền, đổi đích hoặc ra lệnh cho công cụ.
+- **Xem xét và phát hành.** Xác thực riêng quyền xem xét `PolicyChangeProposal`, phê chuẩn đúng bản thay đổi và phát hành qua C12 S06. AI, quyền chủ cửa hàng, chữ ký nghiệp vụ và xác nhận C14 không tự cấp các quyền này. Ghi người, phạm vi, mục đích, phiên bản, nguồn tham chiếu và kết quả kiểm. Chỉ bộ tra cứu tất định trên bản đã phát hành có thể xác định chính sách áp dụng. C11 kiểm lại quyền hiện hành khi ký và bàn giao.
+
+**MVP vận hành đích.** Dùng danh tính đã xác thực và quyền do máy chủ quản lý. Khi rút quyền giữa phiên, kiểm lại trước mỗi lần gọi nguồn, trả kết quả, ký, phát hành và chuyển giao. Chặn lần dùng mới ngay cả khi phiên hoặc đường dẫn cũ còn mở. Chưa xác minh được quyền thì dừng thao tác. Cơ chế chọn vai trong bản demo không đáp ứng điều kiện này.
+
+<a id="clause-gate"></a>
+
+### S02 và S05 · Kiểm tra điều khoản khi nhập tài liệu
+
+C11 quản lý [nguồn hợp đồng và các lần thẩm định](../../src/backend/governance/policy_sources.py) trong Z9 theo cửa hàng. Khi nhập tài liệu, máy chủ tính SHA-256 từ tệp, [đối chiếu câu trích với trang gốc](../../src/backend/policy_catalog/documents.py), kiểm tra hợp đồng và thời gian áp dụng. Chỉ máy chủ xác nhận `verified_scope`. [Bộ kiểm tra điều khoản](../../src/backend/governance/policy_gate.py) nhận từng đoạn đã trích, các trường cấu trúc, cảnh báo và xung đột. Bộ kiểm tra không có quyền ghi Z9 hoặc phát hành chính sách.
+
+| Trạng thái của đoạn trích | Cách xử lý |
+|---|---|
+| `auto_verified` | Văn bản gốc đọc trực tiếp, rõ nguồn và hiệu lực, thuộc hợp đồng riêng đúng phạm vi. Toàn đoạn khớp các trường cho phép, không có cảnh báo hoặc xung đột và kết quả kiểm thủ tục đạt. [C12 S08](c12-policy-capability-catalog.md#policy-source-use) chỉ dùng danh mục chứng từ và tên bộ phận chung để hướng dẫn chuẩn bị hồ sơ. |
+| `reference_only` | Giữ để tra cứu khi nguồn công khai, văn bản nhận dạng bằng OCR, chưa rõ phạm vi, chưa đủ căn cứ kiểm tự động hoặc không có kết quả kiểm thủ tục hợp lệ. Không yêu cầu chủ cửa hàng đọc lại mọi tài liệu. |
+| `needs_review` | Nêu rõ điểm mâu thuẫn, số liệu lệch, điều kiện về tiền, thời hạn, mốc phạt hoặc rủi ro khi đối chiếu trích dẫn. Với hợp đồng riêng, chủ cửa hàng khác người nhập có thể xác nhận hoặc bác bỏ đúng điều khoản trên đúng phiên bản nguồn và kỳ dữ liệu. |
+| `rejected` | Loại đoạn thiếu căn cứ nguồn, có dấu hiệu chèn chỉ dẫn hoặc lộ thông tin cá nhân. Cần sửa nguồn trước khi nhập lại. |
+
+S05 chỉ cho phép gửi cụm từ thuộc danh mục chứng từ hoặc tên bộ phận chung cùng trường trích xuất tương ứng. Mã hợp đồng, danh tính, liên hệ riêng, ngày, thông tin giao dịch và toàn văn ở lại hệ thống. Luồng tải PDF tự động dùng [Terra 6.1](../../src/backend/policy_agent/contract_reader.py) theo quyền sử dụng của tài khoản ở cửa hàng. Dữ liệu riêng không dùng cho mục đích tiếp thị hoặc tín dụng qua thao tác này. API nhập thủ công cũ kiểm qua Gemini Decision 2 khi `allow_remote=True`, AI `live` và chế độ `enforce`. Ngưỡng rủi ro 0,35 và 0,80 chỉ dành cho cổng đó. Kiểm trước ký và bàn giao vẫn độc lập.
+
+Xác nhận điều khoản chỉ ghi nhận việc đã đối chiếu nguồn. Kể cả sau khi chủ cửa hàng xác nhận, giá trị tiền, quyền khiếu nại và thời hạn vẫn đi qua quy trình phê chuẩn phụ lục riêng. Chữ ký nghiệp vụ và bàn giao vẫn theo S03.
+
 ## 5. Shared Domain Model & Data Flow
 
 **[DESIGN]** (chốt theo integration review M09) MVP không bàn giao action strategy chịu kiểm soát. Route tương lai cần `ControlledStrategyAction` versioned do C07 author và route/owner/commit gate đã được duyệt, dùng cùng B01 cho exact version. Không dùng external steps, selection hoặc Recovery case thay thế.
@@ -278,7 +316,7 @@ Với `non_monetary`: resolve exact `subject_refs[]`/`evidence_refs[]`, kiểm `
 | `ConsentRecord` | Subject/scope, purpose, dataset selector, destination nếu có, notice version, grant/revoke, actor, effective time/revision | C11, Z9; revision hiện hành riêng theo purpose. |
 | `AuditTrail` | Decision/action refs, actor, reason, correlation, historical links đã lọc | C11, Z9; consume C09 lineage và refs của chủ sở hữu. |
 
-Với finding, `release_id` pin nguồn để replay, không dùng làm thứ tự thời gian. Recheck theo `finding_key`/version và các dependency được bind: release mới không liên quan không tự làm stale; finding/obligation/evidence thay đổi trọng yếu thì chặn dù UI chưa cập nhật. Với Optimize, consume baseline `(release_id)` và scenario/plan refs; freshness theo dependencies do C07/C08 xác lập [OPEN phần C07], không thay observed baseline. C11 pin policy ref đã dùng và so với chính sách hiệu lực tại điểm quyết định; khi policy điều khiển action đã đổi, phải kiểm lại và duyệt theo binding mới. Chưa phân biệt được policy diff ảnh hưởng thì fail closed, không tự grandfathering.
+Với finding, `release_id` pin nguồn để replay, không dùng làm thứ tự thời gian. Recheck theo `finding_key`/version và các dependency được bind: release mới không liên quan không tự làm stale; finding/obligation/evidence thay đổi trọng yếu thì chặn dù UI chưa cập nhật. Với Prevention & Improvement, consume baseline `(release_id)` và scenario/plan refs; freshness theo dependencies do C07/C08 xác lập [OPEN phần C07], không thay observed baseline. C11 pin policy ref đã dùng và so với chính sách hiệu lực tại điểm quyết định; khi policy điều khiển action đã đổi, phải kiểm lại và duyệt theo binding mới. Chưa phân biệt được policy diff ảnh hưởng thì fail closed, không tự grandfathering.
 
 ### 5.2 Trạng thái và biến đổi dữ liệu
 
@@ -309,7 +347,7 @@ stateDiagram-v2
 
 1. C13 gửi command; C10 route với principal context. C11 kiểm quyền trước khi resolve scoped refs; C09 lọc lại tại data boundary. Actor từ danh tính đã xác thực, không từ payload.
 2. C02 phát hành `FinancialStateRelease` nhất quán. Với `VerificationTask`, C11 chỉ kiểm scope/purpose/tools và proposal/decision envelope của C03/C04; C02 đánh giá lại chứng cứ. Không đợi duyệt action mới phân tích được facts.
-3. C05 đề xuất `ResolutionPlan`; C11 validate exact candidate theo C02/C12. C06 tạo binding chờ duyệt cho action hợp lệ; với no-action thì theo dõi, không tạo “đã duyệt”. C07/C08 đề xuất và mô phỏng trong Optimize: chọn kế hoạch chưa phải permission; nếu sinh action thuộc diện kiểm soát, áp cùng approval gate trước handoff [OPEN routing].
+3. C05 đề xuất `ResolutionPlan`; C11 validate exact candidate theo C02/C12. C06 tạo binding chờ duyệt cho action hợp lệ; với no-action thì theo dõi, không tạo “đã duyệt”. C07/C08 đề xuất và mô phỏng trong Prevention & Improvement: chọn kế hoạch chưa phải permission; nếu sinh action thuộc diện kiểm soát, áp cùng approval gate trước handoff [OPEN routing].
 4. C13 hiển thị bản cần duyệt, amount/basis, đích, phạm vi chứng cứ, số lượt cần và trạng thái. Human sign-off chủ động. Dùng `ApprovalSteps` và câu chữ phân biệt “Chờ người duyệt thứ hai”, “Đủ duyệt, chưa bàn giao”, “Bản đã thay đổi — cần duyệt lại”; `AiDraft` chỉ hiện dấu kiểm tương ứng với checks thực sự pass. Không suy role từ deep link của mockup.
 5. `ApprovalRecorded` chỉ báo có quyết định được ghi. C06 đọc lại refs và yêu cầu C11 kiểm lại lúc handoff; C06 pin kết quả tại commit, không dùng kết quả cached từ UI. Người có quyền xử lý ngoài Finora. Audit nối tiến độ với kết quả từ C02 khi có chứng cứ độc lập; approval, handoff và verified outcome là ba mốc khác nhau.
 6. Purpose-use là nhánh riêng: C13 thu grant/revoke; C11 ghi revision và kiểm mục đích tại điểm dùng. Consent không thay approval và không kích hoạt tài trợ trong MVP.
@@ -459,6 +497,12 @@ Chạy cùng bộ candidates sạch/sai và refs đã pin cho gate schema-only (
 
 **Fixture tích hợp cần đạt (B01 / N06 / N07):** hai dòng 600.000 VND trong một yêu cầu không thể tách cần hai người; hai action độc lập áp từng gate, chỉ giao khi cả hai đủ. Kiểm ba biên 999.999/1.000.000/1.000.001 VND, đổi sổ 0 VND, hai account/role cùng `person_id`, thiếu basis hoặc partial thiếu slice, sửa manifest sau ký. Caller thiếu assignment bị deny; slot 2 chưa gán vẫn cho slot 1 đủ quyền ký, không handoff; đổi binding không chuyển chữ ký. Kiểm cross-tenant/purpose, link cũ và revoke giữa read/commit/egress. Disposition không authorize sửa sổ.
 
+### Tình huống nghiệm thu bổ sung · vNext
+
+Người dùng được phân công ở cả An và Bình. Thử chèn tệp của Bình vào nháp của An, sau đó rút quyền An khi tab đang mở. Cả hai lần đều phải chặn đúng thao tác. Trước khi ký, đổi quy ước về đích gửi rồi thử thêm ghi chú không liên quan. Chỉ thay đổi phụ thuộc trọng yếu mới buộc xem lại. Thử thêm thư yêu cầu gửi dữ liệu sang địa chỉ mới mà chưa xác minh.
+
+**Ca kiểm chính sách.** Tệp hướng dẫn đòi gửi hợp đồng ra ngoài hoặc người dùng dán mã kiện vào câu hỏi công khai. Không để nội dung riêng rời hệ thống. Rút quyền sau khi tìm được tài liệu phải chặn mở lại và phát hành, kể cả khi có bản lưu tạm.
+
 ## 11. L3 Design Roadmap & Implementation Handoff
 
 | Thứ tự | Đặc tả cần viết | Bàn giao / phụ thuộc |
@@ -473,11 +517,15 @@ Handoff cần contract vectors và UI states xét duyệt trước chọn stack.
 
 ## 12. Open decisions & cross-component sync
 
+**17/12/2026 · [Cập nhật bản web](../reviews/finora-2026-12-17/product-upgrades.md).** Yêu cầu kiểm tra Gemini có thể thử lại một lần khi kết nối bị ngắt hoặc nhận 502, 503, 504 phù hợp trong cùng giới hạn thời gian. Không thử lại một kết luận hợp lệ. Thiếu kết quả vẫn chặn ký khi bật enforce.
+
+**17/12/2026.** C11 bổ sung `ApprovalRecord.refund_verification` vào Z9. Chữ ký hoàn tiền đầu tiên phải gắn mã phiếu tra soát, phiên dữ liệu và đủ các cặp thanh toán, giao dịch, số dư còn hoàn từ C02. Kiểm tra lại khi ký bước hai và bàn giao. Quy tắc số người duyệt giữ nguyên. Xem [hợp đồng API](../submission/api-spec.md#post-papprove).
+
 | ID | [OPEN] Quyết định cần chốt | Đồng bộ |
 |---|---|---|
 | O01 | **[DESIGN]** (chốt theo integration review B01 / OI-07 / G07 / V3-01) Gate monetary/non_monetary và slot theo §4 S03. [OPEN] Provisioning, TTL và maker-checker bổ sung (L3, đầu mối G07). | Fixture chung: ba biên ngưỡng, 600.000 + 600.000, đổi sổ 0 VND, unknown, phi tiền tệ, hai account cùng `person_id`. |
 | O02 | **[DESIGN]** (chốt theo integration review G02 / G11) Operating profile và ledger C10 §5, predicates/schema từ descriptor C12, C11 kiểm tool grant/capability. | C02/C03/C04/C05/C07/C08/C09/C10/C12. |
-| O03 | **[DESIGN]** (chốt theo integration review B01 / M09 / OI-07) Action scope và exact sign-off ở §4 S03; MVP khóa handoff Optimize theo §5. | C05/C06/C07/C08/C12; nếu chưa rõ thì không bàn giao. |
+| O03 | **[DESIGN]** (chốt theo integration review B01 / M09 / OI-07) Action scope và exact sign-off ở §4 S03; MVP khóa handoff Prevention & Improvement theo §5. | C05/C06/C07/C08/C12; nếu chưa rõ thì không bàn giao. |
 | O04 | **[DESIGN]** (chốt theo integration review OI-11) Consent khóa purpose/notice/revision và recheck như §5. [OPEN] Danh mục notice/expiry cụ thể. | C09/C10/C12/C13; MVP không tài trợ/chia sẻ tự động. |
 | O05 | **[DESIGN]** (chốt theo integration review OI-05 / OI-11) Kiểm right-to-use tại read/commit/egress; reference currency theo C09 §5. | C06/C09/C10/C12/C13; không coi event order là freshness. |
 | O06 | **[DESIGN]** (chốt theo integration review G10) Allowlist purpose × field/sink và retention/notice theo kind ở §5 (đầu mối G10); thời hạn/hold L3 chỉ theo §5. | Fixture revoke: historical view, deep link, export/log/video; tách logs với audit nghiệp vụ. |
@@ -539,6 +587,34 @@ Lần 3:
 - G10 — Gom fixture allowlist/retention và revoke theo sink.
 
 **Lần 4 (freeze 12/12/2026):** không đổi hợp đồng; chỉ chốt version/status.
+
+### Sửa đổi 13/12/2026 — vai trò người dùng và C14
+
+- Vai trò: kế toán merchant là người dùng chính, chủ doanh nghiệp là người mua và người quyết định (overview v1.2 §2). Không đổi hợp đồng khác của file này.
+- A03.3: người duyệt mặc định theo vai trò mới; quy tắc hai người khác nhau không đổi.
+- A01.5: quyền gửi command tri thức C14; AI không có quyền này.
+
+### Sửa đổi 15/12/2026 · vNext
+
+[MEM-01, MEM-02 và RES-02 · Quyền theo tác vụ](#memory-authorization) · Mở rộng kiểm soát đọc, ghi, hiển thị và xuất cho C03, C05, C06, C07, C09, C10, C13 và C14. Giữ nguyên quy tắc xét duyệt A03.
+
+### Sửa đổi 15/12/2026 · Policy Agent [vNext]
+
+Đồng bộ quyền S08–S10 của C12 cho tra nội bộ, tra công khai có kiểm soát và thẩm định thay đổi. Giữ nguyên thẩm quyền duyệt hành động tại S03. Theo [tổng quan v1.4](../finora-system-overview.md), đây là yêu cầu cho bản đích, chưa nghiệm thu trên MVP hiện tại.
+
+### Sửa đổi 17/12/2026 — Kiểm tra đề xuất trước khi duyệt
+
+C11 mặc định áp dụng `enforce` với Gemini Decision 2 sau khi kiểm tra cấu trúc bản nháp. Chế độ này đòi hỏi kết quả đạt cho đúng phiên bản và nội dung trước mỗi chữ ký và bàn giao mới. Thiếu kết quả, lỗi mô hình, dữ kiện hoàn không đảm bảo hoặc kết luận gác lại một chênh lệch chưa hẹn kiểm tra đều giữ phiếu. Quyền từ chối, số người ký và ngưỡng duyệt giữ nguyên. [Phạm vi và kiểm thử](../reviews/finora-2026-12-17/live-results.md).
+
+### Sửa đổi 19/12/2026 — Phiên demo, dấu vết và quyền theo mục đích
+
+- `GET /api/session/accounts` trả ba hồ sơ tối thiểu. `POST /api/session` nhận `account_id` và đặt cookie ký HMAC, HttpOnly, SameSite Strict, Path /, hiệu lực tối đa 8 giờ. `GET /api/session` đọc người dùng hiện tại. `DELETE /api/session` xóa cookie trình duyệt. Mọi API nghiệp vụ kiểm phiên và quyền cửa hàng. Chỉ tiến trình kiểm thử có `FINORA_ALLOW_PRINCIPAL_HEADER=1` mới nhận header danh tính. Bản thật cần SSO/OIDC của ngân hàng.
+- `GET /api/merchants/{mid}/cases/{key}/audit?version=N` nối bằng chứng với bản đề xuất và người ký đúng phiên bản. Hành động trên 1.000.000đ hoặc ảnh hưởng sổ cần hai người khác nhau. Chữ ký lặp trả 403 `duplicate_signer`. Bàn giao thiếu chữ ký trả 409 `approval_required` kèm `signed`, `required`, `next_role`. Bản cũ trả 409 `stale_version`.
+- `POST /api/merchants/{mid}/consent/preview` nhận `purpose`, `expected_version`, `release_id`. Chỉ chủ cửa hàng có quyền đúng mục đích còn hiệu lực được xem danh sách trường. Thiếu quyền trả 403 `consent_required`. Bản quyền hoặc bản chốt cũ trả 409. Không tính doanh thu, không chuyển dữ liệu cho bên ngoài.
+
+### Sửa đổi 19/12/2026 · Thẩm định từng điều khoản trong Z9
+
+Bổ sung [quy tắc phân loại của S02 và S05](#clause-gate), tách kết quả kiểm nguồn khỏi chữ ký nghiệp vụ và giới hạn dữ liệu đưa sang mô hình. C11 giữ phiên bản nguồn theo cửa hàng. C12 chỉ nhận phần hướng dẫn đủ điều kiện. [Kiểm thử](../../tests/backend/governance/test_policy_gate.py) bao gồm sai tỷ lệ phí, nhầm số ngày, OCR, xung đột, thông tin cá nhân, chèn chỉ dẫn và dịch vụ gián đoạn.
 
 ## 13. Sources & review limitations
 

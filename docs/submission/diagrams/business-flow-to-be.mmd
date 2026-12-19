@@ -1,0 +1,20 @@
+flowchart TD
+ A["Kế toán · Đăng nhập và chọn cửa hàng"] --> B["Engine · Ghép thu, hoàn, lô, ngân hàng và sổ"]
+ B --> C{"Ưu tiên tiền khách · Đã đủ căn cứ hành động?"}
+ C -->|Còn hạn| W["Kế toán · Hẹn kiểm lại, không đòi"]
+ C -->|Thiếu chứng từ| I["Kế toán · Yêu cầu bổ sung"]
+ C -->|Có| D["AI · Đọc chứng từ, chọn phương án hợp lệ"]
+ D --> G{"Luật và kiểm tra độc lập đạt?"}
+ G -->|Không| Y["Giữ ký · Kiểm lại hoặc lập bản mới"]
+ G -->|Có| H["Người có quyền · Duyệt đúng bản"]
+ H -->|Trả lại| Y
+ H -->|Trên 1 triệu hoặc đổi sổ| Q["Người thứ hai · Duyệt độc lập"]
+ Q -->|Đủ chữ ký| J["Finora · Bàn giao mô phỏng"]
+ H -->|Một chữ ký đủ| J
+ J --> K["Cửa hàng · Thực hiện bên ngoài và kiểm tiền thực về"]
+ B --> O["Chủ · Xem khuyến nghị AI theo kênh và phương án VPBank"]
+ O --> P["Chủ · Chọn giải pháp, theo dõi kỳ sau"]
+ class D,O guard
+ class J,W dark
+ classDef guard fill:#D9F3E9,stroke:#116A58,color:#12483F
+ classDef dark fill:#302520,stroke:#302520,color:#FFFFFF

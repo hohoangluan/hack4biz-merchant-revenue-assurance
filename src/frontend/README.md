@@ -1,48 +1,49 @@
-# Finora Desktop Preview
+# Finora frontend
 
-Open `index.html` directly in a browser. The preview uses deferred classic scripts, local CSS and a local data bundle; there is no server, npm install, or build step. The existing Google Fonts link is optional; browser fallbacks work offline.
+The frontend is a separate server. `server.mjs` serves `public/` and proxies `/api/*` to the backend, so the browser talks to a single origin. It has no npm dependencies and no build step.
+
+```sh
+python -B scripts/run_services.py         # database :8100, backend :8000, frontend :8080 together
+node src/frontend/server.mjs              # frontend only (FINORA_WEB_PORT, FINORA_BACKEND_URL)
+```
+
+Open `http://127.0.0.1:8080/`. Pick a merchant in the topbar, or pass `?shop=MCH-011`.
 
 ## File Map
 
 | Location | Responsibility |
 |---|---|
-| `index.html`, `assets/` | Static shell, asset load order, and logo |
-| `js/core/` | `window.Finora` bootstrap, UI configuration, opt-in diagnostics, delegated actions and case transitions |
-| `js/lib/` | DOM-free formatting, date sorting, escaping and scenario arithmetic |
-| `js/data.js` | Generated snapshot; do not hand-edit |
-| `js/data/` | Preview fixtures, pure preview selectors, and generated merchant/finding view models with contract validation |
-| `js/state/` | Session state, persisted overrides, scenario selection, hash routing and view error boundary |
-| `js/components/` | Shared controls, app chrome, drawer, hover panels, charts and scenario chat |
-| `js/views/` | Overview (`#overview`), recovery (`#recovery`) and optimization (`#optimize`), one file each |
-| `js/main.js` | Validate in debug mode, bind listeners in order, restore the saved scenario and route |
-| `css/` | Tokens, base, layout, shared components and view rules |
-| `../../tests/frontend/run.mjs` | Dependency-free Node VM tests (kept outside `src/`) against preview and generated data |
+| `server.mjs` | Static server for `public/` plus the `/api/*` proxy. Answers 502 when the backend is down. |
+| `public/index.html`, `public/assets/` | Static shell and logo. Loads only the core scripts. |
+| `public/js/core/` | `window.Finora` namespace, UI config, opt-in diagnostics, `api.js` (backend client), delegated actions. |
+| `public/js/boot.js` | Fetches `/api/account` and `/api/merchants/{id}/view`, sets `window.FINORA_DATA`, then loads the remaining modules in dependency order. |
+| `public/js/lib/` | DOM-free formatting, escaping, scenario arithmetic and store grouping. |
+| `public/js/data/` | The only seam onto `FINORA_DATA` (schema `finora-ui/2`): fixtures adapter, selectors, contract validation. |
+| `public/js/state/` | Session state, persisted overrides, scenario selection, hash routing. |
+| `public/js/components/` | Shared controls, app chrome (merchant picker), drawer (includes order lookup through the API), hover panels, charts and chat. |
+| `public/js/views/` | Overview (`#overview`), recovery (`#recovery`), account and store profile (`#profile`, reads `/api/account` and `/api/merchants/{id}/profile`, saves contact details with `PUT /api/merchants/{id}/contact`). |
+| `public/js/views/prevention.js`, `owner-channels.js` | C07 Prevention & Improvement Agent. The accountant scenario uses `#prevention`, with a separate COD workflow at `#improvements`. Owners use `#owner-prevention` and `#owner-prevention/{channel}/{plan,fees,growth}`. Old bookmarks are normalized before routing. |
+| `public/css/` | Tokens, base, layout, shared components and view rules. |
+| `../../tests/frontend/` | Node tests. `fixtures/finora-data.json` is the full bundle exported by `scripts/export_ui_fixture.py`. |
 
-## Load Order
+## Data Flow
 
-`index.html` is the source of truth. Scripts load in this order:
+1. `boot.js` loads one merchant's view from the backend. The backend reads it from the database service.
+2. `data/demo-fixtures.js` exposes stores, cases, flows and bills. Views never read `FINORA_DATA` directly.
+3. The order lookup panel calls `GET /api/merchants/{id}/orders?q=&state=&page=&size=`. The backend searches and pages all orders of the dataset.
+4. Changing the merchant reloads the page with `?shop=`.
 
-1. `core/namespace`, `core/config`, `core/debug`, `lib/format`, `lib/scenario`.
-2. `data.js`, `data/demo-fixtures`, `data/demo-selectors`, `data/generated`.
-3. `state/store`, `state/scenario`.
-4. `components/ui`, `chrome`, `cash-flow`, `case-controls`, `scenario-charts`, `scenario-chat`.
-5. `views/overview`, `recovery`, `optimize`; then `components/drawer`, `overlays`.
-6. `state/router`, `core/events`, `main`.
-
-CSS loads in original cascade order: `tokens` > `base` > `layout` > `components/{ui,cash-flow,panels}` > `layout-responsive` > `views/overview` > `components/peek` > `views/{overview-responsive,recovery,optimize}`. The responsive sheets stay at their original positions to preserve overrides.
+Amounts, codes and dates come from the engine release. The frontend only formats them.
 
 ## Add a View or Component
 
-1. Write a classic IIFE receiving `window.Finora`. Keep private helpers inside it and publish only the public functions under `Finora.views` or `Finora.components`.
-2. Put data selection under `js/data/` and DOM-free calculations under `js/lib/`. Keep templates in the view or shared component and state changes in the corresponding state/action code.
-3. Add a deferred script after its dependencies and before its consumers. For a view, add its route to `core/config.js` and register its render function in `state/router.js`. Bind any new listeners from `main.js`; keep the existing delegated `data-action` convention.
-4. Link the stylesheet where its rules belong in the cascade. Run the Node suite and open the page directly to check the new route.
+1. Write a classic IIFE that receives `window.Finora`. Publish only public functions under `Finora.views` or `Finora.components`.
+2. Put data selection in `js/data/` and calculations in `js/lib/`. For new server data, add a backend endpoint and a client function in `core/api.js`.
+3. Add the module to the `modules` list in `boot.js`, after its dependencies and before its consumers. For a new view, add its route in `core/config.js` and its render function in `state/router.js`.
+4. Run `node tests/frontend/run.mjs`, then open the page through the frontend server.
 
-## Debug and Regenerate
+## Debug
 
-- Open `index.html?debug=1#overview`, or set `localStorage.finoraDebug = '1'` and reload. Enable **Verbose** in DevTools to see `[Finora:route]`, `[Finora:state]`, and `[Finora:data]` messages. Remove the query flag and run `localStorage.removeItem('finoraDebug')` to disable logging.
-- Contract errors include paths such as `FINORA_DATA.merchants[0].kpi.orders`. If a view render fails, its content shows an inline alert; the navigation remains usable. The exception is logged only in debug mode.
-- Regenerate from the repository root with `python scripts/build_ui_data.py`. For a Windows console with a non-UTF-8 code page use `python -X utf8 scripts/build_ui_data.py`. The generator reads the contest database without modifying it.
-- Run `node tests/frontend/run.mjs`. To syntax-check the scripts in PowerShell: `Get-ChildItem src/frontend/js -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE -ne 0) { throw $_.FullName } }`.
-
-The three screens continue to use the curated desktop preview data, including its illustrative order rows and scenario inputs. They did not consume the generated snapshot before this split. `js/data/` is the single seam for switching to Finora engine release JSON: adapt that release to the view models there instead of reading the bundle or release directly from a view. `js/data/generated.js` is the only application script that reads `window.FINORA_DATA`.
+- Open `/?debug=1#overview` (or `localStorage.finoraDebug = '1'`). This shows `[Finora:route|state|data]` logs and runs the data contract check.
+- If the backend or database is down, the page shows an alert with the API error. `GET /api/health` reports the status of both.
+- After an engine change, refresh the frontend test fixture with `python -B scripts/export_ui_fixture.py`. The backend recomputes views by itself when `engine_version` changes, or on `POST /api/refresh`.
