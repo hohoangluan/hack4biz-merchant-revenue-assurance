@@ -56,8 +56,11 @@ class DatabaseClient:
     def put_snapshot(self, mid: str, body: dict) -> dict:
         return self._call("PUT", f"/snapshots/{quote(mid)}", body)
 
-    def get_snapshot(self, mid: str) -> dict | None:
-        return self._call('GET', f'/snapshots/{quote(mid)}?payload=1')
+    def get_snapshot(self, mid: str, version: int | None = None) -> dict | None:
+        query = {'payload': 1}
+        if version is not None:
+            query['version'] = version
+        return self._call('GET', f'/snapshots/{quote(mid)}?' + urlencode(query))
 
     def put_release(self, release_id: str, body: dict) -> dict:
         return self._call("PUT", f"/releases/{quote(release_id)}", body)

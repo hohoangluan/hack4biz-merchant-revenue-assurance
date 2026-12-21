@@ -77,6 +77,10 @@ def advance(store: ZoneStore, entry: dict, target: Status, actor: str, *, guard:
     payload = {**entry['payload'], **(changes or {}), 'status': transition(current, target)}
     details = {'from': current, 'to': target, 'proposal_version': payload['proposal_version'],
                'release_id': payload['release_id'], 'transition_version': entry['version'] + 1}
+    if target == 'resolved' and (outcome := payload.get('outcome')) and outcome.get('receipt_id'):
+        details.update(outcome_release_id=outcome['release_id'], base_release_id=outcome['base_release_id'],
+                       receipt_id=outcome['receipt_id'], confirmed_by=outcome['confirmed_by'],
+                       outcome_evidence_refs=outcome['evidence_refs'])
     if version := payload['proposal_version']:
         binding = proposal_links(store, mid, key, version)
         if binding:

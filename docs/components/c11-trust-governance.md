@@ -517,6 +517,22 @@ Handoff cần contract vectors và UI states xét duyệt trước chọn stack.
 
 ## 12. Open decisions & cross-component sync
 
+**20/12/2026 · Improve and Prevent Quality Gate.** C11 kiểm tra hiện trạng, hệ quả, cơ chế làm thay đổi các giao dịch tương lai, nguyên nhân, lợi ích, đánh đổi, so sánh và chỉ số đo. Kiểm tra thêm dịch vụ VPBank hoặc phí hợp đồng khi đề xuất sử dụng. Từng câu hỏi có vai trò nghiệp vụ, quy tắc và phạm vi dữ kiện riêng. Chỉ kết quả `pass` trong chế độ `enforce` đúng phiên bản và nội dung mới được công bố. [Thang điểm chẩn đoán](../quality/improve-and-prevent.md) hướng dẫn sửa riêng các trường bị bác.
+
+| Tiêu chí | Nội dung C11 kiểm trước khi hiển thị cho chủ cửa hàng |
+|---|---|
+| `current_fit` | Đọc riêng tiêu đề hiện trạng phải biết điều gì sai và khoản nào bị ảnh hưởng. Giao diện trình bày số đơn, tỷ lệ và số tiền ở phần chứng cứ riêng. |
+| `title_fit` | Tiêu đề đề xuất tự nêu hành động và biện pháp ngăn lỗi hoặc lợi ích sát vấn đề. Chỉ ghi thử chuyển đơn sang một đối tác khác là chưa đủ, kể cả khi phần mô tả đã giải thích. |
+| `structural_fit`, `cause_fit` | Cách xử lý đơn tương lai phải tác động vào đúng công đoạn. Khi sổ thiếu chi phí, mức phí thấp hơn hoặc tiền về nhanh hơn chưa chứng minh sổ sẽ ghi đủ. Thử nghiệm cũng phải giải thích cơ chế tác động. |
+| `benefit_fit`, `tradeoff_fit` | Cải tiến vận hành cần chỉ ra công việc thay đổi, thời điểm, người làm và cách đo. Có thể dùng số tiền bị ảnh hưởng làm mốc khi hữu ích. Sai lệch ghi sổ không tạo ra doanh thu hay tiền thu hồi. Với phương án kinh tế, dùng ước tính lợi ích ròng sau chi phí. Phần đánh đổi nêu rủi ro và hậu quả cụ thể cho cửa hàng. |
+| `policy_fit`, `fee_fit`, `vpbank_fit` | Khi có câu trả lời C12, đối chiếu từng nhận định theo chủ đề, đối tác và mức xác minh. Chỉ so phí cùng tập đơn. Một dịch vụ hỗ trợ cần có tính năng phù hợp và nêu rõ điều kiện còn thiếu. Nếu khách đồng ý đổi sang MerchantQR, chỉ xét giao dịch QR tương lai. Cần xác minh dữ liệu tách phí và tích hợp ghi sổ trước khi dựa vào tính năng này. |
+
+Khi giữ nguyên phương thức, C11 chỉ xét lý do và các căn cứ liên quan. Với đề xuất thay đổi, thiếu điểm cho một tiêu chí bắt buộc sẽ chặn công bố. [Các ca kiểm tra đề xuất](../../tests/backend/governance/test_improvement_review.py) bao gồm trường hợp bỏ sót phí trong sổ và đề xuất đổi ví thanh toán.
+
+**Hợp đồng PDF · 20/12/2026.** Kiểm tra phiên bản nguồn và phiên bản nháp cùng lúc ghi. Khi kế toán đang sửa, người duyệt chưa thể xác nhận hay trả lại bản cũ. Mỗi xác nhận gắn với vùng và đúng nội dung đã đọc. Người góp chữ vào nháp không được tự duyệt. Nếu không còn người duyệt độc lập, cảnh báo trước khi tải hoặc sửa. [Các ca kiểm tra](../../tests/backend/api/test_policy_originals.py).
+
+**20/12/2026.** C11 lưu phiên bản và người so bản chép PDF. Tách người nhập và chủ xác nhận toàn văn. Đổi phiên dữ liệu thì cần so lại. Bản chép không cấp quyền đổi phí, hạn hay ký. Kiểm ý đòi tiền và vai trò gộp, ròng trước khi loại số đã khớp trong văn bản C03/C05. [Kết quả](../quality/policy-review.md).
+
 **17/12/2026 · [Cập nhật bản web](../reviews/finora-2026-12-17/product-upgrades.md).** Yêu cầu kiểm tra Gemini có thể thử lại một lần khi kết nối bị ngắt hoặc nhận 502, 503, 504 phù hợp trong cùng giới hạn thời gian. Không thử lại một kết luận hợp lệ. Thiếu kết quả vẫn chặn ký khi bật enforce.
 
 **17/12/2026.** C11 bổ sung `ApprovalRecord.refund_verification` vào Z9. Chữ ký hoàn tiền đầu tiên phải gắn mã phiếu tra soát, phiên dữ liệu và đủ các cặp thanh toán, giao dịch, số dư còn hoàn từ C02. Kiểm tra lại khi ký bước hai và bàn giao. Quy tắc số người duyệt giữ nguyên. Xem [hợp đồng API](../submission/api-spec.md#post-papprove).
@@ -615,6 +631,10 @@ C11 mặc định áp dụng `enforce` với Gemini Decision 2 sau khi kiểm tr
 ### Sửa đổi 19/12/2026 · Thẩm định từng điều khoản trong Z9
 
 Bổ sung [quy tắc phân loại của S02 và S05](#clause-gate), tách kết quả kiểm nguồn khỏi chữ ký nghiệp vụ và giới hạn dữ liệu đưa sang mô hình. C11 giữ phiên bản nguồn theo cửa hàng. C12 chỉ nhận phần hướng dẫn đủ điều kiện. [Kiểm thử](../../tests/backend/governance/test_policy_gate.py) bao gồm sai tỷ lệ phí, nhầm số ngày, OCR, xung đột, thông tin cá nhân, chèn chỉ dẫn và dịch vụ gián đoạn.
+
+### Sửa đổi 20/12/2026 · Kiểm câu và căn cứ từng bản
+
+C11 kiểm ý đòi tiền trên nguyên câu trước khi kiểm riêng số và đơn vị. C03 và C05 dùng chung quy tắc xác minh vai trò thu hộ, phí, số ròng. Dấu kiểm của bản mới bao gồm `review_basis`. Chỉ nhận phụ lục đã xác định đúng một nhánh còn áp dụng. [Ca kiểm](../quality/policy-review.md).
 
 ## 13. Sources & review limitations
 

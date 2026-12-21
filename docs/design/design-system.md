@@ -2,7 +2,7 @@
 
 ## Chủ cửa hàng · 15/12/2026
 
-Thanh bên có ba nhóm **Công việc**, **Kinh doanh** và **Thiết lập và hỗ trợ**. Trên điện thoại, năm mục chính là Dòng tiền, Hộp duyệt, Cửa hàng, Cải tiến và Quyền. Lịch tiền về và chênh lệch trong kỳ nằm ở Dòng tiền.
+Thanh bên chỉ có biểu tượng, rê chuột hoặc focus bàn phím mới hiện tên. **Công việc** và **Kinh doanh** nằm chung một cụm, **Thiết lập và hỗ trợ** một cụm riêng, hồ sơ tài khoản ở đáy. Trên điện thoại, năm mục chính là Dòng tiền, Hộp duyệt, Cửa hàng, Cải tiến và Quyền. Lịch tiền về và chênh lệch trong kỳ nằm ở Dòng tiền.
 
 **Cải tiến vận hành · Bản minh họa sau đổi tên.** [Màn chủ](screens/owner-prevention.png) · [Điện thoại](screens/owner-prevention-mobile.png) · [Ví dụ ghép nhầm mã đơn](screens/owner-prevention-example.png). Màn hình gợi ý bắt đầu từ lỗi thường gặp. Mẫu tư vấn tách việc của chủ, phép kiểm của kế toán, cách đo và điều kiện dừng. Ba ảnh này dùng dữ liệu mô phỏng và phương án soạn sẵn.
 
@@ -39,7 +39,7 @@ Giao diện hiện hành phục vụ **kế toán** và **chủ doanh nghiệp**
 |---|---|
 | Nền và chữ | Nền trắng `#ffffff`, chữ `#171b1b`, chữ phụ `#616b6b`, đường phân cách `#e5e9e8`. Be Vietnam Pro, chữ số thẳng cột. |
 | Điểm nhấn | Xanh bạc hà cho tổng phải nhận và vùng đang chọn. Nút chính màu đen. Trạng thái có nhãn, biểu tượng và màu riêng. Tiền phải hoàn khách luôn tách riêng. |
-| Điều hướng | Từ 1200px có thể thu gọn thanh bên. Từ 761 đến 1199px dùng biểu tượng. Ở 760px trở xuống, điều hướng nằm dưới cùng và có nhãn. `Ctrl K` hoặc `⌘ K` mở tra cứu đơn. |
+| Điều hướng | Từ 761px, thanh bên luôn dùng biểu tượng kèm chú giải, không còn chế độ mở rộng. Ở 760px trở xuống, điều hướng nằm dưới cùng và có nhãn. `Ctrl K` hoặc `⌘ K` mở tra cứu đơn. |
 | Chủ doanh nghiệp | Giữ kỳ 28, 7, 3 hoặc 1 ngày khi chuyển cửa hàng. Chênh lệch theo ngày đặt đơn, tiền đã về theo ngày ghi có. Cảnh báo của kế toán và hồ sơ chờ duyệt theo cửa hàng, độc lập với kỳ. |
 | Biểu đồ và bảng | Các cột chỉ tính phần tuần nằm trong kỳ. Chọn kênh để ghim số tiền vào tâm biểu đồ. Mở **Chi tiết** để xem đủ cột so sánh, phí và ghi có ngoài bán hàng. Số tiền mô phỏng tách khỏi tiền về sau xử lý. |
 | Kế toán | Tổng quan đọc số tiền chốt từ `/view`, trạng thái từ `/workspace` cùng phiên bản. Hàng đợi chờ hai chữ ký phải kiểm tra bước một trong hồ sơ. Không đọc được thì ghi **Chưa xác minh**. |

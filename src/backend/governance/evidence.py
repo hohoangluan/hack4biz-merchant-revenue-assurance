@@ -1,4 +1,7 @@
 """Hold any executable plan contradicted by a named reviewer. Notes are never ledger input."""
+import hashlib
+import json
+
 from backend.shared_state.errors import VersionConflict
 
 
@@ -34,3 +37,16 @@ def stale(store, mid, payload):
 def require_current(store, mid, payload):
     if stale(store, mid, payload):
         raise VersionConflict(STALE)
+
+
+def prevention_stamp(store, mid, keys):
+    """Bind advisory cards to their source reports, objections and current policy versions."""
+    if not keys:
+        return None
+    relevant = set(keys)
+    versions = [(kind, entry['key'], entry['version'], entry['digest'])
+                for zone, kind in (('Z4a', 'InvestigationReport'), ('Z4b', 'HumanDisposition'),
+                                   ('Z9', 'contract_amendment'), ('Z9', 'policy_source'))
+                for entry in store.list(zone, kind, mid)
+                if zone == 'Z9' or entry['key'] in relevant]
+    return hashlib.sha256(json.dumps(sorted(versions), separators=(',', ':')).encode()).hexdigest()

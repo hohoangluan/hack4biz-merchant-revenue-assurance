@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from decimal import Decimal
 from pathlib import Path
 
 BLOCKS = {
@@ -54,8 +55,47 @@ def parse_notes(text):
     return notes
 
 
+N18 = (
+    ('Thiếu chứng từ nền tảng', 'thiếu chứng từ kế toán giao dịch nền tảng'),
+    ('Thiếu quy trình kiểm soát hoàn, chiết khấu', 'thiếu quy trình kiểm soát hoàn đơn, chiết khấu'),
+    ('Không đối chiếu được doanh thu hai sàn', 'không đối chiếu được doanh thu Shopee, TikTok'),
+)
+
+
+def survey(text):
+    """Import the three published rates in BRD §04, without inferring counts from the survey size."""
+    paragraph, = [s for s in text.splitlines() if '80 SME' in s and '(N18)' in s and 'Bảng 2' in s]
+    if '2024' not in paragraph or 'có thể trùng' not in paragraph:
+        raise ValueError('N18 sample or survey period has changed')
+    rows = {}
+    for label, phrase in N18:
+        literal, = re.findall(r'(\d+(?:,\d+)?)% ' + re.escape(phrase), paragraph)
+        value = Decimal(literal.replace(',', '.'))
+        if not 0 < value <= 100:
+            raise ValueError(f'Invalid N18 rate for {label}')
+        rows[label] = value
+    return rows
+
+
+def render_survey(template, brd):
+    rates = survey(brd)
+    scale = min(Decimal('9.4'), Decimal(498) / max(rates.values()))
+    for key, (label, value) in zip(('evidence', 'refunds', 'sales'), rates.items()):
+        width = round(value * scale)
+        parts = dict(label=label, width=width, left=575 + width + 22,
+                     value=format(value.normalize(), 'f').replace('.', ','))
+        for field, replacement in parts.items():
+            token = '{{N18.' + key + '.' + field + '}}'
+            if template.count(token) != 1:
+                raise ValueError(f'Missing or duplicate survey field {token}')
+            template = template.replace(token, str(replacement))
+    return template
+
+
 def parse_slide(path):
     text = read(path)
+    if '{{N18.' in text:
+        text = render_survey(text, read(path.parents[3] / 'brd/brd.md'))
     slide = {"name": path.name}
     for key, rx in BLOCKS.items():
         found = rx.findall(text)

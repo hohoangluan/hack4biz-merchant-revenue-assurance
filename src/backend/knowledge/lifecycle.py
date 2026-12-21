@@ -10,6 +10,7 @@ from backend.governance.audit import record_audit
 from backend.governance.authz import require
 from backend.governance.identity import Principal
 from backend.shared_state.zones import ZoneStore
+from .amendments import pin
 
 from .storage import AsOf, ZONE, at_time, effective_at, expired_at, identity, instant, public, save, starts_after
 
@@ -131,7 +132,7 @@ def _confirm_item(store: ZoneStore, principal: Principal, mid: str, item: dict, 
     result = _persist_item(store, mid, {**item, "tier": "verified", "subject": subject, "statement": statement,
                            "source_refs": refs, "confirmed_by": principal.account_id, "status": "active",
                            "evidence_basis": "human_confirmed", "valid_from": now, "valid_to": until,
-                           "invalidated_by": None,
+                           "invalidated_by": None, "_agreement_versions": pin(store, mid, subject, refs),
                            "_effective_at": now, "_supersedes_content": action == "ReviseKnowledge"}, version)
     record_audit(store, mid, principal, action, result.item_id, {"version": result.version})
     return result

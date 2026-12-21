@@ -20,6 +20,7 @@ from backend.policy_catalog.partners import load_partner_profiles
 from backend.policy_catalog.paths import guidance, penalty_hypotheses
 from backend.policy_catalog.playbooks import load_playbooks
 from backend.policy_catalog.resolver import OrderEvidence, resolve_case
+from backend.policy_catalog.vpbank import service_reference
 
 from backend.contracts.released_case import ReleasedCase
 from .projections import procedure_rules
@@ -142,8 +143,39 @@ def query_recovery_policy(store, ctx: EvaluationContext, release: FinancialState
             # Display as a suggested point of contact, never as a sending address.
             route['advisory_contact'] = next(iter(advisory_contacts))
         routes.append(route)
-    return dict(binding=binding, resolution_paths=routes,
+    # Only generated fee/SLA descriptions from the pinned reference tables. Private
+    # clauses remain in Z9 and are resolved by exact version for local readers.
+    catalog = {}
+    for claim in answer['claims']:
+        if claim['topic'] not in ('fee', 'settlement'):
+            continue
+        for source in claim['sources']:
+            if source['document'] in ('reference/merchant_provider_contracts.csv', 'reference/sla_policies.csv'):
+                catalog[(source['document'], source['reference'], source['version'])] = source
+    return dict(binding=binding, resolution_paths=routes, catalog_basis=list(catalog.values()),
                 procedures=recovery_procedures(ctx, [route['code'] for route in routes], dataset))
+
+
+def payment_service_reference(ctx, release, order, binding, records, *, dataset=None):
+    """Read a non-contractual C12 analogue only for an unambiguous current payment route."""
+    scope = binding.get('policy_binding')
+    if (not scope or order.merchant_id != ctx.merchant_id or release.merchant_id != ctx.merchant_id
+            or order.expected.contract_id != scope['contract_id']):
+        return None
+    links = [link for link in release.links if link.relation == 'payment->order' and link.target.key == order.order_id]
+    payments = {key: row for key, row in records.items() if key.startswith('payments:')}
+    if (not payments or any(link.status != 'confirmed' for link in links)
+            or set(payments) != {str(link.source) for link in links}
+            or any(row.get('order_id') != order.order_id for row in payments.values())):
+        return None
+    routes = {(term.provider_code, term.method_code) for term in ctx.policy.contracts
+              if term.merchant_id == ctx.merchant_id and term.contract_id == scope['contract_id']}
+    if len(routes) != 1 or routes != {(p.get('provider_code'), p.get('method_code')) for p in payments.values()}:
+        return None
+    provider, method = next(iter(routes))
+    if not provider or provider.upper() == 'VPBANK':
+        return None
+    return service_reference(order.channel_code, method, dataset=dataset)
 
 
 def affected_cases(ctx, release, contract, code, terms):
@@ -165,17 +197,26 @@ def affected_cases(ctx, release, contract, code, terms):
     return sorted(keys)
 
 
-def _public_facts(answer: dict) -> dict:
-    # No free text, clause excerpts, shop/partner IDs, amounts, dates or identifiers.
-    path = answer['resolution_paths'][0]
+def _public_path(path):
     step = guidance(path['code'])
     if path.get('decision'):
         step = path['decision']['instruction']  # Static C12 wording only, never a private passage.
     elif path['agreement_status'] == 'conflict':
         step = 'Cần người phụ trách xác nhận điều khoản ưu tiên trước khi thực hiện.'
-    return dict(guidance=step, deadline_state=path['deadline_state'],
-                findings=[dict(topic=topic, status=status) for topic, status in
-                          dict.fromkeys((c['topic'], c['status']) for c in answer['claims'])])
+    return dict(guidance=step, deadline_state=path['deadline_state'])
+
+
+def _public_facts(answer: dict) -> dict:
+    # No free text, clause excerpts, shop/partner IDs, amounts, dates or identifiers.
+    paths = answer['resolution_paths']
+    findings = [dict(topic=topic, status=status) for topic, status in
+                dict.fromkeys((c['topic'], c['status']) for c in answer['claims'])]
+    if len(paths) == 1:
+        return dict(**_public_path(paths[0]), findings=findings)
+    return dict(findings=findings, paths=[
+        dict(**_public_path(path), findings=[dict(topic=c['topic'], status=c['status'])
+                                             for c in answer['claims'] if c.get('path_code') == path['code']])
+        for path in paths])
 
 
 def explain_policy(ctx: EvaluationContext, release: FinancialStateRelease, case_key: str, *,
@@ -187,7 +228,8 @@ def explain_policy(ctx: EvaluationContext, release: FinancialStateRelease, case_
               'properties': {'summary': {'type': 'string', 'minLength': 24, 'maxLength': 400},
                              'topics': {'type': 'array', 'minItems': 1, 'maxItems': 6,
                                         'items': {'type': 'string', 'enum': [i['topic'] for i in facts['findings']]}}}}
-    agent = run_agent(load_prompt('policy', 2), merchant_id=ctx.merchant_id, context=facts, schema=schema,
+    agent = run_agent(load_prompt('policy', 5 if 'paths' in facts else 4),
+                      merchant_id=ctx.merchant_id, context=facts, schema=schema,
                       fallback=lambda _: {}, llm=llm, mode=mode, policy_version=ctx.policy.policy_id)
     trace = agent.trace.copy()
     answer.update(summary=answer['fallback_summary'], source='fallback', guard=None, trace=trace,
@@ -195,8 +237,10 @@ def explain_policy(ctx: EvaluationContext, release: FinancialStateRelease, case_
     if agent.source != 'ai':
         return answer
     text = agent.payload['summary'].strip()
-    if (looks_personal(text) or (answer['resolution_paths'][0]['code'] == 'PAYOUT_NETTING'
-                                and unsupported_penalty_claim(text))
+    codes = {p['code'] for p in answer['resolution_paths']}
+    mixed_fee = {'FEE_OVERCHARGE', 'PAYOUT_NETTING'} <= codes
+    if (looks_personal(text) or ('PAYOUT_NETTING' in codes and unsupported_penalty_claim(text))
+            or (mixed_fee and not all(word in text.casefold() for word in ('phí', 'phạt')))
             or re.search(r'[\d@%<>\[\]/]|chắc chắn|đảm bảo|bảo đảm được|được quyền|'
                                          r'đã gửi|đã duyệt|cam kết hoàn|phải hoàn|phải bồi thường', text, re.I)):
         trace['stop_reason'] = 'unsupported_claim'

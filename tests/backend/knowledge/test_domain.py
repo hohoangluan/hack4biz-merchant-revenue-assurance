@@ -64,6 +64,43 @@ def observation(number: int, day: date, **fields) -> CaseObservation:
     return replace(row, **fields)
 
 
+def test_recurring_incident_requires_two_independent_cases():
+    day = date(2026, 11, 30)
+    a = observation(1, day, case_key='BATCH-X', amount_vnd=30000)
+    b = observation(2, day, case_key='BATCH-Y', amount_vnd=40000)
+    assert detect_alerts('merchant', [a, a, a], {}, day, 'policy') == []
+    item, = detect_alerts('merchant', [a, a, b], {}, day, 'policy')
+    assert item.type == 'recurring' and item.case_keys == ['BATCH-X', 'BATCH-Y']
+    assert item.metric['amount_vnd'] == 70000
+
+
+def test_recurrence_uses_source_batches_and_does_not_double_count_case_aliases(btc):
+    from backend.knowledge.cohort import observations
+    from backend.presentation.accountant import alert_view
+
+    rows = observations(*btc['MCH-018'])
+    first, second = sorted((row for row in rows if row.code == 'SHIPPING_OMITTED'), key=lambda row: row.day)
+    assert first.batch_ids == ('STL-00295',) and second.batch_ids == ('STL-00877',)
+    cutoff = date(2026, 10, 14)
+    alias = replace(first, case_key='ANOTHER-CASE', source_refs=['finding:other'])
+
+    def detect(*members):
+        return detect_alerts('MCH-018', members, {}, cutoff, 'policy')
+
+    assert detect(first, alias, first) == []
+    item, = detect(first, alias, first, second)
+    assert item.case_keys == ['ANOTHER-CASE', 'ORD-00394', 'ORD-01107']
+    assert item.metric['case_count'] == 2 and item.metric['amount_vnd'] == 70_000
+    assert item.metric['batch_ids'] == ['STL-00295', 'STL-00877']
+    assert detect(second, alias, first) == [item]
+    summary = alert_view(item)['summary']
+    assert all(text in summary for text in ('2 sự cố', '3 hồ sơ', 'STL-00295', 'STL-00877', '70.000 đ'))
+    # A second, independently valued order changes money but not incident count.
+    separate = replace(alias, impact_amounts=(('distinct-impact', 1000),))
+    assert detect(first, separate) == []
+    assert detect(second, first, separate)[0].metric['amount_vnd'] == 71_000
+
+
 def test_alert_boundaries():
     end = date(2026, 11, 30)
     recent = observation(1, end, amount_vnd=999_999)

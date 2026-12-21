@@ -89,7 +89,7 @@ def _signers(api, mid, key, principal, plan, state):
     store = api.workflow.store
     agreements.require_current(store, mid, plan)
     if decision_review.mode() != 'enforce' or decision_review.blocks(plan):
-        raise decision_review.ReviewBlocked('Cần đề xuất đã qua kiểm tra Decision 2 trước khi điều chỉnh.')
+        raise decision_review.ReviewBlocked('Cần đề xuất đã qua Recovery Quality Gate trước khi điều chỉnh.')
     records = approval.list_approvals(store, mid, principal, key, plan['version'])
     if (state['status'] != 'approved' or state['handoff_id'] or len(records) != 2
             or records[0].actor == records[1].actor or records[0].role != 'accountant'):

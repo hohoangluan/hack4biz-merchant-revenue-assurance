@@ -1,1 +1,1 @@
-"""C07 Prevention & Improvement Agent and C08 conditional simulations."""
+"""C07 Prevention & Improvement, including deterministic channel comparisons."""

@@ -14,7 +14,7 @@ from backend.api.server import make_handler
 from backend.governance import agreements, decision_review, policy_gate, policy_sources
 from backend.governance.identity import Principal
 from backend.investigation.api import get_report, run_investigation
-from backend.policy_agent import external, library, service
+from backend.policy_agent import contract_reader, external, library, service
 from backend.recovery.api import propose
 from backend.resolution import api as resolution
 from backend.shared_state.errors import VersionConflict
@@ -211,6 +211,24 @@ def test_retry_after_unavailable_decision_is_recorded_once_and_does_not_republis
     assert t.upload()['duplicate'] and t.score.call_count == 2
 
 
+def test_previous_gemini_rubric_expires_without_a_silent_model_call_and_reimport_rechecks(intake, monkeypatch):
+    t = intake
+    with monkeypatch.context() as previous:
+        previous.setattr(policy_gate, 'RUBRIC', 'policy-clause.v1')
+        old = t.upload()['source']
+        assert old['clauses'][0]['status'] == 'auto_verified'
+        assert service.test_hypothesis(t.store, t.ctx, t.release, KEY)['guidance']
+    assert not service.test_hypothesis(t.store, t.ctx, t.release, KEY)['guidance']
+    assert t.request()['sources'][0]['clauses'][0]['status'] == 'reference_only'
+    assert t.request(CASE)['policy_citations'][0]['status'] == 'reference_only'
+    assert t.upload(allow_remote=False)['duplicate'] and t.score.call_count == 1
+    current = t.upload()['source']
+    assert current['id'] == old['id'] and current['version'] == old['version'] + 1
+    assert current['clauses'][0]['decision']['rubric'] == policy_gate.RUBRIC
+    assert service.test_hypothesis(t.store, t.ctx, t.release, KEY)['guidance']
+    assert t.upload()['duplicate'] and t.score.call_count == 2
+
+
 def test_retry_keeps_verified_contact_and_only_resubmits_pending_checklist(intake):
     t = intake
     text = ('Hợp đồng CTR-0128\nĐiều 2. Hiệu lực từ 2026-09-01. Đầu mối: Bộ phận đối soát.\n'
@@ -237,6 +255,42 @@ def test_retry_keeps_verified_contact_and_only_resubmits_pending_checklist(intak
     assert json.loads(t.score.call_args.args[0])['extracted'] == {'evidence': checklist['terms']['evidence']}
 
 
+@pytest.mark.parametrize('incomplete', [False, True])
+def test_reader_batch_needs_complete_independent_scores_for_each_procedure(intake, monkeypatch, incomplete):
+    t = intake
+    text = ('Hợp đồng CTR-0128\nĐiều 2. Hiệu lực từ 2026-09-01. Đầu mối: Bộ phận đối soát.\n'
+            + TEXT.split('\n', 1)[1])
+    doc = library.documents.read_contract(dict(source_kind='private_contract', format='text', content=text))
+    reader = Mock(return_value=[True, True])
+    monkeypatch.setattr(contract_reader, 'verify', reader)
+
+    def check(data, questions):
+        batch, = reader.call_args.args
+        assert json.loads(data) == {'procedure_0': batch[0], 'procedure_1': batch[1]}
+        assert CONTRACT not in data and '2026' not in data
+        for i in range(2):
+            for key in ('mismatch', 'authority', 'instruction'):
+                assert f'Use only procedure_{i}.' in questions[f'procedure_{i}_{key}']
+        scores = dict.fromkeys(questions, .01)
+        scores['procedure_1_mismatch'] = .88
+        if incomplete:
+            scores.pop('procedure_1_instruction')
+        return scores
+
+    t.score.side_effect = check
+    contact, checklist = library._clauses(doc, library.contracts(t.ctx)[CONTRACT], [], True,
+                                         t.ctx.as_of.date().isoformat(), True, automatic=True)
+    reader.assert_called_once()
+    t.score.assert_called_once()
+    if incomplete:
+        assert all(c['status'] == 'reference_only' and c['retryable'] and c['decision']['verdict'] == 'unavailable'
+                   for c in (contact, checklist))
+    else:
+        assert contact['status'] == 'auto_verified' and not policy_gate.requires_recheck(contact)
+        assert checklist['status'] == 'needs_review' and checklist['decision']['verdict'] == 'block'
+        assert policy_gate.requires_recheck(dict(checklist, status='auto_verified', decision=contact['decision']))
+
+
 def test_public_lookup_only_receives_the_registered_site_for_the_selected_provider(intake, monkeypatch):
     t = intake
     catalogue = t.request()
@@ -256,6 +310,42 @@ def test_public_lookup_only_receives_the_registered_site_for_the_selected_provid
     fetch.assert_called_once_with(site)
     assert MID not in str(fetch.call_args) and 'CTR-' not in str(fetch.call_args)
     t.score.assert_not_called()
+
+
+@pytest.mark.parametrize('provider, source, host, path, body, marker', [
+    ('JNT', 'jnt-terms', 'jtexpress.vn', '/vi/dieu-khoan-chung',
+     '<h1>J&amp;T Express · Điều khoản chung</h1><p>Phí thu tiền hàng COD</p>', 'tiền hàng'),
+    ('JNT', 'jnt-claims', 'jtexpress.vn', '/vi/chinh-sach',
+     '<h1>J&amp;T Express</h1><p>Thực hiện khiếu nại</p><p>Quy định bồi thường và thời hiệu khiếu nại</p>',
+     'bồi thường'),
+    ('SHOPEE', 'shopee-fees', 'help.shopee.vn', '/portal/4/article/77243',
+     '<h1>Trước mục phí</h1><h2>16. PHÍ</h2><p>Điều khoản dịch vụ Shopee</p>'
+     '<p>Phí cố định</p><p>Phí dịch vụ</p><h2>17. TRANH CHẤP</h2>', 'Phí cố định'),
+])
+def test_public_terms_require_expected_provider_and_visible_content(
+        monkeypatch, provider, source, host, path, body, marker):
+    connection = Mock()
+    monkeypatch.setattr(external, 'HTTPSConnection', connection)
+    monkeypatch.setattr(external, '_CACHE', {})
+    response = connection.return_value.getresponse.return_value
+    response.status = 200
+    response.headers.get_content_type.return_value = 'text/html'
+    with pytest.raises(ValueError):
+        external.lookup('SHOPEEPAY', source)
+    connection.assert_not_called()
+    body = body.replace('</p>', ' · Đối chiếu lại thỏa thuận của từng cửa hàng trong kỳ.</p>')
+    for invalid in (f'<p>{"Đăng nhập " * 20}</p><script>{body}</script>', body.replace(marker, '...'),
+                    body.replace('17. TRANH CHẤP', 'Mục khác') if provider == 'SHOPEE' else ''):
+        response.read.return_value = invalid.encode()
+        with pytest.raises(external.SourceUnavailable):
+            external.lookup(provider, source)
+    response.read.return_value = body.encode()
+    site, text = external.lookup(provider, source)
+    assert marker in text and site['url'] == f'https://{host}{path}'
+    assert 'Trước mục phí' not in text and 'TRANH CHẤP' not in text
+    connection.assert_called_with(host, timeout=8)
+    connection.return_value.request.assert_called_with(
+        'GET', path, headers={'Accept': 'text/html', 'User-Agent': 'FinoraPolicyReader/1.0'})
 
 
 def test_membership_is_checked_again_after_the_provider_returns(intake):

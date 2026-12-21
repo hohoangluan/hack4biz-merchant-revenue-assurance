@@ -108,8 +108,16 @@ def test_duplicate_charge_shows_both_payments_and_routes_gross_refund_to_payment
     info = case['orders'][0]
     assert book.payment_provider('ORD-00373') == 'VNPAY'
     assert [p['id'] for p in info['payments']] == ['PAY-000368', 'PAY-000369']
-    assert all(set(row) == {'id', 'txn_ref', 'at', 'status', 'amount_vnd', 'fee_vnd', 'net_vnd', 'provider'}
+    assert all(set(row) == {'id', 'txn_ref', 'at', 'status', 'amount_vnd', 'fee_vnd', 'net_vnd', 'provider',
+                            'contract_id', 'contractual_fee_vnd', 'fee_assumed', 'settlement_lines'}
                for row in info['payments'])
+    assert all(row['contract_id'] == 'CTR-0121' and row['contractual_fee_vnd'] == row['fee_vnd'] == 8193
+               and row['fee_assumed'] is False and row['amount_vnd'] == 931000 and row['net_vnd'] == 922807
+               for row in info['payments'])
+    assert [(row['txn_ref'], row['settlement_lines']) for row in info['payments']] == [
+        ('TXN-000362', ['STL-00203-001', 'STL-00203-002']),
+        ('TXN-000363', ['STL-00203-003', 'STL-00203-004']),
+    ]
     assert info['received_vnd'] == 1845614 and info['refunds'] == []
     assert 'VNPAY quyết toán' in [step['label'] for step in case['journey']]
     assert case['form']['party'] == 'Bộ phận thanh toán'

@@ -83,6 +83,20 @@ def forecast_order(ix: MatchIndex, policy: PolicySnapshot, order: Record) -> Exp
     return _forecast_capture(ix, policy, order, pay)
 
 
+def charge_terms(ix: MatchIndex, policy: PolicySnapshot, order: Record) -> dict[str, dict]:
+    """Inspect each successful charge, including excess, without inflating the invoice forecast."""
+    terms = {}
+    for pay in ix.captures(order.key):
+        if pay.get('status') not in CAPTURE_OK or type(pay.get('amount_vnd')) is not int:
+            continue
+        leg = _forecast_capture(ix, policy, order, pay)
+        fee = -leg.components['payment_fee'] if leg.components else None
+        terms[pay.key] = dict(contract_id=leg.contract_id, contractual_fee_vnd=fee,
+                              fee_assumed=leg.rail_basis == 'domestic_fallback',
+                              settlement_lines=sorted(row.key for row in ix.lines_by_payment.get(pay.key, ())))
+    return terms
+
+
 def _split_forecast(ix: MatchIndex, policy: PolicySnapshot, order: Record, tenders: list[Record]) -> ExpectedFacts:
     """Price processing per transaction. Invoice-level amounts are recognized once."""
     legs = [_forecast_capture(ix, policy, order, pay) for pay in tenders]

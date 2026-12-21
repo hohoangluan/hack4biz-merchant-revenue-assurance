@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Finora · Hồ sơ dự thi Hack4Biz</title>
+<style>
+@font-face{font-family:Be;src:url(deck/assets/fonts/be-vietnam-pro-400-vietnamese.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+1EA0-1EF9}
+@font-face{font-family:Be;src:url(deck/assets/fonts/be-vietnam-pro-400-latin.woff2);unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Be;font-weight:700;src:url(deck/assets/fonts/be-vietnam-pro-700-vietnamese.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+1EA0-1EF9}
+@font-face{font-family:Be;font-weight:700;src:url(deck/assets/fonts/be-vietnam-pro-700-latin.woff2);unicode-range:U+0000-00FF,U+2000-206F}
+*{box-sizing:border-box}
+body{margin:0;background:#fffcf7;color:#2e2520;font:16px/1.6 Be,Segoe UI,sans-serif}
+main{max-width:1180px;padding:0 4%;margin:auto}
+header,nav,.row,footer{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header{border-bottom:1px solid #d9cfc3;padding:18px 0;justify-content:space-between}
+header strong{display:flex;align-items:center;gap:9px;font-size:24px;letter-spacing:-1px}
+header small,footer,.meta,.row span{font-size:14px;color:#65544b}
+a{color:#08604d;text-decoration-thickness:1px;text-underline-offset:4px}
+a:hover{color:#a4401d}
+a:focus-visible,summary:focus-visible{outline:3px solid #c04e1d;outline-offset:4px}
+.lead{display:grid;grid-template-columns:1.5fr 1fr;align-items:center;gap:6%;padding:52px 0}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(34px,4vw,55px);line-height:1.15;letter-spacing:-.045em;margin:12px 0 19px}
+h1 span{color:#a94217;white-space:nowrap}
+h2{font-size:clamp(23px,2.4vw,30px);line-height:1.3;letter-spacing:-.035em;margin-bottom:12px}
+h3{font-size:18px;line-height:1.4}
+.lead p{max-width:52ch}
+.label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#9a401c;font-weight:bold}
+nav{margin-top:22px;gap:16px;font-size:15px}
+.primary{padding:10px 16px;background:#21493e;color:white;text-decoration:none;font-weight:bold;border-radius:6px}
+.primary:hover{background:#713517;color:white}
+.ticket{background:#f4eee5;padding:24px 27px;border-top:4px solid #da6b35;font-variant-numeric:tabular-nums}
+.ticket div{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:5px 0}
+.ticket b{white-space:nowrap}
+.ticket .sum{border-top:1px dashed #9e9085;margin-top:10px;padding-top:12px}
+.ticket .due{margin-top:12px;color:#92380f;font-size:18px;border-top:1px solid #9e9085;padding-top:12px}
+.ticket .meta{display:block;margin-bottom:8px}
+section{padding:34px 0;border-top:1px solid #d9cfc3}
+.cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 42px;margin:24px 0}
+article{border-left:3px solid #c8ab8a;padding-left:18px}
+article p{margin-top:6px;font-size:15px}
+article small{display:block;color:#75513b;font-size:13px;margin-bottom:6px}
+.route{padding:16px 20px;background:#e7f1eb;color:#173e34}
+.row{display:grid;grid-template-columns:32px 26% 1fr;align-items:baseline;gap:14px;border-bottom:1px solid #e8dfd5;padding:13px 0}
+.row span{color:#9a401c;font-weight:bold}
+.row div{display:flex;gap:5px 22px;flex-wrap:wrap}
+footer{margin-bottom:30px;align-items:start;justify-content:space-between}
+code{overflow-wrap:anywhere}
+details{margin:20px 0}
+summary{font-weight:bold;cursor:pointer}
+video{display:block;width:100%;background:#1a1614;margin:16px 0}
+@media(max-width:800px){.lead,.cases{grid-template-columns:1fr;gap:24px}.lead{padding:32px 0}.row{grid-template-columns:26px 1fr;gap:6px}.row div{grid-column:2}header{gap:3px}header small{font-size:12px}.ticket{padding:15px}.ticket div,.ticket .due{font-size:15px}}
+@media print{body{font-size:11pt}.lead,section{padding:14px 0}article,.row{break-inside:avoid}video{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header><strong><img src="deck/assets/logo.png" width="35" alt="">Finora</strong><small>Mây Trắng Qua Đồi · VPBank Hack4Biz S1 · Vòng 2 · Chủ đề 2</small></header>
+<div class="lead">
+<div>
+<div class="label">Đối soát doanh thu đa kênh</div>
+<h1>Sao kê khớp, cửa hàng vẫn nợ khách <span>931.000 đ</span></h1>
+<p>Kế toán lần từ khoản ghi có về hai giao dịch cách nhau ba phút. Khách đã trả hai lần cho một đơn. Finora chỉ ra khoản cần hoàn và yêu cầu hai người duyệt vì giao dịch ảnh hưởng đến sổ.</p>
+<nav aria-label="Mở nhanh"><a class="primary" href="finora-deck.html">Xem 10 trang trình bày</a><!--VIDEO_BUTTON--><a href="#documents">Hồ sơ theo 11 mục</a></nav>
+</div>
+<div class="ticket">
+<span class="meta">MCH-011 · ORD-00373 · 14/09/2026</span>
+<div>PAY-000368 <b>931.000 đ</b></div>
+<div>PAY-000369 <b>931.000 đ</b></div>
+<div>Phí hai lần thu <b>−16.386 đ</b></div>
+<div class="sum">Quyết toán STL-00203 <b>1.845.614 đ</b></div>
+<div>Sao kê BNK-000512 <b>1.845.614 đ</b></div>
+<div class="due"><strong>Đề nghị hoàn</strong><b>931.000 đ</b></div>
+</div>
+</div>
+<!--VIDEO_PLAYER-->
+<section>
+<h2>Bốn quyết định từ cùng một quy trình</h2>
+<p class="meta">Dữ liệu giả lập của BTC · 2.400 đơn tại 40 cửa hàng · Chốt lúc 23:59:59 ngày 02/12/2026, giờ Việt Nam.</p>
+<div class="cases">
+<article><small>UC-A · MCH-018 · ORD-00047</small>
+<h3>Tra soát 418.460 đ với J&amp;T</h3>
+<p>Hãng đã thu 436.000 đ theo SHP-000003. Trừ phí 17.540 đ, khoản còn lại đã qua ngày ân hạn 15/09. Kế toán xin chứng từ chuyển trả và trình một người duyệt.</p></article>
+<article><small>UC-B · MCH-011 · ORD-00373</small>
+<h3>Ưu tiên hoàn đủ 931.000 đ cho khách</h3>
+<p>Hai mã thu riêng cùng thành công. Kế toán kiểm giao dịch gốc và yêu cầu hoàn đang chờ tại VNPAY để tránh hoàn trùng. Phí xử lý không trừ vào tiền của khách.</p></article>
+<article><small>UC-C · MCH-018 · ORD-02186</small>
+<h3>Chờ 120.990 đ, kiểm lại ngày 04/12</h3>
+<p>Đơn GHTK đặt sau giờ chốt thứ Bảy. Tính từ 23/11, cộng bảy ngày làm việc đến 02/12 và một ngày ân hạn. Tiền còn trong hạn. Chưa cần tra soát hay ký.</p></article>
+<article><small>UC-D · MCH-011 · ORD-00655</small>
+<h3>Hỏi căn cứ phạt 15.000 đ, yêu cầu thu hồi 0 đ</h3>
+<p>Dòng STL-00513-006 giải thích chênh lệch giữa 146.100 đ và 131.100 đ. Khách nhận sớm 20 phút nhưng thiếu giờ bàn giao cho hãng. Kế toán cần hỏi Shopee mốc tính phạt và hạn khiếu nại.</p></article>
+</div>
+<p class="route"><b>Hai quyết định của chủ cửa hàng.</b> MCH-011 giữ Shopee vì thanh toán riêng không thay được cơ chế giữ tiền của sàn. MCH-018 kiểm lại phí vận chuyển trên website. Chỉ so EcomPay trên cùng nhóm giao dịch web khi có báo giá và cam kết thời gian tiền về. <a href="../../README.md#testing">Xem hai màn chủ và cách thử lại</a></p>
+</section>
+<section id="study">
+<div class="label">Thử nghiệm mô phỏng · 6 hồ sơ · 20/12/2026</div>
+<h2 style="margin-top:10px">Khi gợi ý đã sẵn sàng, thời gian thao tác giảm 28,3%</h2>
+<p>Hai tác nhân đóng vai kế toán mất tổng cộng <b>42,68 giây</b> khi tự tìm chứng từ và <b>30,62 giây</b> khi có gợi ý Finora. Cả hai cách đều chọn đúng bước, số tiền và chứng từ trong 6/6 hồ sơ. Số lần mở chứng từ giảm từ 9 xuống 6.</p>
+<p style="margin-top:12px">Mức giảm này bao gồm lợi ích của việc tổng hợp dữ liệu. Khi so riêng với phần giải thích theo quy tắc, AI chỉ nhanh hơn ở 2/6 hồ sơ. Nếu phải chờ tạo gợi ý mới, tổng thời gian tăng. Chưa đo với kế toán thật.</p>
+<nav aria-label="Bằng chứng thử nghiệm"><a href="evaluation.md">Đối chứng AI và lỗi còn gặp</a><a href="../quality/ai-time-study.md">Cách đo và kết quả từng hồ sơ</a></nav>
+</section>
+<section id="documents">
+<h2>Hồ sơ đối chiếu theo mục 8</h2>
+<div class="row"><span>01</span><b>Tổng quan dự án</b><div><a href="finora-project-overview.pptx">PowerPoint</a><a href="finora-deck.html">Trình chiếu HTML</a><a href="financial-model.xlsx">Mô hình tài chính Excel</a></div></div>
+<div class="row"><span>02</span><b>Yêu cầu nghiệp vụ</b><div><a href="finora-brd.docx">BRD Word</a><a href="../brd/brd.md">BRD và danh mục nguồn</a></div></div>
+<div class="row"><span>03</span><b>Quy trình nghiệp vụ</b><div><a href="diagrams/business-flow-as-is.svg">Hiện tại</a><a href="diagrams/business-flow-to-be.svg">Với Finora</a><a href="diagrams/index.html">Bộ sơ đồ có chú thích</a></div></div>
+<div class="row"><span>04</span><b>Use Cases &amp; User Stories</b><div><a href="../brd/brd.md#use-cases">BRD §§13–14 · Tiêu chí nghiệm thu, gồm ca chờ UC-C</a></div></div>
+<div class="row"><span>05</span><b>Giao diện minh họa</b><div><a href="ui/wireframes/index.html">Sáu màn hình tương tác</a><a href="ui/README.md">Hành trình theo vai trò</a></div></div>
+<div class="row"><span>06</span><b>Sơ đồ tuần tự</b><div><a href="diagrams/sequence-investigation.svg">Điều tra</a><a href="diagrams/sequence-recovery.svg">Duyệt và bàn giao</a><a href="diagrams/sequence-owner.svg">Chủ cửa hàng và quyền dữ liệu</a></div></div>
+<div class="row"><span>07</span><b>Đặc tả API</b><div><a href="api-spec.md">Tham số, kết quả và lỗi</a><a href="api-spec.md#danh-mục-định-tuyến">Danh mục định tuyến</a></div></div>
+<div class="row"><span>08</span><b>Prompt và kiểm soát AI</b><div><a href="prompt-engineering.md">Mô hình và chỉ dẫn</a><a href="evaluation.md">Kết quả đối chứng</a><a href="evaluation/confirmation.csv">Dữ liệu xác nhận</a></div></div>
+<div class="row"><span>09</span><b>Mã nguồn</b><div><a href="../../src/">Ba dịch vụ</a><a href="../architecture/runtime.svg">Kiến trúc thực thi</a><!--COMMIT--></div></div>
+<div class="row"><span>10</span><b>README</b><div><a href="README.md">Đối chiếu tiêu chí chấm</a><a href="../../README.md">Cài đặt và khởi chạy</a><a href="../../README.md#testing">Testing</a><a href="../quality/role-gap-closure.md">Phạm vi đã kiểm thử</a></div></div>
+<div class="row"><span>11</span><b>Video demo</b><div><!--VIDEO_LINK-->Phim và phụ đề đi kèm gói nộp riêng.<!--/VIDEO_LINK--></div></div>
+</section>
+<section>
+<h2>Đề nghị VPBank thử nghiệm trước khi đầu tư</h2>
+<p>Trong ba năm, kịch bản cơ sở cho NPV âm 4,97 tỷ đồng. Chỉ kịch bản cao cho NPV dương 1,20 tỷ đồng. Đề xuất thử với 12 SME trong tám tuần để đo thời gian, độ đúng và giá trị thực tế. Các lợi ích trong mô hình là giả định, chưa được xác nhận tại cửa hàng.</p>
+<p class="meta" style="margin-top:12px">Xem BRD §§17–18 và bảng Scenarios trong mô hình tài chính. Bàn giao ra bên ngoài được mô phỏng. Finora không tự chuyển tiền hay gửi khiếu nại.</p>
+</section>
+<footer><!--RELEASE--><a href="#documents">Về danh mục hồ sơ</a></footer>
+</main>
+</body>
+</html>

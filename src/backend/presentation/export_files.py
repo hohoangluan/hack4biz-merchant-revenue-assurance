@@ -88,7 +88,7 @@ tr { break-inside: avoid; }
 """
 
 
-def _printable(key, sections):
+def _printable(key, sections, partner=False):
     def cell(value):
         if isinstance(value, int):
             return f'<td class="num">{vnd(value)}</td>'
@@ -98,7 +98,8 @@ def _printable(key, sections):
     html = [f'<!doctype html><html lang="vi"><meta charset="utf-8"><title>Finora {escape(key)}</title>',
             f'<style>{_STYLE}</style><header>FINORA &nbsp; / &nbsp; {escape(summary["Trạng thái bản xuất"])}'
             f'<h1>{escape(summary["Vấn đề"])} &nbsp; {escape(key)}</h1>'
-            'Đối chiếu nội bộ. Finora không gửi hồ sơ hoặc chuyển tiền thật. Số tiền tính bằng đồng.</header>']
+            + ('Bản trích cho đối tác. ' if partner else 'Đối chiếu nội bộ. ')
+            + 'Finora không gửi hồ sơ hoặc chuyển tiền thật. Số tiền tính bằng đồng.</header>']
     for title, headers, widths, rows in sections:
         html.append(f'<h2>{escape(title)}</h2>')
         if not rows:
@@ -116,18 +117,26 @@ def render_export(key, sections, kind):
     if kind == 'print':
         return {'html': _printable(key, sections)}
     content = _workbook(key, sections)
-    if kind == 'zip':
+    if kind in ('zip', 'partner'):
+        partner = kind == 'partner'
         output = BytesIO()
         with ZipFile(output, 'w', compression=ZIP_DEFLATED) as archive:
             archive.writestr('dossier.xlsx', content)
-            archive.writestr('dossier.html', _printable(key, sections))
+            archive.writestr('dossier.html', _printable(key, sections, partner))
             summary = dict(sections[0][3])
-            archive.writestr('message.txt', '\n'.join(str(summary[k]) for k in (
-                'Trạng thái bản xuất', 'Phạm vi', 'Cửa hàng', 'Hồ sơ', 'Đề xuất', 'Nơi nhận dự kiến', 'Nội dung biểu mẫu')))
-            for filename, group in [('evidence', 'Chứng từ'), ('orders', 'Đơn liên quan'), ('history', 'Lịch sử')]:
+            message = ('\n'.join(f'{k} · {vnd(v) if isinstance(v, int) else v}' for k, v in summary.items())
+                       if partner else '\n'.join(str(summary[k]) for k in (
+                           'Trạng thái bản xuất', 'Phạm vi', 'Cửa hàng', 'Hồ sơ', 'Đề xuất', 'Nơi nhận dự kiến', 'Nội dung biểu mẫu')))
+            archive.writestr('message.txt', message)
+            groups = [('evidence', 'Chứng từ')]
+            if not partner:
+                groups.extend([('orders', 'Đơn liên quan'), ('history', 'Lịch sử')])
+            for filename, group in groups:
                 _, headers, _, rows = next(s for s in sections if s[0] == group)
                 records = [dict(zip(headers, row)) for row in rows]
                 archive.writestr(filename + '.json', json.dumps(records, ensure_ascii=False, indent=2))
         content = output.getvalue()
+        if partner:
+            key, kind = 'Partner-' + key, 'zip'
     safe_key = re.sub('[^a-zA-Z0-9_-]', '-', key)
     return dict(filename=f'Finora-{safe_key}.{kind}', content=base64.b64encode(content).decode('ascii'))

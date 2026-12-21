@@ -21,7 +21,7 @@
     suspected: 'Nghi vấn',
     confirmed: 'Xác nhận',
     corrected: 'Hiệu chỉnh',
-    rejected: 'Đã bác',
+    rejected: 'Đã trả lại',
     proposed: 'Có bản nháp',
     open: 'Mới mở',
     awaiting_approval: 'Chờ duyệt',
@@ -98,8 +98,27 @@
   const person = (id) => text(Finora.demoPrincipals?.find((row) => row.account_id === id)?.name || id);
 
   const DONE = ['handed_off', 'sent_simulated', 'awaiting_response', 'resolved'];
+  const closed = data => ['resolved', 'no_action'].includes(data.status);
+  const stale = data => {
+    const p = data.proposal, c = data.case;
+    return p && ((p.release_id && p.release_id !== c.release_id) || (p.case_key && p.case_key !== c.case_key) ||
+      (p.merchant_id && p.merchant_id !== c.merchant_id) ||
+      (p.action_kind === 'refund' && c.refund_balance &&
+        (c.refund_balance.pending_vnd || p.recoverable_vnd !== c.refund_balance.max_new_request_vnd)));
+  };
+  const verifyOnly = data => data.proposal?.action_kind === 'request_data' ||
+    (!data.proposal && (data.case.primary_code === 'PAYOUT_NETTING' ||
+      data.case.penalty_vnd || data.orders?.some(o => o.rail_basis === 'domestic_fallback')));
+  function decisionAmount(data) {
+    const {case:c,proposal:p} = data;
+    if (verifyOnly(data)) return `Xác minh ${money(c.amount_at_stake_vnd)} · Yêu cầu trả ${money(p?.recoverable_vnd ?? 0)}`;
+    const amount = p?.recoverable_vnd ?? c.amount_at_stake_vnd;
+    const title = c.customer_money ? c.primary_code === 'DUPLICATE_CAPTURE' ? 'Hoàn theo lần thu thừa' : 'Hoàn khách' :
+      p?.action_kind === 'claim' ? 'Tra soát' : 'Giá trị';
+    return amount == null ? '' : `${title} ${money(amount)}`;
+  }
   const isFollow = (data) =>
-    Boolean(data.case.refund_balance?.pending_vnd) ||
+    Boolean(data.case.refund_balance?.pending_vnd) || data.case.refund_balance?.status === 'settled' ||
     data.case.money_state === 'in_transit' ||
     ['watching', 'resolved', 'no_action'].includes(data.status) ||
     ['wait_and_recheck', 'no_action'].includes(data.proposal?.action_kind);
@@ -107,17 +126,19 @@
   const required = (data) => data.approvers_required ?? data.proposal?.approval_requirement?.approvers_required ?? 1;
   function signatureStatus(data) {
     const need = required(data);
-    if (data.status === 'approved') return 'Đủ chữ ký · Chờ bàn giao';
     if (data.proposal?.policy_stale || data.proposal?.decision_review?.blocking) return 'Tạm dừng ký';
+    if (data.status === 'approved') return 'Đủ chữ ký · Chờ bàn giao';
     if (waitsForOwner(data)) return '1/2 chữ ký · Chờ chủ cửa hàng';
     return need > 1 ? 'Cần kế toán và chủ cửa hàng ký' : 'Cần kế toán ký';
   }
-  const waitsForOwner = (data) => !data.proposal?.policy_stale && data.status === 'awaiting_approval' && required(data) > 1 && signed(data).length > 0;
+  const waitsForOwner = (data) => !data.proposal?.policy_stale && !data.proposal?.decision_review?.blocking &&
+    data.status === 'awaiting_approval' && required(data) > 1 && signed(data).length > 0;
   const caseStatus = (data) => {
     if (data.case.cod_cleared) return 'Đã khớp sao kê';
+    if (closed(data)) return label(data.status);
     if (data.case.refund_balance?.pending_vnd) return 'Chờ biên nhận hoàn';
     if (data.proposal?.policy_stale && !DONE.includes(data.status)) return 'Điều khoản đã thay đổi';
-    if (data.proposal?.decision_review?.blocking && !DONE.includes(data.status)) return 'Cần xem lại đề xuất';
+    if (data.proposal?.decision_review?.blocking && !DONE.includes(data.status)) return 'Đang kiểm tra · Tạm dừng ký';
     if (waitsForOwner(data)) return 'Chờ chủ duyệt';
     if (data.status === 'awaiting_approval') return 'Chờ bạn duyệt';
     if (data.case.money_state === 'in_transit' && !['resolved', 'no_action'].includes(data.status)) return 'Trong hạn';
@@ -173,11 +194,98 @@
 
   const step = (state, title, body = '') => `<li class="${state}"><b>${title}</b>${body}</li>`;
 
+  function returned(data) {
+    if (closed(data)) return '';
+    const prior = (data.proposal_history || []).find(p => p.decisions.some(d => d.decision === 'reject'));
+    const rejection = (prior?.decisions || data.approvals || []).find(d => d.decision === 'reject');
+    if (!rejection) return '';
+    const assignee = data.assignment?.recipient_name || prior?.decisions.find(d => d.decision === 'approve')?.name;
+    const task = data.status === 'rejected' ? 'Đối chiếu lý do trên và bổ sung chứng từ trước khi lập bản mới.' :
+      data.case.refund_balance?.pending_vnd ? 'Đang chờ kết quả hoàn. Chưa trình lại.' :
+      'So với chứng từ mới trước khi quyết định.';
+    return `<aside class="ac-return"><b>${rejection.name ? text(rejection.name) : person(rejection.actor)} đã trả lại bản ${text(prior?.version ?? rejection.proposal_version)} · ${date(rejection.at)}</b>
+      <p>${text(rejection.note || 'Chưa ghi lý do.')}</p>
+      <small>${text(assignee || 'Kế toán cửa hàng')} · ${task}</small></aside>`;
+  }
+
+  function reviewBasis(basis, version) {
+    if (!basis) return '';
+    const terms = basis.terms || [], notes = basis.knowledge || [];
+    const usage = {context:'Ngữ cảnh lúc lập', cited:'Đề xuất trích dẫn', investigation:'Điều tra trích dẫn'};
+    const docs = {'reference/merchant_provider_contracts.csv':'Biểu phí hợp đồng', 'reference/sla_policies.csv':'Quy định ân hạn'};
+    return `<details class="ac-sources ac-history"><summary>Căn cứ của bản ${text(version)} · ${terms.length} điều khoản, ${notes.length} ghi nhớ</summary>
+      ${basis.legacy || basis.missing?.length ? '<p class="ac-muted">Bản này chưa lưu đủ phiên bản nguồn. Chỉ hiển thị những căn cứ truy được.</p>' : ''}
+      ${terms.map(t => `<article><b>${text(Object.hasOwn(docs, t.document) ? docs[t.document] : t.document)} · ${text(t.reference)}</b>
+        <small>Bản ${text(t.version)}${t.page ? ' · Trang ' + text(t.page) : ''}</small><p>${text(t.excerpt)}</p></article>`).join('')}
+      ${notes.length ? '<p class="ac-muted">Ghi nhớ chỉ cung cấp ngữ cảnh, không xác lập quyền đòi tiền.</p>' : ''}
+      ${notes.map(n => `<article><b>${text(usage[n.role] || 'Ghi nhớ')}</b><small>${text(n.ref)}</small><p>${text(n.statement)}</p></article>`).join('')}
+    </details>`;
+  }
+
+  function history(data) {
+    const rows = data.proposal_history || [];
+    if (!rows.length) return '';
+    const kinds = {refund:'Hoàn khách', wait_and_recheck:'Theo dõi', request_data:'Xin chứng từ',
+      claim:'Tra soát', book_correction:'Điều chỉnh sổ', no_action:'Không can thiệp'};
+    return `<details class="ac-sources ac-history"><summary>Lịch sử đề xuất (${rows.length})</summary>
+      ${rows.map(item => `<article><b>Bản ${text(item.version)} · ${text(kinds[item.action_kind] || 'Đề xuất')} · ${money(item.amount_vnd)}</b>
+        <small>${item.source === 'ai' ? 'Có AI hỗ trợ' : 'Theo quy tắc'} · ${text(item.release_id)}</small>
+        ${item.decisions.map(d => `<p>${text(d.name)} · ${date(d.at)} · ${d.decision === 'reject' ? 'Trả lại' : 'Đã ký'}${d.note ? ' · ' + text(d.note) : ''}</p>`).join('')}
+        ${reviewBasis(item.review_basis, item.version)}
+        ${[...(item.evidence_refs || []), ...(item.policy_sources || [])].filter(v => typeof v === 'string').map(ref => text(refName(ref))).join(' · ')}
+      </article>`).join('')}</details>`;
+  }
+
+  function progressEvidence(item, sources) {
+    if (!sources && !item.link_state) return '';
+    if (item.link_state === 'prior_handoff') return '<small>Lượt bàn giao trước. Kiểm tra lại chứng từ cũ.</small>';
+    if (item.link_state === 'changed') return `<small>Chứng từ ${text(item.credit_ref)} đã thay đổi. Cần đối chiếu lại.</small>`;
+    const allowed = new Set(item.source_refs || []);
+    const groups = (sources?.groups || []).map(group => {
+      const credits = group.credits.filter(c => allowed.has(c.ref));
+      const lines = group.lines.filter(line => allowed.has(line.ref));
+      if (!credits.length && !lines.length) return '';
+      return `<div>${group.batch_ref ? refLink(group.batch_ref) : '<b>Ghi Có trực tiếp</b>'}
+        ${lines.map(line => `<p>${refLink(line.ref)} · ${text(line.order_id || 'Theo kỳ')} · ${money(line.amount_vnd)}</p>`).join('')}
+        ${credits.length ? credits.map(credit => `<p>Ghi Có${group.batch_ref ? ' của lô' : ''} · ${date(credit.booking_date)} · ${money(credit.amount_vnd)} ${refLink(credit.ref)}</p>`).join('') :
+          '<p>Đã có bảng kê. Chưa khớp ghi Có ngân hàng.</p>'}
+        </div>`;
+    }).join('');
+    const refund = sources?.refund_refs ? `<p>Tra kết quả hoàn tại cổng. Ghi Có của lô chưa chứng minh khách đã nhận tiền.
+      ${refs(sources.refund_refs) || 'Chưa khớp biên nhận hoàn.'}</p>` : '';
+    if (!groups) return refund || '<small>Chưa có dòng phân bổ hoặc ghi Có khớp hồ sơ. Xin mã lô và chứng từ chuyển tiền.</small>';
+    const selected = item.link_state === 'selected';
+    return `<details class="ac-progress-evidence"><summary>${selected ? 'Ghi Có đã chọn cho phản hồi' : 'Phân bổ và ghi Có của hồ sơ'}</summary>
+      ${selected ? '' : '<small>Đối chiếu theo dữ liệu hiện tại. Phản hồi này chưa chỉ định riêng dòng ghi Có.</small>'}
+      ${refund}${groups}</details>`;
+  }
+
+  function transfer(data) {
+    const {assignment, handoff, case:c} = data;
+    const updates = data.progress || [];
+    if (!handoff && !assignment && !updates.length) return '';
+    const current = updates.filter(item => item.handoff_id === handoff?.handoff_id);
+    const ticket = current.some(item => item.partner_reference);
+    const cod = c.primary_code === 'COD_NOT_REMITTED' || data.orders?.some(o => o.method_code === 'COD');
+    const open = !closed(data) && !c.cod_cleared;
+    const paid = current.at(-1)?.status === 'partner_reported_paid';
+    const author = assignment?.author_name && assignment.author_name !== '[redacted]' ?
+      text(assignment.author_name) + ' phân công' : 'Phân công nội bộ';
+    return `<section class="ac-transfer"><b>${assignment ? 'Phụ trách · ' + text(assignment.recipient_name) : 'Bàn giao và theo dõi'}</b>
+      ${assignment ? `<p>${author}${assignment.as_of ? ' · Kỳ chốt ' + date(assignment.as_of) : ''} · Hẹn nội bộ ${date(assignment.due)}</p><p>${text(assignment.note)}</p>` : ''}
+      ${handoff ? `<p>Đã bàn giao mô phỏng · ${person(handoff.actor)} · ${date(handoff.at)}</p>` : ''}
+      ${updates.map(item => `<article><p>${date(item.at)} · ${person(item.actor)} · ${label(item.status)}${item.partner_reference ? ' · Mã tiếp nhận ' + text(item.partner_reference) : ''}${item.note ? ' · ' + text(item.note) : ''}</p>
+        ${progressEvidence(item, data.progress_sources)}</article>`).join('')}
+      ${open && cod && !ticket ? '<p>Chưa có mã tiếp nhận. Xác minh lần gửi trước khi liên hệ lại.</p>' : ''}
+      ${open && cod ? `<p>${paid ? 'Đối tác báo đã chuyển. ' : ''}Đối chiếu mã lô, bảng phân bổ và ghi Có. Còn theo dõi ${money(c.amount_at_stake_vnd)}.</p>` : ''}
+    </section>`;
+  }
+
   function plan(data) {
     const proposal = data.proposal,
       order = data.orders?.[0];
     if (isFollow(data)) {
-      const on = order?.recheck_on || proposal?.recheck_on || order?.due_with_grace;
+      const on = data.case.recheck_on || order?.recheck_on || proposal?.recheck_on || order?.due_with_grace;
       if (data.status === 'resolved' || data.status === 'no_action')
         return section('plan', caseStatus(data), '<p class="ac-muted">Xem kết quả và căn cứ trong mục Chứng từ.</p>');
       return section('plan', 'Chưa cần yêu cầu thanh toán', `<p>${on ? `Mốc kiểm tra tiếp theo là ngày ${date(on)}.` : 'Đối chiếu lại khi có chứng từ mới.'}</p>`);
@@ -214,7 +322,7 @@
     const approver = need > 1 ? 'Kế toán gửi, chủ cửa hàng duyệt' : 'Một người duyệt là đủ';
     const signatures = approvals.map((row) => `<p class="ac-signed">${ic('check')}${person(row.actor)} đã duyệt</p>`).join('');
     const after = data.handoff
-      ? `<p>${person(data.handoff.actor)} thực hiện ngày ${date(data.handoff.at)}. Đây là mô phỏng, Finora không gửi thật.</p>${(data.progress || []).map((record) => `<p>${label(record.status)} · ${person(record.actor)}${record.note ? ' · ' + text(record.note) : ''}</p>`).join('')}`
+      ? '<p>Đây là mô phỏng, Finora không gửi thật.</p>'
       : data.case.customer_money
         ? '<p>Đối chiếu mã hoàn với giao dịch gốc, số tiền và sổ. Duyệt xong chưa có nghĩa là khách đã nhận tiền.</p>'
         : books
@@ -257,46 +365,61 @@
   function investigation(data) {
     const report = data.report,
       dispo = data.human_disposition;
+    const guard = report?.trace?.decision_review;
+    const passed = report?.source === 'ai' && guard?.verdict === 'pass' && !guard.blocking;
+    const render = passed ? Finora.components.boards.agentText : text;
+    const bullets = passed ? Finora.components.boards.agentList : list;
     const claims = (stance, title) => {
       const rows = report.claims.filter((claim) => claim.stance === stance);
-      return rows.length ? `<h5>${title}</h5>${rows.map((claim) => `<p>${text(claim.statement)} ${refLink(claim.ref)}</p>`).join('')}` : '';
+      return rows.length ? `<h5>${title}</h5><ul class="ai-list${stance === 'contradicting' ? ' ai-conflict' : ''}">${rows.map((claim) =>
+        `<li>${render(claim.statement)} ${refLink(claim.ref)}</li>`).join('')}</ul>` : '';
     };
-    const explanation = report?.explanation?.accountant?.replace(' AI không có thêm phát hiện.', '') || '';
-    const guard = report?.trace?.decision_review;
-    const checked = guard?.blocking ? 'Diễn giải AI cần kiểm tra lại. Đang hiển thị dữ kiện đã đối chiếu.'
-      : guard?.verdict === 'pass' && report.source === 'ai' ? 'Đã kiểm tra độc lập phần diễn giải.'
+    const explanation = report?.explanation?.accountant;
+    const checked = guard?.blocking ? 'Investigation Quality Gate chưa duyệt diễn giải AI. Đang hiển thị dữ kiện đã đối chiếu.'
+      : guard?.verdict === 'pass' && report.source === 'ai' ? 'Investigation Quality Gate đã kiểm tra phần diễn giải.'
         : report?.source === 'fallback' ? 'Kết quả từ chứng từ hiện có.' : '';
     const body = report
-      ? `${explanation ? `<p>${text(explanation)}</p>` : ''}${claims('supporting', 'Bằng chứng ủng hộ')}${claims('contradicting', 'Bằng chứng mâu thuẫn')}${report.missing_data.length ? `<h5>Còn thiếu</h5>${list(report.missing_data.map((gap) => `${gap.what} — ${gap.holder || 'chưa rõ bên giữ'}`))}` : ''}${report.questions_for_accountant.length ? `<h5>Cần bạn trả lời</h5>${list(report.questions_for_accountant)}` : ''}`
+      ? `${explanation ? `<p class="ai-prose">${render(explanation)}</p>` : ''}${claims('supporting', 'Bằng chứng ủng hộ')}${claims('contradicting', 'Bằng chứng mâu thuẫn')}${report.missing_data.length ? `<h5>Còn thiếu</h5>${bullets(report.missing_data.map((gap) => `${gap.what} — ${gap.holder || 'chưa rõ bên giữ'}`))}` : ''}${report.questions_for_accountant.length ? `<h5>Cần bạn trả lời</h5>${bullets(report.questions_for_accountant)}` : ''}`
       : '<p class="ac-muted">Chưa chạy điều tra sâu cho đơn này.</p>';
     const opinion = dispo ? `<p>${person(dispo.actor)} · ${data.human_review?.status === 'reported_remittance' ?
       'Báo đã chuyển COD' : label(dispo.disposition)} · ${text(dispo.note)}</p>` : '';
-    const actions = `<div class="ac-actions">${btn('run', ic('search') + 'Điều tra thêm')}${btn('disposition', 'Ghi ý kiến kế toán')}</div>`;
+    const actions = closed(data) ? '' : `<div class="ac-actions">${btn('run', ic('search') + 'Điều tra thêm')}${btn('disposition', 'Ghi ý kiến kế toán')}</div>`;
     const similar = (data.similar_cases || []).filter(other => other.outcome?.attribution).map((other) => `<div class="ac-rowhead">${btn('case', caseName(other.case_key), '', `data-id="${text(other.case_key)}"`)}<small>${other.matched_features.map(label).join(', ')} · ${other.outcome?.attribution ? label(other.outcome.attribution) : 'chưa có kết quả'}</small></div>`).join('');
     const outcome = data.outcome
-      ? `<h5>Kết quả</h5><p>${data.outcome.simulated ? 'Mô phỏng' : label(data.outcome.attribution)} · ${money(data.outcome.amount_vnd)}</p>${refs(data.outcome.evidence_refs)}`
+      ? `<h5>Kết quả</h5><p>${data.case.customer_money ? 'Khoản hoàn đã khớp' : data.outcome.simulated ? 'Mô phỏng' :
+          data.outcome.attribution ? label(data.outcome.attribution) : 'Đã khớp chứng từ'} · ${money(data.outcome.amount_vnd)}</p>
+        ${data.outcome.confirmed_by ? `<p>${person(data.outcome.confirmed_by)} xác nhận · ${date(data.outcome.effective_at)}</p>` : ''}
+        ${refs(data.outcome.evidence_refs)}`
       : '';
     const allRefs = refs([...Object.keys(data.evidence || {}), ...(data.trace || []).flatMap((row) => row.source_refs)]);
     return `<section class="ac-section ac-more" data-section="evidence"><h4>Chứng từ và điều tra</h4>
       ${checked ? `<p class="ac-checked">${checked}</p>` : ''}
-      ${remittanceReview(data)}${allRefs ? `<div class="ac-meta">${allRefs}</div>` : ''}${body}${opinion}${actions}${similar ? `<h5>Đơn tương tự</h5>${similar}` : ''}${outcome}</section>`;
+      ${remittanceReview(data)}${allRefs ? `<div class="ac-meta">${allRefs}</div>` : ''}${closed(data) ? '' : body}${opinion}${actions}${similar ? `<h5>Đơn tương tự</h5>${similar}` : ''}${outcome}${history(data)}</section>`;
   }
 
   function actions(data) {
     const hint = (value) => `<p class="rv-note">${value}</p>`;
     if (data.case.cod_cleared) return hint('Đã khớp tiền thu hộ. Không cần lập thêm yêu cầu.');
     if (data.status === 'resolved') return hint('Hồ sơ đã đóng. Xem kết quả trong mục Chứng từ.');
+    if (data.case.refund_balance?.status === 'settled') return hint('Đã hoàn đủ. Kiểm tra kết quả đồng bộ hồ sơ.');
     if (data.case.refund_balance?.pending_vnd) return hint('Chờ kết quả hoàn. Mức được đề nghị mới hiện là 0 đ.');
-    if (isFollow(data)) return hint('Chưa cần xử lý. Đối chiếu lại khi có chứng từ mới.');
+    if (isFollow(data)) {
+      const on = data.case.recheck_on || data.proposal?.recheck_on || data.orders?.[0]?.recheck_on;
+      return hint(on ? `Chưa cần xử lý. Kiểm tra lại ngày ${date(on)}.` : 'Chưa cần xử lý. Đối chiếu lại khi có chứng từ mới.');
+    }
     if (DONE.includes(data.status))
       return `${hint(`${label(data.status)}. Chỉ ghi nhận kết quả khi có chứng từ.`)}${data.handoff ? btn('progress', 'Ghi phản hồi của đối tác') : ''}`;
     if (data.proposal?.policy_stale || data.proposal?.decision_review?.blocking)
       return btn('propose', 'Lập lại đề xuất', 'ac-primary ac-wide');
     const primary = (title) => btn('execute', title, 'ac-primary ac-wide');
     if (data.status === 'approved') return primary('Bàn giao mô phỏng');
-    if (waitsForOwner(data)) return hint('Kế toán đã ký bước 1. Chờ chủ cửa hàng duyệt.');
-    if (required(data) > 1) return primary('Xem trước khi ký') + hint('Bạn ký bước 1. Chủ cửa hàng quyết định ở bước 2.');
-    return primary('Xem trước khi ký') + hint('Bàn giao mô phỏng. Finora không gửi cho đối tác hay chuyển tiền.');
+    if (waitsForOwner(data)) {
+      const first = signed(data)[0];
+      return hint(`${first?.actor ? person(first.actor) : 'Kế toán'} đã ký bước 1. Chờ chủ cửa hàng duyệt.`);
+    }
+    const next = verifyOnly(data) ? 'Xem yêu cầu bổ sung chứng từ' : 'Xem trước khi ký';
+    if (required(data) > 1) return primary(next) + hint('Bạn ký bước 1. Chủ cửa hàng quyết định ở bước 2.');
+    return primary(next) + hint('Bàn giao mô phỏng. Finora không gửi cho đối tác hay chuyển tiền.');
   }
 
   // Biểu tượng và màu theo tình trạng tiền của hồ sơ.
@@ -311,21 +434,53 @@
         : row.money_state === 'books_only' ? ['book', 'neutral']
           : [issueIcons[row.primary_code] || 'wallet', row.money_state === 'realized_loss' ? 'danger' : 'warn'];
 
-  function newSections(data, hasBoard) {
+  function settlementProof(data) {
+    const key = data.case.case_key;
+    if (data.orders?.length !== 1 || data.orders[0].order_id !== key) return;
+    const order = Finora.views.orderStatus?.fact(key);
+    if (!order || order.id !== key) return;
+    const lineType = data.case.primary_code === 'PAYOUT_NETTING' ? 'penalty' :
+      data.case.primary_code === 'FEE_OVERCHARGE' ? 'payment_fee' : null;
+    if (!lineType) return;
+    const lines = (order.settlements || []).flatMap(b => b.lines || []).filter(l => l.type === lineType);
+    if (!lines.length || lines.some(l => !Number.isSafeInteger(l.amount_vnd))) return;
+    const links = lines.map(l => 'settlement_lines:' + l.id);
+    if (!links.every(k => data.evidence?.[k])) return;
+    if (lineType === 'penalty') {
+      const sale = 'sales_orders:' + key;
+      if (lines.length !== 1 || !data.evidence[sale] || -lines[0].amount_vnd !== data.case.amount_at_stake_vnd) return;
+      const minutes = (Date.parse(order.promise_deliver_by) - Date.parse(order.delivered_at)) / 60000;
+      const delivery = Number.isFinite(minutes) && minutes >= 1 ? `Khách nhận sớm ${Math.floor(minutes)} phút. ` : '';
+      return {refs:[links[0],sale], why:delivery + 'Cần xác minh giờ hẹn, giờ bàn giao cho hãng và điều khoản tính phạt.'};
+    }
+    const expected = order.components?.payment_fee;
+    if (!Number.isSafeInteger(expected) || expected > 0 || !order.contract_id) return;
+    const fee = -lines.reduce((sum,l) => sum + l.amount_vnd, 0);
+    if (fee <= -expected) return;
+    const assumed = order.rail_basis === 'domestic_fallback';
+    const formula = `Phí thực trừ ${money(fee)} − ${assumed ? 'phí giả định' : 'phí theo hợp đồng'} ${money(-expected)} = ${money(fee + expected)}`;
+    const why = assumed ? `Giả định thẻ nội địa, sau phí ${money(order.expected_net_vnd)}. Cần xác nhận loại thẻ và biểu phí.` :
+      `${formula} · ${order.contract_id}`;
+    return {refs:links, why, details:`<div class="os-fee"><b>${formula}</b>
+      <div class="ac-meta">${btn('show-contract', 'Hợp đồng ' + text(order.contract_id), 'ac-ref')} ${refs(links)}</div>
+      ${data.case.penalty_vnd ? `<p>Khoản phạt ${money(data.case.penalty_vnd)} cần xác minh riêng với sàn.</p>` : ''}</div>`};
+  }
+
+  function newSections(data, hasBoard, proof) {
     const os = Finora.views.orderStatus;
     const orders = (data.orders || []).map(item => os?.fact(item.order_id)).filter(Boolean);
     if (!orders.length) return null;
     const o = orders[0], single = orders.length === 1;
     const orderGroups = fn => orders.map(order => single ? fn(order) :
-      `<details class="os-order"><summary>${text(order.id)} · ${money(order.books_gap_vnd)}</summary>${fn(order)}</details>`).join('');
+      `<details class="os-order"><summary>${text(order.id)}${Number.isSafeInteger(order.books_gap_vnd) ? ' · ' + money(order.books_gap_vnd) : ''}</summary>${fn(order)}</details>`).join('');
     const facts = data.case.refund_balance && Finora.views.receipts ? '' : single ? `${os.badges(o)}${os.amounts(o)}${os.signal(o)}
       ${o.bank_date && o.money_state !== 'in_transit' ? `<p class="os-dates">Ngày ghi có ${os.when(o.bank_date)}</p>` :
         os.dates(o) ? `<p class="os-dates">${os.dates(o)}</p>` : ''}` :
-      `<p class="os-dates">${orders.length} đơn cần đối chiếu · ${text(data.case.summary)}</p>`;
-    const items = orderGroups(order => `${os.payments(order)}${os.batches(order)}${os.sale(order)}`);
+      `<p class="os-dates">${orders.length} đơn ${closed(data) ? 'liên quan' : 'cần đối chiếu'} · ${text(data.case.summary)}</p>`;
+    const items = orderGroups(order => `${os.payments(order, single ? data.case.payment_roles : [])}${os.batches(order)}${os.sale(order)}`);
     const ledger = data.case.money_state === 'books_only' ? orderGroups(os.ledger) : '';
     return [
-      ['summary', 'Hồ sơ', `${facts}<div class="os-split"><div class="os-left">${ledger}${items}</div>${Finora.views.accountantProposal.suggest(data, single ? o : null, hasBoard)}</div>`],
+      ['summary', 'Hồ sơ', `${facts}${proof?.details || ''}<div class="os-split"><div class="os-left">${ledger}${items}</div>${Finora.views.accountantProposal.suggest(data, single ? o : null, hasBoard)}</div>`],
       ['finance', 'Đối chiếu', orderGroups(os.finance)],
       ['journey', 'Hành trình', single ? section('journey', 'Hành trình đơn', trail(data.journey || o.journey, data.stuck)) : orderGroups(os.journey)],
     ];
@@ -347,29 +502,39 @@
   }
 
   function render(data, active = 'summary', reading = 'standard') {
+    if (closed(data) || stale(data) || data.case.refund_balance?.status === 'settled')
+      data = {...data, proposal:null, report:null, form:null, approvals:[],
+        status: DONE.includes(data.status) || isFollow(data) ? data.status : 'reopened'};
     const row = data.case,
       [icon, iconTone] = toneIcon(row);
     // Giữ nguyên các biểu mẫu trong DOM để không mất bản đang sửa khi đối chiếu chứng từ.
-    const board = Finora.components.boards?.caseBoard(data, Finora.demoPrincipals, Finora.identity?.id, refs) || '';
-    const extra = newSections(data, !!board);
+    const proof = settlementProof(data);
+    const board = Finora.components.boards?.caseBoard(data, Finora.demoPrincipals, Finora.identity?.id, refs, proof) || '';
+    const extra = newSections(data, !!board, proof);
     const changes = Finora.views.receipts?.balances(data, Finora.views.orderStatus?.fact(row.case_key)) || '';
-    if (extra) extra[0][2] = board + changes + extra[0][2];
+    const unlinked = row.unlinked_refunds?.length ? `<aside class="ac-return">
+      <b>Mã hoàn chưa gắn với lần thu</b><p>${text(row.summary)}</p>${refs(row.unlinked_refunds)}</aside>` : '';
+    const context = returned(data) + transfer(data) + unlinked;
+    if (extra) extra[0][2] = context + board + changes + extra[0][2];
     const explanation = data.proposal?.fallback_note && !data.proposal.policy_stale
       ? `<p class="ac-muted">Đề xuất chỉ dựa trên quy tắc. ${text(data.proposal.fallback_note)}</p>` : '';
-    const review = explanation + Finora.components.decisionReview(data.proposal?.decision_review, esc);
+    const review = explanation + Finora.components.decisionReview(data.proposal?.decision_review, esc) +
+      (Finora.components.boards?.narrativeSources?.(data.proposal, data.report) || '');
     const adjustment = (data.proposal?.action_kind === 'book_correction' || row.money_state === 'books_only')
       && data.proposal && !DONE.includes(data.status) ? '<div data-adjustment></div>' : '';
     const sections = [
-      ...(extra || [['summary', 'Hồ sơ', board + changes + summary(data) + review +
+      ...(extra || [['summary', 'Hồ sơ', context + board + changes + summary(data) + review +
         (data.journey?.length ? section('journey', 'Hành trình đơn', trail(data.journey, data.stuck)) : '') +
         orderBlock(data)]]),
       ['policy', 'Hợp đồng', '<div class="pc-panel" data-policy></div>'],
-      ['plan', 'Cách xử lý', adjustment + review + plan(data) + section('note', 'Ghi chú hôm nay', '<div data-note><p class="ac-muted">Đang tải…</p></div>', btn('note', '+ Đề nghị dùng lại', 'ac-ref'))],
+      ['plan', 'Cách xử lý', context + adjustment + review + plan(data) + reviewBasis(data.proposal?.review_basis, data.proposal?.version) + (closed(data) ? history(data) :
+        section('note', 'Ghi chú hôm nay', '<div data-note><p class="ac-muted">Đang tải…</p></div>', btn('note', '+ Đề nghị dùng lại', 'ac-ref')))],
       ['proof', 'Chứng từ', investigation(data)],
     ];
-    if (reading === 'guided') sections[0][2] = guide(data) + sections[0][2];
+    if (reading === 'guided' && !closed(data)) sections[0][2] = guide(data) + sections[0][2];
+    const asOf = row.as_of || Finora.data?.fixtures?.release?.asOf;
     return `<div class="rv-side-body ac-scroll" tabindex="0" aria-label="Hồ sơ đối soát">
-      <header class="rv-side-head"><span class="tone-icon ${iconTone}">${ic(icon)}</span><div><h2>${text(row.title)}</h2><small>${text(row.partner_name || row.partner)} · ${caseName(row.case_key)} · ${caseStatus(data)}${extra && Finora.data?.fixtures?.release?.asOf ? ` · Chốt ${date(Finora.data.fixtures.release.asOf)}` : ''}${row.amount_at_stake_vnd != null ? `<span class="ac-context-value"> · ${money(row.amount_at_stake_vnd)}</span>` : ''}${data.proposal ? ` · Bản ${text(data.proposal.version)}` : ''}</small></div>
+      <header class="rv-side-head"><span class="tone-icon ${iconTone}">${ic(icon)}</span><div><h2>${text(row.title)}</h2><small>${row.store_name ? text(row.store_name) + ' · ' : ''}${text(row.partner_name || row.partner)} · ${caseName(row.case_key)} · ${caseStatus(data)}${asOf ? ` · Chốt ${date(asOf)}` : ''}${row.amount_at_stake_vnd != null && !verifyOnly(data) ? `<span class="ac-context-value"> · ${money(row.amount_at_stake_vnd)}</span>` : ''}${data.proposal ? ` · Bản ${text(data.proposal.version)}` : ''}</small></div>
       ${Finora.views.dossierExport && !Finora.accountantApi.isMock() ? '<button type="button" class="text-btn" data-cmd="export">Xuất hồ sơ</button>' : ''}
       ${extra ? '<button type="button" class="text-btn os-expand" data-cmd="expand">Mở rộng</button>' : ''}<button type="button" class="text-btn" data-cmd="back">Quay lại</button></header>
       <div class="ac-tabs" role="group" aria-label="Nội dung hồ sơ">
@@ -378,8 +543,8 @@
       ${data.proposal?.policy_stale && !DONE.includes(data.status) ? '<p class="pc-warning">Điều khoản áp dụng đã thay đổi. Xem mục Hợp đồng rồi lập lại đề xuất trước khi ký.</p>' : ''}
       ${sections.map(([key, , body]) => `<div id="ac-panel-${key}" class="ac-panel" ${active === key ? '' : 'hidden'}>${body}</div>`).join('')}
     </div>
-    <footer class="rv-side-foot">${extra && !data.case.cod_cleared && !isFollow(data) && !DONE.includes(data.status) && !waitsForOwner(data) ?
-        `<div class="os-sign"><b>${caseName(row.case_key)}${row.amount_at_stake_vnd != null ? ` · ${money(row.amount_at_stake_vnd)}` : ''}</b><small>${signatureStatus(data)}</small></div>
+    <footer class="rv-side-foot">${(extra || verifyOnly(data)) && !data.case.cod_cleared && !isFollow(data) && !DONE.includes(data.status) && !waitsForOwner(data) ?
+        `<div class="os-sign"><b>${decisionAmount(data)}</b><small>${caseName(row.case_key)} · ${signatureStatus(data)}</small></div>
         ${!data.proposal || ['open','reopened','rejected'].includes(data.status) ? btn('propose','Lập đề xuất','ac-primary ac-wide') :
           !data.proposal.policy_stale && Finora.views.accountantProposal.ready(data) ? btn('refund-preview', 'Xem phiếu xác minh', 'ac-primary ac-wide') : actions(data)}` : actions(data)}</footer>`;
   }
@@ -466,6 +631,9 @@
     isFollow,
     required,
     signatureStatus,
+    decisionAmount,
+    closed,
+    stale,
     waitsForOwner,
   };
 })(window.Finora);

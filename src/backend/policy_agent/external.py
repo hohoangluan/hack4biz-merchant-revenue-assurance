@@ -14,7 +14,19 @@ SITES = (
          url='https://ghn.vn/pages/chinh-sach-boi-thuong-cua-ghn-moi'),
     dict(id='ghtk-faq', provider_code='GHTK', title='GHTK · Câu hỏi thường gặp',
          url='https://ghtk.vn/hoi-dap/'),
+    dict(id='jnt-terms', provider_code='JNT', title='J&T · Điều khoản chung',
+         url='https://jtexpress.vn/vi/dieu-khoan-chung'),
+    dict(id='jnt-claims', provider_code='JNT', title='J&T · Khiếu nại và bồi thường',
+         url='https://jtexpress.vn/vi/chinh-sach'),
+    dict(id='shopee-fees', provider_code='SHOPEE', title='Shopee · Điều khoản dịch vụ, Điều 16 về phí',
+         url='https://help.shopee.vn/portal/4/article/77243'),
 )
+# Fail closed on a 200 response containing a home page, login wall or unrelated article.
+_MARKERS = {
+    'jnt-terms': ('j&t express', 'điều khoản chung', 'phí thu tiền hàng', 'cod'),
+    'jnt-claims': ('j&t express', 'thực hiện khiếu nại', 'quy định bồi thường', 'thời hiệu khiếu nại'),
+    'shopee-fees': ('shopee', 'điều khoản dịch vụ', 'phí cố định', 'phí dịch vụ'),
+}
 _LOCKS = {site['id']: Lock() for site in SITES}
 _CACHE = {}
 
@@ -60,7 +72,18 @@ def _fetch(site):
         reader.close()
         text = '\n'.join(line for line in (' '.join(line.split()) for line in ''.join(reader.lines).splitlines())
                          if line)
+        # The whole article exhausts the 40-clause limit before the fee section.
+        # Monitor just the advertised section and reject missing or ambiguous boundaries.
+        if site['id'] == 'shopee-fees':
+            start, end = '16. PHÍ', '17. TRANH CHẤP'
+            lines = text.splitlines()
+            if lines.count(start) != 1 or lines.count(end) != 1:
+                raise SourceUnavailable()
+            text = '\n'.join(lines[lines.index(start):lines.index(end)])
         if not 100 <= len(text) <= 200_000:
+            raise SourceUnavailable()
+        folded = text.casefold()
+        if not all(marker in folded for marker in _MARKERS.get(site['id'], ())):
             raise SourceUnavailable()
         return text
     except (OSError, HTTPException, UnicodeError, ValueError) as exc:

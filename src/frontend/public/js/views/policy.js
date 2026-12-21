@@ -1,6 +1,7 @@
 import { esc, date, icon } from './owner-ui.js';
+import { agentText } from '../components/agent-text.js';
 import { citations, mountPolicySources } from './policy-sources.js';
-import { amendment, amendmentBody, amendmentForm, cause, channel, financialTerms, referenceCard, validity } from './amendments.js';
+import { amendment, amendmentBody, amendmentCodes, amendmentForm, cause, channel, financialTerms, referenceCard, validity } from './amendments.js';
 
 const list = values => values?.length ? `<ul>${values.map(value => `<li>${esc(value)}</li>`).join('')}</ul>` : '';
 const button = (action, title, symbol) =>
@@ -24,7 +25,7 @@ function source(item, prefix = '') {
 function claim(item) {
   const label = Object.hasOwn(states, item.status) ? states[item.status] : states.candidate;
   return `<article class="pc-claim">
-    <div class="pc-line"><b>${esc(item.title)}</b><span class="pc-state" data-status="${esc(item.status)}">${label}</span></div>
+    <div class="pc-line"><b>${item.path_code ? esc(cause(item.path_code)) + ' · ' : ''}${esc(item.title)}</b><span class="pc-state" data-status="${esc(item.status)}">${label}</span></div>
     <p>${esc(item.answer)}</p>
     ${item.missing?.length ? `<div class="pc-gap"><strong>Cần bổ sung</strong>${list(item.missing)}</div>` : ''}
     ${item.sources?.length ? `<details><summary>Tra nguồn (${item.sources.length})<span class="sr-only"> · ${esc(item.title)}</span></summary>
@@ -61,8 +62,8 @@ function explanation(answer) {
   const guard = answer.guard;
   const checked = guard?.verdict === 'pass' && !guard.blocking;
   if (answer.source === 'ai' && checked)
-    return `<aside class="pc-ai"><b>AI giải thích</b><p>${esc(answer.summary)}</p><small>Bộ kiểm tra độc lập đã kiểm tra diễn giải.</small></aside>`;
-  const note = guard ? 'Bộ kiểm tra độc lập chưa xác nhận diễn giải.' : 'Chưa có diễn giải AI đã kiểm tra.';
+    return `<aside class="pc-ai"><b>AI giải thích</b><p class="ai-prose">${agentText(answer.summary)}</p><small>Policy Quality Gate đã kiểm tra diễn giải.</small></aside>`;
+  const note = guard ? 'Policy Quality Gate chưa xác nhận diễn giải.' : 'Chưa có diễn giải AI đã kiểm tra.';
   return `<aside class="pc-warning"><b>${note}</b>${list(guard?.reasons)}<p>Tiếp tục đối chiếu theo các căn cứ trong hồ sơ.</p></aside>`;
 }
 
@@ -108,20 +109,21 @@ function upload(file) {
 // A library citation is not a signed extraction. Copy only editable workflow terms,
 // never financial terms, review decisions, identities, or an origin supplied by the client.
 export function reviewedDraft(answer, row, source, clause) {
-  const contract = answer?.contracts?.[0], code = answer?.resolution_paths?.[0]?.code;
+  const contract = answer?.contracts?.[0], code = clause?.code;
   if (!source?.id || !source.sha256 || !Number.isInteger(source.version) || !clause?.id ||
       !contract || !code || answer.contracts.length !== 1 || answer.can_propose_amendment !== true ||
       answer.case_key !== row.case_key || answer.release_id !== row.release_id ||
       source.release_id !== row.release_id || source.merchant_id !== row.merchant_id ||
       source.contract_id !== contract.contract_id || source.provider_code !== contract.provider_code ||
       source.source_kind !== 'private_contract' || source.superseded || clause.status !== 'reviewed' ||
-      clause.code !== code || !source.clauses?.includes(clause)) return null;
+      !amendmentCodes(answer).includes(code) || !source.clauses?.includes(clause)) return null;
   const current = answer.policy_citations?.some(c => c.source_id === source.id && c.clause_id === clause.id &&
     c.status === clause.status && c.code === code && c.source_kind === source.source_kind &&
     c.version === source.version && c.sha256 === source.sha256 && c.title === source.title &&
     c.reference === clause.reference && c.page === clause.page);
   if (!current) return null;
   const terms = clause.terms || {}, fields = {};
+  if (amendmentCodes(answer).length > 1) fields.path_code = code;
   for (const key of ['effective_from','effective_to','signed_on','contact','retroactive_reference']) {
     if (typeof terms[key] === 'string') fields[key] = terms[key];
   }
@@ -156,6 +158,10 @@ function importTerms(form, extract, save, initial) {
     fields.source_verified.checked = false;
     fields.source_verified.required = fields.reference.readOnly = fields.excerpt.readOnly = !proof.hidden;
     const values = candidate?.fields || {};
+    if (fields.path_code) {
+      fields.path_code.value = values.path_code || (values.penalty_basis ? 'PAYOUT_NETTING' : '');
+      fields.path_code.dispatchEvent(new Event('change'));
+    }
     fields.reference.value = candidate?.reference || '';
     fields.excerpt.value = candidate?.excerpt || '';
     fields.evidence.value = (values.evidence || []).join('\n');
@@ -319,6 +325,7 @@ export function mountPolicy(slot, { path, request, row, modal }) {
           const latest = await request(path);
           if (!dialog.open || !slot.isConnected || data !== answer || !currentDraft(latest) ||
               getSource().draft !== draft || !form.elements.source_verified.checked ||
+              (draft.fields.path_code && body.path_code !== draft.fields.path_code) ||
               body.document !== draft.document || body.reference !== draft.reference || body.excerpt !== draft.excerpt ||
               (draft.fields.signed_on && body.signed_on !== draft.fields.signed_on))
             throw Object.assign(new Error(), {status:409});
@@ -344,6 +351,15 @@ export function mountPolicy(slot, { path, request, row, modal }) {
     const form = dialog.querySelector('form'), duration = form.querySelector('[data-duration]');
     const submit = form.querySelector('[type=submit]');
     submit.hidden = submit.disabled = !answer.can_propose_amendment;
+    const {path_code:branch, penalty_basis:penalty} = form.elements;
+    if (branch && penalty) {
+      const togglePenalty = () => {
+        penalty.disabled = penalty.closest('label').hidden = branch.value !== 'PAYOUT_NETTING';
+        if (penalty.disabled) penalty.value = '';
+      };
+      branch.addEventListener('change', togglePenalty);
+      togglePenalty();
+    }
     form.elements.deadline_event.addEventListener('change', event => {
       duration.hidden = !event.target.value;
       form.elements.deadline_days.disabled = form.elements.day_type.disabled = duration.hidden;
@@ -382,7 +398,7 @@ export function mountPolicy(slot, { path, request, row, modal }) {
     mountPolicySources(dialog.querySelector('[data-policy-library]'), {
       mid: row.merchant_id, shop: window.Finora.state.store.shop().name, releaseId:answer.release_id,
       contractIds: contracts.map(c => c.contract_id), citation: answer.policy_citations?.[trigger.dataset.citation],
-      amendCode: canAmend && answer.resolution_paths?.[0]?.code, request,
+      amendCode: canAmend && amendmentCodes(answer), request,
       onChange: () => { changed = true; },
       onAmend: (source, clause) => {
         selection = {source, clause, actor:window.Finora.identity.id};

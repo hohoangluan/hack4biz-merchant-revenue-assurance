@@ -9,7 +9,7 @@ Một kế toán nhận bàn giao thấy ngân hàng đã báo có đúng bảng
 | Bảng kê đúng với ngân hàng, vì sao vẫn hụt? | [C03 · Investigation](#investigation) | Chặng lệch, nguồn ủng hộ và bác bỏ, một câu hỏi có khả năng đổi kết luận | C02 tính lại theo chứng cứ. C04 ghi nhận trả lời của người có thẩm quyền |
 | Căn cứ nào cho phép khoản trừ, gửi mẫu nào hôm nay? | [C12 · Policy Agent](#policy) | Trạng thái, điều khoản, đoạn nguồn, thời điểm và giới hạn cho từng ý | S03 phân giải theo bản phát hành. Người phụ trách thẩm định thay đổi qua S06 và C11 |
 | Với số còn mở, tôi cần bổ sung gì vào phiếu cũ? | [C05 · Recovery](#recovery) | Danh sách chứng từ, phân bổ, lời xác minh, nháp và nhánh theo phản hồi | C11 kiểm quyền và duyệt, C06 theo dõi. Người có trách nhiệm thực hiện ngoài hệ thống |
-| Lần sau nên sửa khâu nào và biết có hiệu quả bằng cách nào? | [C07 · Prevention & Improvement](#prevention) | Màn **Cải tiến vận hành** nêu cơ chế gây lỗi, cách thử nhỏ, chi phí, khi nào dừng và đo lại | Chủ quyết định. C08 tính theo giả định và đo sau áp dụng. C10 ghi nhận riêng từng mốc |
+| Lần sau nên sửa khâu nào và biết có hiệu quả bằng cách nào? | [C07 · Prevention & Improvement](#prevention) | Màn **Cải tiến vận hành** nêu cơ chế gây lỗi, cách thử nhỏ, chi phí, khi nào dừng và đo lại | Chủ quyết định. C07 tách phép tính giả định và phép đo sau áp dụng. C10 ghi nhận riêng từng mốc |
 
 **Phạm vi.** Đây là bốn vai trò logic, có thể dùng chung bộ chạy và mô hình. C02 xác lập số tiền, C06 giữ tiến độ, C14 giữ trí nhớ theo cửa hàng. Không cần gọi Agent cho từng giao dịch hoặc để đọc một trạng thái đã có. Bản chạy hiện tại có [ReadTool và AgentResult](../../src/backend/agents/runner.py), [công cụ điều tra](../../src/backend/investigation/tools.py), [C05](../../src/backend/recovery/api.py), [C07](../../src/backend/prevention/api.py) và [danh mục nội bộ](../../src/backend/policy_catalog/__init__.py). Đến 19/12, [S03 và một phần S08 đã chạy cục bộ](implementation-map.md#policy-now). S09 tra cứu theo danh mục. S10 chạy tùy chọn trong tiến trình API. Phân quyền bộ nhớ theo lượt và phát hành đa tổ chức cần nghiệm thu riêng. Tên công cụ trong bảng là giao diện logic của L2.
 
@@ -41,7 +41,6 @@ flowchart TB
     Y --> H["Thẩm định và phê duyệt qua C11, S06"]
     K["C14 · Business Memory"] --> V["C09 · V10 có lọc"]
     V --> R
-    P <-->|"Kịch bản và kết quả"| M["C08 · Mô phỏng"]
     I --> A["Kiểm đầu ra trong component và C11"]
     D --> A
     P --> A
@@ -106,8 +105,8 @@ C05 không có công cụ gửi, ghi sổ, hoàn tiền hoặc xác lập việc
 | Skill đề xuất | Công cụ tối đa và dữ kiện | Kết quả hoặc điểm dừng |
 |---|---|---|
 | `test_recurrence` | `readPreventionView` lấy nhóm có và không lỗi, mẫu số từ C02, lịch sử C06 và kết quả từng thử từ V10 | Nêu sự cố gốc, bước có thể can thiệp và phản chứng. Khi mới thấy tương quan, chỉ giao kiểm một mẫu có cả dòng đúng. |
-| `design_small_trial` | `readAllowedCapabilities`, `simulateScenario`, `compareScenarios` qua [C08](../components/c08-strategy-simulation.md) | Đặt cạnh giữ nguyên, sửa quy trình và phương án khác cùng cơ sở. Nêu người làm, chi phí kiểm thêm, nhóm thử, rủi ro, mốc đánh giá và cách quay lại. Thiếu cơ sở so thì hoãn kết luận. |
-| `review_trial` | Đọc kết quả đã kiểm do C10 yêu cầu C08 đo qua `measureOutcome`. Mô hình không tự gọi phép đo hoặc tự ghi ngày áp dụng. | Đề nghị tiếp tục, điều chỉnh, dừng hoặc chờ đủ dữ liệu. Tách quan sát sau thử khỏi mô phỏng và giả định nhân quả. |
+| `design_small_trial` | `readAllowedCapabilities`, `simulateScenario`, `compareScenarios` qua [hàm so sánh nội bộ](../components/c08-strategy-simulation.md) | Đặt cạnh giữ nguyên, sửa quy trình và phương án khác cùng cơ sở. Nêu người làm, chi phí kiểm thêm, nhóm thử, rủi ro, mốc đánh giá và cách quay lại. Thiếu cơ sở so thì hoãn kết luận. |
+| `review_trial` | Đọc kết quả đã kiểm do C10 yêu cầu C07 đo qua `measureOutcome`. Mô hình không tự gọi phép đo hoặc tự ghi ngày áp dụng. | Đề nghị tiếp tục, điều chỉnh, dừng hoặc chờ đủ dữ liệu. Tách quan sát sau thử khỏi mô phỏng và giả định nhân quả. |
 
 **Ví dụ thiết kế.** Nếu đối chiếu tệp xuất và mã gốc chứng minh mất số 0 đầu tại An, thử xuất mã dạng văn bản cho một luồng, kiểm cả kiện hợp lệ bị loại. Chủ chọn thử qua `StrategySelected`. Chỉ sau `RecordRollout` có chứng cứ mới tính kỳ sau. Giả sử từ 6/200 xuống 1/100 kiện đủ điều kiện, tỷ lệ giảm từ 3% xuống 1%, tương ứng 2 điểm phần trăm. Cần xem cơ cấu kiện, nhóm đối chứng cùng kỳ và công kiểm thêm. Nếu loại nhầm kiện đúng, dừng thử và rà các kiện đã qua luồng đó. Kết quả xấu cũng đáng lưu cho An. Không nhân 50.000 đ với số lỗi để gọi là tiền đã tiết kiệm.
 

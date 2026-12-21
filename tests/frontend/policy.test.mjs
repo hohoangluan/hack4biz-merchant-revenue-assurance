@@ -113,7 +113,8 @@ test('Financial references keep both boundary conditions and never offer owner a
 test('Only a checked explanation is shown, without passing internal checks through to the user', () => {
   const explained = { ...answer, source: 'ai', summary: 'Giải thích <AI>', guard: {verdict: 'pass', checks: ['private']} };
   assert.doesNotMatch(policyPanel(explained), /Giải thích &lt;AI&gt;/);
-  assert.match(policyPanel(explained, true), /Giải thích &lt;AI&gt;/);
+  assert.match(policyPanel(explained, true), /Giải thích &lt;AI&gt;[\s\S]*Policy Quality Gate/);
+  assert.match(policyPanel({...explained,summary:'Mức phí 3000 đ.'},true), /Mức phí <span class="rb-sum">3000 đ<\/span>\./);
   for (const guard of [null, {verdict:'pass', blocking:true}, {verdict:'unavailable'}, {verdict:'review'},
     {verdict:'block', blocking:true, reasons:['Tránh <x>'], checks:['private']}]) {
     const html = policyPanel({...explained, guard}, true);
@@ -139,6 +140,20 @@ test('Input belongs to the released contract, restricts dates, allows day zero a
   assert.equal(amendmentBody(answer, {...values, deadline_event:''}).deadline_days, null);
   assert.throws(() => amendmentBody(answer, {...values, evidence:' ', deadline_event:'', penalty_basis:''}));
   assert.throws(() => amendmentBody(answer, {...values, evidence:'a\n'.repeat(13)}));
+});
+
+test('A mixed dossier names the branch and keeps a reviewed penalty separate from fee terms', () => {
+  const {current, selection, source, clause} = reviewedSample();
+  current.resolution_paths = [{...path, code:'FEE_OVERCHARGE'}, path];
+  assert.match(amendmentForm(current), /name="path_code".*Thu phí vượt mức.*Khoản phạt của sàn/s);
+  const draft = reviewedDraft(current, selection, source, clause);
+  assert.equal(draft.fields.path_code, 'PAYOUT_NETTING');
+  const values = {...row, evidence:'Biên nhận', contact:''};
+  assert.throws(() => amendmentBody(current, values));
+  assert.throws(() => amendmentBody(current, {...values, path_code:'FEE_OVERCHARGE'}));
+  assert.equal(amendmentBody(current, {...values, path_code:'PAYOUT_NETTING'}).path_code, row.code);
+  const html = policyPanel({...current, claims:[{title:'Hạn',path_code:'PAYOUT_NETTING'}]});
+  assert.match(html, /Khoản phạt của sàn · Hạn/);
 });
 
 test('Owner sees hypothetical deadlines, conflict warnings and only permitted, versioned decisions', async () => {

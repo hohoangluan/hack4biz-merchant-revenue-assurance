@@ -6,12 +6,14 @@ import secrets
 from dataclasses import replace
 from datetime import datetime, timezone
 
+from backend.agents.llm import ai_mode
 from backend.common.canonical import canonical_json, sha256_hex
 from backend.data_integration.refund_receipts import MAX_BYTES, supplement
 from backend.financial_intelligence.model import IntegrityFailure
+from backend.orchestrator.trials import monitor_release
 from backend.governance.authz import require
 from backend.policy_catalog import build_policy
-from backend.resolution.api import evaluate_outcomes, sync_cases
+from backend.resolution.receipts import project_receipt
 from backend.shared_state.errors import DatabaseUnavailable, VersionConflict
 from backend.shared_state.locking import merchant_lock
 
@@ -66,7 +68,8 @@ def _impact(before, after, rows):
         parts = {part['payment_id']: part for part in base.get('refund_allocations', ())}
         part = parts.get(row['payment_id'])
         if not part or not base.get('remaining_vnd'):
-            row.update(action='error', message='Chưa xác định được khoản thu dư còn phải hoàn trên giao dịch này.')
+            row.update(action='error', unlinked=True,
+                       message='Chưa xác định được khoản thu dư còn phải hoàn trên giao dịch này.')
         elif row['amount_vnd'] > part['remaining_vnd'] or revised.get('remaining_vnd') is None:
             row.update(action='error', message='Số tiền vượt phần còn phải hoàn hoặc mâu thuẫn với chứng từ khác.')
         else:
@@ -75,16 +78,57 @@ def _impact(before, after, rows):
     return list(changes.values())
 
 
-def _project(api, mid, ctx, release, *, previous=None):
-    # The publication has committed. A transient projection failure can be retried without republishing.
+def _base_release(api, mid, ctx, task):
+    """Replay the exact source that existed before this import, never the mutable working directory."""
+    raw = api.db.get_snapshot(mid, version=task['snapshot_version'] - 1)
+    base = api.workflow.store.archived_release(mid, task['base_release_id'])
+    if (not raw or not base or raw['snapshot_digest'] != task['base_snapshot_digest']
+            or base['input_versions']['snapshot_digest'] != raw['snapshot_digest']):
+        raise VersionConflict('receipt source missing or changed')
+    snapshot = committed_snapshot(raw['payload'])
+    result = evaluate_snapshot(replace(ctx, snapshot=snapshot, policy=build_policy(snapshot),
+                                       as_of=datetime.fromisoformat(base['as_of'])))
+    if result.release.release_id != task['base_release_id']:
+        raise VersionConflict('cannot reconstruct the original receipt source')
+    return result.release
+
+
+def _project(api, mid, ctx, release, *, previous=None, saved=None):
+    """Complete a committed publication. Called under the merchant lock, also during restart."""
+    store = api.workflow.store
+    rid = release.release_id
     try:
-        if previous is not None:
-            # Capture the previous charge for a first-use full receipt, only after publication committed.
-            sync_cases(api.workflow.store, previous)
-        evaluate_outcomes(api.workflow.store, release, ctx=ctx)
-        sync_cases(api.workflow.store, release)
+        marker = store.get_entry('Z6', 'ReceiptProjection', mid, rid)
+        if marker and not marker['payload']['pending']:
+            return True
+        if marker:
+            task = marker['payload']
+        elif saved and saved['release_id'] == rid:
+            # A replay can also repair an older DB created before durable work items.
+            task = {field: saved[field] for field in (
+                'receipt_id', 'actor', 'base_release_id', 'base_snapshot_digest', 'release_id', 'snapshot_version')}
+            task['settled_orders'] = [r['order_id'] for r in saved['changes'] if r['after']['remaining_vnd'] == 0]
+        else:
+            return False
+        store.require_active_release(mid, rid)
+        previous = previous or _base_release(api, mid, ctx, task)
+        project_receipt(store, previous, release, ctx, task, marker['version'] if marker else 0)
     except (DatabaseUnavailable, VersionConflict):
         return False
+    # Tracking is a separate read model. A failed refresh must not undo or re-apply the receipt.
+    # The durable event is also consumed on the next tracking read.
+    try:
+        monitor_release(store, release, lambda: api._order_view(mid)[1])
+    except (DatabaseUnavailable, VersionConflict):
+        pass
+    # A successful receipt changes the financial baseline. Prepare the new
+    # comparison without making the accountant wait for model inference.
+    if getattr(api, 'background', False) and ai_mode() == 'live':
+        try:
+            api.workflow.preparation.start(ctx, release)
+        except (DatabaseUnavailable, VersionConflict, RuntimeError):
+            # An owner opening the view can start it again after recovery.
+            pass
     return True
 
 
@@ -101,6 +145,15 @@ def _candidate(ctx, release, head, actor, text):
                 if row['action'] != 'duplicate':
                     row.update(action='error', message='Chưa thể đối soát an toàn. Kiểm tra lại chứng từ gốc.')
     can_apply = bool(changes) and all(row['action'] != 'error' for row in rows)
+    if any(row.get('unlinked') for row in rows):
+        balances = {order.order_id: order.refund_balance for order in release.orders
+                    if order.merchant_id == ctx.merchant_id}
+        for row in rows:
+            if row.get('unlinked'):
+                balance = balances.get(row['order_id']) or {}
+                row['verify_charges'] = [
+                    {k: charge[k] for k in ('payment_id', 'provider_txn_id', 'remaining_vnd')}
+                    for charge in balance.get('refund_allocations', ()) if charge['remaining_vnd'] > 0]
     binding = canonical_json([head, actor, sha256_hex(text), changes, result.release.release_id if result else None])
     token = hmac.digest(_PREVIEW_KEY, binding.encode(), 'sha256').hex()
     return dict(merchant_id=ctx.merchant_id, release_id=release.release_id, preview_id=token, can_apply=can_apply,
@@ -117,7 +170,8 @@ def _retry(api, mid, actor, body):
     ctx, release = api.binding(mid)
     return dict(merchant_id=mid, release_id=release.release_id, preview_id=body['preview_id'],
                 can_apply=False, applied=False, duplicate=True, rows=[], changes=[],
-                projection_pending=saved['release_id'] == release.release_id and not _project(api, mid, ctx, release))
+                projection_pending=saved['release_id'] == release.release_id and not _project(
+                    api, mid, ctx, release, saved=saved))
 
 
 def process_receipts(api, mid, principal, body, *, apply: bool) -> dict:

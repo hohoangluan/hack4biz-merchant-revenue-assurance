@@ -56,7 +56,7 @@ Khi sàn chuyển một khoản gộp vào ngân hàng, số tiền trên sao k�
 
 [GIẢ THUYẾT] Đơn vị tuyển là một pháp nhân SME bán lẻ đang hoạt động, có kế toán và người thứ hai đủ quyền ký, ít nhất hai kênh bán và hai bên quyết toán. Ưu tiên một sàn Shopee hoặc TikTok Shop và một kênh trực tiếp có thu hộ COD. Sàn có phí, hoàn và điều chỉnh theo dòng. COD có khoảng cách giữa xác nhận thu và ghi Có. Với đơn sàn giao COD, xác định bên phải trả theo hợp đồng và bảng kê trước khi mở vụ, tránh đòi cả sàn lẫn hãng. Giữ POS hoặc chuyển khoản của cùng doanh nghiệp làm đối chiếu quy trình. Nếu chỉ thiếu tham chiếu ở kênh trực tiếp, thử QR động hoặc tài khoản định danh theo đơn trước. Hộ chỉ bán tiền mặt, đơn vị một kênh hoặc thiếu người kiểm soát sổ chưa thuộc pilot.
 
-[GIẢ THUYẾT] RM loại trùng theo pháp nhân. Trên khoảng 200.000 doanh nghiệp Khối SME phục vụ (N17), lọc lần lượt bán lẻ, đang hoạt động đúng cấu hình kênh và đối tác, rồi đủ người và dữ liệu cùng kỳ. Kiểm bằng một lô có mã đơn, lần thu/hoàn, điều khoản, bảng kê hoặc chứng từ thu hộ, sao kê và sổ, có quyền sử dụng và đã che thông tin người mua. Ghi số qua, số thiếu, số từ chối ở từng bước. Chưa có số CRM. Khoảng giả định cho ba bộ lọc là 10/15/20%, 15/20/25% và 30/50/65% theo thứ tự thấp/cơ sở/cao. Tệp tương ứng 900/3.000/6.500 doanh nghiệp. Tỷ lệ sử dụng của BTC áp dụng sau bước cuối. Mỗi đơn vị chỉ được tính một lần trong từng năm.
+[GIẢ THUYẾT] RM loại trùng theo pháp nhân. Trên khoảng 200.000 doanh nghiệp Khối SME phục vụ (N17), lọc lần lượt bán lẻ, đang hoạt động đúng cấu hình kênh và đối tác, rồi đủ người và dữ liệu cùng kỳ. Kiểm bằng một lô có mã đơn, lần thu/hoàn, điều khoản, bảng kê hoặc chứng từ thu hộ, sao kê và sổ, có quyền sử dụng và đã che thông tin người mua. Ghi số qua, số thiếu, số từ chối ở từng bước. RM chưa xác nhận số qua từng bước từ CRM. Khoảng giả định cho ba bộ lọc là 10/15/20%, 15/20/25% và 30/50/65% theo thứ tự thấp/cơ sở/cao. Tệp tương ứng 900/3.000/6.500 doanh nghiệp. Tỷ lệ sử dụng của BTC áp dụng sau bước cuối. Mỗi đơn vị chỉ được tính một lần trong từng năm.
 
 ## 04. Vấn đề nghiệp vụ và bằng chứng về công việc
 
@@ -78,7 +78,7 @@ Khi sàn chuyển một khoản gộp vào ngân hàng, số tiền trên sao k�
 | Bên liên quan và căn cứ | Quyết định / nhu cầu | Đầu ra và giới hạn quyền |
 |---|---|---|
 | Kế toán · người dùng chính [PHỎNG VẤN], N18–N19 | Bắt đầu từ khoản nào? Chứng từ còn thiếu ở đâu? Có thể bàn giao hồ sơ cho người khác không? | Hàng đợi, hạn, tiền gross/net, liên kết chứng từ và người chịu trách nhiệm. Được phản bác nhận định; không biến lời xác nhận thành báo Có. |
-| Chủ SME · người mua [PHỎNG VẤN] [GIẢ THUYẾT] | Biết tiền nào đang về, tiền nào thực sự cần hành động; có ký phương án, đổi kênh hoặc cho dùng dữ liệu không? | Tổng quan, hộp duyệt và so sánh gồm cả phương án giữ nguyên. Quyền chia sẻ tách khỏi quyết định ký; kiểm vai trò bằng pilot. |
+| Chủ SME · người mua [PHỎNG VẤN] [GIẢ THUYẾT] | Biết tiền nào đang về, tiền nào thực sự cần hành động; có ký phương án, đổi kênh hoặc cho dùng dữ liệu không? | Chủ xem tổng quan, so sánh và duyệt. Khi chủ vắng, kế toán khác có quyền ký bước hai. Thiếu người thì giữ hồ sơ. Quyền chia sẻ xét riêng. |
 | RM / dịch vụ merchant VPBank [BTC], N17, N20 | RM tuyển merchant tự nguyện; bộ phận thanh toán xác minh phía ghi Có hoặc tiếp nhận tranh chấp thẻ khi VPBank là acquirer. | Mẫu hồ sơ tối thiểu và chỉ số ticket, số dư tăng thêm. Không có màn hình mặc nhiên đọc sổ hoặc hồ sơ của mọi merchant. |
 | Sàn, hãng vận chuyển, cổng/ví, ngân hàng thanh toán [BTC], N16, N21 | Là **bên nhận hồ sơ**, không phải người mua. Cần mã tham chiếu, khoản yêu cầu, kỳ quyết toán, căn cứ hợp đồng và người liên hệ. | Chỉ nhận phần liên quan. Với COD/sàn ngoài ngân hàng, merchant đứng tên tra soát; ngân hàng hỗ trợ chuẩn bị chứng cứ, không hứa thu thay. |
 | Khách mua [BTC]; pháp chế và vận hành ngân hàng [NGHIÊN CỨU] N22–N26 | Khách cần lấy lại khoản bị thu thừa và không lộ danh tính. Pháp chế xác định căn cứ xử lý, thời hạn, tuyến khiếu nại. | Không yêu cầu khách mở Finora. Tối thiểu hóa thông tin chuyển ra ngoài; người xử lý ngân hàng dùng quy trình có thẩm quyền. |
@@ -113,7 +113,7 @@ Khi sàn chuyển một khoản gộp vào ngân hàng, số tiền trên sao k�
 
 ## 08. To-Be | Từ chứng từ đến quyết định
 
-[MVP] Kế toán mở hàng đợi theo doanh nghiệp. Hệ thống tính quyền hưởng, ngày đến hạn, nối từng chứng từ và ưu tiên tiền khách. Khi còn hạn, chỉ hẹn kiểm lại. Khi thiếu dữ liệu, kế toán xin chứng từ. Khi đủ căn cứ, AI đề xuất cách xử lý trong các phương án hợp lệ, người có quyền kiểm bản nháp, ký hoặc trả lại. Chỉ bàn giao mô phỏng sau khi đủ chữ ký. Phản hồi của đối tác chưa chứng minh tiền đã về. Chủ doanh nghiệp xem rủi ro theo kênh và cân nhắc cải tiến. Quyết định cho phép dùng dữ liệu theo mục đích được ghi riêng.
+[MVP] Kế toán mở hàng đợi từng doanh nghiệp. Hệ thống nối chứng từ, tính quyền hưởng và ngày đến hạn, ưu tiên tiền khách. Còn hạn thì hẹn kiểm lại. Thiếu dữ liệu, kế toán hỏi người giữ sổ nội bộ trước. Nếu chỉ đối tác có chứng từ, lập yêu cầu bổ sung, chưa đòi tiền. AI đề xuất trong các phương án hợp lệ. Người có quyền xem nháp, ký hoặc trả lại. Chỉ bàn giao mô phỏng khi đủ chữ ký. Phản hồi chưa chứng minh tiền về. Chủ xem rủi ro từng kênh, cân nhắc cải tiến và cấp quyền dữ liệu riêng theo mục đích.
 
 ![Luồng To-Be: engine tính, AI điều tra và soạn, người có tên duyệt, đối tác chỉ được mô phỏng](../submission/diagrams/business-flow-to-be.png)
 
@@ -143,7 +143,7 @@ Khi sàn chuyển một khoản gộp vào ngân hàng, số tiền trên sao k�
 |---|---|---|---|
 | BR-09 mở rộng · P3 | Tái dùng xuyên suốt từ điều tra đến bàn giao có kiểm nguồn từng tác vụ. | BR-09 Should, GET K/similar | UC-I chỉ thử tìm hồ sơ. UC-K/M kiểm quyền và phụ thuộc khi tái dùng. |
 | BR-12 · P2/P3 | Tự đổi bước theo phản hồi đúng phiếu đang mở. | POST K/propose và GET K/export cho bản hiện hành | UC-J. R17 đang mở thì bổ sung, không tạo phiếu thứ hai. |
-| BR-13 · P2/P3 | Chuyển ca có xác nhận độc lập, lời hẹn và mọi khoản bù từng phần. | POST K/progress và M/assignments | UC-K. Đã về 30.000 trên 50.000 đ thì giữ mở 20.000 đ, không tự xác nhận số cũ. |
+| BR-13 · P2/P3 | Chuyển ca có xác nhận độc lập, lời hẹn và mọi khoản bù từng phần. | POST K/progress và M/assignments | UC-K. Nhận 30.000/50.000 đ thì giữ mở 20.000 đ. Đo phút bàn giao và số lần hỏi lại trước khi xếp ưu tiên. |
 | BR-14 · P3/P4 | Chứng minh cơ chế gây lỗi và tác động của biện pháp sau áp dụng. | GET M/strategy/trials, POST M/strategy/trials/compare có so trước/sau | UC-L. Bác giả thuyết khi có phản ví dụ, không gán quan hệ nhân quả từ hai kỳ. |
 | BR-15 · P3/P4 | Rút quyền lan tới mọi bản tạm và bản nháp phụ thuộc vào trí nhớ. | GET M/knowledge, POST M/knowledge/{item_id}/{decision} | UC-M. Hai cửa hàng cùng chủ, rút quyền một nơi không đổi nơi kia. |
 | BR-16 · P1/P2/P3 | Tra nguồn công khai có kiểm quyền từng ý, duyệt và phát hành lại khi điều khoản đổi. | GET K/policy, POST K/policy/amendments có quy trình nội bộ | UC-N. Chặn dữ liệu tới muộn sau rút quyền. Nguồn chưa duyệt không đổi tiền hay ngày. |
@@ -176,7 +176,7 @@ Trong báo cáo chủ doanh nghiệp, mẫu số đúng hạn gồm cả đơn �
 |---|---|---|
 | Hàng đợi [BTC §6.4, TK], `case_priority.py`, `recovery/actions.py` | Hạng 1 tiền khách bất kể giá trị, 2 rủi ro hạn, 3 còn lại. Với CHARGEBACK và PAYOUT_NETTING, hạn chưa biết hoặc ≤ hôm nay + 2 ngày làm việc là rủi ro. Cùng hạng ưu tiên hạn rủi ro chưa rõ, hạn sớm, rồi giá trị lớn. Mã hồ sơ chỉ phá hòa thứ tự hiển thị, không quyết định chẩn đoán. | Dành một ngày gom chứng cứ và một ngày kiểm, ký. Hạn đúng hôm nay còn xem xét, đã qua thì không đề xuất claim/phản biện theo hạn cũ. Hạn thiếu cần hỏi ngay. |
 | Lịch nhắc [TK], `recovery/policy.py` | Chargeback thiếu hạn nhưng có ngày thông báo thì hẹn kiểm sau 5 ngày làm việc tính từ thông báo. Hoàn đang chờ thì kiểm ngày làm việc kế tiếp. | Một vòng rà tuần là mốc dự phòng nội bộ, không cho phép trì hoãn xác minh hạn thật với acquirer. Không hoàn lần hai khi còn yêu cầu đang chờ. |
-| Duyệt [BTC §6.4], `approval.py` | Hành động cần một chủ hoặc kế toán có tên. Hai người nếu >1.000.000 đ hoặc liên quan sổ ở bất cứ giá trị nào. Kế toán ký đầu, chủ hoặc kế toán khác ký sau, đúng phiên bản. Theo dõi thuần túy không phải lệnh. | Không đổi sổ, 999.999 và 1.000.000 đ cần 1, 1.000.001 đ cần 2. Đổi sổ 1 đ cần 2. UC-B 931.000 đ cần 2 do cờ sổ từ nghĩa vụ. Bản thay thế trình lại. |
+| Duyệt [BTC §6.4], `approval.py` | Hành động cần một chủ hoặc kế toán có tên. Hai người nếu >1.000.000 đ hoặc liên quan sổ ở bất cứ giá trị nào. Kế toán ký đầu, chủ hoặc kế toán khác ký sau, đúng phiên bản. Theo dõi thuần túy không phải lệnh. | §15 kiểm sáu tổ hợp. Không đổi sổ, 999.999 và 1.000.000 đ cần 1 người, 1.000.001 đ cần 2. Đổi sổ dù 1 đ cần 2, kể cả UC-B 931.000 đ. Bản mới ký lại. |
 | Kiểm độc lập [TK], `governance/decision_review.py` | Mặc định enforce. Điểm cao nhất <0,35 mới có thể qua. Từ 0,35 đến dưới 0,80 xem lại, từ 0,80 chặn. Thiếu kết quả hợp lệ, sai phiên hoặc luật cứng bác thì không cho qua. | Ngưỡng thấp ưu tiên phòng sai tiền, ngưỡng cao phân biệt mức cảnh báo. Cả review và block đều không ký trong enforce. Chưa hiệu chuẩn thành xác suất tổn thất. Kiểm 0,349/0,350/0,799/0,800 và mất kết nối. |
 | Lặp [TK], `knowledge/alerts.py` | ≥2 mã hồ sơ độc lập cùng nguyên nhân, bên chịu trách nhiệm và bước trong 30 ngày lịch, từ D−29 tới D. | Một vụ chưa chứng minh tái diễn. Gói trong một chu kỳ vận hành gần nhất. Không đếm hai dòng cùng vụ, D−30 ra ngoài. |
 | Tập trung [TK], `knowledge/alerts.py` | ≥10 đơn của kênh, cận dưới Wilson hai phía 95% (z=1,96) của tỷ lệ đơn ngoại lệ **>** tỷ lệ chung merchant. Mỗi đơn tính một lần. | Sàn 10 tránh phát cờ từ vài đơn. Wilson giảm nhiễu khi mẫu nhỏ. 9 đơn hoặc bằng mức chung không phát cờ. Đây là sàng lọc, chưa chứng minh nguyên nhân hay khác biệt thống kê độc lập. |
@@ -214,7 +214,7 @@ Trong báo cáo chủ doanh nghiệp, mẫu số đúng hạn gồm cả đơn �
 
 [THIẾT KẾ] Là kế toán, tôi muốn thấy nghĩa vụ hoàn gross trước hồ sơ đòi tiền về cho cửa hàng, ngay cả khi báo Có khớp tổng.
 
-[NGHIỆM THU] MCH-011, ORD-00373. PAY-000368 và PAY-000369 thu hai lần 931.000 đ, tổng 1.862.000 đ, chưa có hoàn tất toán. Hai lần net 922.807 đ tạo tổng 1.845.614 đ. Khớp tổng không làm mất nghĩa vụ với khách. Đưa vào nhóm tiền khách, lập đề xuất hoàn gross 931.000 đ qua giao dịch gốc. Đề xuất này liên quan đến sổ nên cần **hai tài khoản có tên**, dù dưới 1 triệu đồng. Khi kiểm tra độc lập đạt, kế toán xác minh lần thu gốc, số còn phải hoàn, mã xác minh và phiên dữ liệu trước chữ ký đầu. Chủ hoặc kế toán khác ký bước hai trên cùng bản. Thiếu một chữ ký thì chưa bàn giao. Nếu có hoàn đang chờ, chỉ hẹn kiểm lại. Không gọi cổng hoàn tiền.
+[NGHIỆM THU] MCH-011, ORD-00373 ngày 02/12/2026. PAY-000368 và PAY-000369 cùng thu 931.000 đ, tổng 1.862.000 đ. Hai lần net 922.807 đ khớp lô 1.845.614 đ. Chưa hoàn cho khách. Ưu tiên hoàn 931.000 đ thu thừa qua PAY-000369. Đề xuất đổi sổ cần **hai tài khoản có tên**. Sau kiểm tra độc lập, Mai xác minh PAY-000369, TXN-000363, số tiền, mã xác minh và phiên dữ liệu rồi ký. Hồ sơ chờ người khác ký, chưa bàn giao. Nếu biên nhận cho thấy toàn bộ khoản hoàn đang chờ trước bước hai, chặn bản cũ. Mai phải thấy phiên mới, tiền đang chờ và ngày kiểm lại. Không lập lệnh mới.
 
 ### UC-C · Không hành động, chờ · BR-01/04
 
@@ -228,7 +228,7 @@ Trong báo cáo chủ doanh nghiệp, mẫu số đúng hạn gồm cả đơn �
 
 [NGHIỆM THU] Cho MCH-011, ORD-00655 (Shopee, PAY-000653): bảng kê STL-00513 gồm sáu dòng STL-00513-001…006, chỉ mang mã đơn sàn và mã giao dịch, không có `order_id`. Theo hợp đồng, số net được nhận là 162.000 + 20.000 − 13.770 − 2.130 − 20.000 = 146.100 VND; tiền thực về 131.100 VND. Dòng STL-00513-006 trừ 15.000 VND “phạt giao trễ”, trong khi đơn giao lúc 10:31:44 ngày 25/09/2026, sớm 20 phút so với cam kết 10:51:44.
 
-[NGHIỆM THU] Báo Có BNK-000518 và `bank_booked_vnd` cùng là 131.100 đ. Sau đối chiếu net hợp đồng 146.100 đ, `open_ar_vnd` còn 15.000 đ. Đơn giao trước cam kết 20 phút là bằng chứng để đề nghị xem lại khoản trừ STL-00513-006. Hạn khiếu nại chưa xác minh, kế toán phải hỏi sàn ngay. Khi đủ điều kiện, một người duyệt đề xuất tranh chấp 15.000 đ không đổi sổ. Không khẳng định sàn đã nhận sai hoặc tiền đã thu hồi.
+[NGHIỆM THU] Báo Có BNK-000518 và `bank_booked_vnd` cùng là 131.100 đ. Sau đối chiếu net hợp đồng 146.100 đ, `open_ar_vnd` còn 15.000 đ. Khách nhận sớm 20 phút, chưa rõ giờ bàn giao cho hãng. Kế toán hỏi sàn ngay về hạn khiếu nại và căn cứ dòng phạt STL-00513-006. Xác minh 15.000 đ, yêu cầu thanh toán 0 đ. Một người duyệt yêu cầu chứng từ không đổi sổ. Chưa kết luận sàn phạt sai hay đã thu hồi.
 
 ### UC-I · Hai lần bỏ sót phí giao khách trả (tri thức) · BR-02/05/09
 
@@ -238,7 +238,7 @@ Trong báo cáo chủ doanh nghiệp, mẫu số đúng hạn gồm cả đơn �
 
 ### UC-E · Duyệt, trả lại hoặc dừng · BR-05/06
 
-[THIẾT KẾ] Là người ký, tôi cần biết phiên bản, ảnh hưởng tới sổ, căn cứ và người đã ký. Cho một đề xuất đổi sổ dù dưới ngưỡng, khi kế toán ký lần đầu thì vẫn phải chờ chủ hoặc kế toán khác. Cùng tài khoản ký lại: từ chối (403); duyệt bản hết hiệu lực: xung đột (409). Trả lại thì dừng bản đó. Ghi người, vai trò, thời điểm, quyết định, phiên bản vào audit; nếu tiền về trước bàn giao, gắn tự về, không ghi công cho Finora.
+[THIẾT KẾ] Là người ký, tôi cần xem bản đề xuất, ảnh hưởng sổ, căn cứ và người đã ký. Ca đổi sổ cần kế toán ký đầu, chủ hoặc kế toán khác còn quyền ký tiếp. Thiếu người thì giữ hồ sơ. Ký trùng trả 403, bản hết hiệu lực trả 409. Trả lại thì dừng bản đó, lưu lý do cho người sửa. Nhật ký ghi người, vai trò, thời điểm, quyết định và phiên bản. Tiền về trước bàn giao được ghi là tự về.
 
 ### UC-F · So sánh kênh, không ưu ái ngân hàng · BR-07
 
@@ -256,7 +256,7 @@ MCH-011 giữ Shopee và TikTok. Trên website, thử kiểm ngày hiệu lực 
 
 [THIẾT KẾ] Là kế toán, tôi muốn biết câu hỏi nào còn mở. Nếu sao kê thiếu hoặc định danh mâu thuẫn, khi AI điều tra phải phân biệt dấu hiệu, giả thuyết và kết luận có chứng từ. Hỏi đúng bên giữ chứng từ; xác nhận của người không tự biến thành bằng chứng từ hệ thống. Nếu AI đổi số tiền, dẫn bản ghi ngoài merchant hoặc chọn hành động ngoài danh mục, loại kết quả và dùng phương án an toàn; không trình yêu cầu truy thu chưa đủ căn cứ.
 
-[PHẠM VI] UC-A đến UC-H là điều kiện nghiệm thu cốt lõi. UC-I minh họa tiện ích tìm vụ lặp. UC-J đến UC-N trong phụ lục chỉ mô tả thiết kế. Không cộng các kịch bản này vào số ca đã chạy. Trước khi thử với dữ liệu thật, bộ phận an toàn và pháp chế phải xác nhận định danh, phạm vi, quyền xử lý, che dữ liệu, kiểm soát bên nhận và lưu vết. MVP dùng định danh demo.
+[PHẠM VI] Nghiệm thu UC-A–H. UC-I minh họa vụ lặp. UC-J–N là thiết kế, chưa tính là ca đã chạy. MVP dùng định danh demo. Trước lô thật, kiểm định danh, che dữ liệu, bên nhận và lưu vết theo §17.
 
 ## 15. Phương pháp kiểm thử và giới hạn diễn giải
 
@@ -267,7 +267,9 @@ MCH-011 giữ Shopee và TikTok. Trên website, thử kiểm ngày hiệu lực 
 | Tính tiền và ngày · `test_practice_set_50_of_50` | So từng đơn trong bộ 50 bài chuẩn với net/hạn tham chiếu; giữ cả ngày rỗng. Kiểm trước/đúng/sau cut-off, ngày nghỉ và ân hạn. | Một số hoặc một ngày không đúng quy tắc; điền kết quả khi chứng từ không đủ. |
 | Truy vết và tính bất biến · `test_traces_carry_rule_and_evidence` | Từ từng UC mở được ref và quy tắc; thử đổi thứ tự dòng, khóa trùng, thiếu sao kê, hồ sơ hai merchant. | Dựa vào tên đơn, thứ tự dòng hay câu mô tả để đoán; ghép chỉ vì cùng số tiền. |
 | Luồng người dùng · UC-A…H và tiện ích I | Ghi tài khoản, thời điểm, phiên bản, đầu ra mong đợi và đầu ra thực tế. Kiểm hai merchant view và điều kiện đối chiếu VPBank. | Nhầm gross/net; nhánh chờ sinh claim; hoàn tất chỉ vì đối tác xác nhận đã tiếp nhận. |
-| Biên quyền · `test_exact_active_version_two_distinct_signers_and_simulated_progress` | Thử 999.999 / 1.000.000 / 1.000.001 đ; thử thay sổ ở số nhỏ, ký lại cùng tài khoản, duyệt bản cũ, bị trả lại rồi bàn giao. | Bất kỳ thao tác không đúng quyền, sai bản hoặc có thực thi thật. |
+| Hàm tính · `test_exact_threshold_never_overrides_books_requirement` | Với 999.999 / 1.000.000 / 1.000.001 đ, cần 1 / 1 / 2 người nếu giữ nguyên sổ. Đổi sổ luôn cần hai. | Sai số người ký ở bất kỳ tổ hợp nào trong sáu tổ hợp. |
+| API ký · `test_refund_signature_binds_exact_charge_and_rejects_stale_or_crafted_requests` | Tắt Decision 2. Sau hoàn một phần còn 631.000 đ. Thiếu phiếu hoặc sai tiền trả 400, phiên cũ trả 409, ký trùng trả 403. | Sai mã lỗi hoặc lưu chữ ký không hợp lệ. Biên nhận mới phải chặn bước hai trên bản cũ. |
+| Giao diện UC-B · `approval-browser.py` | Mai xác minh lần thu thừa, Hà ký bước hai. Đối chiếu nhật ký bàn giao mô phỏng. Mẫu này chỉ kiểm ca 931.000 đ có đổi sổ. | Giao trước khi đủ hai chữ ký, gửi thật hoặc ghi đã hoàn khi mới bàn giao. |
 | Kiểm tác dụng của ngưỡng · `test_all_alert_types_have_real_dataset_examples` | Replay 14/10 cho cảnh báo lặp; trong kiểm thử còn có ca cờ lớn và tập trung kênh. Kiểm biên bằng `test_alert_boundaries` với trường hợp ngay trong/ngoài cửa sổ. | Không có ví dụ kích hoạt khi đủ điều kiện, hoặc cảnh báo khi chưa đủ. **Chỉ là kiểm “có bao giờ kích hoạt” trong sandbox**, không xác nhận độ chính xác hay ngưỡng tối ưu ngoài thị trường. |
 
 ### Đánh giá AI trên dữ liệu giả lập
@@ -296,15 +298,15 @@ Trước khi siết bộ lọc, AI ghép đúng 29/35 cặp. Hiện 0/12 bảng 
 
 ## 17. Chỉ số thành công và thiết kế pilot
 
-[ĐỀ XUẤT] Chỉ quyết định có tiếp tục thử hay dừng. Trong 8 tuần, tuyển 12 SME tự nguyện có đủ người, quyền và dữ liệu. Mẫu này dùng để phát hiện lỗi quy trình. Không dùng tỷ lệ trong 12 SME ước lượng quy mô danh mục. Hai tuần đầu lập mẫu gốc, bốn tuần giữa so lô tương đương, hai tuần cuối kiểm độc lập và tính lại. Trước khi thử dữ liệu thật, hoàn tất kiểm tra pháp lý, phân quyền và bảo vệ dữ liệu. Ghi riêng chi phí thử nghiệm để duyệt trước khi chi.
+[ĐỀ XUẤT] Thử 8 tuần với 12 SME tự nguyện để tìm lỗi quy trình. Trước lô thật, chủ SME xác nhận quyền từng nguồn, Pháp chế duyệt mục đích, An toàn thông tin kiểm phân quyền và cách ly, Vận hành xác nhận điều kiện dừng. Thiếu xác nhận thì chưa nhận dữ liệu. Duyệt riêng chi phí. Tuần 1–2 đo cách hiện tại, tuần 3–6 so lô tương đương, tuần 7–8 kiểm độc lập.
 
-Kế toán ghép theo doanh nghiệp, kênh, phương thức, số đơn và độ phức tạp. Đổi thứ tự xử lý giữa các lô tương đương để giảm hiệu ứng học. So cách hiện tại, quy tắc đơn thuần và quy tắc có AI hỗ trợ. Người kiểm độc lập đối chiếu chứng từ gốc, gồm mẫu có và không có cảnh báo. Báo số lô, trung vị phút thao tác trên 100 đơn, tỷ lệ kết luận đúng, số hồ sơ thiếu chứng từ và giờ thực sự chuyển sang việc khác. Mục tiêu thử là giảm ít nhất 20% trung vị phút thao tác, không giảm độ đúng và dùng lại ít nhất một nửa số giờ giải phóng. Hai tỷ lệ là giả thuyết cơ sở, không phải kết quả.
+Ghép lô theo SME, kênh, phương thức, số đơn và độ khó. Đổi thứ tự xử lý giữa cách hiện tại, chỉ dùng luật và luật có AI. Cuối tuần 2, người kiểm độc lập dùng độ biến thiên ban đầu để tính cỡ mẫu đủ phát hiện mức giảm 20%, tính cả sự phụ thuộc giữa các lô cùng SME. Chốt số lô ghép tối thiểu mỗi nhánh, gồm cả mức tối thiểu cho lô không cảnh báo. Kiểm chứng từ gốc cả hai nhóm. Kế toán ghi phút thao tác/100 đơn, giờ dùng lại và việc thay thế. Báo số lô, tỷ lệ kết luận đúng và số hồ sơ thiếu chứng từ. Kiểm lại khi lần lượt bỏ từng lô ghép.
 
 Vận hành phải ghi nhận 0 vụ đòi trước hạn trên toàn bộ ca còn hạn đã kiểm, 0 vụ lộ dữ liệu, ký sai hoặc thực thi thật trên tất cả lần thử. Mọi nghĩa vụ tiền khách đã xác minh phải nằm trong nhóm ưu tiên đầu. Mẫu số bằng 0 thì báo chưa kiểm được. Có vi phạm thì dừng nhánh liên quan, xử lý nguyên nhân và kiểm lại trước khi tiếp tục.
 
-RM báo số qua từng bộ lọc trên danh mục có quyền tiếp cận. Treasury đo chênh số dư bình quân ngày so với trước thử và trừ biến động cùng kỳ của nhóm tương đương chưa áp dụng. Bộ phận thanh toán kiểm doanh số mới có thu phí và biên sau chi phí. Vận hành đối chiếu số yêu cầu hỗ trợ trên cùng lượng lô, thời gian và công có thể dùng lại. Tài chính loại khoản trùng, khoản chưa chứng minh và cập nhật chi phí thực tế. Không nhận công cho tiền tự về, bút toán hay ghi nhận “đã xử lý” từ đối tác.
+RM báo số qua từng bộ lọc trong phạm vi cho phép. Treasury đo biến động số dư bình quân ngày trước và sau thử, trừ biến động cùng kỳ của nhóm tương đương chưa áp dụng. Thanh toán kiểm doanh số mới có thu phí và biên sau chi phí. Vận hành so số yêu cầu hỗ trợ, thời gian và công dùng lại trên cùng lượng lô. Tài chính cập nhật chi phí, loại khoản trùng và thiếu chứng cứ. Loại tiền tự về, bút toán và phản hồi “đã xử lý”.
 
-Sau 8 tuần chỉ tiếp tục kiểm chứng nếu đạt các điều kiện an toàn và có cải thiện quan sát được. Không suy ra doanh thu cả năm từ 8 tuần. Chỉ trình triển khai khi có dữ liệu đủ kỳ, NPV dương sau khi đưa lợi ích chưa xác minh về 0 và vẫn dương khi tăng chi phí cố định 10%. Đây là biên dự phòng quản trị đề xuất. Nếu chưa đạt, thu hẹp chi phí tích hợp hoặc dừng, không nâng giá bán giả định để bù phần thiếu.
+Sau 8 tuần, chỉ tiếp tục kiểm chứng nếu trung vị phút/100 đơn giảm ít nhất 20% so với hiện tại, dùng lại ít nhất 50% giờ giải phóng, độ đúng không giảm và đạt mọi điều kiện an toàn. Dừng nhánh vi phạm an toàn. Thiếu mẫu hoặc bỏ một lô ghép làm đổi quyết định thì chưa kết luận. Giảm 19%, dùng lại 60%, độ đúng giữ nguyên vẫn chưa đạt. Chưa suy ra doanh thu năm. Chỉ đề nghị mở rộng theo điều kiện ở §18. Nếu chưa đạt thì giảm chi phí tích hợp hoặc dừng, giữ nguyên giả định giá.
 
 ## 18. Giá trị cho cửa hàng và quyết định thử nghiệm
 
@@ -376,7 +378,7 @@ Không đưa phí vào ba cột đầu tư. Tại quy mô cơ sở, phí tháng 
 
 Mức giá và tỷ lệ trên là giả thuyết tại Scenarios dòng 30–35 của financial-model.xlsx. Ngay cả khi thu được mức này, ngân hàng vẫn chưa hòa vốn. Không coi mức hòa vốn là mức khách hàng sẵn sàng trả.
 
-**Đề nghị VPBank duyệt thử 12 SME trong 8 tuần.** Tiếp tục kiểm chứng khi giảm ít nhất 20% trung vị thời gian trên 100 đơn, dùng lại ít nhất 50% giờ giải phóng, không giảm độ đúng và đạt toàn bộ tiêu chí an toàn ở §17. Vi phạm an toàn thì dừng nhánh liên quan. Chưa đủ mẫu thì chưa kết luận. Chỉ trình mở rộng khi NPV vẫn dương với lợi ích chưa kiểm chứng bằng 0 và chi phí cố định tăng 10%.
+**Đề nghị VPBank duyệt thử 12 SME trong 8 tuần.** Chỉ tiếp tục kiểm chứng nếu trung vị phút/100 đơn giảm ít nhất 20%, dùng lại ít nhất 50% giờ giải phóng, độ đúng không giảm và đạt mọi điều kiện an toàn ở §17. Dừng nhánh vi phạm an toàn. Thiếu mẫu thì chưa kết luận. Giảm 19%, dùng lại 60%, độ đúng giữ nguyên vẫn chưa đạt. Chỉ trình mở rộng khi đủ kỳ và NPV vẫn dương với lợi ích chưa kiểm chứng bằng 0 và chi phí cố định tăng 10%.
 
 ## 19. Danh mục nguồn | Quy mô và kênh bán
 

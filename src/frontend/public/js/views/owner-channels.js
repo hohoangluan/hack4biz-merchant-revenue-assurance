@@ -1,151 +1,107 @@
-import { channelBoard, channelAge } from '../components/recommendation-board.js';
-import { overview, trialSummary } from './owner-opportunities.js';
-import { evidence, impact, segmentName } from './owner-impact.js';
-import { actionSteps, agentPlan, badge, card, date, decisions, empty, esc, head, icon, money, rate } from './owner-ui.js';
 
-import { onTime, timingSummary } from './owner-timing.js';
-const unknown = '<span class="oc-unknown">Chưa đủ dữ liệu</span>';
-
-function settlement(row) {
-  const { settlement_min_bd: low, settlement_max_bd: high, settlement_samples: samples } = row;
-  if (![low, high, samples].every(Number.isFinite) || samples < 1) return unknown;
-  return `${low === high ? low : `${low}–${high}`} ngày<small>${samples} đơn</small>`;
-}
-
-function channelName(row, selected) {
-  const { order_count: total, exception_orders: flagged } = row;
-  const known = Number.isInteger(total) && total > 0 && Number.isInteger(flagged);
-  return `<span class="oc-name">
-    <span class="oc-marker">${selected ? icon('check') : ''}</span>
-    <span>${esc(row.label)}${known ? `<small>${flagged}/${total} đơn có vấn đề</small>` : ''}</span>
-  </span>`;
-}
-
-function comparison(list, current, summary = false) {
-  const hasTiming = list.some(row => 'on_time' in row || 'on_time_samples' in row || 'settlement_samples' in row);
-  const peak = Math.max(0, ...list.map(row => Number.isFinite(row.sales_vnd) ? row.sales_vnd : 0));
-  const columns = [
-    ['Doanh thu', row => money(row.sales_vnd) + (peak > 0 && Number.isFinite(row.sales_vnd)
-      ? `<span class="oc-bar" aria-hidden="true"><i style="width:${Math.max(0, row.sales_vnd / peak * 100)}%"></i></span>`
-      : '')],
-    ['Đã về', row => money(row.received_vnd)],
-    ['Phí thanh toán', row => Number.isFinite(row.fee_bps)
-      ? `${rate(row.fee_bps)}<small>${money(row.fee_vnd)}</small>`
-      : unknown],
-  ];
-  if (hasTiming) columns.push(['Tiền về sau', settlement], ['Đúng hạn', onTime]);
-
-  const rows = list.map((row, index) => `
-    <button type="button" class="ow-entry oc-row${!summary && row === current ? ' chosen' : ''}" data-ow="channel"
-      data-index="${index}" aria-pressed="${!summary && row === current}">
-      ${channelName(row, !summary && row === current)}
-      ${columns.map(([title, render]) => `<span class="oc-value"><span class="oc-label">${title}</span>${render(row)}</span>`).join('')}
-    </button>`).join('');
-  const feeSample = Number.isFinite(current.fee_base_vnd) && current.fee_base_vnd > 0
-    ? `${esc(current.label)} · Phí ${money(current.fee_vnd)} trên ${money(current.fee_base_vnd)} từ ${esc(current.fee_samples)} giao dịch.`
-    : `${esc(current.label)} · Chưa đủ dữ liệu để tính phí thanh toán.`;
-  return `<section class="ow-card oc-comparison${hasTiming ? '' : ' oc-compact'}" aria-labelledby="oc-title">
-    <header class="ow-section"><h2 id="oc-title">So sánh các kênh</h2><span class="ow-meta">Chọn kênh để xem đề xuất</span></header>
-    <div class="oc-row oc-head" aria-hidden="true"><span>Kênh bán</span>${columns.map(([title]) => `<span>${title}</span>`).join('')}</div>
-    ${rows}
-    <details class="oc-basis">
-      <summary>${icon('info')}${hasTiming ? 'Cách tính thời gian, tỷ lệ đúng hạn và phí' : 'Cách tính và số mẫu'}${icon('chevron')}</summary>
-      <p>${feeSample} Phí thanh toán chỉ tính trên các giao dịch có dữ liệu phí.</p>
-      <p>Doanh thu tính theo ngày đặt đơn. Tiền đã về tính theo ngày ghi có. Chênh lệch giữa hai số có thể do phí hoặc lịch thanh toán.</p>
-      ${hasTiming ? `<p>Thời gian về tính bằng ngày làm việc, theo trung vị của từng nhóm đối tác và phương thức thu. Nếu kênh có nhiều nhóm, khoảng hiển thị là từ trung vị thấp nhất đến cao nhất.</p>
-      <p>${esc(current.on_time?.basis || 'Chưa đủ dữ liệu để xác định tỷ lệ đúng hạn.')} Thận trọng khi so sánh kênh có ít đơn.</p>` : ''}
-    </details>
-  </section>`;
-}
-
-function source(item, key) {
-  const origin = item.narrative?.[key]?.source ?? item.source;
-  return badge(origin === 'ai' ? 'AI' : origin === 'fallback' || origin === 'rules' ? 'Quy tắc' : 'Chưa rõ nguồn');
-}
-
-function prose(item, rows, key) {
-  return (rows ?? []).map((line, idx) => `<p>${source(item, `${key}.${idx}`)} ${esc(line)}</p>`).join('');
-}
+import { channelAge } from '../components/recommendation-board.js';
+import { approvedRationale, planFees } from '../components/verified-plan.js';
+import { agentList, agentText, planText } from '../components/agent-text.js';
+import { bankReference } from '../components/bank-reference.js';
+import { overview, analysisCard, financialEvidence, issueKey, scope } from './owner-opportunities.js';
+import { improvements, opportunities, costComparison } from './owner-improvement.js';
+import { preparationNotice } from './owner-preparation.js';
+import { segmentName } from './owner-impact.js';
+import { badge, card, date, decisions, empty, esc, head, icon, rate } from './owner-ui.js';
+import { timingSummary } from './owner-timing.js';
+import { comparableProduct, observedRails, quoteForm, railEvidence } from './owner-comparison.js';
 
 export function trialPlan(item, label, shop, metrics, choice) {
-  const decision = choice || item.selected || item.decision;
-  if (!Object.hasOwn(decisions, decision)) return '';
-  const trial = decision === 'process_change' && item.process_trial;
-  const scope = [label, segmentName(trial ? {focus_segment:trial} : item)].filter(Boolean).join(' · ');
-  const recommended = decision === item.decision;
-  const plan = trial || (recommended ? agentPlan(item) : {});
-  const steps = actionSteps(plan);
-  const note = [shop,scope,date(metrics.start)+' – '+date(metrics.end),decisions[decision],
-    plan.title,trial && trialSummary(trial),steps.copy].filter(Boolean).join('\n');
+  const metric = metrics.channels.find(m=>m.channel===item.channel);
+  const analyses = improvements(metric,item).filter(a=>a.selectable);
+  const decision = choice ?? item.selected ?? analyses.find(a=>a.plan)?.decision;
+  if (!Object.hasOwn(decisions, decision) || !item.options?.includes(decision)) return '';
+  const analysis = analyses.find(a=>a.decision===decision);
+  const plan = analysis?.plan;
+  const note = [shop,analysis ? scope(metric,analysis) : label,date(metrics.start)+' – '+date(metrics.end),
+    decisions[decision],plan?.current_title,plan?.code && analysis.title,plan?.current,plan?.current_effect,plan?.title,plan?.owner,plan?.impact,plan?.comparison,
+    plan?.tradeoff,planFees(plan),plan?.measure,plan?.vpbank].filter(Boolean).join('\n');
   return `<div class="oc-trial">
-    ${trial ? `<h2>Thử ở kỳ sau · ${esc(trial.title)}</h2>
-      <p class="ow-sub">${esc(scope)} · ${esc(trialSummary(trial))}</p>
-      <p>Đối chiếu thêm ${esc(trial.other_orders)} đơn còn lại trong nhóm. ${trial.dimension === 'accounting_adjustment'
-        ? 'Đây là chênh lệch trên sổ.' : trial.dimension === 'unapplied' ? 'Tiền đã ghi có, cần ghép đúng đơn.' :
-          'Chưa xác định bên gây chênh lệch hay số tiền có thể thu hồi.'}</p>` :
-      steps.html || !recommended ? `<h2>${esc(recommended ? 'Kế hoạch thực hiện' : decisions[decision])}</h2>` : ''}
-    ${steps.html || `<p class="ow-sub">${recommended ? 'Chưa có kế hoạch AI đã kiểm chứng.' :
-      'Bạn đang xem lựa chọn khác với đề xuất ban đầu. Kế hoạch cũ chỉ áp dụng cho phương án ban đầu.'}</p>`}
-    <button type="button" class="ow-link" data-copy-request="${esc(note)}">${icon('doc')} ${steps.html ? 'Sao chép kế hoạch' : 'Sao chép lựa chọn'}</button>
+    <h2>${esc(decisions[decision])}</h2>
+    ${plan ? `<p>${esc(scope(metric,analysis))} · ${planText(plan,'title')}</p><p>${planText(plan,'measure')}</p>` : ''}
+    <button type="button" class="ow-link" data-copy-request="${esc(note)}">${icon('doc')} Sao chép lựa chọn</button>
     <div class="oc-copy" role="status"></div>
   </div>`;
 }
 
-function proposal(item, label, shop, metrics) {
-  const scope = [label, segmentName(item)].filter(Boolean).join(' · ');
-  const verified = item.source === 'ai' && item.narrative?.rationale_vi?.source === 'ai';
-  const extra = item.tradeoffs_vi?.map((line, index) => line === item.drawback ? '' :
-    `<p>${source(item, 'tradeoffs_vi.' + index)} ${esc(line)}</p>`).join('');
-  return `<section class="ow-card oc-proposal">
-    <div class="ow-section"><h2>${icon('growth')} ${esc(scope)}</h2>${source(item, 'rationale_vi')}</div>
-    <h3 class="ow-title">${esc((item.channel_decision ? 'Kế hoạch đối chiếu' : null) || agentPlan(item).title || (verified || item.demo ? decisions[item.decision] : null) || 'Chưa có đề xuất AI')}</h3>
-    ${verified || item.channel_decision ? `<p>${esc(item.rationale)}</p>` : '<p>Chưa có giải thích AI đã kiểm chứng.</p>'}
-    ${evidence(item)}
-    ${item.metrics?.open_excess_vnd?.value > 0 ? `<p class="ow-foot">Thu thừa sau phí là số đối chiếu. Xác minh số tiền khách đã trả trước khi hoàn.</p>
-      <button type="button" data-ow="refunds" class="ow-link">Xem khoản cần hoàn của cửa hàng ${icon('arrow')}</button>` : ''}
-    ${item.process_trial && !item.process_trial.recommended ? `<details class="oc-more">
-      <summary>Thử thêm · ${esc(item.process_trial.title)}${icon('chevron')}</summary>
-      ${trialPlan(item, label, shop, metrics, 'process_change')}</details>` : ''}
-    <details class="oc-more"><summary>Chi tiết kế hoạch ${icon('chevron')}</summary><div id="oc-trial">${trialPlan(item, label, shop, metrics)}</div></details>
-    ${extra ? `<details class="oc-more"><summary>Điều cần cân nhắc${icon('chevron')}</summary>${extra}</details>` : ''}
-    ${item.condition ? `<p class="ow-foot">${badge('Điều kiện áp dụng')} ${esc(item.condition)}</p>` : ''}
-  </section>`;
+function publishedRates(row) {
+  const terms = row.public_terms;
+  const kind = {CARD: 'tariff', VIETQR: 'promotion'}[row.method];
+  if (!kind || !comparableProduct(row) || terms?.kind !== kind || typeof terms.url !== 'string' ||
+      !terms.url.startsWith('https://www.vpbank.com.vn/') || !Array.isArray(terms.notes) || !terms.notes.length) return '';
+  return `<details class="oc-quote"><summary>${esc(terms.title)} · Tham khảo ${icon('down')}</summary>
+    ${terms.notes.map(note=>`<p>${esc(note)}</p>`).join('')}
+    <p><a href="${esc(terms.url)}" target="_blank" rel="noopener noreferrer">Xem công bố của VPBank ↗</a></p>
+    <small>Cần xác nhận mức hiện hành cho cửa hàng. Khi thử báo giá, cộng phí cố định, phí xử lý và thuế cùng kỳ vào chi phí thêm.</small>
+  </details>`;
 }
 
-function alternative(item) {
+export function compareProviders(metric) {
+  const byMethod = new Map();
+  for (const rail of metric.rails || []) {
+    const fee = rail.metrics?.effective_fee_bps;
+    if (!rail.partner || rail.partner==='unknown' || !rail.method || ['unknown','ESCROW','CASH'].includes(rail.method) ||
+        fee?.basis!=='observed' || !(fee.sample_size>0 && fee.denominator>0) || !Number.isFinite(fee.value)) continue;
+    if (!byMethod.has(rail.method)) byMethod.set(rail.method,new Map());
+    byMethod.get(rail.method).set(rail.partner,rail);
+  }
+  const groups = [...byMethod.values()].filter(group=>group.size>1);
+  if (!groups.length) return '';
+  return `<details class="oc-more oc-peers"><summary>So sánh thêm các đối tác đang dùng ${icon('chevron')}</summary>
+    <p class="ow-sub">Chỉ so cùng cách thu trong kỳ. Số giao dịch và cơ cấu đơn có thể khác nhau.</p>
+    ${groups.map(group=>`<dl class="oc-sample">${[...group.values()].map(rail=>{
+      const fee = rail.metrics.effective_fee_bps, days = rail.metrics.settlement_business_days;
+      const delay = days?.sample_size && Number.isFinite(days.value) ? ' · Trung vị '+days.value+' ngày làm việc' : '';
+      return `<dt>${esc(segmentName({focus_segment:rail}))}</dt><dd>${rate(fee.value)} · ${fee.sample_size} giao dịch${delay}</dd>`;
+    }).join('')}</dl>`).join('')}
+  </details>`;
+}
+
+function alternative(item, metric) {
   const focus = item.focus_segment;
   const primary = item.vpbank;
   const rows = item.vpbank_comparisons ?? (primary ? [primary] : []);
   const same = row => focus && row.method === focus.method && row.partner === focus.partner;
   const cash = focus?.method === 'CASH';
-  const details = rows.filter(row => !row.channel || row.channel === item.channel).map((row, index) => {
+  const details = rows.filter(row => !row.channel || row.channel === item.channel).sort((a,b)=>Number(!!same(b))-Number(!!same(a))).map(row => {
     const fee = row.incumbent_fee_bps;
     const days = row.incumbent_settlement_days;
     const observed = [Number.isFinite(fee?.value) && Number.isInteger(fee.sample_size) && `Phí ${rate(fee.value)} trên ${fee.sample_size} giao dịch`,
       Number.isFinite(days?.value) && Number.isInteger(days.sample_size) && `tiền về sau ${days.value} ngày làm việc (trung vị ${days.sample_size} đơn)`]
       .filter(Boolean).join(' · ');
+    const mixed = row.break_even?.scope === 'channel_product';
     const conditions = Array.isArray(row.when_better) ? row.when_better.join(' ') : row.when_better;
     const sources = (row.sources ?? []).map(s => typeof s === 'string' ? s : `${s.path} (${s.observed_on})`);
     const rail = segmentName({focus_segment:row});
+    const railIndex = metric.rails?.findIndex(r => r.method === row.method && r.partner === row.partner) ?? -1;
+    const cohort = metric.rails?.[railIndex];
     const count = Number.isInteger(row.order_count) ? ` · ${row.order_count} đơn` : '';
     const title = [rail + count, row.product].filter(Boolean).join(' ↔ ');
-    const note = same(row) && item.narrative?.vpbank_note_vi?.source === 'ai' && item.vpbank_note_vi;
-    return `<details class="oc-rail" ${same(row) || !index ? 'open' : ''}>
+    return `<details class="oc-rail">
       <summary>${esc(title)}${icon('chevron')}</summary>
-      ${observed ? `<p><b>Nhóm hiện tại</b> · ${esc(observed)}</p>` : ''}
+      ${cohort ? railEvidence(cohort) : observed ? `<p><b>Nhóm hiện tại</b> · ${esc(observed)}</p>` : ''}
       <p>${esc(row.comparison)}</p>
-      <p><b>Khi nào phù hợp hơn?</b> ${esc(conditions)}</p>
-      ${note ? `<p>${source(item, 'vpbank_note_vi')} ${esc(note)}</p>` : ''}
+      ${conditions ? `<p><b>Điều kiện so sánh</b> ${esc(conditions)}</p>` : ''}
+      ${mixed ? `<p>Phí hợp đồng chung ${rate(row.break_even.percent*100)} của ${row.break_even.count} đơn thuộc các nhóm có thể so với ${esc(row.product)}. Mức này gộp nhiều nhóm, chưa phải báo giá riêng.</p>` : ''}
+      ${Object.hasOwn(row,'fee_reference') || !row.public_terms ? bankReference(row) : publishedRates(row)}
+      ${quoteForm(cohort, row, railIndex)}
       <small>${sources.map(esc).join(' · ')}</small>
     </details>`;
   }).join('');
-  if (!details && !cash) return card('Phương án VPBank', empty('Chưa có phương án thay thế có thể so sánh cho kênh này.'));
+  const additional = observedRails(metric, rows);
+  if (!details && !cash) return card('Biểu phí VPBank tham khảo', empty('Chưa có biểu phí tương ứng cho kênh này.')) + additional;
   return `<section class="ow-card ow-bank oc-alt">
-    <div class="ow-section"><h2>Phương án VPBank</h2>${badge('Chưa có báo giá')}</div>
+    <div class="ow-section"><h2>Biểu phí VPBank tham khảo</h2>${badge('Chưa có báo giá riêng')}</div>
     ${cash ? `<p><b>Tiền mặt · ${esc(item.metrics?.order_count?.value)} đơn</b> · Cửa hàng tự thu tiền. Không so với dịch vụ số.</p>` : ''}
-    ${details ? '<p class="ow-sub">So riêng từng nhóm thanh toán. Phí và thời gian tiền về của VPBank chưa được xác nhận. Số liệu hiện tại chỉ thuộc dữ liệu giả lập.</p>' : ''}
+    ${details ? '<p class="ow-sub">Phí và thời gian tiền về của VPBank chưa được xác nhận cho cửa hàng.</p>' : ''}
     ${details}
-  </section>`;
+    ${compareProviders(metric)}
+  </section>` + additional;
 }
 
 function preferences(item, label) {
@@ -170,12 +126,13 @@ function preferences(item, label) {
     <details class="oc-more">
       <summary>Điều Finora không biết${icon('chevron')}</summary>
       <p class="ow-foot">Chi phí chuyển đổi và khả năng đối chiếu từng giao dịch cần được xác nhận riêng.</p>
-      ${prose(item, item.questions_for_owner_vi, 'questions_for_owner_vi')}
+      ${agentList(item.questions_for_owner_vi)}
     </details>
   </section>`;
 }
 
 function strategy(item, label) {
+  const preference = item.selected || (item.options.includes(item.decision) ? item.decision : '');
   return `<section class="ow-card oc-strategy">
     <header class="ow-section"><h2>Quyết định của bạn</h2></header>
     <form id="ow-strategy">
@@ -183,7 +140,7 @@ function strategy(item, label) {
       <label class="ow-field">Chiến lược cho ${esc(label)}
         <select name="decision" required ${item.options.length ? '' : 'disabled'}>
           <option value="">${item.options.length ? 'Chọn một chiến lược' : 'Cần cập nhật đề xuất'}</option>
-          ${item.options.map(value => `<option value="${esc(value)}" ${value === item.selected ? 'selected' : ''}>${esc(decisions[value] || value)}</option>`).join('')}
+          ${item.options.map(value => `<option value="${esc(value)}" ${value === preference ? 'selected' : ''}>${esc(decisions[value] || value)}</option>`).join('')}
         </select>
       </label>
       <p class="ow-sub">Lựa chọn chỉ được lưu trong Finora. Kênh thu và dịch vụ hiện tại vẫn giữ nguyên.</p>
@@ -192,56 +149,69 @@ function strategy(item, label) {
   </section>`;
 }
 
-// Check potential excess charges before operational improvements and other shortfalls.
+
 export function preferredChannel(metrics, recs, key) {
-  const selected = metrics.channels.find(channel => channel.channel === key);
-  if (selected) return selected;
-  const candidates = recs.items.filter(item => !item.stale && metrics.channels.some(row => row.channel === item.channel));
-  const excess = item => item.metrics?.open_excess_vnd?.value || 0;
-  const amount = item => item.metrics?.open_shortfall_vnd?.value || 0;
-  candidates.sort((a,b) => excess(b) - excess(a) || Number(a.decision === 'keep') - Number(b.decision === 'keep') || amount(b) - amount(a));
-  return metrics.channels.find(channel => channel.channel === candidates[0]?.channel) || metrics.channels[0];
+  return metrics.channels.find(channel=>channel.channel===key) ||
+    opportunities(metrics,recs)[0]?.metric || metrics.channels[0];
 }
 
-export function prevention(metrics, recs, key, shopName, view = 'overview') {
-  const list = metrics.channels;
+export function prevention(metrics, recs, key, shopName, view = 'overview', requestedIssue = '') {
+  // Preview rows describe observations, never a published choice.
+  if (recs.preview) recs = {...recs, version:null, items:recs.items.map(item => ({
+    ...item, selected:null, decision:null, issue_plans:[], source:'preview', narrative:{}, verified_plan:null, board:null,
+  }))};
   const metric = preferredChannel(metrics, recs, key);
   if (view === 'overview' || !metric || metric.channel !== key)
-    return overview(metrics, recs, metric, shopName, metric ? comparison(list, metric, true) : empty('Chưa có dữ liệu kênh.'));
+    return overview(metrics, recs, shopName);
   const back = `<a class="ow-link oo-back" href="#owner-prevention">${icon('arrow')} Tất cả phương án</a>`;
-  const title = view === 'fees' ? 'Chi phí và thời gian nhận tiền' : view === 'growth' ? 'Mục tiêu doanh thu' : 'Phương án cho ' + metric.label;
+  const title = 'Phân tích và cải tiến · ' + metric.label;
   const heading = back + head(title, `${shopName} · ${date(metrics.start)} – ${date(metrics.end)}`);
   const item = recs.items.find(row => row.channel === metric.channel);
+  const fold = (id, title, content) => content ? `<details class="ow-card oc-fold" data-section="${id}">
+    <summary>${title} ${icon('chevron')}</summary>${content}</details>` : '';
   let plan;
-  if (!item || item.stale) {
+  if (!item || item.stale || item.freshness === 'needs_recheck') {
     plan = card('Chưa có đề xuất hiện hành', empty(item?.stale
       ? 'Dữ liệu đã thay đổi. Cần chạy lại phân tích trước khi chọn chiến lược.'
-      : 'Finora chưa có đề xuất đã phát hành cho kênh này.'));
+      : 'Finora chưa có đề xuất đã phát hành cho kênh này.')) + observedRails(metric, []);
   } else {
-    const settings = recs.version == null
+
+    const analyses = improvements(metric,item);
+    const selectable = analyses.filter(a=>a.selectable);
+    const choices = new Set(['keep',...selectable.map(a=>a.decision)]);
+    const options = (item.options || []).filter(option=>choices.has(option));
+    const strategyItem = {...item, options, selected:options.includes(item.selected) ? item.selected : null,
+      decision:selectable.find(a=>a.plan)?.decision};
+    const decision = selectable.length && strategyItem.options.length
+      ? `<div class="ow-stack">${strategy(strategyItem,metric.label)}
+        <div id="oc-trial">${trialPlan(item,metric.label,shopName,metrics,strategyItem.selected || strategyItem.decision || '')}</div></div>` : '';
+    const settings = recs.preview ? '' : recs.version == null
       ? card('Thông tin bổ sung', empty('Đây là bản tư vấn chỉ đọc. Chưa có phiên bản cho phép ghi lựa chọn.'))
-      : preferences(item, metric.label) + strategy(item, metric.label);
-    const choices = `<div class="oc-decision">${proposal(item, metric.label, shopName, metrics)}
-        <div class="ow-stack">${settings}</div>
-      </div>`;
-    const simulation = item.focus_segment?.method === 'CASH' && view === 'plan'
-      ? impact(item, metric.label, 'growth') : impact(item, metric.label, view);
-    const bank = alternative(item);
-    if (view === 'plan') plan = channelBoard(item,metric.label) + timingSummary([metric]) + channelAge(item,metric.label) + choices + bank +
-      (simulation ? `<details class="ow-card rb-details"><summary>Kịch bản giả định</summary>${simulation}</details>` : '');
-    else {
-      const link = `<a class="ow-btn primary" href="#owner-prevention/${encodeURIComponent(key)}/plan">Xem đề xuất cho ${esc(metric.label)} ${icon('arrow')}</a>`;
-      const advice = view === 'growth'
-        ? '<h2>Cách đọc mục tiêu</h2><p>Số đơn cần thêm dựa trên giá trị trung bình mỗi đơn trong kỳ. Chưa tính giá vốn và chi phí bán hàng.</p>'
-        : '<h2>Cách đọc kịch bản</h2><p>Phí là chi phí theo năm. Vốn dùng sớm hơn là khoản một lần, được tính riêng.</p>';
-      plan = `<div class="oi-impact">${simulation || card('Chưa đủ dữ liệu', empty('Cần thêm giao dịch để thử phương án này.'))}
-        <section class="ow-card oo-advice">${advice}${link}</section></div>${view === 'fees' ? bank : ''}`;
-    }
+      : `<div class="oc-decision">${preferences(item,metric.label)}${decision}</div>`;
+    const timing = timingSummary([metric]) + channelAge(item, metric.label);
+    // Open the requested issue first without changing the channel's strategy.
+    const requested = requestedIssue && analyses.find(a => issueKey(a.plan) === requestedIssue);
+    if (requested) analyses.unshift(...analyses.splice(analyses.indexOf(requested),1));
+    const boards = analyses.map(analysis=>analysisCard(metric,analysis,recs)+financialEvidence(metric,analysis,item)).join('');
+    // A fee scenario compares the same observed payments once, even when several
+    // independent causes affect those payments. It never replaces a remedy.
+    const rails = new Set(analyses.map(a=>a.rail).filter(Boolean));
+    const fees = [...rails].map(rail=>costComparison(item,rail)).join('');
+    const keep = item.decision === 'keep' && approvedRationale(item);
+    const summary = keep ? card([decisions.keep,segmentName(item)].filter(Boolean).join(' · '),
+      `<p>${agentText(keep)}</p>`, badge('Đề xuất AI')) : '';
+    plan = ((summary + boards) || card('Chưa có cải tiến đủ căn cứ',empty('Chưa có đề xuất đã duyệt cho kênh này.')))
+      + fold('decision',decision ? 'Mục tiêu và lựa chọn của cửa hàng' : 'Ưu tiên của cửa hàng',settings)
+      + fold('timing','Lịch tiền về và các khoản quá hạn',timing)
+      + fold('compare','Biểu phí và so sánh theo phương thức',fees + alternative(item,metric));
   }
+  // A new financial release can retire an opportunity while its earlier trial is still being measured.
+  if (!recs.preview && recs.version != null)
+    plan += fold('tracking','So sánh trước và sau cải tiến','<div data-strategy-tracking></div>');
   const reminders = recs.reminders?.length ? `<details class="ow-card wm-box" open>
     <summary>Ghi nhớ khi chọn phương án · ${esc(shopName)}</summary>
     ${recs.reminders.map(row => `<div><p>${esc(row.statement)}</p><small class="wm-help">Đã xác nhận bởi ${esc(row.confirmed_by)}${row.valid_to ? ' · Đến ' + date(row.valid_to.slice(0, 10)) : ''}</small></div>`).join('')}
     <p class="wm-help">Ghi nhớ để bạn tham khảo. Chọn mục tiêu trong Ưu tiên của cửa hàng để thay đổi đề xuất.</p>
   </details>` : '';
-  return heading + reminders + `<div class="ow-split oc-view"><div class="ow-stack" id="oc-plan">${plan}</div></div>`;
+  return heading + preparationNotice(recs) + reminders + `<div class="ow-split oc-view"><div class="ow-stack" id="oc-plan">${plan}</div></div>`;
 }

@@ -1,6 +1,7 @@
 """Thông tin đơn, hành trình tiền và biểu mẫu gửi đối tác, chiếu từ release và snapshot. Không đọc PII người mua."""
 from backend.contracts.trace import trace_orders
-from backend.financial_intelligence.matching import CAPTURE_OK
+from backend.financial_intelligence.forecast import charge_terms
+from backend.financial_intelligence.matching import CAPTURE_OK, build_index
 from backend.financial_intelligence.model import Dim
 from backend.investigation.remittance import reported_remittance
 
@@ -26,8 +27,7 @@ _REQUESTS = {
                         'bổ sung phần còn thiếu vào kỳ quyết toán tiếp theo.',
     'PAYOUT_NETTING': 'Bảng kê ghi nhận khoản phạt cho các đơn dưới đây. Vui lòng cung cấp điều khoản áp dụng, '
                       'cách tính và hạn khiếu nại. Xin xác nhận sàn căn cứ vào giờ bàn giao cho hãng vận chuyển '
-                      'hay giờ giao cho khách, kèm chứng từ ghi nhận mốc đó. Nếu đối chiếu cho thấy khấu trừ sai, '
-                      'đề nghị hoàn phần chênh lệch.',
+                      'hay giờ giao cho khách, kèm chứng từ ghi nhận mốc đó. Hiện chỉ yêu cầu xác minh chứng từ.',
     'FALSE_PAYMENT_SUCCESS': 'Cửa hàng ghi nhận đã thu các đơn dưới đây nhưng không thấy giao dịch thành công và không '
                              'có tiền về. Đề nghị xác nhận trạng thái từng giao dịch.',
     'CHARGEBACK': 'Cửa hàng bị trừ tiền do tranh chấp thẻ ở các đơn dưới đây. Đề nghị gửi mã lý do tranh chấp và hạn '
@@ -90,6 +90,7 @@ class OrderBook:
     def __init__(self, ctx, release):
         snap = ctx.snapshot
         self.ctx, self.release = ctx, release
+        self._charge_index = None
         self.orders = {o.key: o for o in snap.records('sales_orders') if o.merchant_id == release.merchant_id}
         self.states = {s.order_id: s for s in release.orders}
         self.traces = trace_orders(ctx, release)
@@ -130,6 +131,12 @@ class OrderBook:
             return None
         payments = self._payments(oid)
         captures = [p for p in payments if p.get('status') in CAPTURE_OK]
+        terms = {}
+        if len(captures) > 1:
+            if self._charge_index is None:
+                providers = frozenset(term.provider_code for term in self.ctx.policy.contracts)
+                self._charge_index = build_index(self.ctx.snapshot, providers, self.ctx.engine_config)
+            terms = charge_terms(self._charge_index, self.ctx.policy, order)
         partial = [p for p in payments if p.get('status') == 'partial']
         pay = (captures or partial or payments or [None])[0]
         shipments = self._linked(oid, 'cod_shipments')
@@ -163,7 +170,7 @@ class OrderBook:
             payable_vnd=order.get('customer_payable_vnd'),
             method=method, method_code=method_code, payment_status=_payment_status(state, pay, captures),
             txn_ref=pay.get('provider_txn_id') if len(payments) == 1 else None,
-            payments=[dict(id=p.key, txn_ref=p.get('provider_txn_id'),
+            payments=[dict(id=p.key, txn_ref=p.get('provider_txn_id'), **terms.get(p.key, {}),
                            at=_iso(p.get('completed_at') or p.get('initiated_at')), status=p.get('status'),
                            amount_vnd=p.get('amount_vnd'), fee_vnd=p.get('fee_vnd'), net_vnd=p.get('net_vnd'),
                            provider=PROVIDER.get(p.get('provider_code'), p.get('provider_code'))) for p in payments],
@@ -363,7 +370,13 @@ def case_detail(book, release, case, proposal):
     stuck = next((step for step in journey if step['status'] == 'bad'), None)
     amount = case['amount_at_stake_vnd']
     verification = (proposal or {}).get('action_kind') == 'request_data' or (
-        case['primary_code'] == 'FEE_OVERCHARGE' and any(o['net_assumption'] for o in orders))
+        case['primary_code'] == 'FEE_OVERCHARGE' and any(o['net_assumption'] for o in orders)) or (
+        not proposal and case['primary_code'] == 'PAYOUT_NETTING')
+    if single and proposal and proposal['action_kind'] == 'claim':
+        amount = proposal['recoverable_vnd']
+    elif not proposal and case.get('penalty_vnd') and case['primary_code'] != 'PAYOUT_NETTING':
+        # A mixed discrepancy isn't an amount the partner owes.
+        verification = True
     lines = [book.line(info, amount if single else info.get('adjustment_vnd'), refund=case['customer_money'],
                        verification=verification)
              for info in orders]
@@ -375,6 +388,8 @@ def case_detail(book, release, case, proposal):
         letter = 'Vui lòng xác nhận loại thẻ và biểu phí áp dụng. Chỉ đối chiếu chứng từ, chưa yêu cầu hoàn phí.'
     elif (proposal or {}).get('action_kind') == 'request_data':
         letter = draft.get('message') or draft.get('body') or 'Vui lòng bổ sung chứng từ gốc để đối chiếu.'
+    elif verification and case.get('penalty_vnd') and case['primary_code'] != 'PAYOUT_NETTING':
+        letter = 'Vui lòng xác nhận chi tiết từng khoản khấu trừ và điều khoản áp dụng trước khi xác định số tiền cần xử lý.'
     elif case['primary_code'] == 'COD_NOT_REMITTED' and (
             case.get('evidence_hold') or any(info['reported_remittance'] for info in orders)):
         letter = None

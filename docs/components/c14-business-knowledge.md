@@ -485,6 +485,10 @@ Thứ tự cắt khi trễ: S06 ablation đầy đủ → lịch sử H → Wils
 
 ## 12. Open decisions & cross-component sync
 
+**20/12/2026 · J02 và J04.** Cảnh báo tái diễn gộp các hồ sơ liên kết cùng lô đối soát trong từng nhóm lỗi, bên phụ trách và bước. Giữ mã hồ sơ riêng để truy vết. Cộng tiền theo mã ảnh hưởng C02. Báo cáo ghi Có chỉ cung cấp phần ròng từng đơn khi lô có đủ chi tiết và liên kết duy nhất đã cân. C13 bỏ phần đơn đã tính trong lô đang chọn. Xem [kiểm thử hai lô và số tiền](../quality/owner-review.md).
+
+**Thay đổi 20/12/2026.** Ghi nhớ gắn bên liên quan và phiên điều khoản. Khi phụ lục đã duyệt thay đổi phạm vi áp dụng, đánh dấu cần kiểm tra lại. Tách ghi nhận tiền tự nộp của chủ khỏi doanh thu và bằng chứng thu hồi.
+
 **17/12/2026 · [Cập nhật bản web](../reviews/finora-2026-12-17/product-upgrades.md).** C14 cho xem, xác nhận và ngừng dùng ghi nhớ theo cửa hàng. Tùy chọn hiển thị có phiên bản riêng theo tài khoản và cửa hàng. Chỉ ghi nhớ đúng vai trò và còn hiệu lực mới được gợi lại.
 
 ### Thay đổi ngày 17/12/2026 · M5 trong kiến trúc đang chạy

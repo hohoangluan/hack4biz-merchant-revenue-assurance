@@ -12,7 +12,9 @@ from backend.data_integration.service import ingest_package
 from backend.financial_intelligence.context import EvaluationContext
 from backend.financial_intelligence.engine import evaluate
 from backend.policy_catalog import build_policy
-from backend.presentation.owner import dashboard
+from backend.presentation.owner import channels, dashboard, recommendations
+from backend.prevention.api import apply_owner_context, recommend
+from backend.agents.fake import ScriptedLLM
 from backend.presentation.owner_position import cash_position, previous_period
 from backend.resolution import api as resolution
 from backend.shared_state.zones import InMemoryZoneStore
@@ -69,6 +71,31 @@ def test_open_cash_survives_period_change_and_is_scoped_to_selected_stores(demo,
     assert combined['transit_vnd'] == sum(day['amount_vnd'] for day in combined['schedule'])
 
 
+def test_statement_and_old_cod_stay_separate_from_the_order_cohort(demo):
+    shops = [{'id': 'MCH-018'}]
+    for period, numbers in [('28d', (3326000, 3391067, 1802268, 1511869)),
+                            ('7d', (1374000, 1390879, 240175, 1390879)), ('1d', (0, 0, 0, 0)),
+                            ('28d', (3326000, 3391067, 1802268, 1511869))]:
+        data = dashboard(demo, shops, shops, period, None)
+        totals = data['totals']
+        assert tuple(totals[k] for k in ('sales_vnd', 'due_vnd', 'received_vnd', 'within_vnd')) == numbers
+        assert totals['overdue_vnd'] == 0
+        cod = next(group for group in data['position']['groups'] if group['cause'] == 'COD_NOT_REMITTED')
+        jt = next(item for item in cod['stores'] if item['partner'] == 'J&T')
+        assert jt['ordered_on'] == '2026-09-02' and jt['amount_vnd'] == 418460
+        statement = data['bank_credits']
+        assert statement['total_vnd'] == sum(statement[k] for k in ('sales_credits_vnd', 'non_sales_vnd', 'unidentified_vnd'))
+        assert all(data['start'] <= row['day'] <= data['end'] for row in statement['items'])
+        if period == '7d':
+            assert statement['total_vnd'] == 320175 and statement['non_sales_vnd'] == 80000
+            interest, receipt = statement['items']
+            assert interest['statement_id'] == 'BNK-000902' and interest['source'] == 'bank_interest'
+            assert receipt['statement_id'] == 'BNK-000901' and receipt['amount_vnd'] == 240175
+            assert not any(row['editable'] for row in statement['items'])
+        if period == '1d':
+            assert not statement['items'] and not statement['total_vnd']
+
+
 def test_rail_mix_reconciles_to_each_store_and_excludes_transit_and_refunds(demo):
     shops = [{'id': 'MCH-018'}, {'id': 'MCH-011'}]
     for period in ('28d', '7d', '3d', '1d'):
@@ -83,6 +110,42 @@ def test_rail_mix_reconciles_to_each_store_and_excludes_transit_and_refunds(demo
             ('COD', 'JNT'): 1_723_585, ('VIETQR', 'VIETQR'): 100_000, ('ESCROW', 'SHOPEE'): 15_000,
         }
     assert data['stores'][0]['sales_mix'] == []
+
+
+def test_method_samples_and_priority_do_not_depend_on_model_choice(demo, monkeypatch, scripted_guard):
+    ctx, release = demo.binding('MCH-018')
+    web = next(row for row in channels(release, ctx)['channels'] if row['channel'] == 'WEB')
+    card = next(rail for rail in web['rails'] if rail['partner'] == 'ONEPAY')
+    metrics = card['metrics']
+    assert (card['start'], card['end']) == ('2026-09-12', '2026-11-12')
+    assert (metrics['match_rate']['numerator'], metrics['match_rate']['denominator']) == (6, 8)
+    fee = metrics['effective_fee_bps']
+    assert (fee['numerator'], fee['denominator'], fee['sample_size']) == (44717, 2152000, 8)
+    assert metrics['settlement_business_days']['sample_size'] == 6
+    assert metrics['settlement_business_days']['value'] == 2 and metrics['settlement_business_days_p90']['value'] == 3
+    assert card['over_20_vnd'] == 70000
+    assert next(rail for rail in web['rails'] if rail['partner'] == 'GHTK')['metrics']['effective_fee_bps']['value'] is None
+    with pytest.raises(PermissionError):
+        channels(release, demo.binding('MCH-011')[0])
+
+    ctx, release = demo.binding('MCH-011')
+    for goal in ('reconciliation', 'faster_receipts'):
+        results = []
+        for mode in ('off', 'cached'):
+            monkeypatch.setenv('FINORA_AI_MODE', mode)
+            store = InMemoryZoneStore()
+            apply_owner_context(store, 'MCH-011', {'WEB': {'goal': goal}})
+            choice = dict(type='function', function=dict(name='submit_improvement',
+                          arguments='{"decision":"keep","rationale_vi":"Chưa đủ căn cứ để đổi cách thu."}'))
+            llm = ScriptedLLM({'prevention':[{'tool_calls': [choice]}] * 4})
+            recommend(store, ctx, release, llm)
+            web = next(row for row in recommendations(store, release)['items'] if row['channel'] == 'WEB')
+            assert (web['source'] == 'ai') == (mode == 'cached')
+            results.append(web['review_priorities'])
+        assert results[0] == results[1]
+        checkout = [(task['partner'], task['amount_vnd'], task['affected']) for task in results[0] if task['method'] != 'COD']
+        expected = [('VIETQR', 100000, 1), ('MOMO', 4264, 2)]
+        assert checkout == (expected if goal == 'faster_receipts' else expected[::-1])
 
 
 def test_unlinked_payment_does_not_assign_shortfall_to_a_provider(demo):

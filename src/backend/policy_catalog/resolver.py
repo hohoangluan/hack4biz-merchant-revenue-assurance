@@ -265,6 +265,7 @@ def resolve_case(policy: PolicySnapshot, snapshot: NormalizedDataSnapshot, case:
             path['next_step'] = path['decision']['instruction']
             path['evidence'] = list(dict.fromkeys([*path['evidence'], *path['decision']['checklist']]))
         paths.append(path)
+        first_claim = len(claims)
         if path['deadline_status'] != 'not_applicable':
             deadline_missing = [path['deadline_missing']] if path['deadline_missing'] else []
             path['missing'].extend([*path['right_missing'], *deadline_missing])
@@ -275,6 +276,9 @@ def resolve_case(policy: PolicySnapshot, snapshot: NormalizedDataSnapshot, case:
         elif code != 'IN_TRANSIT' or not claims:
             claims.append(_claim('process', 'Bước kiểm tra nội bộ', path['next_step'], sources,
                                  [] if cause else ['Chứng từ xác định nguyên nhân']))
+        if len(codes) > 1:
+            for claim in claims[first_claim:]:
+                claim['path_code'] = code
     return dict(case_key=case.case_key, policy_id=policy.policy_id, release_id=case.release_id,
                 as_of=as_of.isoformat(), claims=claims, contracts=contracts, resolution_paths=paths, changes=changes,
-                fallback_summary=paths[0]['next_step'])
+                fallback_summary='\n'.join(dict.fromkeys(path['next_step'] for path in paths)))

@@ -63,6 +63,7 @@ function timeReport(item, owner) {
 function result(item, owner) {
   return `<section class="st-result"><h3>${scope(item)} · ${esc(decisions[item.decision] || item.decision)}</h3>
     <p>${actions[item.action]} · ${esc(item.started_by)} xác nhận bắt đầu ${date(item.start)} · Dữ liệu đến ${date(item.measured_on)}</p>
+    ${item.monitoring ? '<small>Đã cập nhật từ dữ liệu mới nhập. Chênh lệch giữa hai kỳ chưa chứng minh nguyên nhân.</small>' : ''}
     ${comparison(item.metrics)}
     ${timeReport(item, owner)}
     <details class="st-method"><summary>Lịch sử theo dõi (${item.history.length})</summary>

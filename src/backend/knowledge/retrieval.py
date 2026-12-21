@@ -3,6 +3,8 @@ from collections import Counter
 from collections.abc import Mapping
 
 from backend.contracts import CaseRef, PatternAlert, SimilarCase
+from backend.governance.agreements import records
+from .amendments import relevant_versions
 from backend.shared_state.errors import DatabaseUnavailable
 from backend.shared_state.zones import ZoneStore
 
@@ -70,6 +72,7 @@ def _search(store: ZoneStore, merchant_id: str, subject: Mapping | None, as_of: 
             if stamp <= cutoff:
                 feedback[row["item_id"], row["item_version"]] += 1
         entries = store.list(ZONE, "item", merchant_id)
+        clauses = records(store, merchant_id) if any(e['payload'].get('tier') == 'verified' for e in entries) else []
     except _READ_ERRORS:
         _unavailable(degraded)
         return []
@@ -96,7 +99,10 @@ def _search(store: ZoneStore, merchant_id: str, subject: Mapping | None, as_of: 
         unconfirmed_note = item["tier"] == "verified" and (
             item["version"] < 2 or not item.get("source_refs") or not item.get("confirmed_by")
             or item.get("evidence_basis") != "human_confirmed")
-        review = bool(count or item.get("needs_review") or unconfirmed_note)
+        changed = (item['tier'] == 'verified' and item['status'] == 'active' and
+                   item.get('_agreement_versions', {}) != relevant_versions(
+                       clauses, item['subject'], item.get('source_refs', ())))
+        review = bool(count or item.get("needs_review") or unconfirmed_note or changed)
         orphan_outcome = item.get("created_by") == "resolution" and not item["subject"].get("case_key")
         usable = item["status"] == "active" and item["tier"] in _TIER_RANK and not review and not orphan_outcome
         if usable_only and not usable:
@@ -106,6 +112,8 @@ def _search(store: ZoneStore, merchant_id: str, subject: Mapping | None, as_of: 
             continue
         output = {**public(item), "usable_as_context": usable, "needs_review": review,
                   "negative_transfer_count": count}
+        if changed:
+            output['review_reason'] = 'contract_amended'
         if item.get("can_suggest_wait") and (item["tier"] != "observed" or not item.get("independent_receipt_count")):
             output["can_suggest_wait"] = False
         ranked.append((_TIER_RANK.get(item["tier"], len(_TIER_RANK)), -len(fields), item["item_id"], output))

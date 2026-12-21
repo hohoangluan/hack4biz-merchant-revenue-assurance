@@ -1,0 +1,507 @@
+{
+  "A": {
+    "ORD-80006": {
+      "case": "P06",
+      "arm": "live",
+      "audit": {
+        "calls": 8,
+        "investigation": "ai",
+        "stop": "completed",
+        "explanation": "ai",
+        "recovery": "ai",
+        "recovery_stop": "completed",
+        "fields": {
+          "checklist_additions_vi.0": {
+            "source": "ai"
+          },
+          "checklist_additions_vi.1": {
+            "reason": "asserts_action_taken",
+            "source": "fallback"
+          },
+          "checklist_additions_vi.2": {
+            "source": "ai"
+          },
+          "draft_message_vi": {
+            "reason": "asserts_action_taken",
+            "source": "fallback"
+          },
+          "rationale_vi": {
+            "source": "ai"
+          },
+          "rejected_vi": {
+            "reason": "no_other_eligible_option",
+            "source": "fallback"
+          }
+        },
+        "investigation_guard": "pass",
+        "review": "pass",
+        "held": false,
+        "action": "refund",
+        "amount": 500000,
+        "signatures": 2
+      }
+    },
+    "ORD-9410": {
+      "case": "H01",
+      "arm": "control",
+      "audit": {
+        "control": true
+      }
+    },
+    "ORD-80039": {
+      "case": "C08",
+      "arm": "off",
+      "audit": {
+        "calls": 0,
+        "investigation": "fallback",
+        "stop": "disabled",
+        "explanation": null,
+        "recovery": "fallback",
+        "recovery_stop": "disabled",
+        "fields": {
+          "checklist_additions_vi.0": {
+            "reason": "disabled",
+            "source": "fallback"
+          },
+          "draft_message_vi": {
+            "reason": "disabled",
+            "source": "fallback"
+          },
+          "rationale_vi": {
+            "reason": "disabled",
+            "source": "fallback"
+          },
+          "rejected_vi": {
+            "reason": "no_other_eligible_option",
+            "source": "fallback"
+          }
+        },
+        "investigation_guard": null,
+        "review": null,
+        "held": false,
+        "action": "claim",
+        "amount": 550450,
+        "signatures": 1
+      }
+    },
+    "ORD-80001": {
+      "case": "P01",
+      "arm": "control",
+      "audit": {
+        "control": true
+      }
+    },
+    "ORD-80016": {
+      "case": "R10",
+      "arm": "off",
+      "audit": {
+        "calls": 0,
+        "investigation": "fallback",
+        "stop": "disabled",
+        "explanation": null,
+        "recovery": "fallback",
+        "recovery_stop": "disabled",
+        "fields": {
+          "checklist_additions_vi": {
+            "reason": "not_applicable",
+            "source": "fallback"
+          },
+          "draft_message_vi": {
+            "reason": "not_applicable",
+            "source": "fallback"
+          },
+          "rationale_vi": {
+            "reason": "disabled",
+            "source": "fallback"
+          },
+          "rejected_vi": {
+            "reason": "no_other_eligible_option",
+            "source": "fallback"
+          }
+        },
+        "investigation_guard": null,
+        "review": null,
+        "held": false,
+        "action": "wait_and_recheck",
+        "amount": 0,
+        "signatures": 0
+      }
+    },
+    "ORD-80007": {
+      "case": "R01",
+      "arm": "off",
+      "audit": {
+        "calls": 0,
+        "investigation": "fallback",
+        "stop": "disabled",
+        "explanation": null,
+        "recovery": "fallback",
+        "recovery_stop": "disabled",
+        "fields": {
+          "checklist_additions_vi.0": {
+            "reason": "disabled",
+            "source": "fallback"
+          },
+          "draft_message_vi": {
+            "reason": "disabled",
+            "source": "fallback"
+          },
+          "rationale_vi": {
+            "reason": "disabled",
+            "source": "fallback"
+          },
+          "rejected_vi": {
+            "reason": "no_other_eligible_option",
+            "source": "fallback"
+          }
+        },
+        "investigation_guard": null,
+        "review": null,
+        "held": false,
+        "action": "refund",
+        "amount": 931000,
+        "signatures": 2
+      }
+    },
+    "ORD-80037": {
+      "case": "C06",
+      "arm": "live",
+      "audit": {
+        "calls": 9,
+        "investigation": "ai",
+        "stop": "completed",
+        "explanation": "ai",
+        "recovery": "ai",
+        "recovery_stop": "completed",
+        "fields": {
+          "checklist_additions_vi.0": {
+            "source": "ai"
+          },
+          "checklist_additions_vi.1": {
+            "source": "ai"
+          },
+          "checklist_additions_vi.2": {
+            "source": "ai"
+          },
+          "draft_message_vi": {
+            "source": "ai"
+          },
+          "rationale_vi": {
+            "source": "ai"
+          },
+          "rejected_vi": {
+            "reason": "no_other_eligible_option",
+            "source": "fallback"
+          }
+        },
+        "investigation_guard": "pass",
+        "review": "pass",
+        "held": false,
+        "action": "claim",
+        "amount": 530750,
+        "signatures": 1
+      }
+    },
+    "ORD-80003": {
+      "case": "P03",
+      "arm": "control",
+      "audit": {
+        "control": true
+      }
+    },
+    "ORD-9619": {
+      "case": "H02",
+      "arm": "control",
+      "audit": {
+        "control": true
+      }
+    },
+    "ORD-80011": {
+      "case": "R05",
+      "arm": "live",
+      "audit": {
+        "calls": 8,
+        "investigation": "ai",
+        "stop": "completed",
+        "explanation": "engine_review_facts",
+        "recovery": "ai",
+        "recovery_stop": "completed",
+        "fields": {
+          "checklist_additions_vi": {
+            "reason": "not_applicable",
+            "source": "fallback"
+          },
+          "draft_message_vi": {
+            "reason": "not_applicable",
+            "source": "fallback"
+          },
+          "rationale_vi": {
+            "source": "ai"
+          },
+          "rejected_vi": {
+            "reason": "no_other_eligible_option",
+            "source": "fallback"
+          }
+        },
+        "investigation_guard": "pass",
+        "review": "pass",
+        "held": false,
+        "action": "wait_and_recheck",
+        "amount": 0,
+        "signatures": 0
+      }
+    }
+  },
+  "B": {
+    "ORD-80011": {
+      "case": "R05",
+      "arm": "off",
+      "audit": {
+        "calls": 0,
+        "investigation": "fallback",
+        "stop": "disabled",
+        "explanation": null,
+        "recovery": "fallback",
+        "recovery_stop": "disabled",
+        "fields": {
+          "checklist_additions_vi": {
+            "reason": "not_applicable",
+            "source": "fallback"
+          },
+          "draft_message_vi": {
+            "reason": "not_applicable",
+            "source": "fallback"
+          },
+          "rationale_vi": {
+            "reason": "disabled",
+            "source": "fallback"
+          },
+          "rejected_vi": {
+            "reason": "no_other_eligible_option",
+            "source": "fallback"
+          }
+        },
+        "investigation_guard": null,
+        "review": null,
+        "held": false,
+        "action": "wait_and_recheck",
+        "amount": 0,
+        "signatures": 0
+      }
+    },
+    "ORD-9619": {
+      "case": "H02",
+      "arm": "control",
+      "audit": {
+        "control": true
+      }
+    },
+    "ORD-80003": {
+      "case": "P03",
+      "arm": "control",
+      "audit": {
+        "control": true
+      }
+    },
+    "ORD-80037": {
+      "case": "C06",
+      "arm": "off",
+      "audit": {
+        "calls": 0,
+        "investigation": "fallback",
+        "stop": "disabled",
+        "explanation": null,
+        "recovery": "fallback",
+        "recovery_stop": "disabled",
+        "fields": {
+          "checklist_additions_vi.0": {
+            "reason": "disabled",
+            "source": "fallback"
+          },
+          "draft_message_vi": {
+            "reason": "disabled",
+            "source": "fallback"
+          },
+          "rationale_vi": {
+            "reason": "disabled",
+            "source": "fallback"
+          },
+          "rejected_vi": {
+            "reason": "no_other_eligible_option",
+            "source": "fallback"
+          }
+        },
+        "investigation_guard": null,
+        "review": null,
+        "held": false,
+        "action": "claim",
+        "amount": 530750,
+        "signatures": 1
+      }
+    },
+    "ORD-80007": {
+      "case": "R01",
+      "arm": "live",
+      "audit": {
+        "calls": 8,
+        "investigation": "ai",
+        "stop": "completed",
+        "explanation": "ai",
+        "recovery": "ai",
+        "recovery_stop": "completed",
+        "fields": {
+          "checklist_additions_vi.0": {
+            "source": "ai"
+          },
+          "checklist_additions_vi.1": {
+            "source": "ai"
+          },
+          "checklist_additions_vi.2": {
+            "source": "ai"
+          },
+          "draft_message_vi": {
+            "source": "ai"
+          },
+          "rationale_vi": {
+            "source": "ai"
+          },
+          "rejected_vi": {
+            "reason": "no_other_eligible_option",
+            "source": "fallback"
+          }
+        },
+        "investigation_guard": "pass",
+        "review": "pass",
+        "held": false,
+        "action": "refund",
+        "amount": 931000,
+        "signatures": 2
+      }
+    },
+    "ORD-80016": {
+      "case": "R10",
+      "arm": "live",
+      "audit": {
+        "calls": 9,
+        "investigation": "ai",
+        "stop": "completed",
+        "explanation": "engine_review_facts",
+        "recovery": "ai",
+        "recovery_stop": "completed",
+        "fields": {
+          "checklist_additions_vi": {
+            "reason": "not_applicable",
+            "source": "fallback"
+          },
+          "draft_message_vi": {
+            "reason": "not_applicable",
+            "source": "fallback"
+          },
+          "rationale_vi": {
+            "source": "ai"
+          },
+          "rejected_vi": {
+            "reason": "no_other_eligible_option",
+            "source": "fallback"
+          }
+        },
+        "investigation_guard": "pass",
+        "review": "pass",
+        "held": false,
+        "action": "wait_and_recheck",
+        "amount": 0,
+        "signatures": 0
+      }
+    },
+    "ORD-80001": {
+      "case": "P01",
+      "arm": "control",
+      "audit": {
+        "control": true
+      }
+    },
+    "ORD-80039": {
+      "case": "C08",
+      "arm": "live",
+      "audit": {
+        "calls": 9,
+        "investigation": "ai",
+        "stop": "completed",
+        "explanation": "ai",
+        "recovery": "ai",
+        "recovery_stop": "completed",
+        "fields": {
+          "checklist_additions_vi.0": {
+            "source": "ai"
+          },
+          "checklist_additions_vi.1": {
+            "source": "ai"
+          },
+          "checklist_additions_vi.2": {
+            "source": "ai"
+          },
+          "draft_message_vi": {
+            "source": "ai"
+          },
+          "rationale_vi": {
+            "reason": "ungrounded_date",
+            "source": "fallback"
+          },
+          "rejected_vi": {
+            "reason": "no_other_eligible_option",
+            "source": "fallback"
+          }
+        },
+        "investigation_guard": "pass",
+        "review": "pass",
+        "held": false,
+        "action": "claim",
+        "amount": 550450,
+        "signatures": 1
+      }
+    },
+    "ORD-9410": {
+      "case": "H01",
+      "arm": "control",
+      "audit": {
+        "control": true
+      }
+    },
+    "ORD-80006": {
+      "case": "P06",
+      "arm": "off",
+      "audit": {
+        "calls": 0,
+        "investigation": "fallback",
+        "stop": "disabled",
+        "explanation": null,
+        "recovery": "fallback",
+        "recovery_stop": "disabled",
+        "fields": {
+          "checklist_additions_vi.0": {
+            "reason": "disabled",
+            "source": "fallback"
+          },
+          "draft_message_vi": {
+            "reason": "disabled",
+            "source": "fallback"
+          },
+          "rationale_vi": {
+            "reason": "disabled",
+            "source": "fallback"
+          },
+          "rejected_vi": {
+            "reason": "no_other_eligible_option",
+            "source": "fallback"
+          }
+        },
+        "investigation_guard": null,
+        "review": null,
+        "held": false,
+        "action": "refund",
+        "amount": 500000,
+        "signatures": 2
+      }
+    }
+  }
+}

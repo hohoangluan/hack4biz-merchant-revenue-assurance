@@ -10,6 +10,10 @@ KEY = 'ORD-00373'
 def test_work_assignment(stack):  # noqa: F811
     base = stack['url']
     _, before = call(base, ROOT + '/workspace?work=1')
+    assert {item['account_id'] for item in before['work']['recipients']} == {'ACC-MAI', 'ACC-KHOA'}
+    assert all(set(item) == {'account_id', 'name'} for item in before['work']['recipients'])
+    _, owner = call(base, ROOT + '/workspace?work=1', actor='ACC-LEHA')
+    assert not owner['work']['recipients']
     body = dict(case_key=KEY, release_id=before['release_id'], version=0, recipient='ACC-KHOA',
                 case_version=before['work']['cases'][KEY], due=before['as_of'], note='Rà lại giao dịch gốc')
     for patch, code in [

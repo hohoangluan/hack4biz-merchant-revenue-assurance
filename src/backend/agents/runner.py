@@ -78,12 +78,14 @@ def run_agent(prompt: Prompt, *, merchant_id: str, context: dict, schema: dict,
               fallback: Callable[[str], dict], tools: Collection[ReadTool] = (), llm: LLM | None = None,
               cache: AgentCache | None = None, case_version: str = '', knowledge_snapshot_version: str = '',
               policy_version: str = '', mode: AiMode | None = None, timeout: float | None = None,
-              known_pii: Collection[str] = ()) -> AgentResult:
-    """Return checked JSON or a deterministic caller-defined fallback."""
+              known_pii: Collection[str] = (), output_tool: str | None = None) -> AgentResult:
+    """Return checked JSON from content or a single required submission, never execute that submission."""
     mode = ai_mode() if mode is None else mode
     timeout = agent_timeout() if timeout is None else timeout
     if mode not in ('cached', 'live', 'off') or not merchant_id or timeout <= 0:
         raise ValueError('invalid agent runtime configuration')
+    if output_tool is not None and (not output_tool or tools):
+        raise ValueError('a submission requires one named output tool and no read tools')
     trace: dict = {'tools': [], 'rounds': 0, 'stop_reason': ''}
     sensitive = set(known_pii) | pii_values(context)
     model, key = None, None
@@ -105,7 +107,9 @@ def run_agent(prompt: Prompt, *, merchant_id: str, context: dict, schema: dict,
     if llm is None:
         return fail('model_unavailable')
     model = llm.model
-    key = cache_key(prompt.agent, case_version, knowledge_snapshot_version, policy_version, prompt.prompt_version, model)
+    # A legacy free-text answer cannot satisfy a new required submission.
+    cache_agent = f'{prompt.agent}:{output_tool}' if output_tool else prompt.agent
+    key = cache_key(cache_agent, case_version, knowledge_snapshot_version, policy_version, prompt.prompt_version, model)
     use_cache = mode == 'cached' and cache is not None and bool(case_version)
     if use_cache:
         try:
@@ -119,6 +123,11 @@ def run_agent(prompt: Prompt, *, merchant_id: str, context: dict, schema: dict,
     if len(bounded) != len(tools):
         raise ValueError('duplicate tool names')
     definitions = [tool.definition() for tool in tools]
+    if output_tool:
+        definitions.append(dict(type='function', function=dict(
+            name=output_tool, parameters=schema,
+            description=('Submit a batch of read-only questions to the Policy Agent.' if output_tool == 'ask_policy'
+                         else 'Submit one complete recommendation for independent review. This does not execute it.'))))
     safe_context = mask_pii(context, known_values=sensitive, authored='guard')
     messages = [{'role': 'system', 'content': prompt.system},
                 {'role': 'user', 'content': json.dumps(safe_context, ensure_ascii=False)}]
@@ -143,10 +152,19 @@ def run_agent(prompt: Prompt, *, merchant_id: str, context: dict, schema: dict,
             if time.monotonic() >= deadline:
                 return fail('timeout')
             calls = reply.get('tool_calls')
-            if not calls:
-                payload = mask_pii(_object(reply.get('content')), known_values=sensitive, authored='scan')
+            if output_tool or not calls:
+                if output_tool:
+                    if (not isinstance(calls, list) or len(calls) != 1 or calls[0].get('type') != 'function'
+                            or calls[0]['function']['name'] != output_tool):
+                        return fail('invalid_response')
+                    raw = calls[0]['function']['arguments']
+                else:
+                    raw = reply.get('content')
+                payload = mask_pii(_object(raw), known_values=sensitive, authored='scan')
                 if not check_schema(payload, schema) or not _in_scope(payload, merchant_id):
                     return fail('validation_failed')
+                if output_tool:
+                    trace['tools'].append(dict(tool=output_tool, ref=None, status='ok'))
                 trace['stop_reason'] = 'completed'
                 if use_cache:
                     try:

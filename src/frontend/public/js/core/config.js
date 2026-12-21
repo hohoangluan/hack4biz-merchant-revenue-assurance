@@ -13,7 +13,7 @@ const types = { received: ['Đã nhận', 'good'], transit: ['Đang về', 'info
 const extendedTools = false;
 const nav = { overview: ['Tổng quan', 'overview'], workspace: ['Đối soát', 'recovery'],
   followup: ['Theo dõi', 'calendar'], 'policy-sources': ['Nguồn dữ liệu', 'data'],
-  ...(extendedTools ? { improvements: ['Đề xuất cải thiện', 'prevention'] } : {}) };
+  improvements: ['Cải tiến vận hành', 'prevention'] };
 const people = { owner: ['Lê Hà', 'Chủ cửa hàng', 'LH'], accountant: ['Nguyễn Thu Mai', 'Kế toán', 'TM'], accountant2: ['Phạm Minh Khoa', 'Kế toán duyệt thứ hai', 'MK'] };
 
 const filters = { all: ['Tất cả', Object.keys(stages)], verify: ['Cần xác minh', ['detected', 'needs', 'unresolved']], approvals: ['Chờ duyệt', ['awaiting', 'approved']], follow: ['Theo dõi', ['handed', 'monitoring', 'watch']], done: ['Hoàn tất', ['resolved']] };
@@ -27,7 +27,8 @@ function canonicalHash(hash) {
   return hash.replace(/^#owner-optimize(?=\/|$)/, '#owner-prevention');
 }
 
-const isOwnerRoute = hash => /^#owner(?:-(?:approvals|stores|prevention(?:\/[\w-]+\/(?:plan|fees|growth))?|consent|sources))?$/.test(hash);
+const isOwnerRoute = hash => /^#owner(?:-(?:approvals|progress|stores|prevention(?:\/[\w-]+\/(?:plan|fees|growth))?|consent|sources))?$/.test(hash) ||
+  /^#owner-prevention\/[\w-]+\/plan(?:\/[\w%-]+){3}$/.test(hash);
 
 Finora.config = { extendedTools, stages, evidenceNames, types, nav, people, filters, stepIcon, canonicalHash, isOwnerRoute };
 })(window.Finora);

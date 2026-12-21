@@ -16,6 +16,7 @@
       : transit ? 'Sao kê ghi có đủ tiền và khớp bảng kê.'
       : 'Chứng từ mới giải thích đủ chênh lệch và số dư cần đối chiếu đã hết.';
     const next = pending ? 'Chờ kết quả hoàn ở kênh gốc, tránh lập lệnh trùng.'
+      : item.review_blocked || item.policy_stale ? 'Tạm dừng ký. Kiểm tra chứng từ và lập lại đề xuất.'
       : item.status === 'awaiting_approval' ? 'Kiểm tra chữ ký còn thiếu trong hồ sơ.'
       : item.status === 'approved' ? 'Kiểm tra bản đã duyệt trước khi bàn giao mô phỏng.'
       : ['awaiting_response', 'sent_simulated'].includes(item.status) ? 'Kiểm tra và ghi nhận phản hồi của đối tác.'
@@ -36,7 +37,8 @@
     const { merchant_id: mid, release_id: release, work } = workspace;
     const me = Finora.identity?.id, path = `/api/merchants/${encodeURIComponent(mid)}/assignments`;
     const assignments = work?.assignments || {}, cases = work?.cases || {};
-    const team = (Finora.demoPrincipals || []).filter(p => p.roles?.[mid] === 'accountant');
+    const team = Array.isArray(work?.recipients) ? work.recipients :
+      (Finora.demoPrincipals || []).filter(p => p.roles?.[mid] === 'accountant');
     const canSave = !!work && !workspace.degraded?.length && team.some(p => p.account_id === me);
     const names = Object.fromEntries(team.map(p => [p.account_id, p.name + (p.account_id === me ? ' (tôi)' : '')]));
     const drafts = new Map();
@@ -86,9 +88,9 @@
         · ${scope}</small><p>${esc(entry.note)}</p></div>`;
     };
 
-    function editor(key) {
+    function editor(key, update = false) {
       const shift = key === 'shift', prev = saved(key);
-      const draft = drafts.get(key) || {};
+      const draft = drafts.get(key) || (update && prev ? prev : {});
       const recipient = draft.recipient || prev?.recipient || '';
       const due = draft.due ?? (prev?.due >= today ? prev.due : today);
       const history = prev ? `<button type="button" class="fu-link" data-dw-history="${esc(key)}">Lịch sử (${prev.version})${ic('down')}</button>
@@ -196,7 +198,7 @@
           ...(shift ? { start, end, group, basis, note: memo } : { case_version: cases[key] }) };
         if (!body.note.trim()) {
           status.textContent = shift ? 'Nhập ghi chú cho ca sau ở trên.' : 'Nhập việc cần làm.';
-          page.querySelector(shift ? '[data-fu-field=memo]' : 'details[open] [name=note]')?.focus();
+          (shift ? page.querySelector('[data-fu-field=memo]') : form.elements.note)?.focus();
           return;
         }
         if (button.disabled) return;
@@ -224,7 +226,7 @@
         }
       });
     }
-    return { controls, render, canSave, bind, assigned, handover };
+    return { controls, render, canSave, bind, assigned, handover, editor };
   }
   Finora.views.dailyWork = { create };
 })(window.Finora);

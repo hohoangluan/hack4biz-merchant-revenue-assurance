@@ -53,7 +53,7 @@ def routes(api: FinoraApi) -> list[Route]:
                         raise HttpError(409, 'proposal release is no longer current')
                     args = (store, mid, principal, item['key'], body['version'], body.get('note', ''))
                     if operation == 'approve':
-                        record = lifecycle.approve(*args, release=release,
+                        record = lifecycle.approve(*args, release=release, resolve_approver=api.principal,
                                                    refund_verification=body.get('refund_verification'))
                     else:
                         record = lifecycle.reject(*args)
@@ -68,25 +68,34 @@ def routes(api: FinoraApi) -> list[Route]:
                     return {'handoff': lifecycle.handoff(store, mid, principal, case_key, release,
                                                          expected_proposal=(proposal_id, version),
                                                          resolve_approver=api.principal).to_dict()}
-                if operation == 'get':
-                    ctx, release = bind(mid)
-                    lifecycle.evaluate_outcomes(store, release, ctx=ctx)
-                    lifecycle.sync_cases(store, release)
-                case = lifecycle.get_case(store, mid, case_key, principal)
-                if case is None:
-                    raise HttpError(404, 'case not found')
                 if operation == 'audit':
+                    if lifecycle.get_case(store, mid, case_key, principal) is None:
+                        raise HttpError(404, 'case not found')
                     values = query.get('version')
                     if query and (set(query) != {'version'} or len(values) != 1 or not values[0].isdecimal()
                                   or len(values[0]) > 9 or int(values[0]) < 1):
                         raise HttpError(400, 'invalid audit version')
                     return {'audit': case_audit(store, mid, case_key, int(values[0]) if values else None)}
+                ctx, release = bind(mid)
+                lifecycle.evaluate_outcomes(store, release, ctx=ctx)
+                lifecycle.sync_cases(store, release)
                 if operation == 'progress':
-                    if (set(body) - {'status', 'note'} or not isinstance(body.get('status'), str)
+                    binding = {'handoff_id', 'release_id'}
+                    supplied = (binding | {'credit_ref'}).intersection(body)
+                    if (set(body) - {'status', 'note', 'partner_reference', 'credit_ref'} - binding
+                            or supplied and not binding <= supplied
+                            or any(not isinstance(body[k], str) or not body[k] for k in supplied)
+                            or not isinstance(body.get('status'), str)
                             or not isinstance(body.get('note', ''), str)):
                         raise HttpError(400, 'provide a progress status and optional text note')
-                    return {'progress': lifecycle.report_progress(store, mid, principal, case_key, body['status'],
-                                                                  body.get('note', ''))}
+                    return {'progress': lifecycle.report_progress(
+                        store, mid, principal, case_key, body['status'], body.get('note', ''),
+                        partner_reference=body.get('partner_reference'), ctx=ctx, release=release,
+                        observed=(body['handoff_id'], body['release_id']) if 'handoff_id' in body else None,
+                        credit_ref=body.get('credit_ref'))}
+                case = lifecycle.get_case(store, mid, case_key, principal, ctx=ctx, release=release)
+                if case is None:
+                    raise HttpError(404, 'case not found')
                 return {'case': case}
             except KeyError as exc:
                 raise HttpError(404, 'case not found') from exc

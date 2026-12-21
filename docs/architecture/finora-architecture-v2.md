@@ -43,7 +43,7 @@ Lớp nền:  F1 Data Platform · F2 Policy & Grounding · F3 Trust · F4 Agent 
 | M1 Reconciliation | C02 | Detection | `reconciliation` |
 | M2 Investigation | C03 + C04 | Investigation | `investigation` |
 | M3 Case Resolution | C05 + C06 | Resolution + Tracking | `cases` |
-| M4 Improvement | C07 + C08 | Prevention & Improvement | `improvement` |
+| M4 Improvement | C07 (gồm các phép so sánh trước đây ở C08) | Prevention & Improvement | `improvement` |
 | M5 Business Knowledge | C14 + Z8 + hồ sơ + tùy chọn | Business Memory | `knowledge` |
 | F1 Data Platform | C01 + C09 | Data | `data` |
 | F2 Policy & Grounding | C12 | Grounding | `policy` |
@@ -132,6 +132,8 @@ Mỗi module mô tả phần mình sở hữu gì, nhận gì, phát gì, không
 **Thứ tự quyết định.** F4 gắn báo cáo M2 và `resolution_paths[]` của F2 **trước** khi Recovery lọc. Lọc theo điều kiện trước, xếp hạng sau. Trước khi dùng lại nháp, kiểm lại số còn mở với M1. Bù một phần thì giữ phần còn lại.
 
 ### M4 Improvement · Prevention & Improvement
+
+**Quyết định ngày 20/12.** Bỏ khối Strategy & Simulation độc lập. Khuyến nghị kênh, đối chiếu báo giá VPBank và kiểm lại kết quả dùng chung dữ liệu, quyền và vòng đời phương án trong M4. Phép tính nằm trong `prevention`. C02 giữ số quan sát, mô hình chỉ diễn giải. Giao diện chủ bỏ các máy tính giả định phí và tăng doanh thu. Phân tích độ nhạy của dự án ngân hàng ở mô hình tài chính vẫn tách riêng.
 
 **Câu hỏi:** cần đổi gì để kỳ sau ít lỗi hơn, và đổi rồi có hiệu quả thật không?
 

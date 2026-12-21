@@ -1,6 +1,7 @@
 import { esc, icon, money, date, badge, head, button, empty, art } from './owner-ui.js';
-import { approvalBoard } from '../components/recommendation-board.js';
+import { approvalBoard, narrativeSources } from '../components/recommendation-board.js';
 import { decisionReview } from '../components/decision-review.js';
+import { agentText } from '../components/agent-text.js';
 import { amendment, referenceCard } from './amendments.js';
 
 export const amendmentDecisions = {
@@ -70,10 +71,12 @@ function solution(item) {
 }
 
 function amount(item) {
+  if (item.next_action === 'request_data') return money(item.amount_vnd);
   return item.amount_basis === 'none' ? 'Không áp dụng' : money(item.amount_vnd);
 }
 
 function label(item) {
+  if (item.next_action === 'request_data') return 'Yêu cầu thanh toán';
   if (item.next_action === 'refund') return 'Cần hoàn khách';
   if (item.next_action === 'claim') return 'Đề nghị tra soát';
   if (item.next_action === 'book_correction') return 'Giá trị điều chỉnh';
@@ -85,14 +88,24 @@ function missingVerification(item) {
 }
 
 export function held(item) {
-  return Boolean(item.policy_stale || item.decision_review?.blocking || missingVerification(item));
+  return Boolean(item.first?.valid === false || item.policy_stale || item.decision_review?.blocking || missingVerification(item));
 }
 
 export function refundSummary(item) {
   const proof = item.first?.refund_verification;
   if (item.next_action !== 'refund' || !proof?.transactions?.length) return '';
   const payments = proof.transactions.map(t => `${t.payment_id} · ${t.provider_txn_id} · ${money(t.amount_vnd)}`);
-  return `Hoàn theo giao dịch gốc ${payments.join(', ')}. Phiếu tra soát ${proof.reference}.`;
+  const target = item.primary_code === 'DUPLICATE_CAPTURE' ? 'Hoàn theo lần thu thừa' : 'Hoàn theo giao dịch gốc';
+  return `${target} ${payments.join(', ')}. Phiếu tra soát ${proof.reference}.`;
+}
+
+function previousReturn(item) {
+  const prior = item.previous_return;
+  if (!prior) return '';
+  return `<aside class="pc-warning"><strong>${esc(prior.name)} đã trả lại bản ${esc(prior.version)} · ${date(prior.at)}</strong>
+    <p>${esc(prior.note || 'Chưa ghi lý do.')}</p>
+    <p>${prior.evidence_changed ? 'Dữ liệu đối soát đã đổi.' : 'Vẫn cùng bản chốt dữ liệu.'}
+      Đề xuất trước ${money(prior.amount_vnd)} · Bản này ${money(item.amount_vnd)}.</p></aside>`;
 }
 
 function entry(row, index, active) {
@@ -169,10 +182,12 @@ export function approvals(data, active) {
         <span class="ow-meta">${esc(item.case_key)} · Bản ${esc(item.proposal_version)}</span>
       </div>
       <h2 class="ow-title" id="ow-proposal-title">${esc(item.title)}</h2>
-      <p class="ow-sub">${esc(item.store_name)}${item.counterparty ? ` · ${esc(item.counterparty)}` : ''}</p>
+      <p class="ow-sub">${esc(item.store_name)}${item.counterparty ? ` · ${esc(item.counterparty)}` : ''}${item.as_of ? ` · Chốt ${date(item.as_of)}` : ''}</p>
+      ${item.first?.valid === false ? '<p class="pc-warning">Quyền của người ký đầu đã thay đổi. Trả lại hồ sơ để kế toán có quyền ký bản mới.</p>' : ''}
       ${item.policy_stale ? '<p class="pc-warning">Điều khoản đã thay đổi. Yêu cầu kế toán xem lại và lập đề xuất mới trước khi ký.</p>' : ''}
       ${missingVerification(item) ? '<p class="pc-warning">Chưa khớp giao dịch gốc với khoản hoàn đã ký. Yêu cầu kế toán kiểm tra lại và lập đề xuất mới.</p>' : ''}
       ${blocked ? review + requestReview : approvalBoard(item)}
+      ${previousReturn(item)}
       <div class="ow-review-amount">
         <div><span>${label(item)}${amountBasis(item)}</span><strong>${amount(item)}</strong>
           ${Number.isFinite(item.excess_after_fees_vnd) ?
@@ -181,9 +196,11 @@ export function approvals(data, active) {
           ${deadline ? `<strong class="ow-review-due">${icon('clock')} ${deadline}</strong>` : ''}</div>
       </div>
       ${refundSummary(item) ? `<div class="ow-evidence-note"><strong>${esc(item.first.name)} đã kiểm tra ở bước 1</strong>
-        <p>${esc(refundSummary(item))}</p><p>Kế toán xác nhận chưa có yêu cầu hoàn cho phần tiền này.</p></div>` : ''}
-      <h3>${blocked ? 'Đề xuất của kế toán' : 'Phương án chờ duyệt'}</h3><p class="ow-review-reason">${esc(solution(item))}</p>
+        <p>${esc(refundSummary(item))}</p><p>Kế toán xác nhận chưa có yêu cầu hoàn cho phần tiền này. Kiểm tra lại tại ${esc(item.partner_name || 'kênh thanh toán ban đầu')} trước khi ký.</p></div>` : ''}
+      <h3>${blocked ? 'Đề xuất của kế toán' : 'Phương án chờ duyệt'}</h3>
+      <p class="ow-review-reason">${!blocked && item.decision_review?.verdict === 'pass' ? agentText(solution(item)) : esc(solution(item))}</p>
       ${blocked ? '' : review}
+      ${narrativeSources(item)}
       ${evidence(item)}
       <div class="ow-steps">
         <div class="ow-sign"><b>${icon('check')}</b><span><strong>${esc(item.first.name)}</strong>

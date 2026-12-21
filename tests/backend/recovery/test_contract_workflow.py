@@ -37,6 +37,59 @@ def contract(demo, monkeypatch):
     return InMemoryZoneStore(), ctx, release, result, terms
 
 
+def test_fee_claim_excludes_penalty_and_other_merchants_contract(contract):
+    from pathlib import Path
+    from backend.api.pipeline import run_pipeline
+
+    _, original, _, _, body = contract
+    dataset = Path(__file__).resolve().parents[3] / 'datasets/merchant-scenarios/package'
+    mid, key = 'MCH-904', 'ORD-80052'
+    entry, = run_pipeline(dataset, original.as_of, {mid}).results
+    ctx, release = entry.context, entry.release
+    store = InMemoryZoneStore()
+    answer = resolve_policy(ctx, release, key)
+    assert [r['contract_id'] for r in answer['contracts']] == ['SIM-904-CTR-0114']
+    assert {f.code: f.exposure_vnd for f in release.findings if f.scope_id == key} == {
+        'FEE_OVERCHARGE': 4000, 'PAYOUT_NETTING': 15000}
+    actor = Principal('maker', 'Kế toán', {mid: 'accountant'})
+    with pytest.raises(ValueError):
+        agreements.submit(store, mid, actor, answer, dict(body, release_id=release.release_id))
+    draft = propose(store, ctx, release, key, None, ctx.as_of, dataset=dataset)
+    assert draft.action_kind == 'claim' and draft.recoverable_vnd == 4_000
+    for text in (draft.rationale, draft.draft_package['body']):
+        assert all(ref in text for ref in ('SIM-904-CTR-0114', 'STL-80039-002', '11.200', '7.200', '4.000',
+                                            '15.000', 'STL-80039-005', 'kiểm tra riêng'))
+        assert 'CTR-0128' not in text
+
+
+def test_confirmed_note_rechecked_on_approved_amendment_only(contract):
+    from backend.knowledge import api as knowledge
+    from backend.knowledge.lifecycle import item_history
+    from backend.knowledge.retrieval import list_items
+    from datetime import datetime, timezone
+
+    store, ctx, release, answer, body = contract
+    subject = knowledge.case_subject(ctx, release, KEY)
+    note = knowledge.add_business_note(store, AUTHOR, MID, dict(
+        subject=subject, statement='Giao khách sớm đủ đòi phạt.', source_refs=['case:' + KEY]))
+    entry = knowledge.confirm(store, AUTHOR, note.item_id, note.version)
+    now = lambda: datetime.now(timezone.utc)
+    lookup = lambda: knowledge.search_knowledge(store, MID, subject, now(), 5)
+    row = agreements.submit(store, MID, AUTHOR, answer, body)
+    assert lookup()[0]['version'] == 2
+    agreements.decide(store, MID, OWNER, row['agreement_id'], 1, 'approve')
+    assert not lookup()
+    flagged, = list_items(store, MID, now())
+    assert flagged['needs_review'] and flagged['review_reason'] == 'contract_amended'
+    assert not knowledge.search_knowledge(store, 'MCH-018', subject, now(), 5)
+    revised = knowledge.revise(store, AUTHOR, entry.item_id, 2, dict(statement='Xin giờ bàn giao từ hãng.'))
+    assert lookup()[0]['statement'] == revised.statement
+    assert item_history(store, MID, entry.item_id)[1]['statement'] == entry.statement
+    draft = propose(store, ctx, release, KEY, None, ctx.as_of)
+    assert draft.recoverable_vnd == 0 and draft.action_kind == 'request_data'
+    assert release.release_id == row['release_id']
+
+
 def test_amendment_requires_independent_review_and_keeps_ledger(contract):
     store, ctx, release, answer, body = contract
     workflow = SimpleNamespace(store=store, llm=None)

@@ -219,12 +219,12 @@ td .id{margin-right:6px}
   </g>
 </svg>Finora</div>
 <div class="navtabs">
-<a href="#map">Tổng quan</a><a href="#components">14 component</a><a href="#agents">4 Agent</a><a href="#policy">Policy Agent</a><a href="#p42">Phiên P42</a><a href="#operations">MVP vận hành</a>
+<a href="#map">Tổng quan</a><a href="#components">13 thành phần</a><a href="#agents">4 Agent</a><a href="#policy">Policy Agent</a><a href="#p42">Phiên P42</a><a href="#operations">MVP vận hành</a>
 </div>
 <button type="button" class="print" onclick="window.print()">In bản đầy đủ</button>
 </nav></header>
 <main>
-<section id="map" class="page open"><div class="hrow"><div><div class="overline">FINORA &nbsp;/&nbsp; SYSTEM OVERVIEW &nbsp;1.4 &nbsp;·&nbsp; 01</div><h1>Kiến trúc hệ thống Finora</h1><p>14 thành phần &nbsp;·&nbsp; 4 Agent &nbsp;·&nbsp; 2 giao diện cho kế toán và chủ doanh nghiệp</p></div><div class="legend"><span><i class="ai"></i>Agent</span><span><i class="data"></i>Dữ liệu & trí nhớ</span><span><i class="base"></i>Nghiệp vụ & kiểm soát</span></div></div>
+<section id="map" class="page open"><div class="hrow"><div><div class="overline">FINORA &nbsp;/&nbsp; SYSTEM OVERVIEW &nbsp;1.4 &nbsp;·&nbsp; 01</div><h1>Kiến trúc hệ thống Finora</h1><p>13 thành phần &nbsp;·&nbsp; 4 Agent &nbsp;·&nbsp; 2 giao diện cho kế toán và chủ doanh nghiệp</p></div><div class="legend"><span><i class="ai"></i>Agent</span><span><i class="data"></i>Dữ liệu & trí nhớ</span><span><i class="base"></i>Nghiệp vụ & kiểm soát</span></div></div>
 <div class="layout">
 <div class="map card">
 <div class="layer humans"><div class="role"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2z"/></svg>Kế toán</div><button type="button" class="node base" data-node="C13" aria-pressed="false"><span class="ident">C13</span><span><b>Hai giao diện</b><small>Cùng dữ kiện, khác quyền</small></span></button><div class="role"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2z"/></svg>Chủ doanh nghiệp</div></div>
@@ -233,12 +233,12 @@ td .id{margin-right:6px}
 <div class="band">C10 điều phối tác vụ &nbsp; · &nbsp; C11 kiểm quyền &nbsp; · &nbsp; C09 giữ phiên bản</div>
 <div class="layer "><button type="button" class="node ai" data-node="C03" aria-pressed="false"><span class="ident">C03</span><span><b>Investigation Agent</b><small>Tìm căn cứ và phản chứng</small></span></button><button type="button" class="node ai" data-node="C05" aria-pressed="false"><span class="ident">C05</span><span><b>Recovery Agent</b><small>Chuẩn bị cách xử lý</small></span></button><button type="button" class="node ai" data-node="C07" aria-pressed="false"><span class="ident">C07</span><span><b>Prevention & Improvement Agent</b><small>Cải tiến vận hành</small></span></button></div>
 <div class="connect" aria-hidden="true"><span>↕</span><span>↕</span><span>↕</span></div>
-<div class="layer "><button type="button" class="node base" data-node="C04" aria-pressed="false"><span class="ident">C04</span><span><b>Xác minh thủ công</b><small>Trả lời và bổ sung nguồn</small></span></button><button type="button" class="node base" data-node="C06" aria-pressed="false"><span class="ident">C06</span><span><b>Theo dõi vụ việc</b><small>Hẹn, giao ca và mở lại</small></span></button><button type="button" class="node base" data-node="C08" aria-pressed="false"><span class="ident">C08</span><span><b>Mô phỏng & đo lại</b><small>Đánh đổi và kết quả</small></span></button></div>
+<div class="layer "><button type="button" class="node base" data-node="C04" aria-pressed="false"><span class="ident">C04</span><span><b>Xác minh thủ công</b><small>Trả lời và bổ sung nguồn</small></span></button><button type="button" class="node base" data-node="C06" aria-pressed="false"><span class="ident">C06</span><span><b>Theo dõi vụ việc</b><small>Hẹn, giao ca và mở lại</small></span></button><div class="role"><span>Chủ quyết định<br>Đo sau khi áp dụng</span></div></div>
 <div class="band">Ba nguồn dùng chung &nbsp; · &nbsp; Số tiền, điều khoản và kinh nghiệm</div>
 <div class="layer "><button type="button" class="node data" data-node="C02" aria-pressed="false"><span class="ident">C02</span><span><b>Tính và đối soát</b><small>Tiền, mốc và nghĩa vụ</small></span></button><button type="button" class="node ai" data-node="C12" aria-pressed="false"><span class="ident">C12</span><span><b>Policy Agent</b><small>Tra cứu cùng danh mục</small></span></button><button type="button" class="node data" data-node="C14" aria-pressed="false"><span class="ident">C14</span><span><b>Business Memory</b><small>Kinh nghiệm từng cửa hàng</small></span></button></div>
 <div class="connect" aria-hidden="true"><span>↑</span><span>↑</span><span>↑</span></div>
 <div class="inputs"><button type="button" class="node base" data-node="C01" aria-pressed="false"><span class="ident">C01</span><span><b>Tiếp nhận dữ liệu</b><small>Nhập và kiểm chứng từ</small></span></button><div class="source"><b>Hợp đồng và quy định</b><small>Nguồn ngoài theo quyền</small></div><div class="source"><b>Kết quả có bằng chứng</b><small>Vụ việc và thử nghiệm</small></div></div>
-<p class="hint">Chọn mã C01–C14 để xem đầu vào, kết quả và giới hạn thẩm quyền.</p>
+<p class="hint">Chọn một thành phần để xem đầu vào, kết quả và giới hạn thẩm quyền.</p>
 </div>
 <aside class="inspector" aria-live="polite" aria-label="Chi tiết thành phần" id="focus" tabindex="-1">
 <div class="mark"><span class="num" id="code"></span><span id="category"></span></div>
@@ -249,7 +249,7 @@ td .id{margin-right:6px}
 <a class="readmore" href="#policy" id="learn"><span>Mở đặc tả</span> <span aria-hidden="true">↗</span></a>
 </aside></div><a class="mobile-jump" href="#map">Quay lại sơ đồ ↑</a>
 <div class="footer"><span>Finora &nbsp; · &nbsp; VPBank Hack4Biz &nbsp; / &nbsp; Chủ đề 2 &nbsp; · &nbsp; Thiết kế mục tiêu &nbsp; · &nbsp; 15/12/2026</span><span class="footid">01 &nbsp; / &nbsp; 06</span></div></section>
-<section id="components" class="page"><div class="hrow"><div><div class="overline">FINORA &nbsp;/&nbsp; SYSTEM OVERVIEW &nbsp;1.4 &nbsp;·&nbsp; 02</div><h1>14 thành phần của hệ thống</h1><p>Mỗi thành phần chịu trách nhiệm về một kết quả. <span class="screen-note">Chọn tên để mở đặc tả chi tiết.</span></p></div></div>
+<section id="components" class="page"><div class="hrow"><div><div class="overline">FINORA &nbsp;/&nbsp; SYSTEM OVERVIEW &nbsp;1.4 &nbsp;·&nbsp; 02</div><h1>13 thành phần của hệ thống</h1><p>Mỗi thành phần chịu trách nhiệm về một kết quả. <span class="screen-note">Chọn tên để mở đặc tả chi tiết.</span></p></div></div>
 <div class="card table-card"><table><thead><tr><th>Thành phần</th><th>Trách nhiệm</th><th>Đầu ra</th><th>Giới hạn quyết định</th></tr></thead><tbody>
 <tr><td><a href="../components/c01-data-integration.md"><span class="id">C01</span> Data Integration</a></td><td>Chuẩn hóa, định danh, phiên bản, thời điểm, phát hiện trùng và thiếu nguồn</td><td>Snapshot và độ phủ</td><td>Giữ nguyên chứng từ nguồn. Không kết luận mất tiền.</td></tr>
 <tr><td><a href="../components/c02-financial-intelligence.md"><span class="id">C02</span> Financial Intelligence</a></td><td>Truy từng chặng, tính tiền, hạn, phân bổ, nghĩa vụ, kết quả và đường cơ sở</td><td>FinancialStateRelease, Finding, Obligation, Evidence Trace</td><td>Đầu mối duy nhất xác lập kết luận tài chính. Không thực hiện thanh toán.</td></tr>
@@ -257,8 +257,7 @@ td .id{margin-right:6px}
 <tr><td><a href="../components/c04-human-verification.md"><span class="id">C04</span> Human Verification</a></td><td>Ghi nhận xác minh từng phần, cho phép chưa biết, chuyển chứng từ về C01</td><td>HumanDecision, Attestation, phản hồi chưa đủ</td><td>Xác nhận sự việc theo quyền. Không tự duyệt quy định.</td></tr>
 <tr><td><a href="../components/c05-recovery-agent.md"><span class="id">C05</span> Recovery Agent</a></td><td>Chuẩn bị nháp, danh mục chứng cứ, bảng phân bổ và nhánh phản hồi</td><td>Resolution Plan, EvidencePackage, FollowUpProposal</td><td>Không tự gửi, hoàn tiền hay sửa sổ.</td></tr>
 <tr><td><a href="../components/c06-resolution-lifecycle.md"><span class="id">C06</span> Resolution Lifecycle</a></td><td>Theo dõi người giữ việc, hẹn, số đang mở, giao ca, mở lại và kết thúc</td><td>Trạng thái vụ, lần bàn giao và kết quả</td><td>Xác nhận của đối tác chưa đủ để ghi tiền đã về.</td></tr>
-<tr><td><a href="../components/c07-prevention-improvement-agent.md#prevention-agent"><span class="id">C07</span> Prevention & Improvement Agent</a></td><td>Cải tiến vận hành · Tìm khâu gây lỗi lặp lại, đề xuất cách thử và cách quay lại quy trình cũ</td><td>Opportunity, Strategy Recommendation, ImprovementPlan</td><td>Chủ chọn thử, hoãn hay giữ nguyên. Không tự triển khai.</td></tr>
-<tr><td><a href="../components/c08-strategy-simulation.md"><span class="id">C08</span> Strategy & Simulation</a></td><td>Tính đánh đổi, so kênh và phương án VPBank phù hợp, kiểm sau thử</td><td>Scenario Result, VPBank Comparison, MonitoringComparison</td><td>Tách số giả định với số thực đo.</td></tr>
+<tr><td><a href="../components/c07-prevention-improvement-agent.md#prevention-agent"><span class="id">C07</span> Prevention & Improvement Agent</a></td><td>Cải tiến vận hành · So giữ nguyên với cải tiến quy trình và dịch vụ VPBank phù hợp, kiểm lại sau áp dụng</td><td>Kế hoạch, so sánh và kết quả đo</td><td>Chủ chọn thử, hoãn hay giữ nguyên. Không tự triển khai.</td></tr>
 <tr><td><a href="../components/c09-shared-state.md"><span class="id">C09</span> Shared State</a></td><td>Lưu theo phiên bản, cấp đúng quyền đọc, giữ vết và bảo đảm ghi nhất quán</td><td>Scoped views, lịch sử, tham chiếu, outbox</td><td>Không tự kết luận nghiệp vụ.</td></tr>
 <tr><td><a href="../components/c10-workflow-orchestrator.md"><span class="id">C10</span> Workflow Orchestrator</a></td><td>Điều phối, hẹn, phục hồi, phát lại an toàn, chuyển truy vấn chính sách</td><td>Trạng thái luồng, công việc, bản ghi điều phối</td><td>Không phê duyệt hoặc xác lập số.</td></tr>
 <tr><td><a href="../components/c11-trust-governance.md"><span class="id">C11</span> Trust & Governance</a></td><td>Kiểm đầu vào, quyền dùng nguồn và công cụ, đầu ra, chữ ký và consent</td><td>Quyết định cho phép hoặc từ chối, duyệt, nhật ký</td><td>Nguồn duy nhất của quy tắc duyệt. AI không có quyền ký.</td></tr>
@@ -270,7 +269,7 @@ td .id{margin-right:6px}
 <div class="split" style="grid-template-columns:1fr 1fr">
 <div class="card lane"><span class="label">C03  /  INVESTIGATION</span><h3>Xác minh nguyên nhân</h3><p>Đọc hành trình tiền, so bằng chứng và tìm phản ví dụ. Có thể hỏi C12 về quy định và đọc tiền lệ liên quan qua V10. Dừng khi thiếu khóa nối. C02 kiểm chứng mọi thay đổi số tiền.</p></div>
 <div class="card lane"><span class="label">C05  /  RECOVERY</span><h3>Soạn phương án cho vụ đang mở</h3><p>Kiểm điều kiện, lịch sử gửi và mẫu hiện hành. Dùng bảng phân bổ đã kiểm, gợi ý tài liệu còn thiếu và soạn nháp theo người nhận. Không tự gửi, ký hoặc ghi sổ.</p></div>
-<div class="card lane"><span class="label">C07  /  PREVENTION & IMPROVEMENT</span><h3>Cải tiến vận hành</h3><p>Tìm khâu gây chênh lệch lặp lại. Dùng C08 để so phương án với giữ nguyên. Chủ chọn cách thử và thời điểm áp dụng. Đo lại ở kỳ sau, lưu cả lần thất bại.</p></div>
+<div class="card lane"><span class="label">C07  /  PREVENTION & IMPROVEMENT</span><h3>Cải tiến vận hành</h3><p>Tìm khâu gây chênh lệch lặp lại. So phương án với giữ nguyên và kiểm báo giá trên cùng phương thức. Chủ chọn cách thử và thời điểm áp dụng. Đo lại ở kỳ sau, lưu cả lần thất bại.</p></div>
 <div class="card lane chosen"><span class="label">C12  /  POLICY</span><h3>Đọc và đối chiếu quy định</h3><p>Tra nội bộ trước, kiểm hai mốc thời gian và ngoại lệ. S09 chỉ đọc nguồn ngoài được duyệt. Bộ nhớ tra cứu tách theo phạm vi. Không đọc trực tiếp V10 hoặc tự phát hành quy định.</p></div>
 </div>
 <div class="split">
@@ -318,7 +317,7 @@ td .id{margin-right:6px}
 <div class="card chosen"><div class="label">Trách nhiệm theo từng mốc</div><div class="step"><span class="idx">01</span><div><h3>Hỏi đúng một việc</h3><p>Dùng R17 xin mã kiện gốc và lý do giữ lại. Không khiếu nại ngân hàng vì báo có đã khớp bảng kê.</p></div></div>
 <div class="step"><span class="idx">02</span><div><h3>Giao ca khi tiền chưa đủ</h3><p>C06 giữ người theo dõi, hẹn và phần còn mở. Người tiếp quản nhận việc mà không mặc nhiên xác nhận số dư cũ.</p></div></div>
 <div class="step"><span class="idx">03</span><div><h3>Tìm cách ngăn lỗi lặp</h3><p>Nếu nhiều lô có mã mất số 0 khi xuất, so file đúng và sai. Chỉ thử sửa khi kiểm được nguyên nhân.</p></div></div>
-<div class="step"><span class="idx">04</span><div><h3>Đo lại và ghi vào trí nhớ</h3><p>C08 so lượng kiện gắn sai trên số kiện đủ điều kiện. C14 lưu kết quả theo cửa hàng, kể cả khi thử thất bại.</p></div></div></div>
+<div class="step"><span class="idx">04</span><div><h3>Đo lại và ghi vào trí nhớ</h3><p>C07 so lượng kiện gắn sai trên số kiện đủ điều kiện. C14 lưu kết quả theo cửa hàng, kể cả khi thử thất bại.</p></div></div></div>
 </div>
 <div class="footer"><span>Finora &nbsp; · &nbsp; VPBank Hack4Biz &nbsp; / &nbsp; Chủ đề 2 &nbsp; · &nbsp; Thiết kế mục tiêu &nbsp; · &nbsp; 15/12/2026</span><span class="footid">05 &nbsp; / &nbsp; 06</span></div></section>
 <section id="operations" class="page"><div class="hrow"><div><div class="overline">FINORA &nbsp;/&nbsp; SYSTEM OVERVIEW &nbsp;1.4 &nbsp;·&nbsp; 06</div><h1>Từ demo đến một ca làm việc thật</h1><p>Phạm vi thử song song tại cửa hàng. Giao dịch và trao đổi đối tác vẫn do người có quyền thực hiện bên ngoài.</p></div></div>
@@ -449,32 +448,15 @@ const components = [
   "name": "Prevention & Improvement Agent",
   "related": [
    "C02",
-   "C08",
    "C12",
    "C14"
   ],
   "url": "../components/c07-prevention-improvement-agent.md#prevention-agent",
   "data": [
    "Sự cố có nguồn, đối chứng, điều kiện, lịch sử triển khai",
-   "Cải tiến vận hành · Tìm khâu gây lỗi lặp lại, đề xuất cách thử và cách quay lại quy trình cũ",
-   "Opportunity, Strategy Recommendation, ImprovementPlan",
+   "Cải tiến vận hành · So giữ nguyên với cải tiến quy trình và dịch vụ VPBank phù hợp, kiểm lại sau áp dụng",
+   "Kế hoạch, so sánh và kết quả đo",
    "Chủ chọn thử, hoãn hay giữ nguyên. Không tự triển khai."
-  ]
- },
- {
-  "id": "C08",
-  "name": "Strategy & Simulation",
-  "related": [
-   "C02",
-   "C07",
-   "C12"
-  ],
-  "url": "../components/c08-strategy-simulation.md",
-  "data": [
-   "Nhóm so sánh, giả định, phí, dữ liệu sau triển khai",
-   "Tính đánh đổi, so kênh và phương án VPBank phù hợp, kiểm sau thử",
-   "Scenario Result, VPBank Comparison, MonitoringComparison",
-   "Tách số giả định với số thực đo."
   ]
  },
  {
@@ -602,7 +584,7 @@ function selectCase(key){
  all("[data-case]").forEach(el=>el.setAttribute("aria-pressed", el.dataset.case===key));
 }
 function showComponent(code, focus=false) {
- const item=components.find(c=>c.id===code) || components[11];
+ const item=components.find(c=>c.id===code) || components.find(c=>c.id==="C12");
  all("[data-node]").forEach(el=>el.setAttribute("aria-pressed", el.dataset.node===item.id));
  get("code").textContent=item.id;
  get("category").textContent=["C03","C05","C07","C12"].includes(item.id)?"Agent":"Component";

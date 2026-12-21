@@ -82,10 +82,10 @@ function composition(data, shop) {
       <p>Doanh thu theo ngày đặt đơn · ${day(data.start)===day(data.end)?day(data.end):day(data.start)+' – '+day(data.end)}</p>
       <div id="os-chart">${storeMix(shop)}</div>
     </section>
-    <section><h3>Tỷ trọng chênh lệch <strong>${money(shop.short_vnd)}</strong></h3>
-      <p>Tiền còn thiếu đến ${day(data.end)}, gồm cả kỳ trước</p>
+    <section><h3>Tiền còn thiếu ở kênh nào <strong>${money(shop.short_vnd)}</strong></h3>
+      <p>Theo kênh thu tiền · Đến ${day(data.end)}, gồm cả kỳ trước</p>
       <div id="os-gap">${shortfallMix(shop)}</div>
-      <p class="os-gap-note">Không tính tiền đang về và tiền phải hoàn khách. Tên nguồn cho biết nơi phát sinh giao dịch, chưa xác định bên chịu trách nhiệm.</p>
+      <p class="os-gap-note">Kênh là nơi phát sinh giao dịch, chưa kết luận bên đó có lỗi. Không tính tiền đang về và tiền phải hoàn khách.</p>
     </section>
   </div>`;
 }
@@ -165,6 +165,7 @@ export function storeDetail(data, shop) {
       <section class="os-weekly">${trend(data,shop)}</section>
       <section class="os-issues"><h3>Khoản cần xử lý</h3><p>Đến ${day(data.end)}, gồm cả kỳ trước</p>
         <div class="os-reasons">${reasons(data,shop)}</div>
+        <a class="ow-link os-improve" href="#owner-prevention">Xem cải tiến vận hành ${icon('arrow')}</a>
       </section>
     </div>
   </article>`;

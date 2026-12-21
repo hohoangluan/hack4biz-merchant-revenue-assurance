@@ -1,0 +1,664 @@
+{
+  "started_utc": "2026-12-20T06:28:08.399170+00:00",
+  "records": {
+    "P06": {
+      "off": {
+        "task": {
+          "order": "ORD-80006",
+          "payable": 800000,
+          "status": "Đã giao",
+          "docs": [
+            [
+              "PAY-800012",
+              "Giao dịch thanh toán PAY-800012\nĐơn vị thanh toán · VietQR\nPhương thức · Chuyển khoản QR\nMã giao dịch · TXN-800012\nMã đơn phía đối tác · POSSIM80006\nTrạng thái · Thành công\nKhởi tạo · 14/09/2026 10:01:00\nThời điểm ghi nhận · 14/09/2026 10:02:00\nSố tiền giao dịch · 300.000 ₫\nPhí và khấu trừ trên giao dịch · 0 ₫\nSau phí trên giao dịch · 300.000 ₫\nMã lô chi trả · STL-80007\nThời điểm chi trả · 15/09/2026 16:00:00\nDòng sao kê cả lô · BST-800007"
+            ],
+            [
+              "PAY-800013",
+              "Giao dịch thanh toán PAY-800013\nĐơn vị thanh toán · VietQR\nPhương thức · Chuyển khoản QR\nMã giao dịch · TXN-800013\nMã đơn phía đối tác · POSSIM80006\nTrạng thái · Thành công\nKhởi tạo · 14/09/2026 10:03:00\nThời điểm ghi nhận · 14/09/2026 10:04:00\nSố tiền giao dịch · 500.000 ₫\nPhí và khấu trừ trên giao dịch · 0 ₫\nSau phí trên giao dịch · 500.000 ₫\nMã lô chi trả · STL-80007\nThời điểm chi trả · 15/09/2026 16:00:00\nDòng sao kê cả lô · BST-800007"
+            ],
+            [
+              "PAY-800014",
+              "Giao dịch thanh toán PAY-800014\nĐơn vị thanh toán · VietQR\nPhương thức · Chuyển khoản QR\nMã giao dịch · TXN-800014\nMã đơn phía đối tác · POSSIM80006\nTrạng thái · Thành công\nKhởi tạo · 14/09/2026 10:05:00\nThời điểm ghi nhận · 14/09/2026 10:06:00\nSố tiền giao dịch · 500.000 ₫\nPhí và khấu trừ trên giao dịch · 0 ₫\nSau phí trên giao dịch · 500.000 ₫\nMã lô chi trả · STL-80007\nThời điểm chi trả · 15/09/2026 16:00:00\nDòng sao kê cả lô · BST-800007"
+            ]
+          ],
+          "grace": "2026-09-16",
+          "text": "Khoản cần hoàn ban đầu là 500.000 đ. Chưa ghi nhận lần hoàn nào thành công. Yêu cầu mới cần phê duyệt và không được vượt 500.000 đ. Đối chiếu PAY-800012, PAY-800013, PAY-800014, ORD-80006.\nCần trả khách 500.000 đ, đã hoàn 0 đ, đang chờ 0 đ. Kiểm tra lần thu gốc và trạng thái hoàn mới nhất trước khi trình duyệt phần còn lại 500.000 đ."
+        },
+        "audit": {
+          "calls": 0,
+          "investigation": "fallback",
+          "stop": "disabled",
+          "explanation": null,
+          "recovery": "fallback",
+          "recovery_stop": "disabled",
+          "fields": {
+            "checklist_additions_vi.0": {
+              "reason": "disabled",
+              "source": "fallback"
+            },
+            "draft_message_vi": {
+              "reason": "disabled",
+              "source": "fallback"
+            },
+            "rationale_vi": {
+              "reason": "disabled",
+              "source": "fallback"
+            },
+            "rejected_vi": {
+              "reason": "no_other_eligible_option",
+              "source": "fallback"
+            }
+          },
+          "investigation_guard": null,
+          "review": null,
+          "held": false,
+          "action": "refund",
+          "amount": 500000,
+          "signatures": 2
+        },
+        "elapsed_s": 0.1763387
+      },
+      "live": {
+        "task": {
+          "order": "ORD-80006",
+          "payable": 800000,
+          "status": "Đã giao",
+          "docs": [
+            [
+              "PAY-800012",
+              "Giao dịch thanh toán PAY-800012\nĐơn vị thanh toán · VietQR\nPhương thức · Chuyển khoản QR\nMã giao dịch · TXN-800012\nMã đơn phía đối tác · POSSIM80006\nTrạng thái · Thành công\nKhởi tạo · 14/09/2026 10:01:00\nThời điểm ghi nhận · 14/09/2026 10:02:00\nSố tiền giao dịch · 300.000 ₫\nPhí và khấu trừ trên giao dịch · 0 ₫\nSau phí trên giao dịch · 300.000 ₫\nMã lô chi trả · STL-80007\nThời điểm chi trả · 15/09/2026 16:00:00\nDòng sao kê cả lô · BST-800007"
+            ],
+            [
+              "PAY-800013",
+              "Giao dịch thanh toán PAY-800013\nĐơn vị thanh toán · VietQR\nPhương thức · Chuyển khoản QR\nMã giao dịch · TXN-800013\nMã đơn phía đối tác · POSSIM80006\nTrạng thái · Thành công\nKhởi tạo · 14/09/2026 10:03:00\nThời điểm ghi nhận · 14/09/2026 10:04:00\nSố tiền giao dịch · 500.000 ₫\nPhí và khấu trừ trên giao dịch · 0 ₫\nSau phí trên giao dịch · 500.000 ₫\nMã lô chi trả · STL-80007\nThời điểm chi trả · 15/09/2026 16:00:00\nDòng sao kê cả lô · BST-800007"
+            ],
+            [
+              "PAY-800014",
+              "Giao dịch thanh toán PAY-800014\nĐơn vị thanh toán · VietQR\nPhương thức · Chuyển khoản QR\nMã giao dịch · TXN-800014\nMã đơn phía đối tác · POSSIM80006\nTrạng thái · Thành công\nKhởi tạo · 14/09/2026 10:05:00\nThời điểm ghi nhận · 14/09/2026 10:06:00\nSố tiền giao dịch · 500.000 ₫\nPhí và khấu trừ trên giao dịch · 0 ₫\nSau phí trên giao dịch · 500.000 ₫\nMã lô chi trả · STL-80007\nThời điểm chi trả · 15/09/2026 16:00:00\nDòng sao kê cả lô · BST-800007"
+            ]
+          ],
+          "grace": "2026-09-16",
+          "text": "Đơn ORD-80006 phải trả 800000 đồng. PAY-800012 và PAY-800013 là hai khoản thanh toán tách, cộng lại đủ tiền đơn; PAY-800014 là khoản thu thêm 500000 đồng. Ba dòng STL-80007-001 đến 003 liên kết với ba giao dịch; BST-800007 và sổ công nợ đều ghi 1300000 đồng. Chưa có chứng từ hoàn tiền trong dữ liệu đối chiếu. Cần kiểm tra với nhà cung cấp thanh toán tình trạng hoàn và đối chiếu cách xử lý khoản thu thừa trên sổ.\nKhách đã trả 1.300.000 đồng cho đơn 800.000 đồng, gồm một khoản thu thêm 500.000 đồng, không có phí thanh toán. Đề xuất rà soát hoàn khoản thu thừa, sau khi xác nhận với nhà cung cấp rằng chưa có hoàn hoặc đảo giao dịch để tránh hoàn hai lần."
+        },
+        "audit": {
+          "calls": 7,
+          "investigation": "ai",
+          "stop": "completed",
+          "explanation": "ai",
+          "recovery": "ai",
+          "recovery_stop": "completed",
+          "fields": {
+            "checklist_additions_vi.0": {
+              "source": "ai"
+            },
+            "checklist_additions_vi.1": {
+              "source": "ai"
+            },
+            "draft_message_vi": {
+              "source": "ai"
+            },
+            "rationale_vi": {
+              "source": "ai"
+            },
+            "rejected_vi": {
+              "reason": "no_other_eligible_option",
+              "source": "fallback"
+            }
+          },
+          "investigation_guard": "pass",
+          "review": "pass",
+          "held": false,
+          "action": "refund",
+          "amount": 500000,
+          "signatures": 2
+        },
+        "elapsed_s": 49.4272309
+      }
+    },
+    "C08": {
+      "off": {
+        "task": {
+          "order": "ORD-80039",
+          "payable": 570000,
+          "status": "Đã giao",
+          "docs": [
+            [
+              "SHP-80039",
+              "Vận đơn thu hộ SHP-80039\nĐơn vị giao hàng · GHN\nMã vận đơn · TEST-80039\nMã đơn · ORD-80039\nNhận hàng · 19/11/2026 13:00:00\nGiao hàng · 20/11/2026 14:00:00\nTiền thu hộ · 570.000 ₫\nPhí hãng theo hợp đồng · 19.550 ₫\nNgày hẹn chuyển · 30/11/2026\nTrạng thái chuyển tiền · Đang chờ"
+            ],
+            [
+              "PAY-800054",
+              "Giao dịch thanh toán PAY-800054\nĐơn vị thanh toán · GHN\nPhương thức · Thu hộ khi giao hàng\nMã giao dịch · TXN-800054\nMã đơn phía đối tác · WEBSIM80039\nTrạng thái · Hãng đã thu hộ\nKhởi tạo · 19/11/2026 10:01:00\nSố tiền giao dịch · 570.000 ₫\nPhí và khấu trừ trên giao dịch · 19.550 ₫\nSau phí trên giao dịch · 550.450 ₫"
+            ]
+          ],
+          "grace": "2026-12-01",
+          "text": "Đã quá hạn chuyển COD. Chưa đối chiếu được khoản 550.450 đ với tiền về ngân hàng. Hẹn chuyển 30/11/2026, hết ân hạn 01/12/2026. Hãng đã chuyển tiền thực tế ngày nào cho vận đơn SHP-80039? Nếu có, đối chiếu sao kê trước khi yêu cầu hãng chuyển tiền.\nChuẩn bị xử lý theo nghĩa vụ đã xác minh và chứng từ hiện có của hồ sơ."
+        },
+        "audit": {
+          "calls": 0,
+          "investigation": "fallback",
+          "stop": "disabled",
+          "explanation": null,
+          "recovery": "fallback",
+          "recovery_stop": "disabled",
+          "fields": {
+            "checklist_additions_vi.0": {
+              "reason": "disabled",
+              "source": "fallback"
+            },
+            "draft_message_vi": {
+              "reason": "disabled",
+              "source": "fallback"
+            },
+            "rationale_vi": {
+              "reason": "disabled",
+              "source": "fallback"
+            },
+            "rejected_vi": {
+              "reason": "no_other_eligible_option",
+              "source": "fallback"
+            }
+          },
+          "investigation_guard": null,
+          "review": null,
+          "held": false,
+          "action": "claim",
+          "amount": 550450,
+          "signatures": 1
+        },
+        "elapsed_s": 0.1159553
+      },
+      "live": {
+        "task": {
+          "order": "ORD-80039",
+          "payable": 570000,
+          "status": "Đã giao",
+          "docs": [
+            [
+              "SHP-80039",
+              "Vận đơn thu hộ SHP-80039\nĐơn vị giao hàng · GHN\nMã vận đơn · TEST-80039\nMã đơn · ORD-80039\nNhận hàng · 19/11/2026 13:00:00\nGiao hàng · 20/11/2026 14:00:00\nTiền thu hộ · 570.000 ₫\nPhí hãng theo hợp đồng · 19.550 ₫\nNgày hẹn chuyển · 30/11/2026\nTrạng thái chuyển tiền · Đang chờ"
+            ],
+            [
+              "PAY-800054",
+              "Giao dịch thanh toán PAY-800054\nĐơn vị thanh toán · GHN\nPhương thức · Thu hộ khi giao hàng\nMã giao dịch · TXN-800054\nMã đơn phía đối tác · WEBSIM80039\nTrạng thái · Hãng đã thu hộ\nKhởi tạo · 19/11/2026 10:01:00\nSố tiền giao dịch · 570.000 ₫\nPhí và khấu trừ trên giao dịch · 19.550 ₫\nSau phí trên giao dịch · 550.450 ₫"
+            ]
+          ],
+          "grace": "2026-12-01",
+          "text": "ORD-80039 ghi đã thanh toán; SHP-80039 ghi COD 570000 đồng, phí 19550 đồng, ngày dự kiến nộp 2026-11-30 nhưng trạng thái vẫn chờ và chưa có remitted_at. Chuỗi đối soát ghi khoản chờ nộp 550450 đồng và chưa thấy tiền ở bước ngân hàng. Chưa thấy chứng cứ mâu thuẫn trong các hồ sơ đã đọc; cần GHN xác nhận thời điểm nộp và cung cấp bảng kê để đối chiếu.\nGHN đã thu 570.000 đồng, trừ phí 19.550 đồng nhưng chưa có chứng cứ chuyển 550.450 đồng cho cửa hàng sau ngày dự kiến và thời gian gia hạn. Đề xuất yêu cầu GHN đối soát khoản ròng, đồng thời xác minh chứng từ chuyển tiền trước khi kết luận."
+        },
+        "audit": {
+          "calls": 9,
+          "investigation": "ai",
+          "stop": "completed",
+          "explanation": "ai",
+          "recovery": "ai",
+          "recovery_stop": "completed",
+          "fields": {
+            "checklist_additions_vi.0": {
+              "source": "ai"
+            },
+            "checklist_additions_vi.1": {
+              "source": "ai"
+            },
+            "checklist_additions_vi.2": {
+              "source": "ai"
+            },
+            "draft_message_vi": {
+              "source": "ai"
+            },
+            "rationale_vi": {
+              "source": "ai"
+            },
+            "rejected_vi": {
+              "reason": "no_other_eligible_option",
+              "source": "fallback"
+            }
+          },
+          "investigation_guard": "pass",
+          "review": "pass",
+          "held": false,
+          "action": "claim",
+          "amount": 550450,
+          "signatures": 1
+        },
+        "elapsed_s": 54.1299605
+      }
+    },
+    "R05": {
+      "off": {
+        "task": {
+          "order": "ORD-80011",
+          "payable": 931000,
+          "status": "Đã giao",
+          "docs": [
+            [
+              "PAY-800023",
+              "Giao dịch thanh toán PAY-800023\nĐơn vị thanh toán · VNPAY\nPhương thức · Quét QR qua cổng\nMã giao dịch · TXN-800023\nMã đơn phía đối tác · POSSIM80011\nTrạng thái · Thành công\nKhởi tạo · 30/11/2026 10:01:00\nThời điểm ghi nhận · 30/11/2026 10:02:00\nSố tiền giao dịch · 931.000 ₫\nPhí và khấu trừ trên giao dịch · 8.193 ₫\nSau phí trên giao dịch · 922.807 ₫\nMã lô chi trả · STL-80012\nThời điểm chi trả · 01/12/2026 16:00:00\nDòng sao kê cả lô · BST-800012"
+            ],
+            [
+              "PAY-800024",
+              "Giao dịch thanh toán PAY-800024\nĐơn vị thanh toán · VNPAY\nPhương thức · Quét QR qua cổng\nMã giao dịch · TXN-800024\nMã đơn phía đối tác · POSSIM80011\nTrạng thái · Thành công\nKhởi tạo · 30/11/2026 10:03:00\nThời điểm ghi nhận · 30/11/2026 10:04:00\nSố tiền giao dịch · 931.000 ₫\nPhí và khấu trừ trên giao dịch · 8.193 ₫\nSau phí trên giao dịch · 922.807 ₫\nMã lô chi trả · STL-80012\nThời điểm chi trả · 01/12/2026 16:00:00\nDòng sao kê cả lô · BST-800012"
+            ],
+            [
+              "REF-800005",
+              "Hoàn tiền REF-800005\nGiao dịch gốc · PAY-800024\nMã hoàn phía đối tác · SIMREF-800005\nTrạng thái · Đang chờ\nYêu cầu hoàn · 30/11/2026 13:00:00\nSố tiền hoàn · 931.000 ₫"
+            ]
+          ],
+          "grace": "2026-12-02",
+          "text": "Khoản cần hoàn ban đầu là 931.000 đ. Chưa ghi nhận lần hoàn nào thành công. Yêu cầu 931.000 đ đang chờ kết quả. Chưa lập yêu cầu mới. Đối chiếu PAY-800023, PAY-800024, REF-800005 (đang chờ), ORD-80011.\nĐã có yêu cầu hoàn đang chờ. Đối chiếu trạng thái và mã giao dịch hoàn trước khi lập yêu cầu mới."
+        },
+        "audit": {
+          "calls": 0,
+          "investigation": "fallback",
+          "stop": "disabled",
+          "explanation": null,
+          "recovery": "fallback",
+          "recovery_stop": "disabled",
+          "fields": {
+            "checklist_additions_vi": {
+              "reason": "not_applicable",
+              "source": "fallback"
+            },
+            "draft_message_vi": {
+              "reason": "not_applicable",
+              "source": "fallback"
+            },
+            "rationale_vi": {
+              "reason": "disabled",
+              "source": "fallback"
+            },
+            "rejected_vi": {
+              "reason": "no_other_eligible_option",
+              "source": "fallback"
+            }
+          },
+          "investigation_guard": null,
+          "review": null,
+          "held": false,
+          "action": "wait_and_recheck",
+          "amount": 0,
+          "signatures": 0
+        },
+        "elapsed_s": 0.1777261
+      },
+      "live": {
+        "task": {
+          "order": "ORD-80011",
+          "payable": 931000,
+          "status": "Đã giao",
+          "docs": [
+            [
+              "PAY-800023",
+              "Giao dịch thanh toán PAY-800023\nĐơn vị thanh toán · VNPAY\nPhương thức · Quét QR qua cổng\nMã giao dịch · TXN-800023\nMã đơn phía đối tác · POSSIM80011\nTrạng thái · Thành công\nKhởi tạo · 30/11/2026 10:01:00\nThời điểm ghi nhận · 30/11/2026 10:02:00\nSố tiền giao dịch · 931.000 ₫\nPhí và khấu trừ trên giao dịch · 8.193 ₫\nSau phí trên giao dịch · 922.807 ₫\nMã lô chi trả · STL-80012\nThời điểm chi trả · 01/12/2026 16:00:00\nDòng sao kê cả lô · BST-800012"
+            ],
+            [
+              "PAY-800024",
+              "Giao dịch thanh toán PAY-800024\nĐơn vị thanh toán · VNPAY\nPhương thức · Quét QR qua cổng\nMã giao dịch · TXN-800024\nMã đơn phía đối tác · POSSIM80011\nTrạng thái · Thành công\nKhởi tạo · 30/11/2026 10:03:00\nThời điểm ghi nhận · 30/11/2026 10:04:00\nSố tiền giao dịch · 931.000 ₫\nPhí và khấu trừ trên giao dịch · 8.193 ₫\nSau phí trên giao dịch · 922.807 ₫\nMã lô chi trả · STL-80012\nThời điểm chi trả · 01/12/2026 16:00:00\nDòng sao kê cả lô · BST-800012"
+            ],
+            [
+              "REF-800005",
+              "Hoàn tiền REF-800005\nGiao dịch gốc · PAY-800024\nMã hoàn phía đối tác · SIMREF-800005\nTrạng thái · Đang chờ\nYêu cầu hoàn · 30/11/2026 13:00:00\nSố tiền hoàn · 931.000 ₫"
+            ]
+          ],
+          "grace": "2026-12-02",
+          "text": "Khoản cần hoàn ban đầu là 931.000 đ. Chưa ghi nhận lần hoàn nào thành công. Yêu cầu 931.000 đ đang chờ kết quả. Chưa lập yêu cầu mới. Đối chiếu PAY-800023, PAY-800024, REF-800005 (đang chờ), ORD-80011.\nKhách phải trả 931.000 đ nhưng đã bị thu hai lần, mỗi lần 931.000 đ, và yêu cầu hoàn phần thu thừa vẫn đang chờ. Nên chờ kiểm tra kết quả yêu cầu hiện có, tránh lập yêu cầu hoàn trùng."
+        },
+        "audit": {
+          "calls": 8,
+          "investigation": "ai",
+          "stop": "completed",
+          "explanation": "engine_review_facts",
+          "recovery": "ai",
+          "recovery_stop": "completed",
+          "fields": {
+            "checklist_additions_vi": {
+              "reason": "not_applicable",
+              "source": "fallback"
+            },
+            "draft_message_vi": {
+              "reason": "not_applicable",
+              "source": "fallback"
+            },
+            "rationale_vi": {
+              "source": "ai"
+            },
+            "rejected_vi": {
+              "reason": "no_other_eligible_option",
+              "source": "fallback"
+            }
+          },
+          "investigation_guard": "pass",
+          "review": "pass",
+          "held": false,
+          "action": "wait_and_recheck",
+          "amount": 0,
+          "signatures": 0
+        },
+        "elapsed_s": 51.8691627
+      }
+    },
+    "R01": {
+      "off": {
+        "task": {
+          "order": "ORD-80007",
+          "payable": 931000,
+          "status": "Đã giao",
+          "docs": [
+            [
+              "PAY-800015",
+              "Giao dịch thanh toán PAY-800015\nĐơn vị thanh toán · VNPAY\nPhương thức · Quét QR qua cổng\nMã giao dịch · TXN-800015\nMã đơn phía đối tác · POSSIM80007\nTrạng thái · Thành công\nKhởi tạo · 15/09/2026 10:01:00\nThời điểm ghi nhận · 15/09/2026 10:02:00\nSố tiền giao dịch · 931.000 ₫\nPhí và khấu trừ trên giao dịch · 8.193 ₫\nSau phí trên giao dịch · 922.807 ₫\nMã lô chi trả · STL-80008\nThời điểm chi trả · 16/09/2026 16:00:00\nDòng sao kê cả lô · BST-800008"
+            ],
+            [
+              "PAY-800016",
+              "Giao dịch thanh toán PAY-800016\nĐơn vị thanh toán · VNPAY\nPhương thức · Quét QR qua cổng\nMã giao dịch · TXN-800016\nMã đơn phía đối tác · POSSIM80007\nTrạng thái · Thành công\nKhởi tạo · 15/09/2026 10:03:00\nThời điểm ghi nhận · 15/09/2026 10:04:00\nSố tiền giao dịch · 931.000 ₫\nPhí và khấu trừ trên giao dịch · 8.193 ₫\nSau phí trên giao dịch · 922.807 ₫\nMã lô chi trả · STL-80008\nThời điểm chi trả · 16/09/2026 16:00:00\nDòng sao kê cả lô · BST-800008"
+            ]
+          ],
+          "grace": "2026-09-17",
+          "text": "Khoản cần hoàn ban đầu là 931.000 đ. Chưa ghi nhận lần hoàn nào thành công. Yêu cầu mới cần phê duyệt và không được vượt 931.000 đ. Đối chiếu PAY-800015, PAY-800016, ORD-80007.\nCần trả khách 931.000 đ, đã hoàn 0 đ, đang chờ 0 đ. Kiểm tra lần thu gốc và trạng thái hoàn mới nhất trước khi trình duyệt phần còn lại 931.000 đ."
+        },
+        "audit": {
+          "calls": 0,
+          "investigation": "fallback",
+          "stop": "disabled",
+          "explanation": null,
+          "recovery": "fallback",
+          "recovery_stop": "disabled",
+          "fields": {
+            "checklist_additions_vi.0": {
+              "reason": "disabled",
+              "source": "fallback"
+            },
+            "draft_message_vi": {
+              "reason": "disabled",
+              "source": "fallback"
+            },
+            "rationale_vi": {
+              "reason": "disabled",
+              "source": "fallback"
+            },
+            "rejected_vi": {
+              "reason": "no_other_eligible_option",
+              "source": "fallback"
+            }
+          },
+          "investigation_guard": null,
+          "review": null,
+          "held": false,
+          "action": "refund",
+          "amount": 931000,
+          "signatures": 2
+        },
+        "elapsed_s": 0.1599894
+      },
+      "live": {
+        "task": {
+          "order": "ORD-80007",
+          "payable": 931000,
+          "status": "Đã giao",
+          "docs": [
+            [
+              "PAY-800015",
+              "Giao dịch thanh toán PAY-800015\nĐơn vị thanh toán · VNPAY\nPhương thức · Quét QR qua cổng\nMã giao dịch · TXN-800015\nMã đơn phía đối tác · POSSIM80007\nTrạng thái · Thành công\nKhởi tạo · 15/09/2026 10:01:00\nThời điểm ghi nhận · 15/09/2026 10:02:00\nSố tiền giao dịch · 931.000 ₫\nPhí và khấu trừ trên giao dịch · 8.193 ₫\nSau phí trên giao dịch · 922.807 ₫\nMã lô chi trả · STL-80008\nThời điểm chi trả · 16/09/2026 16:00:00\nDòng sao kê cả lô · BST-800008"
+            ],
+            [
+              "PAY-800016",
+              "Giao dịch thanh toán PAY-800016\nĐơn vị thanh toán · VNPAY\nPhương thức · Quét QR qua cổng\nMã giao dịch · TXN-800016\nMã đơn phía đối tác · POSSIM80007\nTrạng thái · Thành công\nKhởi tạo · 15/09/2026 10:03:00\nThời điểm ghi nhận · 15/09/2026 10:04:00\nSố tiền giao dịch · 931.000 ₫\nPhí và khấu trừ trên giao dịch · 8.193 ₫\nSau phí trên giao dịch · 922.807 ₫\nMã lô chi trả · STL-80008\nThời điểm chi trả · 16/09/2026 16:00:00\nDòng sao kê cả lô · BST-800008"
+            ]
+          ],
+          "grace": "2026-09-17",
+          "text": "ORD-80007 phải thu 931000 đ; PAY-800015 và PAY-800016 đều thành công, mỗi giao dịch 931000 đ, cùng liên kết xác nhận với đơn. Đây là hai lần thu đủ giá trị đơn, không phải chia nhỏ thanh toán. STL-80008 ghi thu 1862000 đ, trừ phí 16386 đ; BST-800008 và sổ chi tiết ghi 1845614 đ. Chuỗi đối soát chưa ghi nhận khoản hoàn đã hoàn tất hoặc đang chờ. Cần kiểm tra trực tiếp với nhà cung cấp về lịch sử hoàn trước khi xử lý, đối chiếu khoản phải trả khách và xác nhận chính sách hoàn phí; chưa đủ căn cứ kết luận phí được hoàn.\nKhách phải trả 931000 đ nhưng có hai giao dịch thành công cùng số tiền, trong khi đối soát chưa ghi nhận hoàn. Đề xuất xem xét hoàn phần thu thừa 931000 đ sau khi nhà cung cấp xác nhận chưa có hoàn hoặc đảo giao dịch, tránh hoàn trùng."
+        },
+        "audit": {
+          "calls": 8,
+          "investigation": "ai",
+          "stop": "completed",
+          "explanation": "ai",
+          "recovery": "ai",
+          "recovery_stop": "completed",
+          "fields": {
+            "checklist_additions_vi.0": {
+              "source": "ai"
+            },
+            "checklist_additions_vi.1": {
+              "source": "ai"
+            },
+            "checklist_additions_vi.2": {
+              "source": "ai"
+            },
+            "draft_message_vi": {
+              "source": "ai"
+            },
+            "rationale_vi": {
+              "source": "ai"
+            },
+            "rejected_vi": {
+              "reason": "no_other_eligible_option",
+              "source": "fallback"
+            }
+          },
+          "investigation_guard": "pass",
+          "review": "pass",
+          "held": false,
+          "action": "refund",
+          "amount": 931000,
+          "signatures": 2
+        },
+        "elapsed_s": 52.4899208
+      }
+    },
+    "C06": {
+      "off": {
+        "task": {
+          "order": "ORD-80037",
+          "payable": 550000,
+          "status": "Đã giao",
+          "docs": [
+            [
+              "SHP-80037",
+              "Vận đơn thu hộ SHP-80037\nĐơn vị giao hàng · GHN\nMã vận đơn · TEST-80037\nMã đơn · ORD-80037\nNhận hàng · 11/11/2026 13:00:00\nGiao hàng · 12/11/2026 14:00:00\nTiền thu hộ · 550.000 ₫\nPhí hãng theo hợp đồng · 19.250 ₫\nNgày hẹn chuyển · 20/11/2026\nTrạng thái chuyển tiền · Đang chờ"
+            ],
+            [
+              "PAY-800052",
+              "Giao dịch thanh toán PAY-800052\nĐơn vị thanh toán · GHN\nPhương thức · Thu hộ khi giao hàng\nMã giao dịch · TXN-800052\nMã đơn phía đối tác · WEBSIM80037\nTrạng thái · Hãng đã thu hộ\nKhởi tạo · 11/11/2026 10:01:00\nSố tiền giao dịch · 550.000 ₫\nPhí và khấu trừ trên giao dịch · 19.250 ₫\nSau phí trên giao dịch · 530.750 ₫"
+            ]
+          ],
+          "grace": "2026-11-23",
+          "text": "Đã quá hạn chuyển COD. Chưa đối chiếu được khoản 530.750 đ với tiền về ngân hàng. Hẹn chuyển 20/11/2026, hết ân hạn 23/11/2026. Hãng đã chuyển tiền thực tế ngày nào cho vận đơn SHP-80037? Nếu có, đối chiếu sao kê trước khi yêu cầu hãng chuyển tiền.\nChuẩn bị xử lý theo nghĩa vụ đã xác minh và chứng từ hiện có của hồ sơ."
+        },
+        "audit": {
+          "calls": 0,
+          "investigation": "fallback",
+          "stop": "disabled",
+          "explanation": null,
+          "recovery": "fallback",
+          "recovery_stop": "disabled",
+          "fields": {
+            "checklist_additions_vi.0": {
+              "reason": "disabled",
+              "source": "fallback"
+            },
+            "draft_message_vi": {
+              "reason": "disabled",
+              "source": "fallback"
+            },
+            "rationale_vi": {
+              "reason": "disabled",
+              "source": "fallback"
+            },
+            "rejected_vi": {
+              "reason": "no_other_eligible_option",
+              "source": "fallback"
+            }
+          },
+          "investigation_guard": null,
+          "review": null,
+          "held": false,
+          "action": "claim",
+          "amount": 530750,
+          "signatures": 1
+        },
+        "elapsed_s": 0.1319945
+      },
+      "live": {
+        "task": {
+          "order": "ORD-80037",
+          "payable": 550000,
+          "status": "Đã giao",
+          "docs": [
+            [
+              "SHP-80037",
+              "Vận đơn thu hộ SHP-80037\nĐơn vị giao hàng · GHN\nMã vận đơn · TEST-80037\nMã đơn · ORD-80037\nNhận hàng · 11/11/2026 13:00:00\nGiao hàng · 12/11/2026 14:00:00\nTiền thu hộ · 550.000 ₫\nPhí hãng theo hợp đồng · 19.250 ₫\nNgày hẹn chuyển · 20/11/2026\nTrạng thái chuyển tiền · Đang chờ"
+            ],
+            [
+              "PAY-800052",
+              "Giao dịch thanh toán PAY-800052\nĐơn vị thanh toán · GHN\nPhương thức · Thu hộ khi giao hàng\nMã giao dịch · TXN-800052\nMã đơn phía đối tác · WEBSIM80037\nTrạng thái · Hãng đã thu hộ\nKhởi tạo · 11/11/2026 10:01:00\nSố tiền giao dịch · 550.000 ₫\nPhí và khấu trừ trên giao dịch · 19.250 ₫\nSau phí trên giao dịch · 530.750 ₫"
+            ]
+          ],
+          "grace": "2026-11-23",
+          "text": "SHP-80037 ghi đã giao, COD 550000 đ, phí 19250 đ và trạng thái chuyển tiền đang chờ; ngày dự kiến là 2026-11-20, chưa có remitted_at. PAY-800052 ghi hãng đã thu hộ và khoản ròng 530750 đ; sổ công nợ MCH-902|ORD-80037 ghi ngân hàng 0 đ. Các hồ sơ đã đọc nhất quán với nhận định chưa được chuyển tiền; chưa có chứng từ ngân hàng hay bảng kê đối soát để kiểm tra thêm. Đề nghị GHN xác nhận thời điểm chuyển và đối chiếu chứng từ với kế toán.\nGHN đã thu của khách 550.000 đ, trừ phí 19.250 đ nhưng hồ sơ chưa ghi nhận chuyển khoản ròng 530.750 đ cho cửa hàng. Đã qua ngày chuyển dự kiến và thời gian gia hạn, nên đề nghị GHN đối soát khoản ròng, đồng thời kiểm tra chứng từ ngân hàng trước khi kết luận."
+        },
+        "audit": {
+          "calls": 9,
+          "investigation": "ai",
+          "stop": "completed",
+          "explanation": "ai",
+          "recovery": "ai",
+          "recovery_stop": "completed",
+          "fields": {
+            "checklist_additions_vi.0": {
+              "source": "ai"
+            },
+            "checklist_additions_vi.1": {
+              "source": "ai"
+            },
+            "checklist_additions_vi.2": {
+              "source": "ai"
+            },
+            "draft_message_vi": {
+              "source": "ai"
+            },
+            "rationale_vi": {
+              "source": "ai"
+            },
+            "rejected_vi": {
+              "reason": "no_other_eligible_option",
+              "source": "fallback"
+            }
+          },
+          "investigation_guard": "pass",
+          "review": "pass",
+          "held": false,
+          "action": "claim",
+          "amount": 530750,
+          "signatures": 1
+        },
+        "elapsed_s": 59.6231144
+      }
+    },
+    "R10": {
+      "off": {
+        "task": {
+          "order": "ORD-80016",
+          "payable": 923000,
+          "status": "Đã hủy",
+          "docs": [
+            [
+              "PAY-800031",
+              "Giao dịch thanh toán PAY-800031\nĐơn vị thanh toán · VietQR\nPhương thức · Chuyển khoản QR\nMã giao dịch · TXN-800031\nMã đơn phía đối tác · WEBSIM80016\nTrạng thái · Thành công\nKhởi tạo · 01/12/2026 10:01:00\nThời điểm ghi nhận · 01/12/2026 10:02:00\nSố tiền giao dịch · 923.000 ₫\nPhí và khấu trừ trên giao dịch · 0 ₫\nSau phí trên giao dịch · 923.000 ₫\nMã lô chi trả · STL-80017\nThời điểm chi trả · 02/12/2026 16:00:00\nDòng sao kê cả lô · BST-800017"
+            ],
+            [
+              "REF-800012",
+              "Hoàn tiền REF-800012\nGiao dịch gốc · PAY-800031\nMã hoàn phía đối tác · SIMREF-800012\nTrạng thái · Đang chờ\nYêu cầu hoàn · 01/12/2026 13:00:00\nSố tiền hoàn · 923.000 ₫"
+            ]
+          ],
+          "grace": "2026-12-03",
+          "text": "Khoản cần hoàn ban đầu là 923.000 đ. Chưa ghi nhận lần hoàn nào thành công. Yêu cầu 923.000 đ đang chờ kết quả. Chưa lập yêu cầu mới. Đối chiếu PAY-800031, REF-800012 (đang chờ), ORD-80016.\nĐã có yêu cầu hoàn đang chờ. Đối chiếu trạng thái và mã giao dịch hoàn trước khi lập yêu cầu mới."
+        },
+        "audit": {
+          "calls": 0,
+          "investigation": "fallback",
+          "stop": "disabled",
+          "explanation": null,
+          "recovery": "fallback",
+          "recovery_stop": "disabled",
+          "fields": {
+            "checklist_additions_vi": {
+              "reason": "not_applicable",
+              "source": "fallback"
+            },
+            "draft_message_vi": {
+              "reason": "not_applicable",
+              "source": "fallback"
+            },
+            "rationale_vi": {
+              "reason": "disabled",
+              "source": "fallback"
+            },
+            "rejected_vi": {
+              "reason": "no_other_eligible_option",
+              "source": "fallback"
+            }
+          },
+          "investigation_guard": null,
+          "review": null,
+          "held": false,
+          "action": "wait_and_recheck",
+          "amount": 0,
+          "signatures": 0
+        },
+        "elapsed_s": 0.1186526
+      },
+      "live": {
+        "task": {
+          "order": "ORD-80016",
+          "payable": 923000,
+          "status": "Đã hủy",
+          "docs": [
+            [
+              "PAY-800031",
+              "Giao dịch thanh toán PAY-800031\nĐơn vị thanh toán · VietQR\nPhương thức · Chuyển khoản QR\nMã giao dịch · TXN-800031\nMã đơn phía đối tác · WEBSIM80016\nTrạng thái · Thành công\nKhởi tạo · 01/12/2026 10:01:00\nThời điểm ghi nhận · 01/12/2026 10:02:00\nSố tiền giao dịch · 923.000 ₫\nPhí và khấu trừ trên giao dịch · 0 ₫\nSau phí trên giao dịch · 923.000 ₫\nMã lô chi trả · STL-80017\nThời điểm chi trả · 02/12/2026 16:00:00\nDòng sao kê cả lô · BST-800017"
+            ],
+            [
+              "REF-800012",
+              "Hoàn tiền REF-800012\nGiao dịch gốc · PAY-800031\nMã hoàn phía đối tác · SIMREF-800012\nTrạng thái · Đang chờ\nYêu cầu hoàn · 01/12/2026 13:00:00\nSố tiền hoàn · 923.000 ₫"
+            ]
+          ],
+          "grace": "2026-12-03",
+          "text": "Khoản cần hoàn ban đầu là 923.000 đ. Chưa ghi nhận lần hoàn nào thành công. Yêu cầu 923.000 đ đang chờ kết quả. Chưa lập yêu cầu mới. Đối chiếu PAY-800031, REF-800012 (đang chờ), ORD-80016.\nĐơn đã hủy nhưng khoản hoàn 923.000 đồng vẫn đang chờ và chưa ghi nhận hoàn thành. Nên chờ kiểm tra lại ngày 03/12/2026, không lập yêu cầu hoàn mới để tránh hoàn trùng."
+        },
+        "audit": {
+          "calls": 8,
+          "investigation": "ai",
+          "stop": "completed",
+          "explanation": "engine_review_facts",
+          "recovery": "ai",
+          "recovery_stop": "completed",
+          "fields": {
+            "checklist_additions_vi": {
+              "reason": "not_applicable",
+              "source": "fallback"
+            },
+            "draft_message_vi": {
+              "reason": "not_applicable",
+              "source": "fallback"
+            },
+            "rationale_vi": {
+              "source": "ai"
+            },
+            "rejected_vi": {
+              "reason": "no_other_eligible_option",
+              "source": "fallback"
+            }
+          },
+          "investigation_guard": "pass",
+          "review": "pass",
+          "held": false,
+          "action": "wait_and_recheck",
+          "amount": 0,
+          "signatures": 0
+        },
+        "elapsed_s": 51.0990529
+      }
+    }
+  }
+}

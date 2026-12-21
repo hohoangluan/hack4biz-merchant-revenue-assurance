@@ -1,6 +1,7 @@
 import { bindDrop, encodeUpload, mountTables, uploadBox } from './uploaded-data.js';
 import { date, esc, icon } from './owner-ui.js';
 import { cause, channel, financialTerms } from './amendments.js';
+import { editTranscript } from './contract-transcript.js';
 
 const PRIVATE = 'private_contract', PUBLIC = 'public_policy';
 const LIMIT = 2_000_000;
@@ -97,9 +98,11 @@ function clauseTitle(row) {
 function clause(row, source, index, open, context) {
   const status = source.superseded ? 'superseded' : row.status;
   const isPublic = source.source_kind === PUBLIC;
-  const review = !isPublic && status === 'needs_review' && context.canReview && row.can_review === true;
+  const review = !isPublic && !source.original_available && status === 'needs_review' && context.canReview && row.can_review === true;
+  const scanned = row.method === 'ocr' || row.edited_by;
+  const inspect = !isPublic && source.original_available && !source.superseded;
   const canAmend = source.source_kind === PRIVATE && status === 'reviewed' &&
-    context.amendCode && context.amendCode === row.code && context.releaseId === source.release_id;
+    context.amendCode && [context.amendCode].flat().includes(row.code) && context.releaseId === source.release_id;
   const method = /ocr/i.test(row.method) ? 'OCR bản quét' : lookup({
     text:'Văn bản', native:'Đọc trực tiếp', native_text:'Lớp chữ PDF', pdf:'Lớp chữ PDF',
     xlsx:'Bảng tính', web:'Trang chính thức', html:'Trang chính thức',
@@ -112,12 +115,16 @@ function clause(row, source, index, open, context) {
     <div class="ps-clause-body">
       <div class="ps-quotation"><small>${method}${confidence}</small><blockquote>${esc(row.excerpt)}</blockquote></div>
       ${terms(row)}
-      <div class="ps-check"><b>${check(row)}</b>${list(row.reasons?.map(reason => /gemini/i.test(reason) ? "Chưa thể kiểm tra tự động." : reason))}${list(row.warnings,'ps-warnings')}
+      ${row.edited_by ? `<small>Bản chép đã sửa · ${esc(row.edited_by)} · ${date(row.edited_at)}</small>` : ''}
+      ${inspect ? '<button type="button" class="btn" data-transcript>Mở toàn văn hợp đồng</button>' : ''}
+      <div class="ps-check"><b>${check(row)}</b>
+        ${row.decision?.gate_name === 'Contract Procedure Quality Gate' ? '<small>Contract Procedure Quality Gate</small>' : ''}
+        ${list(row.reasons?.map(reason => /gemini/i.test(reason) ? "Chưa thể kiểm tra tự động." : reason))}${list(row.warnings,'ps-warnings')}
         ${row.reviewed_by ? `<small>Người rà soát · ${esc(row.reviewed_by)} · ${date(row.reviewed_at)}</small>` : ''}</div>
       <p>${nextStep(status,isPublic,review)}</p>
       ${review ? `<div class="ps-review">
         <label class="ps-choice"><input type="checkbox" data-compared>Đã so với bản gốc. Xác nhận này chỉ ghi nhận việc rà soát.</label>
-        <div class="ps-actions"><button type="button" class="btn primary" data-review="approve" disabled>Xác nhận căn cứ</button>
+        <div class="ps-actions">${inspect && scanned ? '' : '<button type="button" class="btn primary" data-review="approve" disabled>Xác nhận căn cứ</button>'}
         <button type="button" class="btn" data-review="reject" disabled>Không sử dụng</button></div>
       </div>` : ''}
       ${canAmend ? '<button type="button" class="btn" data-open-amendment>Mở biểu mẫu phụ lục</button>' : ''}
@@ -145,6 +152,10 @@ export function sourceDetail(item, index, context) {
       ${item.original_available ? '<button type="button" class="btn" data-original>Tải PDF gốc</button><p role="alert" class="ps-message" data-original-error></p>' : ''}
       ${item.match_reason ? '<p class="ps-muted">' + esc(item.match_reason) + '</p>' : ''}
       ${list(item.warnings,'ps-warnings')}
+      ${item.original_available && !item.superseded ?
+        `<button type="button" class="btn primary" data-transcript>${item.independent_reviewer?'Đối chiếu toàn văn':'Chỉnh sửa toàn văn'}</button>
+         ${item.return_note ? '<p class="ps-warnings">Cần sửa · '+esc(item.return_note)+'</p>' : ''}
+         ${item.transcription_status==='reviewed'?'<p>Đã xác nhận toàn văn · '+esc(item.checked_by)+'</p>':''}` : ''}
       ${rows.map((row,i) => clause(row,item,i,i === first,context)).join('') ||
         '<p>Chưa nhận diện được điều khoản. Kiểm tra chất lượng bản gốc hoặc nhập đoạn văn bản.</p>'}
       <details class="ps-hash"><summary>Mã đối chiếu nguồn · SHA-256</summary><code>${esc(item.sha256)}</code>
@@ -171,6 +182,7 @@ function inputPanel(data, kind, contractId, web) {
 
 export function libraryForm(data, kind, contractId, locked) {
   return `<form class="ps-form" autocomplete="off"><fieldset>
+    ${data.can_submit_own_upload===false?'<p class="ps-warnings">Nếu bạn tải hoặc sửa tệp, cửa hàng sẽ thiếu chủ độc lập để duyệt. Hãy để kế toán tải và sửa, chủ cửa hàng rà soát.</p>':''}
     ${uploadBox('contract')}
     <small>Finora tự đọc hợp đồng, phụ lục và ghép với hồ sơ phù hợp tại cửa hàng.</small>
     <details class="ps-partner" ${kind===PUBLIC ? 'open' : ''}>
@@ -266,7 +278,7 @@ export function mountPolicySources(root, { mid, shop, contractIds, releaseId, ci
   function listSources() {
     shown = data.sources;
     if (!shown.some(s => s.id === selected)) selected = undefined;
-    const context = {selected, citation, amendCode, releaseId, canReview:data.can_review === true};
+    const context = {selected, citation, amendCode, releaseId, currentRelease:data.release_id, canReview:data.can_review === true};
     const shortcut = $('[data-jump-sources]');
     shortcut.hidden = !shown.length;
     shortcut.textContent = `Xem ${shown.length} tài liệu đã đọc`;
@@ -399,6 +411,7 @@ export function mountPolicySources(root, { mid, shop, contractIds, releaseId, ci
   });
   async function uploadContracts(files) {
     if (busy || !active()) return;
+    if(data.can_submit_own_upload===false && !window.confirm('Không còn chủ độc lập nếu bạn là người tải. Chỉ lưu PDF để tham khảo?')) return;
     busy = true;
     const controls = [...root.querySelectorAll('button:enabled, input:enabled, select:enabled')];
     controls.forEach(el => el.disabled=true);
@@ -432,10 +445,29 @@ export function mountPolicySources(root, { mid, shop, contractIds, releaseId, ci
       kind = PRIVATE;
       if (!contractIds) contractId = '';
       await load(notices.join(' '));
+      if (active() && files.length===1 && selected && !citation) {
+        const record=$('[data-record][open]');
+        const ready=record && shown[Number(record.dataset.record)];
+        if (ready?.original_available && ready.release_id===data.release_id) {
+          openTranscript(ready);
+        }
+      }
     } finally {
       busy = false;
       controls.forEach(el => el.disabled=false);
     }
+  }
+
+  function openTranscript(source) {
+    editTranscript(root,{source,data,endpoint,request,active,error:sourceError,
+      saved:async (updated,approved)=>{
+        selected=updated.id;
+        citation=null;
+        onChange?.();
+        await load(updated.return_note ? 'Đã trả bản chép cho kế toán kiểm tra.' : approved ? 'Đã xác nhận toàn văn. Biểu phí và hạn vẫn giữ nguyên.' :
+          'Đã lưu bản chép. Cần một chủ cửa hàng khác người nhập kiểm tra trên PDF gốc.');
+        if (active()) focusRecord();
+      }});
   }
 
   async function download(button) {
@@ -482,12 +514,17 @@ export function mountPolicySources(root, { mid, shop, contractIds, releaseId, ci
       return;
     }
     if (button.matches('[data-original]')) return download(button);
+    if (button.matches('[data-transcript]')) {
+      const source=shown[Number(button.closest('[data-record]').dataset.record)];
+      openTranscript(source);
+      return;
+    }
     if (!button.dataset.review && !button.matches('[data-open-amendment]')) return;
     const block = button.closest('[data-clause]');
     const source = shown[Number(button.closest('[data-record]').dataset.record)];
     const row = source?.clauses[Number(block.dataset.clause)];
     if (button.matches('[data-open-amendment]')) {
-      if (row?.status === 'reviewed' && row.code === amendCode && source.source_kind === PRIVATE &&
+      if (row?.status === 'reviewed' && amendCode && [amendCode].flat().includes(row.code) && source.source_kind === PRIVATE &&
           !source.superseded && source.release_id === releaseId) onAmend?.(source,row);
       return;
     }

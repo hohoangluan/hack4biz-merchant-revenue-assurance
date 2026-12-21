@@ -1,48 +1,7 @@
 import { balance, schedule, followUp, bindPosition, change, priority, channels as channelNames } from './owner-position.js';
 import { esc, money, rate, date, icon, badge, head, card, spark, empty, row } from './owner-ui.js';
 
-export const periods = [28, 7, 3, 1];
-
-function discrepancyNote({ cause, title, channel, label, partner, order_count }) {
-  const where = channel === 'POS' ? 'tại quầy' : channel === 'unknown' ? '' : `trên ${label}`;
-  const orders = `${order_count} đơn${where ? ` ${where}` : ''}`;
-  const notes = {
-    SETTLEMENT_LATE: partner
-      ? `${partner} chậm thanh toán ${order_count} đơn.`
-      : `${orders} quá hạn nhận tiền.`,
-    COD_NOT_REMITTED: `Chưa khớp tiền thu hộ của ${order_count} đơn với sao kê${partner ? ' · ' + partner : ''}.`,
-    PROVIDER_HOLD: `${partner || 'Đối tác'} đang giữ tiền của ${order_count} đơn.`,
-    FEE_OVERCHARGE: `${orders} bị trừ phí cao hơn hợp đồng.`,
-    SHIPPING_OMITTED: `${orders} thiếu phí giao hàng.`,
-    PAYOUT_NETTING: `${orders} cần đối chiếu căn cứ tính phạt.`,
-    DUPLICATE_CAPTURE: `${orders} bị thu tiền hai lần.`,
-    CANCEL_NOT_REFUNDED: `${orders} đã hủy, khách chưa được hoàn tiền.`,
-    FALSE_PAYMENT_SUCCESS: `${orders} báo đã thu, tiền chưa về.`,
-    PARTIAL_PAYMENT: `Khách trả thiếu tiền của ${orders}.`,
-    CHARGEBACK: `${orders} bị thu hồi tiền thanh toán.`,
-  };
-  return notes[cause] || `${title} · ${orders}.`;
-}
-
-function discrepancyList(items) {
-  return `<ul class="ow-discrepancies" role="list">${items
-    .map((item) => `<li class="ow-discrepancy">
-      <span class="tone-icon ${item.direction === 'excess' ? 'danger' : 'warn'}">${icon(item.direction === 'excess' ? 'coins' : 'clock')}</span>
-      <p>${esc(discrepancyNote(item))}</p>
-      <div class="ow-discrepancy-amount"><small>${item.direction === 'excess' ? 'Thu thừa sau phí' : 'Còn thiếu'}</small><strong>${money(item.amount_vnd)}</strong></div>
-    </li>`)
-    .join('')}</ul>`;
-}
-
-function discrepancies(items, limit) {
-  if (!items) return empty('Chưa có dữ liệu tổng hợp chênh lệch.');
-  if (!items.length) return empty('Chưa ghi nhận đơn có chênh lệch đã xác minh trong kỳ này.');
-  const visible = items.slice(0, limit);
-  const more = items.slice(limit);
-  return discrepancyList(visible) + (more.length
-    ? `<details class="ow-discrepancy-more"><summary>Xem thêm ${more.length} nhóm vấn đề</summary>${discrepancyList(more)}</details>`
-    : '');
-}
+export const periods = [90, 28, 7, 3, 1];
 
 const shortDate = iso => date(iso).slice(0, 5);
 function rangeLabel(week, start, end) {
@@ -133,6 +92,17 @@ export function distribution({ channels, totals }) {
 export function bindDashboard(root, currentModel) {
   let field = 'sales_vnd';
   bindPosition(root);
+  root.addEventListener('change', event => {
+    if (!event.target.matches('[data-portion]')) return;
+    const box = event.target.closest('.ow-statement');
+    const report = currentModel()?.bank_credits;
+    if (!report) return;
+    const choices = [...box.querySelectorAll('[data-portion]:checked')].map(input => input.dataset.portion);
+    const {total, overlap} = allocationTotal(report.items, choices);
+    box.querySelector('[data-portion-total]').textContent = choices.length ?
+      `Đã chọn · ${money(total)}${overlap ? ' · Đơn thuộc lô đã chọn chỉ tính một lần.' : ''}` :
+      'Chọn lô hoặc đơn để cộng phần đã phân bổ.';
+  });
   function highlight(group, item) {
     const index = item?.dataset.sector;
     for (const mark of group.querySelectorAll('[data-sector]')) {
@@ -209,7 +179,86 @@ export function bindDashboard(root, currentModel) {
   return () => field;
 }
 
-function comparison({ stores, totals, position, end }, mid) {
+const creditTypes = {
+  bank_interest: 'Lãi ngân hàng', owner_funding: 'Chủ tự nộp', unidentified_credit: 'Chưa rõ nguồn',
+  customer_transfer: 'Chuyển khoản theo đơn', payout: 'Theo lô quyết toán',
+};
+
+// Each selection belongs to one statement row, even when two stores use the same order numbers.
+export function allocationTotal(items, choices) {
+  const selected = new Set(choices);
+  let total = 0, overlap = false;
+  items.forEach(({batch}, index) => {
+    if (!batch) return;
+    const all = selected.has(`${index}:all`);
+    if (all) total += batch.net_vnd;
+    batch.orders.forEach((order, part) => {
+      if (!selected.has(`${index}:${part}`)) return;
+      if (all) overlap = true;
+      else total += order.amount_vnd;
+    });
+  });
+  return {total, overlap};
+}
+
+function allocationChoices(tx, index) {
+  if (!tx.batch) return '';
+  const {batch_id, orders, period_vnd} = tx.batch;
+  return `<div class="ow-portions">
+    <label><input type="checkbox" data-portion="${index}:all">Cả lô ${esc(batch_id)}</label>
+    ${orders.map((part, i) => `<label><input type="checkbox" data-portion="${index}:${i}">
+      ${esc(part.order_id)} · ${money(part.amount_vnd)}</label>`).join('')}
+    ${period_vnd ? `<small>Điều chỉnh cấp lô · ${money(period_vnd)}</small>` : ''}
+  </div>`;
+}
+
+// Walk from statement credits to the received card, so the two totals can be checked by hand.
+function bridge(report, received) {
+  const {batch_offset_vnd: offset, sales_debits_vnd: debits, sales_credits_vnd: credits} = report;
+  if (![received, offset, debits].every(Number.isFinite) || received === credits) return '';
+  const signed = value => (value < 0 ? '−' : '+') + money(Math.abs(value));
+  const other = received - credits - offset + debits;
+  return `<section class="ow-bridge"><h3>Vì sao khác “Tiền bán đã về”</h3>
+    ${row('Ghi có theo lô và đơn bán hàng', money(credits))}
+    ${offset ? row('Đối tác giữ lại để cấn trừ trước khi chuyển', signed(offset)) : ''}
+    ${debits ? row('Ngân hàng trừ lại (hoàn giao dịch, lô âm)', signed(-debits)) : ''}
+    ${other ? row('Chênh lệch khác, cần đối chiếu', signed(other)) : ''}
+    ${row('Tiền bán đã về', money(received))}
+  </section>`;
+}
+
+export function statement({bank_credits: report, directory, end, start, totals}) {
+  if (!report) return '';
+  const due = report.unidentified_vnd;
+  const lines = report.items.map((tx, index) => {
+    const shop = directory.find(store => store.id === tx.merchant_id)?.name || tx.merchant_id;
+    const type = creditTypes[tx.source] || 'Cần đối chiếu';
+    const unknown = tx.source === 'unidentified_credit';
+    const button = tx.editable ? `<button type="button" class="ow-link" data-ow="credit-source" data-index="${index}">
+      ${unknown ? 'Xác nhận tiền chủ tự nộp' : 'Đính chính nguồn tiền'}</button>` : '';
+    return {unknown, html: `<li><div>
+        <b>${esc(type)}</b> · ${esc(tx.statement_id)}
+        <small>${date(tx.day)} · ${esc(shop)}</small>
+        ${tx.confirmed_by ? `<small>Ghi chú của ${esc(tx.confirmed_by)} · ${date(tx.confirmed_at)} · Bản ${tx.version}</small>` : ''}
+      </div><strong>${money(tx.amount_vnd)}</strong>${button}${allocationChoices(tx, index)}</li>`};
+  });
+  return `<details class="ow-statement">
+    <summary><span>${icon('list')}Đối chiếu sao kê ngân hàng</span>
+      ${due ? `<b>Chưa rõ nguồn · ${money(due)}</b>` : `<small>${lines.length} dòng ghi có</small>`}${icon('down')}</summary>
+    <div>
+      <p class="op-muted">${date(start)} – ${date(end)} · Mỗi dòng ghi có tính một lần, trước khi trừ ghi nợ hoặc phân bổ cho các đơn.</p>
+      ${report.incomplete_stores.length ? '<p role="status">Thiếu sao kê cho một phần kỳ. Tổng chỉ gồm các dòng đã nhập.</p>' : ''}
+      ${row('Tổng tiền vào', money(report.total_vnd))}
+      ${row('Theo lô và đơn bán hàng', money(report.sales_credits_vnd))}
+      ${row('Ngoài bán hàng', money(report.non_sales_vnd))}
+      ${row('Tiền vào chưa rõ thuộc đơn nào', money(due))}
+      ${bridge(report, totals?.received_vnd)}
+      ${report.items.some(tx => tx.batch) ? '<output class="ow-portion-total" data-portion-total>Chọn lô hoặc đơn để cộng phần đã phân bổ.</output>' : ''}
+      ${lines.length ? `<ul>${lines.sort((a,b) => Number(b.unknown) - Number(a.unknown)).map(line => line.html).join('')}</ul>` : ''}
+    </div></details>`;
+}
+
+function comparison({ stores, totals, position, end, bank_credits }, mid) {
   const columns = [
     ['Doanh thu', 'sales_vnd'], ['Đã về', 'received_vnd'], ['Trong hạn', 'transit_vnd'],
     ['Cần kiểm tra', 'short_vnd'], ['Hoàn khách', 'refund_vnd'],
@@ -238,7 +287,7 @@ function comparison({ stores, totals, position, end }, mid) {
     <div id="ow-comparison" class="ow-table-wrap"><table class="ow-table">
       <thead><tr><th scope="col">Cửa hàng</th>${headers}</tr></thead><tbody>${rows}</tbody>
     </table></div>
-    <div class="ow-accounting">${row('Tỷ lệ phí thanh toán thực tế', rate(totals.fee_bps))}${row('Ghi có ngoài bán hàng', money(totals.non_sales_vnd))}</div>
+    <div class="ow-accounting">${row('Tỷ lệ phí thanh toán thực tế', rate(totals.fee_bps))}${row('Ghi có ngoài bán hàng', money(bank_credits?.non_sales_vnd ?? totals.non_sales_vnd))}</div>
   </section>`;
 }
 
@@ -256,8 +305,8 @@ function reports({issues = [], directory}) {
 }
 
 function recovery({ recovered, start, end }) {
-  if (!recovered) return '';
-  return `<details class="ow-recovery"><summary>Tiền về sau xử lý <strong>${money(recovered.after_intervention_vnd)}</strong>${icon('chevron')}</summary>
+  if (!(recovered?.after_intervention_vnd > 0)) return '';
+  return `<section class="ow-card"><details class="ow-recovery"><summary>Tiền về sau xử lý <strong>${money(recovered.after_intervention_vnd)}</strong>${icon('chevron')}</summary>
     <p>${date(start)} – ${date(end)} · Hồ sơ đã đóng theo ngày chứng từ hoặc ngày chốt xác minh.</p>
     ${Number.isInteger(recovered.received_cases) ? row('Hồ sơ có chứng từ tiền về', recovered.received_cases) : ''}
     ${Number.isInteger(recovered.attributed_vnd) ? row('Trong tiền về sau xử lý, có mã tham chiếu khớp', money(recovered.attributed_vnd)) : ''}
@@ -265,40 +314,7 @@ function recovery({ recovered, start, end }) {
     ${Number.isInteger(recovered.refund_cases) ? row('Đã hoàn cho khách · ' + recovered.refund_cases + ' hồ sơ', money(recovered.refunded_vnd)) : ''}
     ${row('Mô phỏng, không tính vào tiền về', money(recovered.simulated_vnd))}
     <p>Các khoản tiền về đã được đối chiếu riêng. Không cộng thêm vào tổng ghi có.</p>
-  </details>`;
-}
-
-function rejectedRefunds(item) {
-  if (!item) return '';
-  const known = item.cases > 0 && Number.isSafeInteger(item.amount_vnd) && item.amount_vnd > 0;
-  return `<details class="ow-recovery"><summary>Đề xuất hoàn bị từ chối
-    <strong>${known ? money(item.amount_vnd) : 'Chưa có căn cứ'}</strong>${icon('chevron')}</summary>
-    ${known ? row('Hồ sơ có quyết định từ chối trong kỳ', item.cases) : '<p>Chưa có hồ sơ đủ bằng chứng từ chối trong kỳ này.</p>'}
-    <p>Chỉ tính bản hiện hành có người từ chối và nhật ký khớp, còn phải hoàn, chưa có lệnh chờ. Loại hồ sơ đã hoàn hoặc đã đổi phiên bản.</p>
-    <p>Giá trị đề xuất bị từ chối chưa chứng minh khoản chi sai đã được ngăn chặn hay số tiền tiết kiệm.</p>
-  </details>`;
-}
-
-function report(data, periodLabel) {
-  const { totals, previous } = data;
-  return `<section class="op-report">
-    <header class="ow-section"><h2>Báo cáo trong kỳ</h2><span class="ow-meta">${icon('calendar')} ${periodLabel}</span></header>
-    <div class="op-report-grid">
-      <section class="ow-card op-reconcile"><h2>Đối soát tiền bán hàng</h2>
-        ${row('Phải nhận sau phí theo đơn trong kỳ',money(totals.due_vnd))}
-        ${row('Đã về theo ngày ghi có',money(totals.received_vnd))}
-        ${change(totals.received_vnd,previous?.received_vnd)}
-        ${row('Đơn trong kỳ còn trong hạn',money(totals.within_vnd))}
-        ${recovery(data)}
-        ${rejectedRefunds(data.rejected_refunds)}
-      </section>
-      <section class="ow-card ow-issues"><header class="ow-section"><h2>Chênh lệch phát sinh trong kỳ</h2></header>
-        ${totals.refund_vnd > 0 ? `<div class="ow-customer">${icon('refund')}Hoàn khách theo đơn trong kỳ <strong>${money(totals.refund_vnd)}</strong></div>` : ''}
-        ${discrepancies(data.discrepancies,3)}
-        ${totals.refund_vnd > 0 ? '<p class="op-muted">Hoàn đủ tiền khách đã trả. Thu thừa sau phí là số đối chiếu của cùng giao dịch.</p>' : ''}
-      </section>
-    </div>
-  </section>`;
+  </details></section>`;
 }
 
 export function periodControl(data) {
@@ -330,5 +346,5 @@ export function dashboard(data, mid, field = 'sales_vnd', preview = false) {
     watchedAlerts(data.watched) + reports(data) + balance(data) + priority(data) + charts(data, field) +
     (data.position ? `<div class="op-overview">${schedule(data)}${followUp(data, preview)}</div>` :
       empty('Chưa có lịch tiền về và số theo dõi xuyên kỳ. Vui lòng cập nhật dịch vụ dữ liệu để xem đủ các khoản.')) +
-    comparison(data, mid) + report(data, periodLabel);
+    comparison(data, mid) + recovery(data);
 }

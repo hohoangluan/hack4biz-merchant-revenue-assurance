@@ -6,8 +6,10 @@ Trong Finora, chọn **Nguồn dữ liệu** ở cửa hàng đang làm việc. 
 
 1. Dùng tài khoản kế toán Nguyễn Thu Mai, chọn **Denim Dust Studio** (`MCH-011`) rồi mở **Hợp đồng**.
 2. Thả [phụ lục Shopee giả lập](contract-mixed-demo.pdf) vào ô tải lên. Không cần chọn đối tác, mã hợp đồng hay mô hình. Tệp chứa một trang chữ và một trang quét tiếng Việt.
-3. Mở tài liệu để xem lại hoặc tải PDF gốc. Mã `CTR-0128` xác định hồ sơ. Nếu tệp thiếu mã và chưa xác định được duy nhất đối tác, Finora vẫn lưu bản gốc, ghi lý do và không dùng nó để thay đổi đề xuất.
-4. Mở đơn `ORD-00655` trong **Đối soát → Hợp đồng**. Mỗi trích dẫn mở đúng trang và điều khoản tương ứng trong kho. Xác nhận điều khoản nhạy cảm chỉ dành cho chủ có quyền, khác người đưa tệp lên.
+3. Khi bản điện tử mở ra, bấm vào một dòng hoặc ô bảng để sửa ngay tại chỗ. Vùng tương ứng sáng lên trên PDF gốc. Cuộn xuống xem tiếp. Trên điện thoại, bấm **Xem bản gốc** để đổi giữa hai lớp. Dùng **Phóng to** khi chữ nhỏ.
+4. **Vùng cần rà** đưa đến các mốc, số hoặc vùng có gợi ý. Kiểm tra nội dung màu vàng với bản gốc trước khi dùng gợi ý, có thể hoàn tác. Tải TXT nếu cần bản chữ. Phần chưa khớp chắc chắn với vị trí trên ảnh có ô nhập riêng kèm cảnh báo.
+5. Kiểm tra mã `CTR-0128`, xác nhận đã so và chọn **Lưu toàn bộ và chuyển rà soát**. Nếu chưa xác định được hợp đồng, Finora giữ PDF riêng để tra cứu. Bản chép chưa khớp không thể gửi duyệt.
+6. Đổi sang chủ Lê Hà, mở lại hợp đồng. Kiểm tra cả bản chép, xác nhận hoặc ghi lý do trả lại. Sau đó mở đơn `ORD-00655` trong **Đối soát → Hợp đồng** để xem căn cứ. Chủ tham gia nhập hoặc sửa không được tự duyệt.
 
 | Căn cứ từ bản mẫu | Finora dùng thế nào |
 |---|---|

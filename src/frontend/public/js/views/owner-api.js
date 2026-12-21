@@ -24,12 +24,13 @@ export function createOwnerApi({
     }
     return structuredClone(result);
   }
-  async function request(path, body) {
+  async function request(path, body, {signal} = {}) {
     if (mock) return sample(path, body);
     const response = await transport(path, {
       method: body ? 'POST' : 'GET',
       credentials: 'same-origin',
       cache: 'no-store',
+      ...(signal && {signal}),
       headers: {
         Accept: 'application/json',
         ...(body && { 'Content-Type': 'application/json' }),
@@ -48,9 +49,9 @@ export function createOwnerApi({
     storeAccess: () => request('/api/account/store-access'),
     setStoreAccess: ({ account_id, store_id, granted, expected_version }) =>
       request('/api/account/store-access', { account_id, store_id, granted, expected_version }),
-    directory: async () => {
+    directory: async (signal) => {
       if (mock) return (await sample('/api/owner/dashboard?period=28d')).directory;
-      const data = await request('/api/account', null, 'directory');
+      const data = await request('/api/account', null, {signal});
       const stores = data.stores.filter((shop) => shop.access === 'owner');
       if (!stores.length && data.stores.length)
         throw Object.assign(new Error('forbidden'), { status: 403 });
@@ -59,11 +60,9 @@ export function createOwnerApi({
     dashboard: (period, mid) =>
       request(
         `/api/owner/dashboard?period=${segment(period)}${mid ? '&merchant_id=' + segment(mid) : ''}`,
-        null,
-        'dashboard',
       ),
     inbox: (mid) =>
-      request(`/api/owner/approvals${mid ? '?merchant_id=' + segment(mid) : ''}`, null, 'approvals'),
+      request(`/api/owner/approvals${mid ? '?merchant_id=' + segment(mid) : ''}`),
     decideAmendment: (mid, agreementId, body) =>
       request(`${shop(mid)}/policy/amendments/${segment(agreementId)}/decision`, body),
     orders: (mid, q, page, { channel, cause } = {}) => {
@@ -76,21 +75,27 @@ export function createOwnerApi({
       return mock ? window.Finora.api.orders(mid, { q, page, size: 10 }) : request(path);
     },
     history: (mid) => request(`${shop(mid)}/owner-history`),
+    classifyCredit: (mid, statementId, body) =>
+      request(`${shop(mid)}/bank-credits/${segment(statementId)}/source`, body),
     advice: (mid, body) => request(`${shop(mid)}/owner-advice`, body),
     approve: (mid, caseKey, body) =>
-      request(`${shop(mid)}/cases/${segment(caseKey)}/approvals/step-2`, body, 'approvals'),
+      request(`${shop(mid)}/cases/${segment(caseKey)}/approvals/step-2`, body),
     handoff: async (mid, caseKey, { proposal_id, version }) =>
       mock ? {} : request(`${shop(mid)}/cases/${segment(caseKey)}/handoff`, { proposal_id, version }),
-    channels: (mid) =>
-      request(`${shop(mid)}/channels?view=owner`, null, 'channels:' + mid),
-    recommendations: (mid) =>
-      request(`${shop(mid)}/recommendations?view=owner`, null, 'channels:' + mid).then(
+    channels: (mid, signal) =>
+      request(`${shop(mid)}/channels?view=owner`, null, {signal}),
+    recommendationStatus: (mid, signal) =>
+      request(`${shop(mid)}/recommendations?view=owner&status=1`, null, {signal}),
+    recommendations: (mid, {signal, retry = false} = {}) =>
+      request(`${shop(mid)}/recommendations?view=owner${retry ? '&retry=1' : ''}`, null, {signal}).then(
         projectRecommendations,
       ),
-    context: (mid, body) => request(`${shop(mid)}/context`, body, 'channels:' + mid),
-    select: (mid, body) => request(`${shop(mid)}/strategy/select`, body, 'channels:' + mid),
-    consent: (mid) => request(`${shop(mid)}/consent`, null, 'consent:' + mid),
+    acknowledgeSuggestion: (mid, release_id, id) =>
+      request(`${shop(mid)}/recommendations/suggest`, {action:'seen', release_id, id}),
+    context: (mid, body) => request(`${shop(mid)}/context`, body),
+    select: (mid, body) => request(`${shop(mid)}/strategy/select`, body),
+    consent: (mid) => request(`${shop(mid)}/consent`, null),
     previewConsent: (mid, body) => request(`${shop(mid)}/consent/preview`, body),
-    setConsent: (mid, body) => request(`${shop(mid)}/consent`, body, 'consent:' + mid),
+    setConsent: (mid, body) => request(`${shop(mid)}/consent`, body),
   };
 }

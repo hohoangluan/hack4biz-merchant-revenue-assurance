@@ -68,3 +68,33 @@ def test_only_current_audited_human_refusal_counts_and_later_receipt_supersedes(
         _, command = stack.preview(file)
         assert stack.post('apply', command)[0] == 200
         assert read() == empty
+
+
+def test_work_log_shows_what_the_accountant_did_and_when(stack):  # noqa: F811
+    from backend.governance.approval import record_approval
+    from backend.resolution import api as resolution
+
+    mid, order = 'MCH-011', 'ORD-00373'
+    service = stack.api
+    store, accountant = service.workflow.store, service.principal('ACC-MAI')
+    ctx, release = service.binding(mid)
+    resolution.sync_cases(store, release)
+
+    def read():
+        status, data = call(stack.url, f'/api/owner/dashboard?period=28d&merchant_id={mid}', actor='ACC-LEHA')
+        assert status == 200, data
+        return data
+
+    data = read()
+    for kind in ('short', 'refund'):
+        open_rows = [row for row in data['work'] if row['kind'] == kind and row['state'] != 'done']
+        assert sum(row['amount_vnd'] for row in open_rows) == data['position'][kind + '_vnd']
+    row, = [row for row in data['work'] if row['order_id'] == order]
+    assert (row['state'], row['last_at'], row['last_by']) == ('untouched', None, None)
+    assert row['accountant'] == 'Nguyễn Thu Mai'
+
+    plan = service.workflow.propose(ctx, release, order, principal=accountant)
+    record_approval(store, mid, accountant, order, plan.version, 'reject', at='2026-11-28T09:00:00+07:00')
+    row, = [row for row in read()['work'] if row['order_id'] == order]
+    assert row['state'] == 'working' and row['last_at']
+    assert row['last_by'] == 'Nguyễn Thu Mai' and row['last_action'] == 'Đã trả lại hồ sơ'

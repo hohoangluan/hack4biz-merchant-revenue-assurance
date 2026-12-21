@@ -3,8 +3,10 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
+from backend.agents.pii import mask_pii, pii_values
 from backend.contracts import ResolutionProposal
 from backend.knowledge.preferences import preferences
+from backend.knowledge.bank_credits import credit_report
 from backend.financial_intelligence.owner_metrics import channel_summary, dashboard_amounts, recovery_amounts
 from backend.governance import agreements
 from backend.policy_agent.service import resolve_policy
@@ -13,14 +15,19 @@ from backend.governance.decision_review import for_display
 from backend.governance.refund import refund_for_display, refundable_transactions
 from backend.knowledge.api import list_alerts
 from backend.prevention.api import get_recommendations
-from backend.prevention.owner import owner_context, recommendation_options
-from backend.prevention.vpbank import focused_comparison
+from backend.prevention.owner import display_fields, issue_plans, owner_context, recommendation_options
+from backend.prevention.signals import trial as trial_evidence
+from backend.prevention.vpbank import fee_reference, focused_comparison, public_terms
 from backend.orchestrator.strategy import strategy_version
+from backend.orchestrator.review_work import KIND as REVIEW_KIND, review_board
+from backend.orchestrator.suggestions import suggestions
 from backend.resolution import api as resolution
 from backend.resolution import daily_work
 
-from .accountant import alert_view, case_row
+from .accountant import alert_view, case_row, payment_roles, proposal_history
+from .journey import OrderBook
 from .owner_position import cash_position, previous_period
+from .owner_work import work_log
 from .plain import FIELD_VI, cause_name, humanize, partner_name
 
 LABELS = {'POS': 'Tại quầy', 'WEB': 'Website', 'SHOPEE': 'Shopee', 'TIKTOK': 'TikTok Shop'}
@@ -30,9 +37,9 @@ def _label_channels(rows):
     return [dict(row, label=LABELS.get(row['channel'], row['channel'])) for row in rows]
 
 
-def channels(release):
-    model = channel_summary(release)
-    return dict(model, channels=_label_channels(model['channels']))
+def channels(release, ctx=None):
+    model = channel_summary(release, ctx)
+    return dict(model, channels=_label_channels(model['channels']), release_id=release.release_id)
 
 def pending(store, ctx, release, principal, *, queue=None):
     mid = release.merchant_id
@@ -51,8 +58,10 @@ def pending(store, ctx, release, principal, *, queue=None):
             current = dict(row, policy_stale=agreements.STALE in (review or {}).get('reasons', []))
             if data['action_kind'] == 'refund':
                 current['refund_verification'] = refund_for_display(mid, data, release, records[0].refund_verification)
+            narrative = data.get('trace', {}).get('narrative', {})
             current.update(board=data.get('board'), board_status=data.get('trace', {}).get('board.v1'),
-                           workflow_owner=data.get('workflow_owner'))
+                           narrative={k: narrative[k] for k in ('rationale_vi', 'draft_message_vi') if k in narrative},
+                           revised_by=data.get('revised_by'), workflow_owner=data.get('workflow_owner'))
             yield current, ResolutionProposal.from_dict({**data, 'decision_review': review}), records[0]
 
 def bound_stores(api, directory):
@@ -94,9 +103,27 @@ def inbox(api, directory, principal):
     def store_items(binding):
         entry, ctx, release = binding
         result = []
+        book = None
         findings = {item.finding_key: item for item in release.findings if item.merchant_id == entry['id']}
         for row, proposal, first in pending(store, ctx, release, principal):
-            case = case_row(ctx, release, row, findings)
+            book = book or OrderBook(ctx, release)
+            case = case_row(ctx, release, row, findings, book)
+            try:
+                signer = api.principal(first.actor)
+                first_valid = signer.roles.get(entry['id']) == first.role
+                first_name = signer.name
+            except PermissionError:
+                first_valid, first_name = False, first.actor
+            returned = None
+            if proposal.version > 1:
+                history = proposal_history(store, entry['id'], proposal.case_key, active_version=proposal.version)
+                prior = next(((h, d) for h in history for d in h['decisions'] if d['decision'] == 'reject'), None)
+                if prior:
+                    old, decision = prior
+                    private = set().union(*(pii_values(r.fields) for r in book.orders.values()))
+                    returned = mask_pii(dict(decision, version=old['version'], amount_vnd=old['amount_vnd'],
+                                              evidence_changed=old['release_id'] != release.release_id),
+                                        known_values=private, authored='scan')
             # Only source identifiers from this case's released findings, never raw buyer records.
             refs = defaultdict(set)
             selected = [findings[key] for key in row['case_ref']['finding_keys'] if key in findings]
@@ -113,7 +140,11 @@ def inbox(api, directory, principal):
                               proposal_id=proposal.proposal_id, proposal_version=proposal.version,
                               decision_review=proposal.decision_review, policy_stale=row['policy_stale'],
                               board=row.get('board'), board_status=row.get('board_status'), owner_name=principal.name,
-                              workflow_owner=row.get('workflow_owner'), partner_name=case.get('partner_name'),
+                              workflow_owner=row.get('workflow_owner'), partner_name=partner_name(case['partner']),
+                              as_of=ctx.as_of.date().isoformat(), previous_return=returned,
+                              narrative=row['narrative'], revised_by=row['revised_by'],
+                              payment_roles=payment_roles(book, proposal.case_key) if proposal.action_kind == 'refund' else [],
+                              amount_under_review_vnd=case['amount_at_stake_vnd'],
                               primary_code=case['primary_code'],
                               recheck_on=proposal.recheck_on, title=case['title'], amount_vnd=proposal.recoverable_vnd,
                               amount_basis=proposal.amount_basis,
@@ -126,7 +157,7 @@ def inbox(api, directory, principal):
                               reason=proposal.approval_requirement['reason'], rationale=humanize(proposal.rationale, ctx.policy.root_causes),
                               next_action=proposal.action_kind, source=proposal.source,
                               solution=humanize((proposal.draft_package or {}).get('body'), ctx.policy.root_causes),
-                              first=dict(actor=first.actor, name=api.principal(first.actor).name, at=first.at,
+                              first=dict(actor=first.actor, name=first_name, at=first.at, valid=first_valid,
                                          refund_verification=row.get('refund_verification')),
                               evidence=[dict(kind='requirement', ref=proposal.case_key, label='Yêu cầu chứng từ',
                                              detail=FIELD_VI.get(check, check))
@@ -223,7 +254,7 @@ def _rejected_refund(store, principal, release, row, start, cutoff):
     return None
 
 
-def dashboard(api, directory, selected, period, principal):
+def dashboard(api, directory, selected, period, principal, accountants=()):
     bindings = bound_stores(api, selected)
     cut = max((ctx.as_of_date for _, ctx, _ in bindings), default=api.as_of.date())
     start = cut - timedelta(days=int(period[:-1]) - 1)
@@ -231,6 +262,7 @@ def dashboard(api, directory, selected, period, principal):
                for entry, ctx, _ in bindings if ctx.as_of_date < cut]
     model = dashboard_amounts(bindings, start, cut)
     issues, outcomes, queues, watched = [], [], {}, []
+    closed = {}
     rejected = {}
     reviews = {}
     store = api.workflow.store
@@ -243,10 +275,11 @@ def dashboard(api, directory, selected, period, principal):
                 if cluster['amount_vnd'] >= threshold:
                     watched.append(dict(cluster, merchant_id=mid, store_name=entry['name'], threshold_vnd=threshold))
         assignments = {entry['key']: entry['payload'] for entry in store.list('Z6', daily_work.KIND, mid)}
-        queues[mid] = []
+        queues[mid], closed[mid] = [], []
         for row in resolution.queue(store, mid, include_closed=True):
             key = row['case_ref']['case_key']
             if row['status'] == 'resolved':
+                closed[mid].append(row)
                 # Only a currently closed case can contribute its latest verified result.
                 # Replayed outbox events and later reopenings must not inflate receipts.
                 outcome = row.get('outcome')
@@ -267,9 +300,11 @@ def dashboard(api, directory, selected, period, principal):
             if alert.escalated_to_owner_by:
                 issues.append(dict(merchant_id=mid, title=alert_view(alert, ctx.policy.root_causes)['title'],
                                    assignee=api.principal(alert.escalated_to_owner_by).name, amount_vnd=None))
-    return dict(model, period=period, as_of=cut.isoformat(), start=start.isoformat(), end=cut.isoformat(),
+    work = work_log(api, bindings, queues, closed, outcomes, reviews, accountants)
+    return dict(model, work=work, period=period, as_of=cut.isoformat(), start=start.isoformat(), end=cut.isoformat(),
                 directory=directory, issues=issues, approvals_count=len(reviews), lagging_stores=lagging,
                 watched=sorted(watched, key=lambda row: -row['amount_vnd']),
+                bank_credits=credit_report(store, bindings, start, cut),
                 position=cash_position(bindings, queues, outcomes, reviews), previous=previous_period(bindings, start, cut),
                 discrepancies=_discrepancies(bindings, start, cut),
                 rejected_refunds=dict(cases=len(rejected), amount_vnd=sum(rejected.values()) if rejected else None),
@@ -283,6 +318,8 @@ def history(store, mid):
         'progress_reported': 'Đã cập nhật tiến độ xử lý',
         'consent_granted': 'Đã cấp quyền sử dụng dữ liệu',
         'consent_revoked': 'Đã thu hồi quyền sử dụng dữ liệu',
+        'bank_credit_classified': 'Đã cập nhật nguồn tiền vào tài khoản',
+        'review_assigned': 'Đã phân công rà soát khuyến nghị cải tiến',
         'EscalateAlert': 'Kế toán đã báo vấn đề lên chủ doanh nghiệp',
     }
     events = [
@@ -300,7 +337,7 @@ FIELDS = {'allow_process_changes': 'Có thể thử thay đổi quy trình đố
 
 
 def _strategy_evidence(row, release):
-    """Keep C07's selected segment and its C08 estimates bound to the current release."""
+    """Keep C07's selected segment and its conditional estimates bound to the current release."""
     if row.get('release_id') != release.release_id or row.get('freshness') == 'needs_recheck':
         return dict(stale=True, focus_segment=None)
     if row.get('status') == 'blocked':
@@ -330,6 +367,7 @@ def _strategy_evidence(row, release):
 
 def _bank_projection(alt):
     return dict(product=alt['product'], method=alt['method'], partner=alt['partner'], channel=alt['channel'],
+                public_terms=public_terms(alt), fee_reference=fee_reference(alt),
                 break_even=alt.get('break_even'),
                 order_count=alt.get('order_count'), status=alt['status'], comparison=alt['comparison'],
                 incumbent_fee_bps=alt['incumbent_fee_bps'], incumbent_settlement_days=alt['incumbent_settlement_days'],
@@ -337,7 +375,28 @@ def _bank_projection(alt):
                 sources=[f"{src['path']} ({src['observed_on']})" for src in alt['sources']])
 
 
-def recommendations(store, release):
+def _service_check(store, release, trial, comparisons):
+    """A follow-up question from the same recurring cohort, never part of a price or claim."""
+    bank = focused_comparison(comparisons, trial['channel'], trial)
+    if not bank or bank['status'] != 'incomplete' or not bank['sources']:
+        return None
+    mid = release.merchant_id
+    # The question is shared by the group. Bound read cost independently of batch size.
+    for key in trial.get('order_refs', ())[:2]:
+        row = store.get('Z5', 'proposal', mid, key)
+        note = (row or {}).get('prevention_reference')
+        if (not note or row.get('source') != 'ai' or row.get('release_id') != release.release_id
+                or row.get('case_key') != key or note.get('scope') != 'future_payments_only'
+                or f"{note.get('source')} ({note.get('as_of')})" not in bank['sources']
+                or any(note.get(k) != bank[k] for k in ('product', 'channel', 'method'))):
+            continue
+        review = for_display(row, store=store, merchant_id=mid) or {}
+        if review.get('verdict') == 'pass' and not review.get('blocking'):
+            return {k: note[k] for k in ('product','channel','method','as_of','question_vi')}
+    return None
+
+
+def recommendations(store, release, *, include_assignments=False, preview_rows=None):
     goals = {
         'continuity': 'Giữ ổn định cách khách trả tiền',
         'reconciliation': 'Giảm công đối soát',
@@ -348,11 +407,14 @@ def recommendations(store, release):
         None: 'Không đặt ưu tiên riêng',
     }
     mid = release.merchant_id
-    selections = {row['key']: row['payload'] for row in store.list('Z7c', 'selection', mid)}
+    preview = preview_rows is not None
+    selections = {} if preview else {row['key']: row['payload'] for row in store.list('Z7c', 'selection', mid)}
     context = owner_context(store, mid)
-    options_by_channel = recommendation_options(store, release)
+    rows = preview_rows if preview else get_recommendations(store, mid)
+    options_by_channel = {} if preview else recommendation_options(store, release, rows, context)
+    board = review_board(rows, release, context, store.list('Z7c', REVIEW_KIND, mid) if include_assignments else ())
     items = []
-    for row in get_recommendations(store, mid):
+    for row in rows:
         channel = row['channel']
         settings = context.get(channel, {})
         evidence = _strategy_evidence(row, release)
@@ -362,10 +424,19 @@ def recommendations(store, release):
                        if focus and alt.get('channel') == channel and (alt.get('method'), alt.get('partner')) in scopes
                        and alt.get('method') != 'CASH' and alt.get('partner') != 'VPBANK']
         alt = focused_comparison(comparisons, channel, focus) if focus else None
-        trial = row.get('process_trial') if focus else None
+        process_allowed = (settings.get('allow_process_changes', True) and not
+                           {'process_change', 'keep'}.intersection(settings.get('rejected_decisions', ())))
+        display = display_fields(row, current=bool(focus) and not preview and
+                                 (row['decision'] != 'process_change' or process_allowed))
+        trial = row.get('process_trial') if focus and process_allowed else None
         if trial:
-            trial = {k: v for k, v in trial.items() if k != 'order_refs'}
-        options = [] if evidence['stale'] else options_by_channel[channel]
+            check = None if preview else _service_check(store, release, dict(trial, channel=channel), comparisons)
+            trial = dict(trial_evidence(trial), method=trial['method'], partner=trial['partner'],
+                         recommended=display['decision'] == 'process_change')
+            trial.pop('order_refs', None)
+            if check:
+                trial['service_check'] = check
+        options = [] if preview or evidence['stale'] else options_by_channel.get(channel, [])
         selection = selections.get(channel, {})
         questions = [dict(field=field, label=label, answer=settings.get(field),
                           choices=[dict(value=True, label='Có'), dict(value=False, label='Không')])
@@ -373,16 +444,30 @@ def recommendations(store, release):
         questions.append(dict(field='goal', label='Mục tiêu quan trọng nhất', answer=settings.get('goal'),
                               choices=[dict(value=value, label=label) for value, label in goals.items()]))
         alternatives = [] if evidence['stale'] else row.get('alternatives', [])
-        items.append(dict(channel=channel, decision=row['decision'], source=row['source'], rationale=row['rationale'],
+        trace = row.get('trace', {})
+        service = trace.get('service_reference')
+        verified = (not preview and alt and service and display['source'] == 'ai'
+                    and trace.get('decision_review', {}).get('verdict') == 'pass'
+                    and trace.get('narrative', {}).get('vpbank_note_vi', {}).get('source') == 'ai'
+                    and all(service.get(k) == alt[k] for k in ('product','channel','method')))
+        questions_for_owner = display.pop('unknowns_for_owner')
+        if not alt:
+            display['vpbank_note_vi'] = None
+        items.append(dict(channel=channel, **display, allow_process_suggestions=process_allowed,
+                          channel_summary=row.get('channel_summary') if not evidence['stale'] else None,
+                          issue_plans=issue_plans(row, current=bool(focus) and process_allowed and not preview),
+                          service_reference=service if verified else None,
                           alternatives=alternatives,
-                          channel_decision=row.get('channel_decision'), process_trial=trial,
+                          review_priorities=board.get(channel, {}).get('review_priorities', []),
+                          plan_task=board.get(channel, {}).get('plan_task'),
+                          process_trial=trial,
                           vpbank_comparisons=comparisons,
-                          benefit=row.get('benefit'), drawback=row.get('drawback'), plan_vi=row.get('plan_vi', {}),
-                          narrative=row.get('trace', {}).get('narrative', {}), tradeoffs_vi=row.get('tradeoffs_vi', []),
-                          questions_for_owner_vi=row.get('unknowns_for_owner', []), vpbank_note_vi=row.get('vpbank_note_vi') if alt else None,
-                          condition=' '.join([*row['conditions'], *(a['summary'] for a in alternatives)]),
+                          narrative=trace.get('narrative', {}) if display['source'] == 'ai' else {},
+                          questions_for_owner_vi=questions_for_owner, condition=' '.join(row['conditions']),
                           vpbank=alt, questions=questions, options=options,
                           selected=selection.get('decision') if selection.get('decision') in options else None,
                           **evidence))
-    version = strategy_version(store, mid)
-    return dict(version=version, release_id=release.release_id, items=items)
+    version = None if preview else strategy_version(store, mid)
+    sent = (suggestions(store, release, rows, sent_only=True, options=options_by_channel)
+            if include_assignments and not preview else [])
+    return dict(version=version, release_id=release.release_id, items=items, as_of=release.as_of[:10], suggestions=sent)

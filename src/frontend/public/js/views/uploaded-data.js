@@ -60,7 +60,8 @@ export async function uploadTable(file,{mid,request,active}) {
   if (!info.release_id || !info.source) throw new Error('Chưa xác định được nguồn. Kiểm tra tiêu đề cột.');
   body.release_id = info.release_id;
   const preview = await call('preview');
-  const existing = {text:'Dữ liệu đã có, giữ nguyên các dòng cũ.', changed:false};
+  const replays = preview.summary?.flatMap(item => item.payment_replays || []) || [];
+  const existing = {text:'Dữ liệu đã có, giữ nguyên các dòng cũ.', changed:false, replays};
   if (preview.duplicate) return existing;
   if (!preview.can_apply || !preview.preview_id || preview.release_id !== info.release_id ||
       !preview.summary?.length || preview.summary.some(s => s.counts.update || s.counts.error || s.confirmed_until))
@@ -70,7 +71,9 @@ export async function uploadTable(file,{mid,request,active}) {
   if (result.duplicate) return existing;
   if (!result.applied) throw new Error('Chưa cập nhật dữ liệu. Kiểm tra lại tệp và kỳ đối soát.');
   const n = result.summary.reduce((a,s)=>a+(s.counts.add||0),0);
-  return {text:info.name + ' · Đã thêm ' + n + ' dòng và chạy lại đối soát.',changed:true};
+  const refunds = info.source === 'payments' ? (result.changes || []).filter(row =>
+    row.after?.primary_code === 'DUPLICATE_CAPTURE' && row.after.customer_refund_gross_vnd > 0) : [];
+  return {text:info.name + ' · Đã thêm ' + n + ' dòng và chạy lại đối soát.',changed:true,replays,refunds};
 }
 
 export async function mountTables(root, options) {
@@ -94,6 +97,21 @@ export async function mountTables(root, options) {
     if (active()) await mountOrderLedger(root.querySelector('[data-ledger-host]'), options);
   };
   const box = root.querySelector('[data-drop]');
+  function findInLedger(orderId, label) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn';
+    button.textContent = label + ' · ' + orderId;
+    button.onclick = () => {
+      const form = root.querySelector('.ol-ledger form');
+      if (!form || !active()) return;
+      form.reset();
+      form.elements.namedItem('q').value = orderId;
+      form.requestSubmit();
+      form.scrollIntoView({block:'center'});
+    };
+    return button;
+  }
   bindDrop(box, async files => {
     if (!active() || options.busy()) return;
     const feedback = root.querySelector('[data-upload-feedback]');
@@ -112,6 +130,30 @@ export async function mountTables(root, options) {
           const result = await uploadTable(file,{...options, active});
           line.className = 'ps-success';
           line.textContent = file.name+' · '+result.text;
+          const repeated = new Map();
+          for (const row of result.replays || []) {
+            if (!repeated.has(row.order_id)) repeated.set(row.order_id,new Set());
+            repeated.get(row.order_id).add(row.provider_txn_id || row.payment_id);
+          }
+          for (const [orderId, transactions] of [...repeated].slice(0,3)) {
+            line.append(' Lặp mã ' + [...transactions].join(', ') + '. Mỗi giao dịch chỉ tính một lần. ',
+              findInLedger(orderId,'Xác minh trùng dữ liệu'));
+          }
+          for (const row of (result.refunds || []).slice(0,3)) {
+            if (window.Finora.identity.roleKey === 'owner') {
+              line.append(' ', findInLedger(row.order_id,'Kiểm tra lần thu thừa'));
+              continue;
+            }
+            const link = new URL(location.href);
+            link.searchParams.set('shop', options.mid);
+            link.searchParams.set('case', row.order_id);
+            link.hash = 'workspace';
+            const open = document.createElement('a');
+            open.href = link.href;
+            open.className = 'btn';
+            open.textContent = 'Kiểm tra hoàn lần thu thừa · ' + row.order_id;
+            line.append(' ', open);
+          }
           changed ||= result.changed;
         } catch (error) {
           line.className = 'ps-message';

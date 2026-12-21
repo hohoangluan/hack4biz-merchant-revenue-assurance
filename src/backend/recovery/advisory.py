@@ -15,7 +15,7 @@ from .context import RecoveryContext
 # Only structured source fields. Exclude payer, bank account, contact and free text.
 _FIELDS = {
     'sales_orders': 'channel_code order_time fulfillment_status promise_deliver_by delivered_at cancelled_at '
-                    'customer_payable_vnd oms_payment_status oms_paid_amount_vnd oms_settlement_status',
+                    'customer_payable_vnd shipping_customer_vnd oms_payment_status oms_paid_amount_vnd oms_settlement_status',
     'payments': 'order_id provider_code method_code provider_txn_id initiated_at completed_at status '
                 'amount_vnd fee_vnd net_vnd',
     'refunds': 'payment_id requested_at completed_at status amount_vnd',
@@ -25,7 +25,8 @@ _FIELDS = {
     'settlements': 'provider_code settlement_date paid_out_at status gross_credit_vnd gross_debit_vnd net_vnd',
     'bank_statement': 'booking_date value_date amount_vnd',
     'ar_subledger': 'order_id updated_at invoice_ar_vnd bank_booked_vnd cash_booked_vnd fee_booked_vnd '
-                    'commission_booked_vnd withholding_booked_vnd shipping_expense_booked_vnd open_ar_vnd',
+                    'commission_booked_vnd withholding_booked_vnd shipping_expense_booked_vnd open_ar_vnd '
+                    'revenue_511_vnd liability_3387_vnd',
     'cash_drawer_daily': 'business_date expected_cash_vnd counted_cash_vnd variance_vnd',
 }
 
@@ -94,7 +95,8 @@ def _check_section(section: object, safe: dict, option: Option, review: Narrativ
     if cited.intersection(option.evidence_refs):
         selected.append(option.amount_vnd)
     numbers, dates = grounded_facts(records, steps, selected if refs else [])
-    checker = NarrativeReview(numbers, dates, review.in_transit, review.settled, penalty_review=review.penalty_review)
+    checker = NarrativeReview(numbers, dates, review.in_transit, review.settled, penalty_review=review.penalty_review,
+                              case_check=review.case_check)
     ids = {ref.split(':', 1)[-1] for ref in refs}
     ids.update(value for row in records for key, value in row.items()
                if key.endswith(('_id', '_no')) and isinstance(value, str))

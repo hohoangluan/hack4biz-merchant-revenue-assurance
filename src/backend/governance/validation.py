@@ -106,16 +106,66 @@ def text_facts(*statements: str) -> tuple[NumberFacts, DateFacts]:
         numbers.update(int(re.sub(r'[.,]', '', match[1])) for match in _NUMBER.finditer(body))
     return numbers, dates
 
-def check_narrative(text: str, numbers: NumberFacts, dates: DateFacts, *, in_transit: bool,
-                    settled: bool) -> str | None:
-    """Return a reason code when advisory prose conflicts with published facts."""
-    lowered = text.casefold()
+_CASE_ID = re.compile(r'\b(?:ORD|PAY|TXN|BNK|BST|STL|CTR|SHP|RFD)-\d+(?:-\d+)?\b', re.I)
+_COD_VALUE = re.compile(
+    r'\b(?P<role>thu hộ|thu từ khách|thu của khách|tiền khách trả|khách (?:đã )?(?:trả|thanh toán)|'
+    r'tiền gộp|sau (?:khi trừ )?phí|ròng|thực nhận|cần tra soát|phải chuyển|'
+    r'chuyển (?:lại |về )?(?:cho )?(?:cửa hàng|shop|người bán)|chuyển về|'
+    r'phí thu hộ|phí vận chuyển|phí)'
+    r'(?: (?:là|còn|được|phải thu|dự kiến|thực tế|cần chuyển|tổng cộng|tổng số tiền|số tiền|đúng)){0,3}'
+    r'\s*[:=]?\s*(?P<amount>\d{1,3}(?:[.,]\d{3})+|\d+)(?:\s*(?:đồng|vnd|đ|₫))?(?![\w/])', re.I)
+_PREMATURE = re.compile(
+    r'\b(?:(?<!chưa )(?<!không )(?<!nếu )quá hạn|'
+    r'(?<!không )(?<!chưa )(?<!không nên )(?<!chưa cần )(?<!không cần )(?<!không được )'
+    r'(?:(?:đòi|truy thu|thu hồi) (?:ngay|tiền|lại|khoản|số tiền|\d+)|'
+    r'(?:đề nghị|yêu cầu|buộc) (?:(?:đối tác|hãng|sàn|ngân hàng) )?(?:phải )?'
+    r'(?:thanh toán|trả lại|chi trả|chuyển (?:tiền|ngay)|hoàn tiền)))\b')
+
+
+_UNKNOWN_REMIT_DEADLINE = re.compile(
+    r'\b(?:chưa|không|thiếu)\b[^.!?;]{0,50}?\b(?:(?<!quá )hạn (?:nộp|chuyển|trả)|ngày hẹn chuyển|'
+    r'ngày dự kiến (?:nộp|chuyển)|(?:kết luận|xác định|biết)[^.!?;]{0,25}quá hạn)\b|'
+    r'\b(?:vẫn trong hạn|chưa (?:đến|quá) hạn|không quá hạn)\b', re.I)
+
+
+def case_wording_issue(text, steps, refs, *, overdue_cod=False):
+    """Check explicit document IDs and COD roles even when both amounts exist on the same order."""
+    allowed = {match[0].upper() for ref in refs if isinstance(ref, str) for match in _CASE_ID.finditer(ref)}
+    if any(match[0].upper() not in allowed for match in _CASE_ID.finditer(text)):
+        return 'unknown_case_reference'
+    amounts = {}
+    for step in steps:
+        if step.step in ('carrier_collection', 'carrier_fee', 'carrier_remittance') and step.expected_vnd is not None:
+            amounts.setdefault(step.step, set()).add(abs(step.expected_vnd))
+    if 'carrier_collection' not in amounts:
+        return None
+    if overdue_cod and _UNKNOWN_REMIT_DEADLINE.search(text):
+        return 'contradicts_known_remittance_deadline'
+    for match in _COD_VALUE.finditer(' '.join(unicodedata.normalize('NFKC', text).split())):
+        role = match['role'].casefold()
+        field_name = ('carrier_fee' if role.startswith('phí') else
+                      'carrier_collection' if role.startswith(('thu ', 'tiền khách', 'khách ', 'tiền gộp'))
+                      else 'carrier_remittance')
+        expected = amounts.get(field_name, set())
+        if len(expected) == 1 and _quantity_value(match['amount']) not in expected:
+            return 'amount_role_mismatch'
+    return None
+
+
+def _wording_issue(text: str, *, in_transit: bool, settled: bool) -> str | None:
+    lowered = ' '.join(unicodedata.normalize('NFKC', text).casefold().split())
     if any(word in lowered for word in _ACTIONS_DONE) or _EXTRA_ACTION.search(text):
         return 'asserts_action_taken'
     if in_transit and any(word in lowered for word in _LOSS_WORDS):
         return 'labels_in_transit_as_loss'
+    if in_transit and _PREMATURE.search(lowered):
+        return 'premature_collection'
     if not settled and any(word in lowered for word in _PAID_WORDS):
         return 'contradicts_engine_money_state'
+    return None
+
+
+def _number_issue(text: str, numbers: NumberFacts, dates: DateFacts) -> str | None:
     if any(_date_key(match) not in dates for match in _DATE.finditer(text)):
         return 'ungrounded_date'
     for match in _SIGNED_NUMBER.finditer(_DATE.sub(' ', text)):
@@ -123,6 +173,12 @@ def check_narrative(text: str, numbers: NumberFacts, dates: DateFacts, *, in_tra
         if value >= 100 and value not in numbers:
             return 'ungrounded_number'
     return None
+
+
+def check_narrative(text: str, numbers: NumberFacts, dates: DateFacts, *, in_transit: bool,
+                    settled: bool) -> str | None:
+    """Return a reason code when advisory prose conflicts with published facts."""
+    return _wording_issue(text, in_transit=in_transit, settled=settled) or _number_issue(text, numbers, dates)
 
 @dataclass
 class NarrativeReview:
@@ -134,6 +190,7 @@ class NarrativeReview:
     count_ratios: set[tuple[int, int]] = field(default_factory=set)
     trace: dict = field(default_factory=dict)
     penalty_review: bool = False
+    case_check: Callable[[str], str | None] | None = None
 
     def record(self, slot: str, reason: str | None) -> None:
         self.trace[slot] = {'source': 'fallback', 'reason': reason} if reason else {'source': 'ai'}
@@ -147,12 +204,12 @@ class NarrativeReview:
                 reason = 'invalid_length_or_type'
             elif REDACTED in value or looks_personal(value):
                 reason = 'private_text'
-            elif _EXTRA_ACTION.search(value):
-                reason = 'asserts_action_taken'
+            elif issue := _wording_issue(value, in_transit=self.in_transit, settled=self.settled):
+                reason = issue
             elif self.penalty_review and unsupported_penalty_claim(value):
                 reason = 'unsupported_penalty_claim'
             else:
-                reason = self._grounded(value) or extra_issue
+                reason = self._grounded(value) or (self.case_check and self.case_check(value)) or extra_issue
         self.record(slot, reason)
         return fallback if reason else value.strip()
 
@@ -167,7 +224,8 @@ class NarrativeReview:
             return 'ungrounded_number'
         for match in reversed(quantities):
             prose = prose[:match.start()] + ' ' + prose[match.end():]
-        return check_narrative(prose, self.numbers, self.dates, in_transit=self.in_transit, settled=self.settled)
+        # Check intent on the complete sentence in text(), before masking verified quantities.
+        return _number_issue(prose, self.numbers, self.dates)
 
     def items(self, slot: str, values: object, fallback: list[str], count: int, limit: int,
               *, check: Callable[[object], str | None] = lambda _: None) -> list[str]:

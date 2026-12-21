@@ -22,7 +22,7 @@ Open `http://127.0.0.1:8080/`. Pick a merchant in the topbar, or pass `?shop=MCH
 | `public/js/state/` | Session state, persisted overrides, scenario selection, hash routing. |
 | `public/js/components/` | Shared controls, app chrome (merchant picker), drawer (includes order lookup through the API), hover panels, charts and chat. |
 | `public/js/views/` | Overview (`#overview`), recovery (`#recovery`), account and store profile (`#profile`, reads `/api/account` and `/api/merchants/{id}/profile`, saves contact details with `PUT /api/merchants/{id}/contact`). |
-| `public/js/views/prevention.js`, `owner-channels.js` | C07 Prevention & Improvement Agent. The accountant scenario uses `#prevention`, with a separate COD workflow at `#improvements`. Owners use `#owner-prevention` and `#owner-prevention/{channel}/{plan,fees,growth}`. Old bookmarks are normalized before routing. |
+| `public/js/views/improvements.js`, `owner-channels.js`, `components/improvement-suggestions.js` | Accountants use `#improvements` for recurring issues, order evidence, COD and sending a reviewed proposal to the shop owner. Owners use `#owner-prevention` to review and acknowledge suggestions and `#owner-prevention/{channel}/plan` for evidence, quote comparison and strategy selection. |
 | `public/css/` | Tokens, base, layout, shared components and view rules. |
 | `../../tests/frontend/` | Node tests. `fixtures/finora-data.json` is the full bundle exported by `scripts/export_ui_fixture.py`. |
 

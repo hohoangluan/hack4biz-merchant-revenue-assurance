@@ -16,6 +16,11 @@
     const actor = Finora.identity.id;
     const version = data.proposal?.version || 0;
     const count = data.approvals?.length || 0;
+    const partner = ['approved','handed_off','sent_simulated','awaiting_response'].includes(data.status) &&
+      !data.case.evidence_hold && !data.proposal?.decision_review?.blocking && !data.proposal?.policy_stale &&
+      ((data.case.primary_code === 'PAYOUT_NETTING' && data.proposal?.action_kind === 'request_data') ||
+       (data.proposal?.action_code === 'claim_payout' && data.proposal.preconditions?.includes('excess_verified')) ||
+       (data.case.primary_code === 'COD_NOT_REMITTED' && data.proposal?.action_kind === 'claim'));
     const dialog = modal('Xuất hồ sơ đối soát', `
       <p><b>${esc(data.case.case_key)}${version ? ' · Bản ' + esc(version) : ' · Bản nháp'}</b>
         · ${data.orders.length} đơn liên quan</p>
@@ -28,6 +33,9 @@
         <button type="button" class="ac-btn" data-export="print">Xem bản in PDF</button>
       </div>
       <p class="ac-muted">Gói ZIP có bảng Excel, bản in HTML, biểu mẫu và tệp dữ liệu. Muốn lưu PDF, chọn “Lưu dưới dạng PDF” khi in.</p>
+      ${partner ? `<p><b>Bản trích cho đối tác</b> chỉ gồm yêu cầu và chứng từ đã lọc, bỏ chữ ký, ghi chú và lịch sử nội bộ. Kiểm lại trước khi gửi.</p>
+        ${data.proposal.action_code === 'claim_payout' ? '<p>Chỉ trích dòng phí đã duyệt. Không gửi các khoản phạt hoặc các dòng khác trong lô.</p>' : ''}
+        <button type="button" class="ac-btn" data-export="partner">Tải ZIP cho đối tác</button>` : ''}
       <div data-export-preview></div>`);
     dialog.classList.add('ac-export-dialog');
     const feedback = dialog.querySelector('.ac-feedback');
@@ -44,7 +52,7 @@
         const result = await request(path + '/export?' + query);
         if (!dialog.open || !active() || Finora.identity.id !== actor) return;
         if (kind !== 'print') {
-          download(result, kind);
+          download(result, kind === 'partner' ? 'zip' : kind);
           feedback.textContent = 'Đã tạo ' + result.filename;
           return;
         }

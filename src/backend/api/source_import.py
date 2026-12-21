@@ -12,7 +12,8 @@ from datetime import date, datetime, time, timezone
 from backend.common.canonical import canonical_json, sha256_hex
 from backend.data_integration.coverage import record_day
 from backend.data_integration.merchant_files import (
-    BTC_PROFILE, LABELS, SOURCES, VIETNAM, build_row, folded, guess, mapping_key, matches, read_table, schema, to_fields)
+    BTC_PROFILE, LABELS, SOURCES, VIETNAM, PaymentNotifications, build_row, folded, guess, mapping_key, matches,
+    read_table, schema, to_fields)
 from backend.data_integration.models import CoverageStatus, SourceArtifact, Window
 from backend.data_integration.snapshot import seal
 from backend.data_integration.workbooks import MAX_FILE_BYTES, read_sheets
@@ -225,6 +226,8 @@ def _snapshot(ctx, head, files, cutoff, sha, received):
         mapping = validate_mapping(item,headers)
         mappings.append(dict(key=mapping_key(source,headers), source=source, columns=sorted(mapping.items())))
         by_id = {r.key:r for r in tables.get(source, ())}
+        notifications = PaymentNotifications(by_id.values(), mid) if source == 'payments' else None
+        replays = []
         def bank_key(r):
             return (r.get('bank_ref'), r.get('amount_vnd'), r.get('booking_date'))
 
@@ -251,9 +254,19 @@ def _snapshot(ctx, head, files, cutoff, sha, received):
                 key = '|'.join(str(fields[k]) for k in spec.key_fields)
                 old = by_id.get(key)
                 record = build_row(spec,fields,mid,sha,f'file:{n}:row:{line}',old)
-                if (source,key) in seen and record != seen[source,key]:
+                if (source,key) in seen and record.fields != seen[source,key].fields:
                     raise ValueError('Các dòng trùng mã có số liệu khác nhau.')
                 action = _effective(record,old,source,column,ids,item.get('correction') is True)
+                if notifications:
+                    original = notifications.check(record)
+                    if action == 'duplicate' or (original and action == 'add'):
+                        seen[source,key] = record
+                        counts['duplicate'] += 1
+                        if len(replays) < 40:
+                            replays.append(dict(line=line, order_id=record.get('order_id'),
+                                                payment_id=(original or old).key,
+                                                provider_txn_id=record.get('provider_txn_id')))
+                        continue
                 if source == 'bank_statement':
                     identity = bank_key(record)
                     if identity[0] and bank_entries[identity] - {key}:
@@ -272,6 +285,8 @@ def _snapshot(ctx, head, files, cutoff, sha, received):
                 if len(errors) < 60:
                     errors.append(dict(file=n,line=line,message=str(exc)))
         summary.append(dict(file=n, source=source, counts=dict(counts), changes=changes))
+        if replays:
+            summary[-1]['payment_replays'] = replays
         tables[source] = tuple(sorted(by_id.values(),key=lambda rec:rec.key))
         cov = coverage.get(source)
         complete = item.get('complete') is True
@@ -305,8 +320,10 @@ def _snapshot(ctx, head, files, cutoff, sha, received):
 def _impact(before, after, old_snapshot, new_snapshot):
     def amounts(release, snapshot):
         cash = Counter()
+        aliases = {link.source.key for link in release.links if link.relation == 'payment->payment'}
         for payment in snapshot.records('payments'):
-            if payment.get('method_code') == 'CASH' and payment.get('status') == 'success':
+            if (payment.get('method_code') == 'CASH' and payment.get('status') == 'success'
+                    and payment.key not in aliases):
                 cash[payment.get('order_id')] += payment.get('amount_vnd') or 0
         fields = ('money_state', 'primary_code', 'books_state', 'open_exposure_vnd',
                   'attributed_receipt_vnd', 'customer_refund_gross_vnd', 'transit_vnd')
@@ -337,8 +354,12 @@ def publish_files(api,mid,principal,body,apply, *, automatic=False):
         saved = api.db.get_artifact(mid,'Z1','source_bundle',sha)
         if saved and (not apply or (saved['payload']['actor']==actor and
                                      saved['payload']['preview_id']==body.get('preview_id') and body.get('confirm') is True)):
+            pending = False
+            if apply and saved['payload']['release_id'] == release.release_id:
+                with merchant_lock(mid):
+                    pending = not _project(api, mid, ctx, release)
             return dict(duplicate=True, applied=False, can_apply=False, summary=[], errors=[], changes=[],
-                        merchant_id=mid, release_id=release.release_id)
+                        merchant_id=mid, release_id=release.release_id, projection_pending=pending)
         if body['release_id'] != release.release_id:
             raise VersionConflict('stale preview')
     if cut < ctx.as_of_date or cut > max(ctx.as_of_date,datetime.now(VIETNAM).date()):

@@ -16,15 +16,21 @@
 <div class="rv " style="--d:0.24000000000000002s;position:absolute;left:862px;top:170px;width:315px;height:24px;font-size:18px;line-height:24px;text-align:left;white-space:nowrap;font-weight:700;color:#12594F">Tuần 7–8</div>
 <div class="rv " style="--d:0.24000000000000002s;position:absolute;left:862px;top:204px;width:324px;height:32px;font-size:24px;line-height:32px;text-align:left;white-space:nowrap;font-weight:700;color:#30241D">Kiểm độc lập</div>
 <div class="rv " style="--d:0.24000000000000002s;position:absolute;left:862px;top:246px;width:326px;height:24px;font-size:18px;line-height:24px;text-align:left;white-space:nowrap;font-weight:500;color:#67564B">Đo lại giá trị và chi phí</div>
-<div class="rv " style="--d:0.24000000000000002s;position:absolute;left:66px;top:326px;width:1150px;height:32px;font-size:24px;line-height:32px;text-align:left;white-space:nowrap;font-weight:700;color:#12594F">Tiếp tục khi giảm ≥20% thời gian, dùng lại ≥50% giờ và giữ độ đúng.</div>
-<div class="rv " style="--d:0.24000000000000002s;position:absolute;left:66px;top:374px;width:1148px;height:24px;font-size:18px;line-height:24px;text-align:left;white-space:nowrap;font-weight:500;color:#30241D">Dừng nếu vi phạm an toàn. Chỉ mở rộng khi tăng 10% chi phí cố định vẫn có NPV dương.</div>
+<div class="rv " style="--d:0.24000000000000002s;position:absolute;left:66px;top:326px;width:1150px;height:32px;font-size:24px;line-height:32px;text-align:left;white-space:nowrap;font-weight:700;color:#12594F">Tiếp tục khi giảm ≥20% thời gian trung vị cho 100 đơn và dùng lại ≥50% số giờ tiết kiệm.</div>
+<div class="rv " style="--d:0.24000000000000002s;position:absolute;left:66px;top:374px;width:1148px;height:26px;font-size:19px;line-height:26px;text-align:left;white-space:nowrap;font-weight:500;color:#30241D">Độ chính xác phải giữ nguyên hoặc tăng. Dừng nhánh vi phạm an toàn. Chưa đủ mẫu thì chưa kết luận.</div>
 <div aria-hidden="true" class="rv" style="--d:0.24000000000000002s;position:absolute;left:66px;top:435px;width:1148px;height:164px;border-radius:18px;background:#2F2521"></div>
-<div class="rv " style="--d:0.24000000000000002s;position:absolute;left:90px;top:452px;width:1080px;height:26px;font-size:19px;line-height:26px;text-align:left;white-space:nowrap;font-weight:700;color:#FFC6A4">V2   /   Đề xuất sau thử nghiệm</div>
-<div class="rv " style="--d:0.24000000000000002s;position:absolute;left:90px;top:491px;width:1090px;height:30px;font-size:22px;line-height:30px;text-align:left;white-space:nowrap;font-weight:700;color:#FFFFFF">21 lượt HTTP để mở hàng đợi   →   API đọc theo màn hình   →   PostgreSQL + outbox</div>
-<div class="rv " style="--d:0.24000000000000002s;position:absolute;left:90px;top:545px;width:1090px;height:24px;font-size:18px;line-height:24px;text-align:left;white-space:nowrap;font-weight:500;color:#D9F1E8">Đưa AI sang worker nền. Kiểm quyền theo doanh nghiệp bằng SSO và phân quyền từng hàng.</div>
+<div class="rv " style="--d:0.24000000000000002s;position:absolute;left:90px;top:452px;width:1080px;height:32px;font-size:24px;line-height:32px;text-align:left;white-space:nowrap;font-weight:700;color:#FFC6A4">Chỉ trình mở rộng nếu NPV vẫn dương</div>
+<div class="rv " style="--d:0.24000000000000002s;position:absolute;left:90px;top:494px;width:1090px;height:30px;font-size:22px;line-height:30px;text-align:left;white-space:nowrap;font-weight:700;color:#FFFFFF">Tính lại sau khi loại lợi ích chưa kiểm chứng và tăng 10% cả CapEx lẫn OpEx cố định.</div>
+<div class="rv " style="--d:0.24000000000000002s;position:absolute;left:90px;top:545px;width:1090px;height:24px;font-size:18px;line-height:24px;text-align:left;white-space:nowrap;font-weight:500;color:#D9F1E8">V2 dự kiến dùng API theo màn hình, chạy AI nền và phân quyền theo doanh nghiệp.</div>
 </section>
 <script type="text/notes">
-Đề nghị duyệt thử sau khi hoàn tất pháp lý và ngân sách riêng. So ba phương pháp trên lô tương đương. Dừng nhánh vi phạm an toàn. Chỉ trình đầu tư khi lợi ích chưa xác minh về 0 và tăng chi phí cố định 10% vẫn cho NPV dương. V2 là đề xuất sau vòng thi, các số đo trước chuyển đổi chưa chứng minh đạt SLO.
+Đề nghị VPBank duyệt thử sau khi hoàn tất thủ tục pháp lý và ngân sách riêng. So ba phương pháp trên lô tương đương. Chỉ tiếp tục khi đạt cả mục tiêu thời gian, tái sử dụng giờ công, độ chính xác và an toàn.
 
-Nguồn · BRD §17–18 · Kiến trúc v2, brief 17/12/2026 §§3–5 · Hàng đợi MCH-018 · Mục tiêu và lộ trình chưa triển khai
+Chỉ trình mở rộng nếu NPV vẫn dương sau khi loại lợi ích chưa kiểm chứng và tăng 10% cả CapEx lẫn OpEx cố định. Trong kịch bản cao, nếu chỉ tăng chi phí, NPV còn +0,655 tỷ đồng. Nếu chưa chứng minh được số dư tăng thêm, bỏ riêng phần lãi đó thì NPV còn −5,401 tỷ đồng. Khi ấy, dừng mở rộng.
+
+Đề xuất Treasury so sánh mức thay đổi số dư bình quân với nhóm SME chưa dùng Finora, tương đồng về ngành, doanh số và số dư ban đầu, trong cùng kỳ.
+
+Hiện cần 21 lượt HTTP để mở hàng đợi MCH-018. V2 đề xuất API theo màn hình, PostgreSQL và outbox, AI chạy nền, SSO và phân quyền từng hàng. Nhóm chưa đo hiệu năng sau chuyển đổi.
+
+Nguồn · BRD §17–18 · financial-model.xlsx, Cash flows!K12:N21, chiết khấu 12%/năm · Kiến trúc v2, brief 17/12/2026 §§3–5 · Hàng đợi MCH-018
 </script>

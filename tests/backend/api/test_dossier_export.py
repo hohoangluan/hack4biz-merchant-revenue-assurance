@@ -86,3 +86,31 @@ def test_untrusted_template_is_plain_text_in_excel_and_html():
     cell = load_workbook(BytesIO(base64.b64decode(result['content'])))['Hồ sơ']['C7']
     assert cell.value == message and cell.data_type == 's'
     assert '<script>' not in render_export('x', rows, 'print')['html']
+
+
+def test_partner_archive_signed_evidence_only(stack, monkeypatch):
+    monkeypatch.setenv('FINORA_DECISION2_MODE', 'off')
+    key = 'ORD-00655'
+    path, _ = _case(stack, key)
+    plan = call(stack.url, path + '/propose', {})[1]['proposal']
+    _, draft = _case(stack, key)
+    assert call(stack.url, path + '/export?' + urlencode(dict(draft, format='partner')))[0] == 409
+    sign = f"/api/merchants/{MID}/proposals/{plan['proposal_id']}/approve"
+    assert call(stack.url, sign, dict(version=plan['version'], note='Chỉ dùng nội bộ'))[0] == 200
+    _, approved = _case(stack, key)
+    url = path + '/export?' + urlencode(dict(approved, format='partner'))
+    status, result = call(stack.url, url)
+    assert status == 200, result
+    with ZipFile(BytesIO(base64.b64decode(result['content']))) as bundle:
+        assert set(bundle.namelist()) == {'dossier.html', 'message.txt', 'evidence.json', 'dossier.xlsx'}
+        book = load_workbook(BytesIO(bundle.read('dossier.xlsx')))
+        assert book.sheetnames == ['Hồ sơ', 'Chứng từ']
+        message = bundle.read('message.txt').decode()
+        assert all(term in message for term in ('STL-00513-006', 'bàn giao', 'TXN-000647', '29/09/2026'))
+        assert 'Số tiền yêu cầu thanh toán · 0' in message and '15.000' in message
+        assert 'TXN-000647' in bundle.read('evidence.json').decode()
+        texts = [bundle.read(name).decode() for name in bundle.namelist() if not name.endswith('xlsx')]
+        texts.append(str([cell.value for sheet in book for row in sheet for cell in row]))
+        assert all(word not in text for text in texts for word in (
+            'ACC-MAI', 'Chỉ dùng nội bộ', 'buyer_name', 'bank_account', 'ar_subledger', 'Lịch sử'))
+    assert call(stack.url, path + '/workspace')[1]['handoff'] is None

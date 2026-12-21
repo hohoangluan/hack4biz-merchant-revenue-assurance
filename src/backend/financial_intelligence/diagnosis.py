@@ -271,7 +271,7 @@ def diagnose(ctx: EvaluationContext, policy: PolicySnapshot, ix: MatchIndex, cap
                 _set_comparison_net(policy, o, f)
                 amt = sum(b.get("amount_vnd") for b in a.transfer_credits)
                 bk.add(*scope, "TRANSFER_UNMATCHED", "DX-TRF-01",
-                       "bank credit matched one-to-one to the pending transfer; apply it to the order",
+                       "bank credit matched one-to-one to the transfer, but the payment is still marked pending",
                        ev_order + [f"bank_statement:{b.key}" for b in a.transfer_credits]
                        + ([f"payments:{pay.key}"] if pay else []),
                        [(Dim.UNAPPLIED, amt, "bank_credit", "matched credit")], 0,
@@ -426,6 +426,18 @@ def _held(bk: _Book, ctx, ix: MatchIndex, o: Record, f: ExpectedFacts, a: OrderA
 
 
 # ---------------------------------------------------------------------------- received payout: components
+def _completed_refunds(ctx: EvaluationContext, actual: OrderActuals) -> int | None:
+    """A settlement debit alone cannot establish a completed customer refund."""
+    total = 0
+    for row in actual.refunds_completed:
+        amount, completed = row.get("amount_vnd"), row.get("completed_at")
+        if (type(amount) is not int or amount <= 0 or not completed or completed > ctx.as_of
+                or (row.get("requested_at") and completed < row.get("requested_at"))):
+            return None
+        total += amount
+    return total
+
+
 def _reconcile_received(bk: _Book, ctx, policy, ix, o: Record, f: ExpectedFacts, a: OrderActuals,
                         excluded: set[str], st, partial_paid: int | None = None) -> None:
     oid = a.order_id
@@ -496,9 +508,9 @@ def _reconcile_received(bk: _Book, ctx, policy, ix, o: Record, f: ExpectedFacts,
 
     ref = act.get("refund", 0)
     if ref:
-        refunded = sum(rf.get("amount_vnd") or 0 for rf in a.refunds_completed)
+        refunded = _completed_refunds(ctx, a)
         if -ref != refunded:
-            residual["refund"] = ref + refunded
+            residual["refund"] = ref + (refunded or 0)
 
     adj = act.get("adjustment", 0)
     if adj:
@@ -566,7 +578,8 @@ def _books(bk: _Book, ctx, policy: PolicySnapshot, ix, o: Record, f: ExpectedFac
         acc("PLATFORM_SUBSIDY_MISSING", "BK-SUB-01", "platform subsidy received but parked in 3387 instead of revenue",
             ar.get("liability_3387_vnd"), "platform_subsidy")
     ref = -act.get("refund", 0)
-    if ref and a.refunds_completed and (ar.get("revenue_511_vnd") or 0) > 0:
+    if ref > 0 and ref == _completed_refunds(ctx, a) and (ar.get("revenue_511_vnd") or 0) > 0:
+        ev.extend(f"refunds:{rf.key}" for rf in a.refunds_completed)
         acc("REFUND_NOT_SYNCED", "BK-REF-01", "refund completed and deducted from payout, revenue not reversed",
             ref, "refund")
 

@@ -14,7 +14,7 @@
   position: fixed; inset: 0 auto 0 var(--rail-inset);
   width: calc(var(--rail) - 2 * var(--rail-inset));
   display: flex; flex-direction: column; align-items: stretch;
-  height: var(--rail-height); padding-bottom: 84px;
+  height: var(--rail-height); padding-bottom: 100px;
 }
 .brand {
   display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -22,41 +22,34 @@
 }
 .brand img { flex: none; transition: rotate 450ms var(--ease); }
 .brand:hover img { rotate: 51.43deg; }
-.brand span, .nav-link span, .nav-toggle span, .account-copy { display: none; }
+.brand span, .nav-link span, .account-copy { display: none; }
 .top-navigation {
-  --group-gap: clamp(18px, 23svh - 145px, 76px);
-  position: relative; isolation: isolate; padding: 7px;
-  display: flex; flex-direction: column;
-  gap: var(--group-gap); background: var(--paper); border-radius: 36px; box-shadow: var(--shadow);
+  position: relative; isolation: isolate;
+  display: flex; flex-direction: column; gap: 10px; margin-block: auto;
 }
+.nav-main, .nav-preferences { padding: 7px; background: var(--paper); border-radius: 36px; box-shadow: var(--shadow); }
+.nav-main { display: flex; flex-direction: column; gap: 9px; }
+/* Positioned, so it paints above the pill backgrounds and below the links. */
 .top-navigation.has-current::before {
-  content: ""; position: absolute; top: 0; left: 0; z-index: -1;
+  content: ""; position: absolute; top: 0; left: 0;
   background: var(--charcoal); border-radius: 32px;
   width: var(--active-width); height: var(--active-height);
   transform: translate3d(var(--active-x), var(--active-y), 0);
   transition: transform 245ms cubic-bezier(.26,.86,.23,1);
 }
-.nav-group { display: grid; gap: clamp(5px, 6svh - 38px, 22px); }
-.owner-shell .top-navigation { --group-gap: clamp(22px, 5svh, 42px); }
-.owner-shell .nav-group { gap: clamp(4px, 4svh - 22px, 12px); }
-.nav-group + .nav-group::before {
-  content: ""; position: absolute; left: 50%; transform: translateX(-50%);
-  margin-top: calc(var(--group-gap) * -.5);
-  width: calc(100% - 34px); height: 1px; background: var(--line); z-index: -2;
-}
-.tool, .nav-toggle {
+.nav-group { display: grid; gap: clamp(3px, 3svh - 22px, 6px); }
+.nav-main .nav-group + .nav-group::before { content: ""; width: 26px; height: 1px; margin: 0 auto 6px; background: var(--line); }
+.nav-link { z-index: 1; }
+.tool {
   position: relative; display: inline-flex; justify-content: center; align-items: center; gap: 10px;
   flex: none; width: 44px; height: 44px; padding: 0; background: transparent;
   border: 0; border-radius: 50%; color: var(--ink);
 }
-.tool:hover, .nav-toggle:hover { background: #f0f2ee; }
-.nav-link, .nav-toggle { width: 100%; height: 46px; border-radius: 32px; font-weight: 500; font-size: 14px; }
-.nav-link .i, .nav-toggle .i { width: 20px; height: 20px; }
+.tool:hover { background: #f0f2ee; }
+.nav-link { width: 100%; height: clamp(32px, 10svh - 34px, 42px); border-radius: 32px; font-weight: 500; font-size: 14px; }
+.nav-link .i { width: 20px; height: 20px; }
 .nav-link[aria-current] { color: white; background: transparent; }
 .nav-link[aria-current]:is([href="#overview"],[href="#owner"]) rect { fill: currentColor; stroke-width: .7; }
-.nav-toggle { margin-block: auto; }
-.nav-toggle .i { transform: scaleX(-1); }
-.nav-toggle:hover { background: var(--paper); }
 
 .top-actions, .top-tools, .account, .inline, .head-tools, .scope, .welcome { display: flex; align-items: center; gap: 9px; }
 .top-actions, .content { min-width: 0; max-width: var(--max-page); margin-inline: auto; padding-inline: var(--page-gutter); }
@@ -76,25 +69,33 @@
 .quick-search kbd { margin-left: auto; }
 .quick-search .i { width: 38px; height: 38px; padding: 9px; border-radius: 50%; background: var(--charcoal); color: white; transition: background 180ms; }
 .quick-search:hover .i { background: var(--pine); }
-.account {
-  position: fixed; left: var(--rail-inset); top: calc(var(--rail-height) - 73px);
-  width: calc(var(--rail) - 2 * var(--rail-inset)); height: 52px; padding: 4px;
-  justify-content: center; border-radius: 32px; background: none; border: none; text-align: left;
+.account { border: none; border-radius: 20px; background: none; }
+@media (min-width: 761px) {
+  .account {
+    position: fixed; left: 2px; bottom: 10px; width: calc(var(--rail) - 4px); padding: 4px 2px;
+    flex-direction: column; gap: 4px; text-align: center;
+  }
+  .account-copy { display: block; }
 }
 .avatar { overflow: hidden; display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--green-bg); color: var(--pine); font-weight: 600; box-shadow: 0 0 0 2px white; transition: box-shadow 180ms; }
 .account:hover .avatar { box-shadow: 0 0 0 2px var(--pine); }
 .account strong, .account small { display: block; line-height: 1.45; }
-.account strong { font-size: 13px; font-weight: 600; }
-.account small { color: var(--muted); font-size: 12px; }
+.account strong { font-size: 12px; font-weight: 600; }
+.account small { color: var(--muted); font-size: 11px; }
 [data-tip]::after {
   content: attr(data-tip); position: absolute; z-index: 3; width: max-content; left: calc(100% + 14px); top: 50%;
   transform: translateY(-50%); padding: 7px 11px; font: 500 12px/1.45 'Be Vietnam Pro',sans-serif;
   border-radius: 10px; background: var(--charcoal); color: var(--paper); box-shadow: var(--shadow);
   pointer-events: none; opacity: 0; visibility: hidden;
 }
+.sidebar [data-tip]::before {
+  content: ""; position: absolute; z-index: 3; left: calc(100% + 9px); top: 50%; translate: 0 -50%;
+  border: 5px solid transparent; border-left: 0; border-right-color: var(--charcoal);
+  pointer-events: none; opacity: 0; visibility: hidden;
+}
 .top-tools [data-tip]::after { left: auto; right: 0; top: calc(100% + 8px); transform: none; }
 @media (hover: hover) {
-  [data-tip]:is(:hover,:focus-visible)::after { opacity: 1; visibility: visible; transition: opacity 115ms 155ms; }
+  [data-tip]:is(:hover,:focus-visible)::after, .sidebar [data-tip]:is(:hover,:focus-visible)::before { opacity: 1; visibility: visible; transition: opacity 115ms 155ms; }
 }
 
 .content { padding-block: 10px 42px; outline: none; }
@@ -110,7 +111,7 @@
   animation: loading-mark 2.4s linear infinite;
 }
 @keyframes loading-mark { to { transform: rotate(1turn); } }
-.top-navigation:empty, .sidebar:has(.top-navigation:empty) .nav-toggle { display: none; }
+.top-navigation:empty { display: none; }
 
 dialog.guide {
   margin: auto; inset: 0; padding: 22px; width: min(490px, 95vw); height: fit-content; max-height: 90svh;
@@ -152,7 +153,7 @@ dialog.guide {
   --travel: 13px;
   animation: arrive 255ms 18ms var(--ease) backwards;
 }
-.route-enter > :is(.op-charts, .op-overview, .ow-comparison, .op-report, #oo-base),
+.route-enter > :is(.op-charts, .op-overview, .ow-comparison, .ow-work, #oo-base),
 .route-enter > .bento > .card,
 .route-enter [data-accountant] .rv-layout {
   --travel: 10px;

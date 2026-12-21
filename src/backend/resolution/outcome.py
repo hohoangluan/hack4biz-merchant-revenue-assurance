@@ -7,7 +7,7 @@ from typing import Literal
 
 from backend.financial_intelligence.context import EvaluationContext
 from backend.financial_intelligence.model import FinancialStateRelease
-from backend.financial_intelligence.receipt_evidence import incremental_receipts
+from backend.financial_intelligence.receipt_evidence import incremental_receipts, verified_batch
 
 Attribution = Literal['self_arrived', 'after_intervention', 'attributed_recovery']
 
@@ -89,6 +89,13 @@ def verified_outcome(release: FinancialStateRelease, case: dict, proposal: dict,
         return None
     if proposal.get('obligation_kind') == 'refund_customer' and proposal.get('refund_allocations'):
         return _settled_refund(ctx, release, case, proposal, cut)
+    if proposal.get('settlement_id') and case_ref['case_key'] == 'BATCH-' + proposal['settlement_id']:
+        matched = verified_batch(ctx, release, proposal)
+        if not matched:
+            return None
+        last_day, refs = matched
+        upper = min(cut, datetime.combine(last_day + timedelta(days=1), time.min, cut.tzinfo))
+        return VerifiedOutcome(proposal['recoverable_vnd'], None, evidence_refs=refs, upper_bound=upper)
     if cut == prior:
         return None
     findings = {item.finding_key: item for item in release.findings}

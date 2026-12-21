@@ -126,7 +126,7 @@ flowchart LR
     C09 --> C10
     C13["C13: Merchant Owner"] -->|"Goals, feedback, selection"| C10
     C10 --> C07["C07 · Prevention &amp; Improvement Agent"]
-    C07 <-->|"Scoped requests và verified result refs"| C08["C08: Strategy & Simulation"]
+    C07 <-->|"Scoped requests và verified result refs"| SIM["Hàm so sánh trong C07"]
     C11["C11: authorization, validation và approval"] -.-> C10
     C11 -.-> C07
     C07 -->|"Recommendation và ImprovementPlan"| C09
@@ -164,7 +164,7 @@ Mũi tên là hợp đồng logic; gọi công cụ qua boundary có kiểm quy�
 flowchart TD
     CTX["Committed evidence và merchant context"] --> DISC["S01: Discover opportunities"]
     DISC --> SYN["S02: Generate and simulate"]
-    SYN <-->|"ScenarioRequest / Result"| SIM["C08: deterministic verifier"]
+    SYN <-->|"ScenarioRequest / Result"| SIM["Kiểm chứng bằng quy tắc"]
     SYN --> COMP["S03: Filter and compare"]
     SIM --> COMP
     COMP --> GATE["C11: output validation"]
@@ -499,6 +499,18 @@ Scope/safety/provenance được đưa vào contracts ngay từ đầu. BA/Tech 
 
 ## 12. Open decisions & cross-component sync
 
+**20/12/2026 · [Improve and Prevent v14](../../src/backend/agents/prompts/prevention.v14.md).** C07 viết cho hai vai từ cùng một nguyên nhân đã xác minh. `owner` nêu quyết định vận hành, người phụ trách và thời điểm cần báo chủ. `accountant` nêu chứng từ, khóa đối chiếu, thời điểm kiểm và cách tách ngoại lệ. C11 kiểm tra bản đề xuất trước khi hiển thị. C13 chỉ đưa hướng dẫn chi tiết và đường mở đơn lên màn kế toán. Lời nhắn gửi chủ thuộc C10, tách khỏi nội dung AI và số liệu C02.
+
+**20/12/2026 · [Improve and Prevent v13](../../src/backend/agents/prompts/prevention.v13.md).** Agent xác định mục tiêu từ hậu quả của sự cố. Kế hoạch hỏi Policy Agent được lập trước khi viết giải pháp. Gửi một lô câu hỏi chính và tối đa một lô bổ sung nếu thiếu căn cứ. `structural_fit` kiểm tra thay đổi đối với các đơn tương lai. `policy_fit` kiểm tra việc dùng các câu trả lời của Policy Agent. Hai tiêu đề lần lượt nêu sự cố và hành động xử lý nguyên nhân. Số liệu thuộc dòng bằng chứng riêng. Lợi ích phải giảm đúng ảnh hưởng quan sát được. Với chênh lệch sổ đã xác minh, agent có thể lượng hóa sai lệch tránh được nếu áp dụng đúng quy tắc trên nhóm đơn cũ. Phương án tài chính có đủ căn cứ dùng lợi ích ròng dự kiến sau chi phí. Mỗi phiên lưu dấu kiểm tra nội dung hai prompt và cấu trúc công cụ, tránh dùng lại bản cũ khi các trường này thay đổi.
+
+**20/12/2026 · Improve and Prevent.** [Prompt v12](../../src/backend/agents/prompts/prevention.v12.md) nhận doanh thu, nguyên nhân lặp theo đối tác và phương thức, trạng thái dòng tiền, mức bao phủ điều tra C03, điều kiện C12 và các phép so phí trên cùng tập đơn. Agent chọn thay đổi có tác dụng với giao dịch tương lai. Việc theo dõi từng vận đơn hoặc đòi khoản đã thiếu thuộc Recovery. Có thể đề xuất thử nghiệm giới hạn trước khi đổi đối tác. Mỗi nhóm có một lần gọi `submit_improvement` và một kết quả kiểm duyệt riêng. C11 cho phép sửa tối đa ba lần với cùng bằng chứng. Khi không có bản đạt, C13 chỉ hiện các số liệu quan sát được. Xem [luồng và kiểm chứng](../quality/improve-and-prevent.md).
+
+**20/12/2026 · Phí VPBank.** C07 giữ nguyên bằng chứng phí thực trả, điều kiện đủ và các giá trị báo giá chưa biết. Lớp trình bày bổ sung `fee_reference` theo sản phẩm để C13 minh họa riêng, kể cả khi hình thức thu mới không thay được hình thức đang dùng. Không dùng mức công bố để duyệt thay đổi hoặc cộng vào tiền thu hồi. [Ví dụ và giới hạn](../quality/vpbank-fee-comparison.md).
+
+**20/12/2026 · B02.** C07 tạo việc rà soát theo kênh và từng khoản ưu tiên từ số liệu đã công bố, độc lập với lời giải thích do AI sinh. C10 ghi người nhận và hạn ở Z7c. Trong MVP, phần đo lường nằm trong cùng gói triển khai với C07. Khi nhập nguồn đã xác nhận cho thử nghiệm đang chạy, phần này lưu `MonitoringComparison` Z7b theo công thức C02. Xem [phạm vi và kiểm thử](../quality/owner-review.md).
+
+**Thay đổi 20/12/2026.** Gộp phép so sánh C08 vào C07. Mọi tham chiếu C08 trong đặc tả gốc chỉ nhóm hàm nội bộ. C07 sở hữu Z7a và Z7b. So đúng phương thức và phạm vi, giữ giả định tách khỏi kết quả đo. C10 giữ lựa chọn của chủ.
+
 **17/12/2026 · [Cập nhật bản web](../reviews/finora-2026-12-17/product-upgrades.md).** Phân biệt lựa chọn chiến lược với ngày chủ xác nhận đã áp dụng. C08 so nhóm đơn tương đương. Số giờ do người dùng khai được hiển thị riêng.
 
 | ID | Quyết định còn mở | Owner phối hợp / tiêu chí chốt |
@@ -591,6 +603,12 @@ Bổ sung tra cứu C12 qua C10/C11 trước PRE-02 và kiểm lại điều ki�
 - `vpbank_alternative` chỉ khớp đúng nhóm đang phân tích. `vpbank_comparisons` giữ các dịch vụ khác thành từng dòng có mẫu số, bằng chứng và điều kiện ưu tiên riêng. Tiền mặt không có đối tượng so trực tiếp. Không dùng phí hoặc lịch của hợp đồng giả lập làm giá hay cam kết VPBank.
 - Sau khi kiểm từng đoạn, C07 chuyển khuyến nghị kênh và tư vấn mở qua C11. Khi bị chặn, khuyến nghị được dựng lại từ đầu theo quy tắc, tư vấn mở trả danh sách rỗng. `trace.decision_review` lưu biên nhận kiểm tra. Phiên bản kiểm tra thuộc khóa bộ nhớ đệm.
 - Lưu lựa chọn chưa xác nhận đã áp dụng. Kế hoạch nêu việc cần thử, cách theo dõi và điều kiện dừng. MVP chưa thu phút làm thêm hoặc đo hiệu quả sau áp dụng. Kịch bản phí và thời gian không đại diện cho khoản thu hồi nhờ sửa quy trình.
+
+### Sửa đổi 20/12/2026 · Xem trước và tính đồng thời theo kênh
+
+C07 dựng bản sơ bộ theo luật từ số liệu C02 để chủ cửa hàng xem ngay. Khi bật AI, các kênh được phân tích đồng thời và kiểm riêng trước khi công bố cả lượt. Khi thử lại sau lỗi tạm thời, kênh đã đạt được giữ nguyên nếu đầu vào chưa đổi. [Phép đo hai cửa hàng](../quality/prevention-latency.md) tách việc mở bản sơ bộ khỏi thời gian chờ kết quả đầy đủ.
+
+Với câu hỏi riêng có nội dung, C07 có thể dùng lại câu trả lời đã qua kiểm tra trong tối đa 90 giây trên cùng tiến trình khi cửa hàng, phiên dữ liệu, chủ đề và cấu hình kiểm vẫn khớp. Không lưu câu trả lời bị chặn vào bộ nhớ đệm này.
 
 ## 13. Sources & review limitations
 

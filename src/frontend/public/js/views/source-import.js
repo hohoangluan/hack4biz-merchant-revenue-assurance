@@ -35,6 +35,8 @@
     return `<h3>${heading}</h3>
       ${totals.map(s => `<div class="si-total"><strong>${esc(sources[s.source].name)} · Tệp ${s.file}</strong>
         <p>${s.counts.add || 0} mới · ${s.counts.update || 0} sửa · ${s.counts.duplicate || 0} trùng · ${s.counts.error || 0} lỗi</p>
+        ${s.payment_replays?.length ? `<details open><summary>Xác minh trùng dữ liệu · Chỉ tính giao dịch gốc</summary>
+          ${s.payment_replays.map(r => `<p>Dòng ${r.line} · ${esc(r.order_id)} · ${esc(r.payment_id)} · ${esc(r.provider_txn_id || 'Thiếu mã đối tác')}</p>`).join('')}</details>` : ''}
         ${s.confirmed_until ? `<p>Đã đối chiếu đủ đến ${esc(s.confirmed_from)} → ${esc(s.confirmed_until)} theo xác nhận của bạn.</p>` : ''}
         ${s.changes.length ? '<details><summary>Kiểm tra dòng sửa (tối đa 40)</summary>' + moneyChange(s.changes) + '</details>' : ''}</div>`).join('')}
       ${data.errors?.length ? `<div class="si-error" role="alert"><b>Chưa cập nhật dữ liệu.</b>
@@ -146,7 +148,7 @@
           <div class="si-row"><p>${info.count} dòng · ${mapped.length} cột đã ghép${info.saved ? ' · Đã nhớ mẫu' : ''}</p>
           <button data-si="suggest" class="text-btn">${ic('spark')} AI gợi ý cột</button></div>
           <small>Chỉ dùng gợi ý AI nếu tiêu đề cột không chứa thông tin riêng tư. Chỉ gửi tên cột chưa ghép để kiểm tra.</small>
-          ${info.guard ? `<p>${info.guard==='pass' ? 'AI đã kiểm tra gợi ý. Hãy kiểm tra các cột có dấu AI.' : 'Chưa có gợi ý AI đủ căn cứ. Hãy ghép thủ công.'}</p>` : ''}
+          ${info.guard ? `<p>${info.guard==='pass' ? 'Source Mapping Quality Gate đã duyệt gợi ý. Hãy kiểm tra các cột có dấu AI.' : 'Source Mapping Quality Gate chưa duyệt gợi ý. Hãy ghép thủ công.'}</p>` : ''}
           <details ${!i || missing.length ? 'open':''}><summary>${missing.length ? 'Còn thiếu ' + missing.length + ' cột bắt buộc' : 'Kiểm tra cách ghép cột'}</summary>
             <div class="si-grid">${info.fields.filter(f=>f.required||mapped.includes(f.key)).map(f=>field(f,file,info)).join('')}</div>
             <details><summary>Ghép thêm cột tùy chọn</summary><div class="si-grid">${info.fields.filter(f=>!f.required&&!mapped.includes(f.key)).map(f=>field(f,file,info)).join('')}</div></details>

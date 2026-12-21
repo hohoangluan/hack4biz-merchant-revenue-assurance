@@ -31,13 +31,15 @@ def test_channel_comparison_preserves_eligible_counts_and_range_of_medians():
 
 def test_owner_can_select_every_supported_goal_and_reset_their_preference(monkeypatch):
     store = SimpleNamespace(list=lambda *_: [])
-    release = SimpleNamespace(merchant_id='shop', release_id='v1')
+    release = SimpleNamespace(merchant_id='shop', release_id='v1', as_of='2026-12-02T12:00:00+07:00')
     row = dict(channel='WEB', release_id='v1', decision='keep', source='fallback', rationale='OK', conditions=[])
     monkeypatch.setattr(owner, 'get_recommendations', lambda *_: [row])
     monkeypatch.setattr(owner, 'owner_context', lambda *_: {'WEB': {'goal': 'faster_receipts'}})
     monkeypatch.setattr(owner, 'recommendation_options', lambda *_: {'WEB': ['keep']})
     monkeypatch.setattr(owner, 'strategy_version', lambda *_: 1)
-    questions = owner.recommendations(store, release)['items'][0]['questions']
+    model = owner.recommendations(store, release)
+    assert model['as_of'] == '2026-12-02'
+    questions = model['items'][0]['questions']
     goal = next(q for q in questions if q['field'] == 'goal')
     assert goal['answer'] == 'faster_receipts'
     choices = {choice['value'] for choice in goal['choices']}

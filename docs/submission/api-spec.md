@@ -40,7 +40,7 @@ Phản hồi lỗi chứa `error`. Đọc trường này trước khi quyết đ
 | 409 | `stale_version` | Phiên bản hoặc trạng thái không còn phù hợp. Đọc lại hồ sơ trước khi quyết định. |
 | 409 | `approval_required` | Đọc `signed`, `required` và `next_role`. Chờ người duyệt đúng vai trò. |
 | 409 | `review_blocked` | Kiểm tra độc lập chưa đạt. Tạm dừng ký và bàn giao. Xem lý do trước khi lập bản mới. |
-| 413, 415 | Quá giới hạn hoặc sai loại nội dung | Dùng `application/json` khi gửi dữ liệu. [Giới hạn thân yêu cầu](../../src/backend/api/server.py#L419) là 64 KiB, riêng `policy/extract` và `policy/sources` là 3 MiB, `source-import` là 8 MiB. Tệp sau giải mã còn chịu giới hạn riêng. |
+| 413, 415 | Quá giới hạn hoặc sai loại nội dung | Dùng `application/json` khi gửi dữ liệu. [Giới hạn thân yêu cầu](../../src/backend/api/server.py#L419) là 64 KiB, riêng `policy/extract` , `policy/sources` và các lệnh lưu nháp, sửa hoặc duyệt PDF là 3 MiB, `source-import` là 8 MiB. Tệp sau giải mã còn chịu giới hạn riêng. |
 | 500, 503 | `internal_error`, `unavailable` | Kiểm tra dịch vụ và dữ liệu đầu vào trước khi thử lại. |
 
 Mỗi đề xuất cần thực thi đều phải có người duyệt đích danh. C11 kiểm tổng giá trị tuyệt đối của các nghĩa vụ được chọn trên cùng phương án có giá trị tiền. Trên 1.000.000 đ hoặc đổi sổ cần hai người khác nhau. Kế toán ký trước. Chủ ký bước hai qua `POST K/approvals/step-2`. Kế toán khác có quyền dùng `POST P/approve`. Đúng 1.000.000 đ và không đổi sổ chỉ cần một chữ ký. Chờ và kiểm lại không cần ký.
@@ -49,7 +49,7 @@ Bàn giao chỉ là mô phỏng. Gửi lại cùng yêu cầu đã có biên nh�
 
 ## Danh mục định tuyến
 
-Ở chế độ demo có **82 mẫu định tuyến và 88 thao tác HTTP**. [Registry](../../src/backend/api/routes/__init__.py#L26) nạp 78 cặp phương thức và biểu thức đường dẫn. [Máy chủ](../../src/backend/api/server.py#L446) xử lý trực tiếp 4 thao tác phiên. Bảng dưới tách các lựa chọn trong cùng một biểu thức thành từng dòng. Tắt demo sẽ bỏ hai thao tác ở `/api/account/store-access`, `GET K/capture-replay` và `POST /api/demo/post-cutoff`, còn **84 thao tác HTTP**. Hai thao tác `K/book-adjustment` vẫn có trong bảng định tuyến nhưng [bị chặn ngoài demo](../../src/backend/api/book_adjustment.py#L158) với HTTP 403 khi đã đăng nhập và gửi đúng cấu trúc. Các API nội bộ của dịch vụ dữ liệu được liệt kê riêng ở cuối.
+Ở chế độ demo có **91 mẫu định tuyến và 97 thao tác HTTP**. [Registry](../../src/backend/api/routes/__init__.py#L26) nạp 87 cặp phương thức và biểu thức đường dẫn. [Máy chủ](../../src/backend/api/server.py#L446) xử lý trực tiếp 4 thao tác phiên. Bảng dưới tách các lựa chọn trong cùng một biểu thức thành từng dòng. Tắt demo sẽ bỏ hai thao tác ở `/api/account/store-access`, `GET K/capture-replay` và `POST /api/demo/post-cutoff`, còn **93 thao tác HTTP**. Hai thao tác `K/book-adjustment` vẫn có trong bảng định tuyến nhưng [bị chặn ngoài demo](../../src/backend/api/book_adjustment.py#L158) với HTTP 403 khi đã đăng nhập và gửi đúng cấu trúc. Các API nội bộ của dịch vụ dữ liệu được liệt kê riêng ở cuối.
 
 | Method | Path | Nhóm |
 |---|---|---|
@@ -84,6 +84,7 @@ Bàn giao chỉ là mô phỏng. Gửi lại cùng yêu cầu đã có biên nh�
 | PUT | `M/contact` | legacy |
 | GET | `M/orders` | legacy |
 | POST | `/api/refresh` | legacy |
+| POST | `M/bank-credits/{statement_id}/source` | owner |
 | GET | `/api/owner/dashboard` | owner |
 | GET | `/api/owner/approvals` | owner |
 | GET | `M/owner-history` | owner |
@@ -103,6 +104,14 @@ Bàn giao chỉ là mô phỏng. Gửi lại cùng yêu cầu đã có biên nh�
 | GET | `M/policy/sources` | policy_sources |
 | POST | `M/policy/sources` | policy_sources |
 | GET | `M/policy/sources/{id}/original` | policy_sources |
+| POST | `M/recommendations/assign` | prevention |
+| POST | `M/recommendations/suggest` | prevention |
+| GET | `M/policy/sources/{id}/transcript` | policy_sources |
+| GET | `M/policy/sources/{id}/versions/{id}` | policy_sources |
+| POST | `M/policy/sources/{id}/draft` | policy_sources |
+| GET | `M/policy/sources/{id}/pages/{id}` | policy_sources |
+| POST | `M/policy/sources/{id}/compare` | policy_sources |
+| POST | `M/policy/sources/{id}/corrections` | policy_sources |
 | POST | `M/policy/sources/{id}/review` | policy_sources |
 | GET | `M/work-preferences` | preferences |
 | POST | `M/work-preferences` | preferences |
@@ -166,6 +175,8 @@ Không lưu bảng có mã cửa hàng khác, nhiều cột mã cửa hàng ho�
 
 [Chế độ tự động](../../src/backend/api/source_import.py#L351) chỉ bổ sung dòng mới và bỏ qua dòng trùng khớp. Không ghi đè dòng cũ, không xác nhận đủ kỳ, không nhận `confirm`, `suggest` hoặc cấu hình ghép cột từ người gọi. Nếu có `errors[]` hoặc `can_apply=false` ở bước xem trước thì dừng. Khi nhận 409, tải lại bản chốt và kiểm tra lại tệp. Các lựa chọn nhập thủ công và nhập biên nhận được mô tả trong bảng bổ sung ở cuối.
 
+Với bảng thanh toán, `summary[].payment_replays[]` liệt kê tối đa 40 dòng lặp cùng mã giao dịch của một đối tác, kèm số dòng, mã đơn và mã thanh toán gốc. Hai giao dịch khác mã cùng số tiền vẫn được kiểm riêng. Khi tệp đã được áp dụng trước đó, máy chủ có thể trả `duplicate=true` với `summary=[]`. Xem [các mẫu CSV](../../datasets/merchant-scenarios/accounting/).
+
 ## C02 · Financial Intelligence Engine
 
 ### `GET K/capture-replay`
@@ -208,6 +219,8 @@ Với `?view=owner`, trả `merchant_id, start, end, channels[]`. Mỗi kênh c�
 | `settlement_min_bd, settlement_max_bd, settlement_samples` | Trung vị thấp nhất và cao nhất giữa các nhóm đối tác × phương thức, tính bằng ngày làm việc, kèm tổng số đơn đo được. |
 | `on_time_count, on_time_samples` và `on_time` | Số đơn nhận đủ chậm nhất vào ngày hẹn chia cho số đơn đủ điều kiện đã đến ngày hẹn, kể cả chưa nhận hoặc còn thiếu. `on_time` chứa `numerator, denominator, basis`. Không tính tỷ lệ nếu mẫu số bằng 0. |
 | `ageing[]` | Các nhóm `band` là `0-5`, `6-20`, `>20`. Đơn vị `business_days_after_grace` là ngày làm việc sau ân hạn. Mỗi nhóm có `count` đơn và `amount_vnd` còn thiếu. Loại tiền đang về trong hạn. |
+| `rails[].causes[]` trên bản chủ cửa hàng | Theo phương thức và đối tác, `code, dimension, amount_vnd, affected, events, event_unit` tách số đơn khỏi số lần phát sinh. Nhiều đơn trong một lô không làm tăng số lô. |
+| `rails[].timing` | `due_orders, full_on_time_orders, first_on_time_orders, first_late_orders, no_receipt_orders, late_events` tách nhận đủ khỏi thời điểm có tiền lần đầu. Giữ giá trị chưa biết khi thiếu căn cứ. |
 
 [DATA] `{"daily":[{"channel":"POS","sales_vnd":77000}],"release_id":"REL-373bf71eb754ad0403c229c6"}`
 
@@ -339,12 +352,18 @@ Chỉ dùng trong demo. [Điều chỉnh sổ Finora](../../src/backend/api/book
 
 Lần ghi thành công trả `applied=true, duplicate=false, base_release_id, release_id, receipt_id, projection_pending`. Khi cùng người gửi lại đúng yêu cầu cũ và tìm được biên nhận công bố tương ứng, API trả `applied=false, duplicate=true`. Sai cấu trúc POST trả 400, sai quyền trả 403, sai phiên bản hoặc chưa đủ điều kiện duyệt trả 409.
 
+Khi ký bước hai, cả đường duyệt theo đề xuất và theo hồ sơ kiểm lại vai người ký đầu. Nếu quyền thay đổi, máy chủ giữ bản đã ký, ghi `approval_assignment_changed`, trả 409 và cho trả hồ sơ để lập phiên mới.
+
 ### `POST K/progress`
 
 [THIẾT KẾ] **A** · Ghi sự kiện tiến độ sau bàn giao; không xác lập kết quả.\
-**Đầu vào:** {status:str, note?:str}; status ∈ submitted, partner_acknowledged, partner_requested_evidence, partner_declined, partner_reported_paid, no_response.\
-**Trả về:** `progress`. **Lỗi nghiệp vụ:** 400 status/body, 404 case, 409 chưa bàn giao.\
+**Đầu vào:** {status:str, note?:str, partner_reference?:str}; status ∈ submitted, partner_acknowledged, partner_requested_evidence, partner_declined, partner_reported_paid, no_response.\
+**Trả về:** `progress` kèm `partner_reference` hoặc `null`. Mã tiếp nhận dài 3–64 ký tự, bắt đầu bằng chữ Latin, gồm chữ, số, `_` hoặc `-`, có ít nhất một chữ số và tránh chuỗi 9 chữ số. Thiếu mã thì xác minh đã gửi trước khi liên hệ lại. **Lỗi nghiệp vụ:** 400 status/body, 404 case, 409 chưa bàn giao.\
 [DATA] `{"progress":{"status":"partner_reported_paid","actor":"ACC-MAI","simulated":true}}`
+
+Giao diện gửi thêm cặp `handoff_id` và `release_id` lấy từ `handoff.handoff_id` và `progress_sources.release_id` của `GET K/workspace`. Khi đối tác nêu rõ một lần ghi Có, kế toán có thể thêm `credit_ref` từ `progress_sources.groups[].credits[].ref`. Thiếu cặp định danh khi chọn dòng hoặc chọn chứng từ không thuộc hồ sơ trả 400. Phiên cũ trả 409. Chỉ kế toán được ghi.
+
+Mỗi phản hồi mới lưu `observed_release_id` và `at_report_refs`. Khi truy vấn hồ sơ, `progress[].link_state` phân biệt dòng kế toán chọn (`selected`), chứng từ hiện có của hồ sơ (`case`), chứng từ đã đổi (`changed`) và lần bàn giao trước (`prior_handoff`). Với hai trạng thái đầu, tra `progress[].source_refs` trong `evidence` của màn chi tiết. Ghi Có cấp lô có thể chỉ là một lần trả bù. Hồ sơ hoàn khách còn có `progress_sources.refund_refs` để đối chiếu biên nhận tại cổng.
 
 ### `GET K/audit`
 
@@ -360,7 +379,24 @@ Ví dụ trích bản đầu của ORD-00373 sau hai chữ ký cho thấy `{"aud
 
 [THIẾT KẾ] **R** · Đọc lần tư vấn C07 đã hoàn tất gần nhất. Mặc định trả `merchant_id, release_id, recommendations`. **Lỗi nghiệp vụ** 409 nếu binding không còn khớp.
 
-Với `?view=owner`, trả `version, release_id, items[]`. Mỗi mục có `channel, decision, source, rationale, benefit, drawback, condition, narrative, tradeoffs_vi, questions_for_owner_vi, vpbank_note_vi, vpbank`. Trường `vpbank` có thể là `null`, hoặc chứa `product, comparison, when_better, sources`.
+Với `?view=owner`, trả `merchant_id, release_id, version, preview, preparing, retryable, items[], as_of`. Mỗi mục có `channel, decision, source, rationale, benefit, drawback, condition, narrative, tradeoffs_vi, questions_for_owner_vi, vpbank_note_vi, vpbank`. Trường `vpbank` có thể là `null`, hoặc chứa `product, comparison, when_better, sources`.
+
+`verified_plan` là `null` hoặc gồm `channel, method, partner, code, title, owner, impact, measure`. Với `process_change`, chỉ trả kế hoạch đã kiểm tra theo đúng nguyên nhân đang xét, đủ cả bốn trường do AI tạo và được Gemini duyệt. Bản xem trước, dữ liệu cũ, đề xuất sai phạm vi hoặc thiếu căn cứ đều trả `null`. Giao diện kiểm tra thêm số đơn, số sự cố, số tiền và loại ảnh hưởng trước khi hiện đề xuất.
+
+`allow_process_suggestions` phản ánh tùy chọn của chủ. Trường chỉ đọc `service_reference` có `channel, method, product, source, as_of` khi nhận định AI khớp sản phẩm và đã qua kiểm tra. `process_trial.service_check` có thể kèm `channel, method, product, as_of, question_vi` từ Recovery cho đúng nhóm cần cải tiến. Bản xem trước bỏ qua hai nguồn nhận định này. Câu hỏi chỉ áp dụng cho dịch vụ tương lai. API chủ cửa hàng không trả `order_refs` trong thử nghiệm.
+
+Khi có nguồn sản phẩm, `vpbank.fee_reference` và `vpbank_comparisons[].fee_reference` cung cấp thông tin công khai theo phạm vi `web_card`, `pos_card` hoặc `qr_payment`. Với phản hồi mặc định và lệnh chạy, xem `recommendations[].vpbank_alternative.fee_reference`. Trường này có thể là `null`. Chỉ dùng cho ví dụ được ghi rõ phạm vi. Không đưa vào phí thực trả, báo giá hoặc cam kết thời gian chuyển tiền cho cửa hàng. [Quy tắc và ví dụ](../quality/vpbank-fee-comparison.md).
+
+Trong chế độ AI trực tuyến, khi chủ cửa hàng mở trang và chưa có kết quả hiện hành, máy chủ bắt đầu phân tích trong nền. Các lượt mở cùng cửa hàng, bản chốt và phiên mục tiêu dùng chung lượt phân tích. Bản sơ bộ có thể khác kết quả cuối.
+
+| Dấu hiệu hoặc yêu cầu | Cách xử lý |
+| --- | --- |
+| `preview=true` | Hiện **Xem trước theo quy tắc**. Bản chỉ đọc có `version=null`, `options=[]` và `selected=null`. Chưa giao việc, gửi tư vấn riêng hoặc lưu chiến lược từ bản này. |
+| `preparing=true` | Đang phân tích. Có thể đi cùng bản sơ bộ hoặc bản hiện hành trong lúc thử lại. |
+| `GET M/recommendations?view=owner&status=1` | Chỉ đọc `merchant_id, release_id, version, preview, preparing, retryable`. Không tạo lượt mới và không trả `items`. Khi phân tích xong, đọc lại `?view=owner` để lấy nội dung và phiên mới. |
+| `retryable=true` | Có thể yêu cầu `GET M/recommendations?view=owner&retry=1`. Với cùng đầu vào, chỉ tính lại phần gặp lỗi tạm thời. Đọc trạng thái hoặc tải lại thông thường không tự thử liên tục. |
+
+Trước khi ghi, dùng phiên nguyên của bản đầy đủ thuộc đúng cửa hàng và `release_id`. Khi nhận 409, tải lại bản hiện hành và kiểm tra các lựa chọn còn hiệu lực. Xem [độ trễ và số lần gọi mô hình](../quality/prevention-latency.md).
 
 - `channel_decision` cho biết quyết định về kênh. Khi `decision=process_change` thì `channel_decision=keep`. `process_trial` mô tả thử nghiệm quy trình khi có. `alternatives[]` liệt kê các lựa chọn để so sánh, còn `options[]` chỉ chứa lựa chọn được phép. `vpbank_comparisons[]` so từng nhóm phương thức và đối tác. Để trống phí và thời gian chưa có báo giá.
 - `questions[]` gồm `field, label, answer, choices[{value,label}]` cho năm điều kiện và mục tiêu của chủ. `options[]` là các phương án còn hợp lệ. `selected` là lựa chọn đã lưu và vẫn hợp lệ, còn lại là `null`.
@@ -368,17 +404,26 @@ Với `?view=owner`, trả `version, release_id, items[]`. Mỗi mục có `chan
 
 [DATA] `{"recommendations":[{"channel":"POS","decision":"keep","merchant_id":"MCH-018"}],"release_id":"REL-373bf71eb754ad0403c229c6"}`
 
+### `POST M/recommendations/suggest`
+
+Kế toán gửi một cải tiến đã qua kiểm tra cho chủ cùng cửa hàng xem xét. Chủ có thể đánh dấu đã xem. Cả hai thao tác chỉ cập nhật trao đổi nội bộ. Việc chọn chiến lược, bắt đầu thử nghiệm và phê duyệt giao dịch vẫn có quy trình riêng.
+
+- Kế toán lấy `suggestions[]` từ `GET M/recommendations`. Chủ chỉ nhận các mục đã gửi qua `GET M/recommendations?view=owner`. Mỗi mục có `id, channel, method, partner, code, decision, sent`. Mã `id` gắn với cửa hàng, kỳ dữ liệu, nhóm thanh toán, nguyên nhân và nội dung đã kiểm tra. Mỗi nguyên nhân có đề xuất riêng dù cùng kênh bán. Mục lỗi thời hoặc đang xem trước không được gửi.
+- Kế toán gửi `{"action":"send","release_id":"…","id":"…","note":""}`. Ghi chú có thể để trống hoặc dài tối đa 500 ký tự sau khi bỏ khoảng trắng hai đầu. Máy chủ xác định người gửi qua tài khoản đăng nhập.
+- Chủ gửi `{"action":"seen","release_id":"…","id":"…"}` cho mục đã nhận. Phản hồi của mỗi thao tác là mục tương ứng. Trường `sent` từ `null` chuyển thành `{author_name, at, note, seen_at}`, với `seen_at=null` cho tới khi chủ đánh dấu đã xem.
+- Gửi lại cùng yêu cầu sẽ trả biên nhận hiện hành. Yêu cầu ghi đè người gửi hoặc ghi chú và yêu cầu dùng bản cũ trả 409. Sai vai trò trả 403. Sai cấu trúc hoặc có query trả 400.
+
 ### `POST M/recommendations/run`
 
-[THIẾT KẾ] **F** · Chạy C07/C08 cho merchant, ghi audit. Không đặt phí/tiền qua body.\
+[THIẾT KẾ] **F** · Chạy C07 cho cửa hàng, đợi kết quả và ghi nhật ký. Nếu cùng lượt phân tích đang chạy, yêu cầu dùng chung kết quả. Các kênh có thể chạy đồng thời. Chỉ đọc được cả lượt sau khi công bố. Không đặt phí hoặc số tiền qua nội dung yêu cầu.\
 **Đầu vào:** {} và không query.\
 **Trả về:** `merchant_id, release_id, recommendations`. **Lỗi nghiệp vụ:** 400 query/body không rỗng.\
 [DATA] `{"recommendations":[{"channel":"POS","decision":"keep","merchant_id":"MCH-018"}],"release_id":"REL-373bf71eb754ad0403c229c6"}`
 
 
-## C08 · Strategy & Simulation
+### Số quan sát và giả định đi kèm khuyến nghị C07
 
-[THIẾT KẾ] C07 gọi C08 từ baseline C02. Đọc qua `GET M/recommendations?view=owner`. Các chỉ số giữ nguyên `value, unit, basis` và số mẫu, tử số, mẫu số nếu có. Giá trị `null` là chưa đủ dữ liệu.
+[THIẾT KẾ] C07 tính nội bộ từ số quan sát C02. Trường kịch bản được giữ để tương thích với các bản đã lưu. Đọc qua `GET M/recommendations?view=owner`. Các chỉ số giữ nguyên `value, unit, basis` và số mẫu, tử số, mẫu số nếu có. Giá trị `null` là chưa đủ dữ liệu.
 
 - `metrics` gồm `match_rate, open_shortfall_vnd, open_excess_vnd, partial_receipt_orders, effective_fee_bps, settlement_calendar_days, sales_revenue_vnd, order_count, exception_rate` nếu có.
 - `scenarios[]` gồm `name` (`low/base/high`), `status=conditional`, `conditions[]`, `metrics`. Chỉ trả kịch bản có nhóm xác định và ít nhất một kết quả tiền, kể cả số âm hoặc 0. Thiếu căn cứ thì trả mảng rỗng.
@@ -398,18 +443,18 @@ Ví dụ với tài khoản có năm cửa hàng, phản hồi có dạng `{"mod
 
 ### `POST M/context`
 
-[THIẾT KẾ] **O** · Cập nhật mục tiêu và điều kiện của các kênh được gửi, giữ nguyên các trường bỏ qua rồi tính lại đề xuất. Dùng `expected_version` từ `GET M/recommendations?view=owner` và `answers` theo mã kênh. Sau khi ghi, đọc lại đề xuất trước khi chọn chiến lược.
+[THIẾT KẾ] **O** · Cập nhật mục tiêu và điều kiện của các kênh được gửi, giữ nguyên các trường bỏ qua rồi tính lại đề xuất. Dùng `expected_version` từ bản đầy đủ của `GET M/recommendations?view=owner` và `answers` theo mã kênh. Mục tiêu có thể được lưu trước khi phân tích xong. Nếu phản hồi có `preparing=true`, theo dõi trạng thái rồi đọc lại đề xuất trước khi chọn chiến lược.
 
 [THIẾT KẾ] Ví dụ gửi `{"expected_version":1,"answers":{"WEB":{"goal":"faster_receipts","allow_provider_change":true}}}` nếu phiên bản hiện tại là 1.
 
-**Trả về:** `status, version`. **Lỗi nghiệp vụ:** 400 field/channel, 409 phiên bản.\
+Trả về `status, version` và có thể có `preparing=true`. Lỗi 400 khi trường, kênh hoặc kiểu dữ liệu không hợp lệ, 409 khi phiên đã đổi.\
 [DATA] `{"status":"updated","version":3}`
 
 ### `POST M/strategy/select`
 
-[THIẾT KẾ] **O** · Lưu lựa chọn, không rollout.\
-**Đầu vào:** {expected_version:int,channel:str,decision:str từ options}.\
-**Trả về:** `channel, selected, version`. **Lỗi nghiệp vụ:** 400 kiểu, 409 phiên bản/option hết hiệu lực.\
+[THIẾT KẾ] **O** · Lưu lựa chọn của chủ cửa hàng. Thao tác này chưa áp dụng thay đổi cho kênh thanh toán.\
+Gửi `expected_version` là số nguyên từ bản đầy đủ, `channel` là mã kênh và `decision` là một lựa chọn trong `options[]` của chính kênh đó.\
+Trả về `channel, selected, version`. Lỗi 400 khi sai kiểu, gồm cả `expected_version=null`, 409 khi phiên hoặc lựa chọn đã hết hiệu lực.\
 [DATA] `{"version":4,"channel":"POS"}`
 
 ### `POST /api/demo/post-cutoff`
@@ -450,14 +495,24 @@ Ví dụ với tài khoản có năm cửa hàng, phản hồi có dạng `{"mod
 
 ### Nguồn chính sách của một cửa hàng
 
-Chủ hoặc kế toán chọn một cửa hàng được cấp quyền rồi mở tủ hồ sơ để tải PDF nội bộ hoặc đối chiếu chính sách công khai. Tab **Hợp đồng** trong hồ sơ giao dịch dẫn tới các trích dẫn liên quan. [Bốn thao tác dưới đây](../../src/backend/api/routes/policy_sources.py#L49) cần phiên đích danh có quyền trên đúng cửa hàng và bản chốt đang hoạt động, không nhận tham số truy vấn.
+Chủ hoặc kế toán chọn một cửa hàng được cấp quyền rồi mở tủ hồ sơ để tải PDF nội bộ hoặc đối chiếu chính sách công khai. Tab **Hợp đồng** trong hồ sơ giao dịch dẫn tới các trích dẫn liên quan. [Các thao tác dưới đây](../../src/backend/api/routes/policy_sources.py) cần phiên đích danh có quyền trên đúng cửa hàng và bản chốt đang hoạt động, không nhận tham số truy vấn.
 
 | Thao tác | Quyền và dữ liệu |
 |---|---|
-| `GET M/policy/sources` | **F!** Trả `merchant_id, release_id, contracts[], sources[], external_sources[], can_review, remote_available`. Mỗi hợp đồng có `contract_id, provider_code, method_code, effective_from, effective_to`. Mỗi trang công khai có `id, provider_code, title, url`. |
+| `GET M/policy/sources` | **F!** Trả `merchant_id, release_id, contracts[], sources[], external_sources[], can_review, remote_available, vision_available, cloudflare_ocr`. Hai cờ cuối cho biết cấu hình đối chiếu theo điều khoản và theo vùng. Mỗi hợp đồng có `contract_id, provider_code, method_code, effective_from, effective_to`. Mỗi trang công khai có `id, provider_code, title, url`. |
 | `POST M/policy/sources` | **F!** Gửi một trong ba dạng yêu cầu bên dưới. Trả `source` và `duplicate`. Khi nhập lại cùng nội dung trong cùng bản chốt, máy chủ thường trả bản đã lưu. Đoạn còn `retryable=true` có thể được kiểm lại khi đủ điều kiện. |
 | `GET M/policy/sources/{id}/original` | **F!** Dùng `source.id` nếu `original_available=true`. Trả `filename, sha256, content`. `content` là PDF mã hóa Base64, không có tiền tố `data:`. Trả 404 khi không có bản gốc và 409 `original_mismatch` khi mã băm không khớp. [Tên tệp trả về](../../src/backend/policy_agent/originals.py#L108) do máy chủ đặt. |
-| `POST M/policy/sources/{id}/review` | **O!** Dùng `source.id` trên đường dẫn. Gửi `release_id, clause_id, version, decision` với `version=source.version` và `decision` là `approve` hoặc `reject`. [Chủ không tham gia nhập nguồn](../../src/backend/governance/policy_sources.py#L71) chỉ được rà điều khoản nội bộ `needs_review` khi `clause.can_review=true`. Trả `source` tăng phiên bản, điều khoản chuyển thành `reviewed` hoặc `rejected`. |
+| `GET M/policy/sources/{id}/transcript` | **F!** Trả SHA-256, phiên bản, `pages[].text, method, regions, suffix` và bản máy đọc trước khi sửa. Mỗi vùng chứa `before, text, box`. `box=[x0,y0,x1,y1]` chuẩn hóa từ góc trên trái ảnh gốc, hoặc `null` nếu chưa xác định được. Có thể có `original, suggestion, second, comparison, critical`. Trả thêm danh sách phiên bản, và nháp cho người sửa. |
+| `GET M/policy/sources/{id}/versions/{version}` | **F!** Bản cũ của cùng PDF và cửa hàng. Không mở PDF khác mã băm. |
+| `POST M/policy/sources/{id}/draft` | **F!** Lưu nháp chưa áp dụng, gồm `release_id, version, sha256, draft_version, regions, contract_id, reason`. Nháp khởi đầu từ 0, trả phiên mới. 409 nếu có người sửa trước. |
+| `GET M/policy/sources/{id}/pages/{id}` | **F!** Số trang từ 1. Trả ảnh JPEG Base64, số trang và SHA-256 của PDF đã kiểm tra. |
+| `POST M/policy/sources/{id}/compare` | **F!** Theo điều khoản, gửi `release_id, version, clause_id`. Trả `page, image, sha256, second_read` theo cấu hình UIT. Theo vùng quét, gửi đúng `release_id, version, sha256, region`. Trả `region, sha256, second_read` theo cấu hình Cloudflare. Cả hai chỉ đọc. |
+| `POST M/policy/sources/{id}/corrections` | **F!** Gửi `release_id, version, sha256, regions, contract_id, draft_version, checked, compared=true`. `regions` là các mảng giá trị chữ theo thứ tự trang rồi vùng. `checked` ánh xạ số trang.vùng (từ 1) đến chính xác giá trị đã so. Sửa mã trên OCR phải cùng phạm vi, có mã trong bản sửa và `reason` ít nhất 10 ký tự. Máy chủ giữ tọa độ và khoảng cách, từ chối thiếu vùng. Lưu một lần, tính lại trường, tăng phiên bản và chờ chủ khác người nhập duyệt. Chỉ dùng `texts` thay `regions` khi cả bản máy đọc và bản hiện tại có đúng một vùng mỗi trang. Mỗi giá trị là một dòng và giữ tọa độ đã có. Tối đa 200.000 ký tự và 3 MiB cho JSON. Trả 409 khi phiên cũ hoặc mất bản gốc. |
+| `POST M/policy/sources/{id}/review` | **O!** PDF phải duyệt toàn văn. Gửi `release_id, version, sha256, decision=approve_document, checked, compared=true, note=""`. Để trả lại dùng `return_document` và ghi lý do vào `note`. Người duyệt phải độc lập với người tải và người sửa. Nguồn nội bộ khác chỉ cho rà từng đoạn khi `clause.can_review=true`, với `release_id, clause_id, version, decision` và `decision` là `approve` hoặc `reject`. Trả `source` tăng phiên bản. |
+
+**Đọc một vùng qua Cloudflare.** Khi `cloudflare_ocr=true`, người sửa có thể yêu cầu đọc một vùng đã định vị trên trang `method=ocr`. Gửi `version` dưới dạng số nguyên và `sha256` của bản đang mở. Ví dụ `region="2.3"` là vùng thứ ba trên trang thứ hai, tính từ 1 theo `pages[].regions`. Máy chủ cắt ảnh từ PDF gốc, từ chối yêu cầu kèm ảnh, chữ, tọa độ hoặc khóa thừa. Chỉ dùng khi được phép chuyển ảnh vùng đó tới dịch vụ. [Xem giới hạn và cách tắt](../quality/cloudflare-ocr.md).
+
+Với HTTP 200, `second_read.status` là `match` hoặc `disagree` so với chữ máy đọc ban đầu, kèm `second_read.text`. Nếu gặp bộ lọc, hết lượt xử lý đồng thời hoặc dịch vụ lỗi, `second_read` chỉ chứa `{"status":"unavailable"}`. Kết quả không tự lưu nháp hay xác nhận vùng. Trả 400 nếu vùng không hợp lệ, 403 nếu mất quyền, 409 nếu bản chốt, phiên bản hoặc mã băm đã thay đổi và 503 khi chưa cấu hình. Máy chủ kiểm lại quyền và phiên bản trước khi gửi ảnh và trước khi trả kết quả.
 
 **Tải PDF nội bộ từ tủ hồ sơ.** Gửi đúng `release_id, filename, content`, với `content` là PDF mã hóa Base64, tối đa 2.000.000 byte sau giải mã. Máy chủ [ghép hợp đồng](../../src/backend/policy_agent/intake.py#L34) từ nội dung các trang. `match_basis` ghi `contract_id` nếu khớp mã, `provider` nếu tên đối tác khớp duy nhất, hoặc `unmatched` kèm lý do ở `match_reason`. Tài liệu chưa ghép được có `contract_id=null`. Người dùng vẫn xem được tài liệu, hệ thống chưa dùng nó làm căn cứ cho giao dịch.
 
@@ -480,6 +535,8 @@ Trong yêu cầu thủ công, `allow_remote=true` chỉ cho phép kiểm tra ph�
 Lỗi thường gặp gồm 400 `invalid_input`, `no_readable_text` hoặc `no_clauses` khi nhập thủ công, 403 `forbidden`, 404 `not_found`, 409 `stale_version`, 413 khi thân JSON vượt giới hạn, 502 `source_unavailable` khi không đọc được trang chính thức và 503 `unavailable` khi bộ đọc đang bận. Khi phiên bản cũ, tải lại nguồn và bản chốt. Với `original_mismatch`, ngừng dùng bản gốc và kiểm tra tệp lưu.
 
 ### Hợp đồng và phụ lục trong hồ sơ
+
+Khi một hồ sơ có nhiều nguyên nhân, mỗi nhánh trong `resolution_paths[]` giữ hướng dẫn, hạn và nguồn riêng. Các mục về quyền, hạn và quy trình trong `claims[]` có thêm `path_code` để hiển thị cạnh đúng vấn đề. Nếu có nhiều nhánh nhận được phụ lục (`deadline_status` khác `not_applicable`), khi gửi phụ lục cần chọn một `path_code` hợp lệ. Bỏ trống hoặc chọn nhầm loại cho `penalty_basis` trả 400. Trích đoạn chỉ lưu để tham khảo giữ nguyên cấu trúc cũ.
 
 **F** Kế toán hoặc chủ mở `GET K/policy` để đối chiếu hợp đồng, căn cứ và hướng xử lý. `policy_citations[]` dẫn tới đúng nguồn và điều khoản qua `source_id, clause_id, version, title, reference, code, status, source_kind, page, sha256`. `POST K/policy/explain` nhận `{}` và bổ sung diễn giải sau khi mã xác định các điều khoản cục bộ. Xác nhận đã rà nguồn chỉ ghi nhận kết quả đối chiếu. Điều kiện xử lý hoặc hạn mới vẫn cần trình và duyệt phụ lục riêng. Phí và lịch chuyển tiền trích ra chỉ để tham khảo.
 
@@ -526,6 +583,8 @@ Chỉ chủ có phiên rõ danh tính trong bản demo. Tài khoản chủ và c
 
 ### `GET M/view`
 
+Kiểm `stores[mid].orderFacts[key].refund_balance` để tra tiền còn nợ, tiền chờ và trần đề nghị mới. Với ORD-00373, đối chiếu lần thu thừa PAY-000369 với TXN-000363 trước khi ký.
+
 **R** Trả dữ liệu hiển thị cho đúng cửa hàng được yêu cầu, gồm `schema, as_of, engine_version, source, merchants, directory, releases, stores, cases, flows, bills`. Chỉ liệt kê mã cửa hàng trong phạm vi được giao. Ngoài phạm vi trả 403, thiếu dữ liệu trả 404. Dùng `GET M/orders` để phân trang đơn hàng.
 [DATA] `{"schema":"finora-ui/2","as_of":"2026-12-02"}`
 
@@ -543,12 +602,20 @@ Chỉ chủ có phiên rõ danh tính trong bản demo. Tài khoản chủ và c
 **Trả về:** `merchant_id, access, profile, contactUpdatedAt`. **Lỗi nghiệp vụ:** 400 email/địa chỉ, 404 merchant.\
 [DATA] `{"access":"owner","merchant_id":"MCH-018"}`
 
+### `POST M/bank-credits/{statement_id}/source`
+
+Chủ có tên xác nhận một dòng ghi Có chưa phân loại. Gửi `{release_id, expected_version, source}`. Phiên là số nguyên không âm. Nguồn nhận `owner_funding` hoặc `unidentified_credit`. Trả trực tiếp `{merchant_id, statement_id, release_id, version, source}`. Khi mất phản hồi, đọc lại đúng dòng và phiên trên dashboard. Sai dữ liệu trả 400, chưa đăng nhập 401, sai vai hoặc cửa hàng 403, dòng không tồn tại hoặc không cho sửa 404, bản cũ 409. Ghi nhớ theo cửa hàng và chứng từ. Không sửa số bán hàng hay dữ liệu nguồn.
+
 ### `GET /api/owner/dashboard`
+
+`bank_credits.items[].batch` có thể là `null`. Khi liên kết có đủ căn cứ, trả `{batch_id, net_vnd, period_vnd, orders:[{order_id,amount_vnd}]}`. Khi chọn cả ghi Có và đơn thuộc lô, chỉ tính tổng ghi Có một lần. Đổi kỳ sẽ bỏ lựa chọn trước đó.
+
+`bank_credits` tách `total_vnd, sales_credits_vnd, non_sales_vnd, unidentified_vnd, incomplete_stores` theo ngày vào tài khoản. Từng dòng trong `items[]` có `merchant_id, release_id, statement_id, day, amount_vnd, source, editable, version` và có thể có `confirmed_by, confirmed_at`. Chỉ hiện ô phân loại khi `editable=true`. Không trừ tổng này khỏi số phải nhận của đơn phát sinh trong cùng kỳ.
 
 Mỗi kênh có `on_time:{numerator:int,denominator:int,basis:string}`, mẫu số gồm cả đơn đến hạn chưa về hoặc còn thiếu. `ageing:[{band,unit,amount_vnd,count}]` phân nhóm `0-5`, `6-20`, `>20` theo `business_days_after_grace`. Loại tiền đang về khỏi số còn mở.
 
 [THIẾT KẾ] **O** · Tổng hợp theo cửa hàng, kỳ, tuần và kênh.\
-**Đầu vào:** `merchant_id` tùy chọn, mặc định gồm tất cả cửa hàng sở hữu. `period` nhận `28d` (mặc định), `7d`, `3d` hoặc `1d`, tính cả ngày chốt.
+**Đầu vào:** `merchant_id` tùy chọn, mặc định gồm tất cả cửa hàng sở hữu. `period` nhận `28d` (mặc định), `90d`, `7d`, `3d` hoặc `1d`, tính cả ngày chốt.
 
 **Trả về** `stores, totals, channels, weekly, period, as_of, start, end, directory, previous, issues, approvals_count, recovered, discrepancies, position`. `directory` giữ danh sách cửa hàng sở hữu. Các số liệu chỉ bao gồm cửa hàng đang chọn. **Lỗi nghiệp vụ** 400 kỳ không hợp lệ, 403 ngoài phạm vi.
 
@@ -610,11 +677,14 @@ Truyền mỗi tham số một lần. `release_id` lấy từ `GET M/workspace`.
 |---|---|
 | `xlsx` | `filename` và `content` Base64 của bảng tính Excel |
 | `print` | `html` là bản in độc lập. Chọn **In / Lưu PDF** trong giao diện |
+| `partner` | ZIP Base64 trong `content` kèm `filename`. Dành cho tra soát COD, xin căn cứ phạt 0 đ hoặc phí thu vượt đã ký đủ, còn hiệu lực. Với phí, kiểm đúng nghĩa vụ, đối tác, hợp đồng và dòng phí theo đơn rồi mới trích. Các khoản phạt và dòng khác trong lô nằm ngoài yêu cầu này. Có `message.txt`, HTML, Excel và `evidence.json`. Loại chữ ký, sổ, ghi chú và lịch sử nội bộ. Không gửi ra ngoài. |
 | `zip` | `filename` và `content` Base64 của gói có bảng tính, bản in HTML, biểu mẫu và các tệp JSON về chứng từ, đơn liên quan và lịch sử |
 
 Máy chủ tự xác định các đơn liên quan. Hồ sơ có trạng thái duyệt, số tiền và phép đối chiếu theo từng bước, hạn, điều khoản, mục còn thiếu, chữ ký và lịch sử. Chỉ xuất các trường chứng từ cho phép, không đính kèm toàn bộ tệp nhập. Lỗi 400 khi tham số sai, 403 khi thiếu quyền, 404 khi không có hồ sơ và 409 khi phiên, trạng thái hoặc chữ ký đã thay đổi.
 
 ### `GET K/workspace`
+
+`proposal.review_basis` lưu căn cứ của bản hiện tại. Với bản cũ đã có quyết định, mở `proposal_history[].review_basis` để xem điều khoản `terms[]`, ghi nhớ `knowledge[]` kèm mã và phiên bản, nguồn không truy được `missing[]` và cờ `legacy` cho bản thiếu dữ liệu lưu vết. Ghi nhớ phân biệt ngữ cảnh lúc lập, trích dẫn của đề xuất và trích dẫn điều tra. Không thế phiên bản mới vào hồ sơ lịch sử.
 
 [THIẾT KẾ] **F** · Hồ sơ đối soát gồm trace, report, evidence, proposal, approvals và outcome.\
 **Đầu vào:** —\
@@ -689,21 +759,21 @@ Các lệnh dưới đây dùng danh tính hiện tại và phạm vi cửa hàn
 
 | Đường dẫn | Dữ liệu, tác dụng và giới hạn |
 |---|---|
-| `GET M/ai-progress` | Quyền investigate, không body. Đọc tiến độ của bản phát hành hiện hành theo cửa hàng, chưa chứng minh có kết quả AI. 403 sai quyền, 404 thiếu bản. |
-| `POST M/receipts/preview` | Quyền investigate. `{release_id:string,csv:string}` → preview_id, can_apply, duplicate, changes. 400 dữ liệu sai, 413 quá lớn. |
-| `POST M/receipts/apply` | Cùng dữ liệu, thêm `preview_id:string,confirm:true` → applied, release_id. 409 khi bản cũ. Ghi chứng từ, không hoàn tiền. |
+| `GET M/ai-progress` | Quyền investigate, không body. Trả `published, pending, pending_seconds, projection_pending_count, review:{passed,held}` cùng thống kê tác vụ theo cửa hàng. Kiểm duyệt từng đề xuất vẫn phụ thuộc đúng phiên. 403 sai quyền, 404 thiếu bản. |
+| `POST M/receipts/preview` | Quyền investigate. `{release_id:string,csv:string}` → preview_id, can_apply, duplicate, changes, rows. Dòng thiếu hoặc sai liên kết giao dịch có `unlinked=true` và `verify_charges[]` để kiểm tra. Dừng khi `can_apply=false` kể cả ở HTTP 200. 400 yêu cầu sai, 413 quá lớn. |
+| `POST M/receipts/apply` | Cùng dữ liệu, thêm `preview_id:string,confirm:true` → `applied, duplicate, release_id, projection_pending`. Khi mất phản hồi, gửi lại nguyên lệnh để khôi phục hồ sơ và sự kiện. Chỉ coi là xong khi `projection_pending=false`. 409 khi bản cũ. Ghi chứng từ, không hoàn tiền. |
 | `GET K/note` | Quyền investigate. Không body. Trả ghi chú theo hồ sơ và nguồn, có thể trống. 404 khi thiếu hồ sơ. |
 | `POST K/revise` | Quyền propose. `{version:int,message:string}` → proposal phiên bản mới cần kiểm lại. 400 sai trường, 404 thiếu hồ sơ, 409 sai phiên bản. |
 | `GET M/source-import/catalog` | Danh sách tám nguồn cùng trường bắt buộc, kiểu và tên hiển thị. |
 | `POST M/source-import/inspect` | Nhập thủ công. `file` gồm `source, data` (Base64), có thể thêm `sheet`. `suggest=true` yêu cầu đề xuất thêm cột qua AI. Trả tiêu đề, cách ghép, ngày chốt đầy đủ và cảnh báo. |
 | `POST M/source-import/preview` | Nhập thủ công. `release_id, cutoff, files`. Mỗi tệp có thêm `mapping` từ tên trường sang chỉ số cột bắt đầu từ 0. Các xác nhận tùy từng tệp gồm `correction, bind_shop, complete, empty_period`. Đọc `errors` và `can_apply` trước khi cho phép ghi. |
 | `POST M/source-import/apply` | Nhập thủ công. Body giống lúc xem trước, thêm `confirm=true, preview_id`. Kiểm tra danh tính, phiên bản, nội dung và tác động trước khi công bố. Thử lại cùng yêu cầu không cộng tiền lần hai. |
-| `GET M/workspace?work=1` và `GET M/assignments/{key}` | Đọc phân công và lịch sử cho hồ sơ hoặc ca `shift`. |
-| `POST M/assignments` | Kế toán gửi `release_id, version, recipient, note, case_key`. Với hồ sơ gửi thêm `case_version, due`. Với ca gửi `start, end, basis, group`. Người nhận phải là kế toán của cùng cửa hàng. |
-| `GET/POST M/work-preferences` | Theo tài khoản và cửa hàng. Ghi bằng `version` cùng `reading` cho kế toán hoặc `alert_vnd` cho chủ. Giá trị `null` tắt ngưỡng. |
-| `GET M/strategy/trials` và `POST M/strategy/trials/compare` | Đọc kết quả, hoặc tính thử theo `release_id, channel, method, days, start`. Hai kỳ cùng độ dài 14 hoặc 28 ngày. |
-| `POST M/strategy/trials` | Chủ xác nhận `release_id, version, action, channel, confirmed`. Khi bắt đầu gửi thêm `method, start, days, selection_version`. Hỗ trợ `start, pause, continue, stop`. |
-| `POST M/strategy/trials/time` | Chủ ghi `release_id, version, channel, confirmed, minutes`. Khai số phút cho kỳ đã qua bằng `before` hoặc `after`. Chỉ so sánh khi có đủ dữ kiện hai kỳ. |
+| `GET M/workspace?work=1` và `GET M/assignments/{key}` | Đọc phân công và lịch sử cho hồ sơ hoặc ca `shift`. Khi `work=1`, kế toán nhận `work.recipients[]` chỉ gồm `account_id` và `name` của kế toán cùng cửa hàng. Kiểm lại quyền người nhận khi lưu. |
+| `POST M/assignments` | Kế toán gửi `release_id, version, recipient, note, case_key`. Với hồ sơ gửi thêm `case_version, due`. Với ca gửi `start, end, basis, group`. Người nhận phải là kế toán của cùng cửa hàng. Trả `merchant_id, release_id, as_of, case_key, note, actor, author_name, recipient, recipient_name, at, version` và các trường kỳ hoặc `due, case_version`. Dùng `version` cho lần phân công tiếp, `case_version` cho trạng thái hồ sơ. |
+| `GET/POST M/work-preferences` | Theo tài khoản và cửa hàng. Ghi bằng `version` cùng `reading` cho kế toán hoặc `alert_vnd` cho chủ. Giá trị `null` tắt ngưỡng. Trả trực tiếp `merchant_id, account_id, role, version` và `reading` hoặc `alert_vnd`. Ghi `reading=guided` ở phiên 1 trả phiên 2, gửi lại phiên 1 trả 409. Đọc GET trước khi thử lại. Sai kiểu trả 400. |
+| `GET M/strategy/trials` và `POST M/strategy/trials/compare` | Đọc kết quả, hoặc tính thử theo `release_id, channel, method, days, start`. Hai kỳ cùng độ dài 14 hoặc 28 ngày. Khi có cập nhật tự động, `trials[].monitoring` có `source_refs, measured_on, release_id`. |
+| `POST M/strategy/trials` | Chủ xác nhận `release_id, version, action, channel, confirmed`. Khi bắt đầu gửi thêm `method, start, days, selection_version`. Hỗ trợ `start, pause, continue, stop`. Trả `merchant_id, release_id, as_of, options, trials`. Tìm `version` ở đúng kênh trong `trials`, tách khỏi `options[].selection_version`. |
+| `POST M/strategy/trials/time` | Chủ ghi `release_id, version, channel, confirmed, minutes`. Khai số phút cho kỳ đã qua bằng `before` hoặc `after`. Trả `merchant_id, release_id, as_of, options, trials` như khi ghi thử nghiệm. Khi mất phản hồi hoặc 409, đọc lại `GET M/strategy/trials` và kiểm phút, trạng thái, phiên đúng kênh trước khi ghi. |
 
 ## C09 · Database service nội bộ
 
@@ -724,3 +794,8 @@ Các lệnh dưới đây dùng danh tính hiện tại và phạm vi cửa hàn
 | GET `/artifacts` | `merchant_id,zone,kind` bắt buộc; `prefix?` hoặc `key?` | `{artifacts:[…]}`; có key thì trả lịch sử |
 | POST `/audit`; GET `/audit/{mid}` | POST `merchant_id,actor,action,subject_ref,detail`; GET `?subject_ref` | Append biên nhận; đọc `{audit:[…]}` |
 | POST / GET `/outbox` | POST `merchant_id,event,subject_refs:str[],attributes`; GET `merchant_id,event?` | Append biên nhận; đọc `{events:[…]}` |
+
+
+## Giao việc trên khuyến nghị
+
+API giao việc vẫn được hỗ trợ riêng. Màn Cải tiến vận hành đã bỏ thao tác này. Chủ gửi `POST M/recommendations/assign` với `task_id, expected_version, release_id, recipient, due, version`. Hạn dạng YYYY-MM-DD, từ ngày chốt trở đi. Dùng phiên chiến lược và phiên công việc đang xem. Bản cũ trả 409. Người nhận thấy việc trong `GET M/workspace?work=1` ở `work.improvements`. Biểu phí tham khảo `public_terms` chỉ có ở phép so phù hợp và không dùng làm báo giá của cửa hàng.

@@ -26,7 +26,7 @@ class Progress:
             state = self._state(release)
             if state['pending']:
                 return False
-            state.update(pending=True, failed=False)
+            state.update(pending=True, failed=False, queued_at=monotonic())
             return True
 
     def finish(self, release, failed=False):
@@ -39,13 +39,13 @@ class Progress:
     @contextmanager
     def operation(self, release, kind, key):
         """Do not queue a second draft from a double click or a demo worker."""
-        writer = (release.merchant_id, key)
+        writer = (release.merchant_id, key, release.release_id if kind=='channels' else None)
         with self._lock:
             if writer in self._writers:
                 raise VersionConflict('already preparing this case')
             self._writers.add(writer)
             state = self._state(release)
-            job = state['running'][key] = {}
+            job = state['running'][key] = {'started_at': monotonic()}
 
         def observe(event):
             with self._lock:
@@ -60,17 +60,22 @@ class Progress:
             with self._lock:
                 self._writers.remove(writer)
                 state['running'].pop(key)
-                state['results'][kind, key] = job
+                if kind != 'channels' or 'source' in job:
+                    state['results'][kind, None if kind == 'channels' else key] = job
                 state['revision'] += 1
 
     def read(self, mid, release_id):
         with self._lock:
             row = self._stores.get(mid)
             if not row or row['release'] != release_id:
-                return dict(release_id=release_id, pending=False, revision=0)
+                return dict(release_id=release_id, pending=False, pending_seconds=0, revision=0)
             jobs = list(row['running'].values())
             done = list(row['results'].values())
+            starts = [j['started_at'] for j in jobs]
+            if row['pending']:
+                starts.append(row['queued_at'])
             return dict(release_id=release_id, pending=row['pending'] or bool(jobs),
+                        pending_seconds=max(0, int(monotonic() - min(starts))) if starts else 0,
                         revision=row['revision'], failed=row['failed'],
                         slow=any(j.get('since') and monotonic() - j['since'] >= 6 for j in jobs),
                         unavailable=any(j.get('error') for j in jobs + done),

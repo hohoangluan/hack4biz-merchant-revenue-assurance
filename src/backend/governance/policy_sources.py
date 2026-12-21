@@ -70,6 +70,7 @@ def stamp(rows, scope):
 
 def can_review(row, clause, principal, release_id):
     return (principal.explicit and principal.roles.get(row['merchant_id']) == 'owner'
+            and row.get('format') != 'pdf'
             and row['added_by'] != principal.account_id and clause['status'] == 'needs_review'
             and principal.account_id not in row.get('authors', ())
             and row['release_id'] == release_id and row['source_kind'] == 'private_contract')
@@ -78,16 +79,42 @@ def can_review(row, clause, principal, release_id):
 def view(row, principal, release_id):
     require(principal, row['merchant_id'], 'investigate')
     result = deepcopy(row)
+    result['independent_reviewer'] = (principal.explicit and principal.roles.get(row['merchant_id'])=='owner'
+                                     and principal.account_id not in row.get('authors',[row['added_by']])
+                                     and row['release_id']==release_id)
     for clause in result['clauses']:
         clause['can_review'] = can_review(row, clause, principal, release_id)
     return result
 
 
-def _save(store, mid, principal, row, event, detail):
+def save_transcript_draft(store,mid,principal,row,saved,revision):
+    require(principal,mid,'propose')
+    if not principal.explicit or saved['actor']!=principal.account_id or row['merchant_id']!=mid:
+        raise PermissionError('draft author outside scope')
+    store.put('Z9','policy_transcript_draft',mid,row['id']+'-'+str(row['version']),saved,'governance',
+              expected_version=revision,active_guard=dict(zone='Z9',kind=KIND,key=row['id'],version=row['version']),
+              expected_release_id=row['release_id'])
+
+
+def save_correction(store, mid, principal, row, *, draft_version=0):
+    require(principal, mid, 'propose')
+    if not principal.explicit or row['merchant_id'] != mid or principal.account_id not in row['authors']:
+        raise PermissionError('incorrect author')
+    return _save(store, mid, principal, row, 'policy_transcript_corrected',
+                 dict(transcript=row['transcript'], contract_id=row['contract_id']), draft_version=draft_version)
+
+
+def _save(store, mid, principal, row, event, detail, *, draft_version=0):
     key = row['id']
+    # Draft and source advance in opposite directions. Whichever wins the
+    # transaction invalidates the stale writer, even on another API worker.
+    guard = None
+    if row['version'] > 1 and row['source_kind']=='private_contract' and row['format']=='pdf':
+        guard = dict(zone='Z9', kind='policy_transcript_draft', key=key+'-'+str(row['version']-1),
+                     version=draft_version)
     store.require_active_release(mid, row['release_id'])
     store.put('Z9', KIND, mid, key, row, 'governance', expected_version=row['version'] - 1,
-              expected_release_id=row['release_id'])
+              expected_release_id=row['release_id'], active_guard=guard)
     store.audit(mid, principal.account_id, event, key, dict(detail, version=row['version'], sha256=row['sha256']))
     return row
 
@@ -103,10 +130,41 @@ def publish(store, mid, principal, row, observed):
                      dict(contract_id=row['contract_id'], clauses=len(row['clauses'])))
 
 
-def review(store, mid, principal, source_id, body):
+def review(store, mid, principal, source_id, body, *, proof=None):
     if require(principal, mid, 'approve_2') != 'owner' or not principal.explicit:
         raise PermissionError('owner required')
-    if (set(body) != {'release_id', 'version', 'clause_id', 'decision'} or type(body['version']) is not int
+    if body.get('decision') in ('approve_document','return_document'):
+        from .agreements import _text
+        if set(body)-{'checked'} != {'release_id','version','sha256','decision','compared','note'} or type(body['version']) is not int:
+            raise ValueError('invalid review')
+        with merchant_lock(mid):
+            row = deepcopy(store.get('Z9',KIND,mid,source_id))
+            if not row or row['source_kind']!='private_contract' or row['format']!='pdf':
+                raise KeyError(source_id)
+            if any(body[k]!=row[k] for k in ('release_id','version','sha256')) or row['superseded']:
+                raise VersionConflict('source changed')
+            if not view(row,principal,body['release_id'])['independent_reviewer']:
+                raise PermissionError('independent review required')
+            if row.get('transcription_status') in ('returned','reviewed'):
+                raise VersionConflict('already decided')
+            approved = body['decision']=='approve_document'
+            if approved and (proof is None or not row.get('transcript') or body['compared'] is not True or not row['contract_id']):
+                raise ValueError('review full transcription first')
+            if store.get('Z9','policy_transcript_draft',mid,source_id+'-'+str(row['version'])):
+                raise VersionConflict('pending draft')
+            if approved:
+                row['reviewed_fields']=proof
+            if not approved:
+                row['return_note'] = _text(body['note'],300)
+            row.update(transcription_status='reviewed' if approved else 'returned',checked_by=principal.account_id,
+                       checked_at=utcnow(),version=row['version']+1)
+            for clause in row['clauses']:
+                if clause['status']=='needs_review' and approved:
+                    clause.update(status='reviewed',reviewed_by=principal.account_id,reviewed_at=row['checked_at'],
+                                  reasons=['Đã rà toàn văn. Áp dụng điều kiện vẫn cần phụ lục riêng.'])
+            return _save(store,mid,principal,row,'policy_transcript_reviewed',
+                         dict(decision=body['decision'],transcript=row.get('transcript')))
+    if (set(body) - {'sha256', 'compared'} != {'release_id', 'version', 'clause_id', 'decision'} or type(body['version']) is not int
             or body['decision'] not in ('approve', 'reject')):
         raise ValueError('invalid review')
     with merchant_lock(mid):
@@ -121,6 +179,9 @@ def review(store, mid, principal, source_id, body):
         if not can_review(row, clause, principal, body['release_id']):
             raise PermissionError('independent review required')
         approved = body['decision'] == 'approve'
+        if approved and (clause['method'] == 'ocr' or clause.get('edited_by')):
+            if body.get('compared') is not True or body.get('sha256') != row['sha256'] or not row['contract_id']:
+                raise ValueError('review the original and confirm the contract first')
         clause.update(status='reviewed' if approved else 'rejected', reviewed_by=principal.account_id,
                       reviewed_at=utcnow(), reasons=['Đã rà trích dẫn. Thay đổi quyền hoặc số tiền vẫn cần phụ lục.'
                                                     if approved else 'Chủ cửa hàng đã loại đoạn trích này.'])

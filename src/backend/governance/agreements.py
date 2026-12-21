@@ -214,9 +214,12 @@ def _verified_origin(body, mid, answer, terms):
     return dict(data, amended_fields=sorted(k for k, value in original.items() if terms.get(k) != value))
 
 
+def _amendment_codes(answer):
+    return [p['code'] for p in answer['resolution_paths'] if p['deadline_status'] != 'not_applicable']
+
+
 def can_propose(answer):
-    return (len(answer['contracts']) == 1 and not answer['case_key'].startswith(('BOOKS-', 'BATCH-'))
-            and bool(answer['resolution_paths']) and answer['resolution_paths'][0]['deadline_status'] != 'not_applicable')
+    return can_review_source(answer) and bool(_amendment_codes(answer))
 
 
 def view(item, principal, *, release_id=None):
@@ -248,7 +251,12 @@ def submit(store, mid, principal, answer, body, *, affected_cases=None):
         raise VersionConflict('Hồ sơ đã thay đổi. Vui lòng tải lại hợp đồng.')
     if not can_propose(answer) or answer['contracts'][0]['contract_id'] != body.get('contract_id'):
         raise ValueError('Không xác định được một hợp đồng phù hợp cho hồ sơ.')
-    contract, code = answer['contracts'][0], answer['resolution_paths'][0]['code']
+    contract = answer['contracts'][0]
+    codes = _amendment_codes(answer)
+    body = dict(body)
+    code = body.pop('path_code', codes[0] if len(codes) == 1 else None)
+    if code not in codes:
+        raise ValueError('Chọn đúng loại vấn đề cần bổ sung điều khoản.')
     terms = _terms(body, contract, code)
     origin = _verified_origin(body, mid, answer, terms)
     impacted = affected_cases(contract, code, terms) if affected_cases else [answer['case_key']]

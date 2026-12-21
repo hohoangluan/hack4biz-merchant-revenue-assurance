@@ -20,6 +20,37 @@ from .storage import ZONE, save
 AlertType = Literal["recurring", "channel_concentration", "major_incident"]
 
 
+def _incidents(rows: Sequence[CaseObservation]) -> tuple[int, int, list[str]]:
+    """Join aliases via case or source batch. Count distinct C02 impacts even within one batch."""
+    parent = {}
+
+    def root(key):
+        parent.setdefault(key, key)
+        while parent[key] != key:
+            parent[key] = parent[parent[key]]
+            key = parent[key]
+        return key
+
+    batches = set()
+    for row in rows:
+        case = root(("case", row.case_key))
+        for batch in row.batch_ids:
+            parent[root(("batch", batch))] = case
+            batches.add(batch)
+    groups = defaultdict(list)
+    for row in rows:
+        groups[root(("case", row.case_key))].append(row)
+    amounts = {}
+    for incident, members in groups.items():
+        # A case amount is an aggregate. Never add it on top of the impacts it represents.
+        parts = [part for row in members for part in row.impact_amounts]
+        if not parts:
+            amounts[incident] = max(abs(row.amount_vnd or 0) for row in members)
+        for key, amount in parts:
+            amounts[key] = max(amounts.get(key, 0), amount)
+    return len(groups), sum(amounts.values()), sorted(batches)
+
+
 def wilson_lower(successes: int, total: int, z: float | None = None) -> float:
     if total <= 0 or successes < 0 or successes > total:
         raise ValueError("invalid Wilson sample")
@@ -32,7 +63,7 @@ def wilson_lower(successes: int, total: int, z: float | None = None) -> float:
 
 def detect_alerts(merchant_id: str, rows: Sequence[CaseObservation], orders: Mapping[str, str],
                   as_of: date, policy_version: str, *, policy: PolicySnapshot | None = None) -> list[PatternAlert]:
-    """Use unique case IDs and unique order IDs for case and channel denominators."""
+    """Count independent incidents for recurrence and unique orders for channel rates."""
     recurring_count = int(parameter("recurring_min_cases", policy)["value"])
     recurring_days = int(parameter("recurring_window_days", policy)["value"])
     channel_min_orders = int(parameter("concentration_min_n", policy)["value"])
@@ -67,11 +98,7 @@ def detect_alerts(merchant_id: str, rows: Sequence[CaseObservation], orders: Map
         if row.day >= first_day and row.owner and row.step:
             recent_groups[row.code, row.owner, row.step].append(row)
 
-    def major(members: list[CaseObservation], subject: dict[str, str | None]) -> bool:
-        amounts: dict[str, int] = defaultdict(int)
-        for row in members:
-            amounts[row.case_key] = max(amounts[row.case_key], row.amount_vnd or 0)
-        amount = sum(amounts.values())
+    def major(members: list[CaseObservation], subject: dict[str, str | None], amount: int) -> bool:
         customer = any(row.customer_money for row in members)
         if amount < major_vnd and not (include_customer and customer):
             return False
@@ -82,16 +109,18 @@ def detect_alerts(merchant_id: str, rows: Sequence[CaseObservation], orders: Map
 
     for case_key, members in sorted(by_case.items()):
         codes = {row.code for row in members}
-        major(members, {"case_key": case_key, "code": next(iter(codes)) if len(codes) == 1 else None})
+        major(members, {"case_key": case_key, "code": next(iter(codes)) if len(codes) == 1 else None},
+              max(row.amount_vnd or 0 for row in members))
     for (code, owner, step), members in sorted(recent_groups.items()):
-        cases = {row.case_key for row in members}
+        count, total, batches = _incidents(members)
         subject = {"code": code, "responsible_party": owner, "step": step}
-        if len(cases) >= recurring_count:
-            add("recurring", subject, members, {"case_count": len(cases), "window_start": first_day},
+        if count >= recurring_count:
+            add("recurring", subject, members, {"case_count": count, "window_start": first_day,
+                                                "batch_ids": batches, "amount_vnd": total},
                 {"min_cases": recurring_count, "window_days": recurring_days},
                 "recurring_min_cases", "recurring_window_days")
-        if len(cases) > 1:
-            major(members, subject)
+        if count > 1:
+            major(members, subject, total)
 
     if orders:
         overall = len({row.order_id for rows in by_channel.values() for row in rows}) / len(orders)

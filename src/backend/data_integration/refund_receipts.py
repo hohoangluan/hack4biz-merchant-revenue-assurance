@@ -78,11 +78,15 @@ def _parse(text: str, merchant_id: str) -> list[dict]:
             try:
                 if fields['merchant_id'] != merchant_id:
                     raise ValueError('Mã cửa hàng khác cửa hàng đang mở.')
-                for field in ('order_id', 'payment_id', 'refund_id'):
+                for field in ('order_id', 'refund_id'):
                     if not _ID.fullmatch(fields[field]):
                         raise ValueError('Kiểm tra mã đơn, mã thanh toán và mã hoàn. Không dùng công thức Excel.')
                     row[field] = fields[field]
                 row['amount_vnd'] = _amount(fields['amount_vnd'])
+                if not _ID.fullmatch(fields['payment_id']):
+                    row['unlinked'] = True
+                    raise ValueError('Mã hoàn chưa gắn với lần thu gốc. Kiểm tra cột Mã thanh toán trên biên nhận.')
+                row['payment_id'] = fields['payment_id']
                 status = _label(fields['status'])
                 status = _STATUSES.get(status, status)
                 if status not in _STATUSES.values():
@@ -101,7 +105,8 @@ def _revision(row: dict, old: Record | None, payment: Record | None, cutoff: dat
     at = datetime.fromisoformat(row['occurred_at'])
     status, rid = row['status'], row['refund_id']
     if payment is None or payment.get('order_id') != row['order_id']:
-        raise ValueError('Mã thanh toán không thuộc đơn này tại cửa hàng đang mở.')
+        row['unlinked'] = True
+        raise ValueError('Mã hoàn chưa gắn với lần thu gốc. Mã thanh toán không thuộc đơn tại cửa hàng đang mở.')
     captured = payment.get('completed_at') or payment.get('initiated_at')
     if captured is None or at < captured or at > cutoff:
         raise ValueError('Thời điểm phải từ lúc thu tiền đến hết mốc đối soát hiện tại.')

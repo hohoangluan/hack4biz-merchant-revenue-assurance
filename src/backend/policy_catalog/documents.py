@@ -81,6 +81,9 @@ def _finance(excerpt, warnings):
     returns = re.search(r'\b(?:phi (?:chuyen )?hoan|phi tra hang|return fee)\b', text)
     if returns:
         fees = {}
+        fixed = re.match(r'\s*(?:hang )?(?:moi luot )?(?:la|:|=)?\s*' + _AMOUNT, text[returns.end():])
+        if fixed and fixed[2]:
+            facts['return_flat_vnd'] = _dong(fixed[1], fixed[2])
         for match in re.finditer(r'\b(' + _REGION + r')\b\s*(?:la|:|=|-)?\s*' + _AMOUNT, text[returns.end():]):
             start, end = match.span(1)
             region = excerpt[returns.end() + start:returns.end() + end].lower()

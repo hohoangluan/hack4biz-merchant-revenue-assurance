@@ -5,7 +5,7 @@ from dataclasses import replace
 
 from backend.agents.pii import REDACTED
 from backend.contracts.models import Claim, InvestigationReport
-from backend.governance.validation import check_narrative, grounded_facts, validate_amounts, validate_claims
+from backend.governance.validation import case_wording_issue, check_narrative, grounded_facts, validate_amounts, validate_claims
 
 from .tools import TEXT, InvestigationTools, bounded_list, object_schema
 
@@ -151,11 +151,17 @@ def checked_report(base: InvestigationReport, payload: dict, tools: Investigatio
     facts = _facts(base, tools)
     guard = dict(in_transit=case.money_state == 'in_transit', settled=case.money_state == 'received')
     narrative = {}
+    refs = list(tools.scope.records)
+    refs.extend(row.expected.contract_id for row in tools.scope.orders)
+    refs.extend(record.get('provider_txn_id') for record in tools.scope.records.values())
+    refs.extend(ref for step in tools.scope.trace for ref in step.source_refs)
 
     def prose(text: str | None, fallback: str, slot: str) -> str:
         if not text:
             return fallback
-        issue = narrative_issue(text, facts, **guard)
+        issue = narrative_issue(text, facts, **guard) or case_wording_issue(
+            text, tools.scope.trace, refs, overdue_cod=case.primary_code == 'COD_NOT_REMITTED'
+            and any(row.expected.due_with_grace for row in tools.scope.orders))
         narrative[slot] = issue or 'ai'
         return fallback if issue else text.strip()
 

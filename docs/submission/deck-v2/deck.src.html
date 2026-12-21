@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Finora | Project Overview · VPBank Hack4Biz S1 Topic 2</title>
+<style>
+/*FONTS*/
+:root{
+  --bg:#ececee; --ink:#0c0c0d; --lime:#c6f23c; --lime-d:#9ccc1e; --lime-l:#e6fa9a; --lav:#dcd9ff;
+  --card:#fff; --gray:#e3e3e6; --muted:#6a6a72; --line:#d6d6da; --red:#cc4a3c; --redbg:#fbe6e2;
+  --e:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#d9d9dc;font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+.stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:var(--bg);overflow:hidden}
+.cv{position:absolute;left:0;top:0;width:1280px;height:720px;transform:scale(1.5);transform-origin:0 0}
+.slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .5s ease,transform .6s var(--e),visibility 0s .5s;transform:scale(1.012)}
+.slide.active{opacity:1;visibility:visible;transform:none;transition:opacity .55s ease,transform .7s var(--e),visibility 0s}
+.slide.leaving{opacity:0;visibility:visible;transform:scale(.99)}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(24px)}
+.rv.l{transform:translateX(-34px)} .rv.r{transform:translateX(34px)} .rv.z{transform:scale(.9)}
+.slide.leaving .rv{opacity:1;transform:none}
+.slide.active .rv{opacity:1;transform:none;transition:opacity .7s var(--e) var(--d,0s),transform .85s var(--e) var(--d,0s)}
+
+/* chrome */
+.bar{position:absolute;left:56px;right:56px;top:26px;height:34px;display:flex;align-items:center;justify-content:space-between;z-index:5}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.3px}
+.logo i{width:24px;height:24px;border-radius:8px;background:var(--ink);position:relative;display:block}
+.logo i:after{content:"";position:absolute;width:10px;height:10px;border-radius:50%;background:var(--lime);left:7px;top:7px}
+.nav{display:flex;gap:4px;background:#fff;padding:4px;border-radius:99px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.nav span{padding:6px 15px;border-radius:99px}
+.nav span.on{background:var(--ink);color:#fff}
+.foot{position:absolute;left:56px;right:56px;bottom:20px;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);z-index:5}
+.foot b{color:var(--ink);font-weight:700}
+.src{position:absolute;left:56px;right:56px;bottom:46px;font-size:10.5px;line-height:1.35;color:#85858d;z-index:5}
+.head{position:absolute;left:56px;right:56px;top:76px;z-index:4}
+.head h2{font-size:38px;line-height:1.1;font-weight:600;letter-spacing:-1.2px}
+.head p{margin-top:8px;font-size:16px;color:var(--muted);max-width:860px;line-height:1.4}
+mark{background:var(--lav);color:inherit;border-radius:9px;padding:0 .16em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+mark.lime{background:var(--lime)}
+.body{position:absolute;left:56px;right:56px;top:180px;height:462px}
+.card{background:var(--card);border-radius:26px}
+.dark{background:var(--ink);color:#fff}
+.limec{background:var(--lime)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;font-size:11.5px;font-weight:600;background:var(--gray)}
+.pill.l{background:var(--lime)} .pill.v{background:var(--lav)} .pill.d{background:var(--ink);color:#fff}
+.ic{display:inline-block;width:1em;height:1em;flex:none}
+.ic svg{width:100%;height:100%;display:block}
+.circ{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:17px;background:var(--gray)}
+.circ.l{background:var(--lime)} .circ.d{background:var(--ink);color:var(--lime)}
+.num{font-feature-settings:"tnum"}
+
+/* ===== 0 cover ===== */
+#s0{background:radial-gradient(900px 520px at 50% 40%,#f7f7f8 0,#ececee 70%)}
+.orbbg{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f6ffc9,#c6f23c 45%,#8fc117 100%);filter:blur(.3px)}
+.ob1{width:210px;height:210px;left:92px;top:380px;animation:fl 7s ease-in-out infinite;opacity:.95}
+.ob2{width:120px;height:120px;right:150px;top:104px;animation:fl 6s ease-in-out -2s infinite}
+.ob3{width:60px;height:60px;right:300px;bottom:150px;animation:fl 5s ease-in-out -1s infinite}
+.blur{position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(198,242,60,.5),transparent 65%);right:-120px;bottom:-200px;animation:fl 9s ease-in-out infinite}
+@keyframes fl{0%,100%{transform:translateY(0) translateX(0)}50%{transform:translateY(-18px) translateX(8px)}}
+.cov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-bottom:30px}
+.cov h1{font-size:176px;line-height:.95;font-weight:700;letter-spacing:-8px;display:flex;align-items:center}
+.cov h1 .orb{display:inline-block;width:.6em;height:.6em;margin:0 .02em 0 .03em;border-radius:50%;background:radial-gradient(circle at 34% 28%,#f7ffcf,#c6f23c 42%,#7fae14 100%);box-shadow:0 22px 60px rgba(150,210,30,.55);animation:fl 6s ease-in-out infinite;transform:translateY(.06em)}
+.cov p{font-size:26px;line-height:1.35;font-weight:500;color:#2a2a2e;margin-top:20px;letter-spacing:-.4px;max-width:760px}
+.cov .row{display:flex;gap:10px;margin-top:38px}
+.chipf{position:absolute;background:rgba(255,255,255,.85);backdrop-filter:blur(8px);border-radius:16px;padding:11px 16px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:9px;box-shadow:0 12px 30px rgba(0,0,0,.07);animation:fl 7s ease-in-out infinite}
+.chipf .circ{width:24px;height:24px;font-size:13px}
+
+/* ===== 1 merchant ===== */
+.m-grid{display:grid;grid-template-columns:336px 1fr 360px;gap:16px;height:100%}
+.m-a{padding:26px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.m-a h3{font-size:27px;line-height:1.1;font-weight:600;letter-spacing:-.8px;margin-top:14px}
+.m-a .sub{color:#a9a9b0;font-size:13px;margin-top:6px}
+.chs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}
+.chs div{background:#1d1d20;border-radius:14px;padding:11px 12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.chs div i{width:8px;height:8px;border-radius:50%;background:var(--lime)}
+.m-a .who{margin-top:auto;display:flex;flex-direction:column;gap:9px}
+.who .p{display:flex;align-items:center;gap:11px;background:#1d1d20;border-radius:16px;padding:10px 12px;font-size:12.5px;line-height:1.3}
+.who .p b{display:block;font-size:13.5px}
+.who .p span{color:#a9a9b0}
+.m-b{display:flex;flex-direction:column;gap:12px;position:relative}
+.cad{flex:1;padding:18px 22px;display:flex;align-items:center;gap:16px;position:relative}
+.cad .k{width:46px;height:46px;border-radius:16px;background:var(--gray);display:grid;place-items:center;font-size:21px;flex:none}
+.cad.hi .k{background:var(--ink);color:var(--lime)}
+.cad small{font-size:13px;font-weight:600;color:var(--muted)}
+.cad b{display:block;font-size:19px;font-weight:600;letter-spacing:-.4px;margin-top:3px;line-height:1.2}
+.m-c{padding:26px;position:relative;overflow:hidden;background:linear-gradient(160deg,#d8f77a,#c6f23c 45%,#a5d424);display:flex;flex-direction:column}
+.m-c:before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;border:46px solid rgba(255,255,255,.28);right:-170px;bottom:-190px}
+.m-c .big{font-size:130px;font-weight:700;letter-spacing:-6px;line-height:1;margin-top:auto}
+.m-c .big small{font-size:44px;letter-spacing:-1px;margin-left:4px;font-weight:600}
+.m-c .lbl{font-size:18px;font-weight:600;letter-spacing:-.3px;line-height:1.25;margin-top:6px;max-width:250px}
+.wk{display:flex;gap:6px;margin-top:20px}
+.wk i{flex:1;height:34px;border-radius:9px;background:rgba(255,255,255,.55);display:block;transform-origin:bottom}
+.wk i.on{background:var(--ink)}
+
+/* ===== 2 problem ===== */
+.p-grid{display:grid;grid-template-columns:1fr 330px;gap:16px;height:100%;grid-template-rows:352px 1fr}
+.jr{position:relative;padding:0;overflow:hidden}
+.jr svg{position:absolute;inset:0;width:100%;height:100%}
+.jn{position:absolute;background:var(--bg);border-radius:20px;padding:13px 12px;display:flex;flex-direction:column;justify-content:space-between}
+.jn b{font-size:14.5px;font-weight:600;letter-spacing:-.3px;line-height:1.15}
+.jn small{font-size:10.5px;color:var(--muted);font-weight:500}
+.jn .risk{white-space:nowrap;font-size:10.5px;font-weight:700;color:var(--red);background:var(--redbg);border-radius:99px;padding:4px 9px;align-self:flex-start;line-height:1.2}
+.jn.key{background:var(--ink);color:#fff}.jn.key small{color:#aaa}
+.lane{position:absolute;font-size:12px;font-weight:700;color:var(--muted)}
+.qs{display:flex;flex-direction:column;gap:10px;grid-column:2;grid-row:1/3}
+.jr{grid-column:1;grid-row:1}
+.ban{grid-column:1;grid-row:2}
+.q{flex:1;padding:0 22px;display:flex;align-items:center;gap:14px;font-size:18px;font-weight:600;letter-spacing:-.4px;line-height:1.2}
+.q .n{width:34px;height:34px;border-radius:50%;background:var(--gray);display:grid;place-items:center;font-size:14px;font-weight:700;flex:none}
+.q.l{background:var(--lime)}.q.l .n{background:var(--ink);color:var(--lime)}
+.ban{display:flex;align-items:center;gap:24px;padding:0 30px;color:#fff;position:relative;overflow:hidden}
+.ban .st{font-size:78px;font-weight:700;letter-spacing:-3px;color:var(--lime);line-height:1}
+.ban p{font-size:19px;font-weight:500;line-height:1.3;max-width:470px}
+.ban p b{color:var(--lime)}
+.ban .ring{position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;border:30px solid rgba(198,242,60,.18)}
+
+/* ===== 3 competitive ===== */
+.cmp{padding:10px 14px 14px;height:384px}
+table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;table-layout:fixed}
+.t th{font-size:12.5px;font-weight:700;padding:12px 6px;text-align:center;color:var(--muted);height:50px}
+.t th:first-child,.t td:first-child{text-align:left;padding-left:14px;width:196px}
+.t td{padding:0 6px;text-align:center;height:64px;border-top:1px solid #efeff1;line-height:1.25;font-weight:500}
+.t td:first-child{font-weight:700;font-size:13px;color:var(--ink)}
+.t .fin{background:var(--ink);color:#fff;border-top-color:#232326}
+.t th.fin{background:var(--lime);color:var(--ink);border-radius:18px 18px 0 0;font-size:14px}
+.t tr:last-child td.fin{border-radius:0 0 18px 18px}
+.t td.fin{font-weight:600;color:var(--lime)}
+.yes{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--lime);font-size:13px}
+.unk{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#dededf;color:#8d8d95;font-weight:700;font-size:13px}
+.t td.fin .yes{background:var(--lime);color:var(--ink)}
+.legend{display:flex;gap:18px;align-items:center;font-size:11.5px;font-weight:600;color:var(--muted);margin-top:12px}
+.gap{margin-left:auto;background:var(--lav);color:var(--ink);padding:9px 16px;border-radius:14px;font-size:12.5px;font-weight:600;max-width:520px;line-height:1.3}
+
+/* ===== 4 introducing ===== */
+.i-grid{display:grid;grid-template-columns:1fr 372px;gap:22px;height:100%}
+.dev{width:690px;position:relative;background:var(--ink);border-radius:22px;padding:10px;box-shadow:0 30px 60px rgba(0,0,0,.18);height:fit-content;animation:bob 7s ease-in-out infinite}
+.dev img{width:100%;display:block;border-radius:14px}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.dev .chip{position:absolute;right:-12px;bottom:34px;background:var(--lime);color:var(--ink);font-weight:700;font-size:12px;border-radius:14px;padding:10px 14px;box-shadow:0 14px 30px rgba(0,0,0,.2);max-width:200px;line-height:1.3}
+.dev .chip2{position:absolute;left:14px;top:-14px;background:#fff;font-weight:700;font-size:11.5px;border-radius:99px;padding:7px 13px;box-shadow:0 10px 24px rgba(0,0,0,.12);display:flex;gap:7px;align-items:center}
+.caps{display:flex;flex-direction:column;gap:10px}
+.cap{display:flex;align-items:center;gap:14px;padding:13px 18px}
+.cap b{font-size:17px;font-weight:600;letter-spacing:-.3px;display:block}
+.cap .circ{width:42px;height:42px;font-size:20px}
+.cap div>span{font-size:12.5px;color:var(--muted);line-height:1.3;display:block;margin-top:2px}
+.cap.l{background:var(--lime)}.cap.l div>span{color:#3a4a0c}
+.cap.l .circ{background:var(--ink);color:var(--lime)}
+.own{display:flex;gap:14px;align-items:center;padding:12px;margin-top:4px}
+.own img{width:150px;border-radius:12px;display:block}
+.own b{font-size:14.5px;display:block;letter-spacing:-.2px}
+.own span{font-size:12px;color:#aaa;line-height:1.3;display:block;margin-top:3px}
+
+/* ===== 5 workflow ===== */
+.w-wrap{display:flex;flex-direction:column;gap:14px;height:100%}
+.wg{display:grid;grid-template-columns:150px repeat(4,1fr);gap:8px}
+.wh{display:flex;align-items:center;gap:10px;padding:0 4px;font-size:15px;font-weight:700;letter-spacing:-.3px;height:44px;position:relative}
+.wh i{width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--lime);display:grid;place-items:center;font-size:12px;font-style:normal}
+.wr{display:flex;align-items:center;padding:0 16px;font-size:13px;font-weight:700;background:var(--gray);border-radius:18px;height:56px;gap:9px}
+.wc{display:flex;align-items:center;padding:0 16px;font-size:13px;font-weight:600;background:#fff;border-radius:18px;height:56px;line-height:1.2}
+.wc.e{background:transparent;border:1.5px dashed #cfcfd4}
+.wc.f{background:var(--ink);color:var(--lime)}
+.wc.v{background:var(--lav)}
+.wc.k{background:var(--lime)}
+.wc small{display:block;font-size:10.5px;font-weight:500;color:var(--muted);margin-top:2px}
+.rules{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:auto}
+.rule{padding:16px 18px;font-size:13.5px;font-weight:600;line-height:1.3;letter-spacing:-.2px;min-height:104px;display:flex;flex-direction:column;gap:9px}
+.rule .circ{width:30px;height:30px;font-size:15px}
+.rule small{display:block;font-size:11.5px;font-weight:500;color:var(--muted);margin-top:3px}
+.rule.d small{color:#a9a9b0}
+
+/* ===== 6 architecture ===== */
+.a-wrap{height:100%;display:flex;flex-direction:column;gap:12px}
+.a-grid{display:grid;grid-template-columns:186px 1fr 186px;gap:20px;flex:1}
+.a-mid{display:flex;flex-direction:column;gap:12px}
+.arow{display:flex;align-items:center;gap:10px;position:relative}
+.arow .lb{width:92px;font-size:12px;font-weight:700;color:var(--muted);flex:none}
+.arow .cs{display:flex;gap:7px;flex:1}
+.ch{flex:1;background:#fff;border-radius:13px;padding:0 10px;height:40px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;font-weight:600;text-align:center;line-height:1.15}
+.groups{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;flex:1}
+.gp{border-radius:20px;padding:12px 11px;display:flex;flex-direction:column;gap:7px;background:#fff}
+.gp h4{font-size:13px;font-weight:700;letter-spacing:-.2px;display:flex;align-items:center;gap:7px;margin-bottom:2px}
+.gp h4 i{width:9px;height:9px;border-radius:50%;background:var(--lime-d)}
+.gp .it{background:var(--bg);border-radius:11px;padding:8px 10px;font-size:11.5px;font-weight:600;line-height:1.2}
+.gp.k{background:var(--lime)}.gp.k .it{background:rgba(255,255,255,.6)}
+.gp.d{background:var(--ink);color:#fff}.gp.d .it{background:#212125}.gp.d h4 i{background:var(--lime)}
+.side{border-radius:22px;padding:14px 13px;display:flex;flex-direction:column;gap:8px}
+.side h4{font-size:14px;font-weight:700;letter-spacing:-.2px;color:var(--ink);margin-bottom:2px}
+.side .it{background:var(--bg);border-radius:14px;padding:10px 13px;font-size:13px;font-weight:600;line-height:1.2;flex:1;display:flex;align-items:center}
+.side.k{background:#fff}.side.t{background:var(--ink);color:#fff}.side.t h4{color:#fff}.side.t .it{background:#212125}
+.dash{border:1.5px dashed #9a9aa2;background:transparent!important;color:#55555c;font-weight:600}
+.ln{position:relative;height:0}
+.vlink{position:absolute;left:50%;width:2px;background:repeating-linear-gradient(var(--lime-d) 0 4px,transparent 4px 8px);z-index:0}
+.tst{display:flex;align-items:center;gap:18px;padding:0 22px;height:62px;color:#fff;border-radius:20px;background:var(--ink)}
+.tst .tag{background:var(--lime);color:var(--ink);font-size:12px;font-weight:700;border-radius:99px;padding:5px 12px;white-space:nowrap}
+.tst .m{display:flex;align-items:baseline;gap:8px;font-size:12.5px;font-weight:500;color:#cfcfd4}
+.tst .m b{font-size:30px;color:var(--lime);font-weight:700;letter-spacing:-1px}
+.tst .m.sep{margin-left:6px}
+
+
+/* ===== architecture diagram ===== */
+.arch{position:relative;width:1136px;height:360px;margin-bottom:12px}
+.alines{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.an,.az,.gp2,.cap2,.al,.tag2{position:absolute}
+.an{z-index:2;background:#fff;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:600;text-align:center;line-height:1.15;padding:0 8px}
+.an small{font-size:9.5px;font-weight:500;color:var(--muted);line-height:1.2}
+.an .ic{margin-right:0}
+.az{border-radius:20px;z-index:0;display:flex;align-items:center;gap:10px;padding:0 16px}
+.az b{font-size:13px;font-weight:700;letter-spacing:-.2px;min-width:132px}
+.az small{font-size:11px;color:var(--muted);font-weight:500}
+.az.ex{background:var(--gray);align-items:center}
+.az.ex b{min-width:0;position:absolute;left:16px;top:10px}.az.ex small{position:absolute;left:16px;top:28px;width:200px}
+.az.dt{background:var(--gray);align-items:flex-start;padding:12px 14px}
+.az.kb{background:var(--gray)}.az.tb{background:var(--ink);color:#fff}
+.chp{background:#fff;color:var(--ink);border-radius:10px;padding:7px 12px;font-size:12px;font-weight:600;white-space:nowrap}
+.az.tb .chp{background:#212125;color:#fff}
+.az .nt2{margin-left:auto;max-width:430px;text-align:right;line-height:1.3}
+.az.tb .nt2{color:#b5b5bc}
+.tag2{z-index:2;width:152px;text-align:center;font-size:9.5px;font-weight:600;color:#55555c;border:1.5px dashed #85858d;border-radius:99px;padding:3px 0}
+.gp2{z-index:2;border-radius:20px;padding:12px 14px;background:#fff;display:flex;flex-direction:column;gap:12px}
+.gp2 h4{font-size:13px;font-weight:700;letter-spacing:-.2px;display:flex;align-items:center;gap:7px;height:22px;margin-bottom:0}
+.gp2 h4 i{width:9px;height:9px;border-radius:50%;background:var(--lime-d)}
+.gp2 .gi{background:var(--bg);border-radius:10px;height:30px;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+.gp2.k{background:var(--lime)}.gp2.k .gi{background:rgba(255,255,255,.62)}
+.gp2.d{background:var(--ink);color:#fff}.gp2.d .gi{background:#212125}.gp2.d h4 i{background:var(--lime)}
+.cap2{font-size:11px;color:var(--muted);line-height:1.3;font-weight:500}
+.gp2 .cap2{position:static}
+.an:has(.ic){flex-direction:row}
+.al{z-index:3;background:var(--bg);border-radius:99px;padding:1px 7px;font-size:10px;font-weight:700;color:#4a4a50;white-space:nowrap}
+
+/* ===== 7 merchant value ===== */
+.v-grid{display:grid;grid-template-columns:1fr 520px;gap:18px;height:100%}
+.sw{display:flex;flex-direction:column;gap:12px}
+.swh{display:grid;grid-template-columns:1fr 34px 1fr;font-size:14px;font-weight:700;color:var(--muted);padding:0 6px}
+.swr{flex:1;display:grid;grid-template-columns:1fr 34px 1fr;align-items:center;gap:0}
+.swr .a{background:#fff;border-radius:22px;height:100%;display:flex;align-items:center;padding:0 20px;font-size:17px;font-weight:600;color:#55555c;letter-spacing:-.3px}
+.swr .a:before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid #aaa;margin-right:12px;flex:none}
+.swr .ar{display:grid;place-items:center;font-size:18px;font-weight:700}
+.swr .b{background:var(--ink);color:#fff;border-radius:22px;height:100%;display:flex;align-items:center;padding:0 20px;font-size:17px;font-weight:600;letter-spacing:-.3px;gap:12px}
+.swr .b .circ{width:28px;height:28px;font-size:14px;background:var(--lime);color:var(--ink)}
+.rt{padding:26px 28px;display:flex;flex-direction:column;position:relative;overflow:hidden;color:#fff}
+.rt:after{content:"";position:absolute;right:-70px;top:-70px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d9ff6a,#8fc117);opacity:.9;animation:fl 8s ease-in-out infinite}
+.rt .lab{font-size:12px;color:#a9a9b0;font-weight:600;max-width:300px;line-height:1.35;position:relative;z-index:1}
+.rt .tot{font-size:84px;font-weight:700;letter-spacing:-4px;line-height:1;margin-top:14px;color:var(--lime);position:relative;z-index:1}
+.rt .tot small{font-size:28px;letter-spacing:-.5px;color:#fff;margin-right:8px;font-weight:600}
+.rt .tl{font-size:15px;font-weight:600;margin-top:4px;position:relative;z-index:1}
+.stk{display:flex;height:16px;border-radius:99px;overflow:hidden;margin-top:22px;gap:3px;background:#1e1e21}
+.stk i{display:block;height:100%;transform-origin:left;border-radius:99px}
+.lg{display:flex;flex-direction:column;gap:7px;margin-top:12px;font-size:12px}
+.lg div{display:flex;align-items:center;gap:9px;color:#cfcfd4;font-weight:500}
+.lg i{width:10px;height:10px;border-radius:50%;flex:none}
+.lg b{margin-left:auto;color:#fff;font-weight:700}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:auto}
+.mini div{background:#1e1e21;border-radius:16px;padding:12px 13px}
+.mini b{display:block;white-space:nowrap;font-size:24px;letter-spacing:-.8px;line-height:1.05}
+.mini div>span{display:block;font-size:11px;color:#a9a9b0;margin-top:5px;line-height:1.25}
+.mini mark{color:var(--ink);padding:0 4px}
+
+/* ===== 8 vpbank ===== */
+.b-grid{display:grid;grid-template-columns:420px 1fr;gap:18px;height:100%}
+.steps{display:flex;flex-direction:column;gap:10px}
+.svc{padding:18px 22px;color:#fff}
+.svc small{font-size:13px;font-weight:600;color:var(--lime)}
+.svc b{display:block;font-size:22px;font-weight:600;letter-spacing:-.6px;margin-top:4px;line-height:1.15}
+.stp{flex:1;display:flex;align-items:center;gap:16px;padding:0 20px;font-size:16px;font-weight:600;letter-spacing:-.3px;line-height:1.25}
+.stp .n{width:38px;height:38px;border-radius:50%;background:var(--ink);color:var(--lime);display:grid;place-items:center;font-weight:700;font-size:15px;flex:none}
+.stp.hl{background:var(--lime)}
+.stp div>span{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-top:2px}
+.stp.hl div>span{color:#44560f}
+.ben{padding:22px 26px;display:flex;flex-direction:column}
+.ben h5{font-size:12px;font-weight:700;color:var(--muted);display:flex;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid var(--line);letter-spacing:.2px}
+.br{display:grid;grid-template-columns:1fr 150px;align-items:center;padding:0;border-bottom:1px solid #efeff1;flex:1;font-size:16px;font-weight:600;letter-spacing:-.2px;position:relative}
+.br .v{text-align:right;font-weight:700;font-feature-settings:"tnum"}
+.br .bar2{position:absolute;left:0;bottom:7px;height:4px;border-radius:9px;background:var(--lime);width:calc(var(--w)*1%);transform-origin:left}
+.br.tot{background:var(--gray);border-radius:14px;margin:6px 0;padding:0 14px;border:0}
+.br.neg .v{color:var(--red)}
+.br.res{background:var(--lime);border-radius:16px;padding:0 14px;border:0;font-size:18px;margin-top:6px}
+.br.res .v{font-size:22px;letter-spacing:-.5px}
+.nt{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+
+/* ===== 9 business case ===== */
+.c-grid{display:grid;grid-template-columns:1fr 340px;gap:16px;height:360px}
+.sc{padding:8px 16px 12px}
+.sc table{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+.sc th{padding:10px 8px;font-size:13px;font-weight:700;text-align:right;color:var(--muted);height:42px}
+.sc th:first-child,.sc td:first-child{text-align:left;padding-left:10px}
+.sc td{height:40px;padding:0 8px;text-align:right;font-weight:600;border-top:1px solid #efeff1;font-feature-settings:"tnum"}
+.sc td:first-child{font-weight:600;color:#3a3a40;font-size:13px}
+.sc .hi{background:var(--lime);}
+.sc th.hi{color:var(--ink);border-radius:16px 16px 0 0;font-weight:800}
+.sc tr:last-child td.hi{border-radius:0 0 16px 16px}
+.sc td.ng{color:var(--red)}
+.sc tr.npv td{font-size:17px;font-weight:700;height:48px;border-top:2px solid var(--ink)}
+.sc tr.npv td:first-child{font-size:14px;font-weight:800}
+.be{padding:24px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.be:after{content:"";position:absolute;width:300px;height:300px;border-radius:50%;border:38px solid rgba(198,242,60,.16);right:-130px;bottom:-130px}
+.be .pill{color:var(--ink)}
+.be small{font-size:12px;color:#a9a9b0;font-weight:600;line-height:1.35}
+.be .n{font-size:86px;font-weight:700;letter-spacing:-4px;color:var(--lime);line-height:1;margin:12px 0 4px}
+.be p{font-size:15px;font-weight:600;line-height:1.3;letter-spacing:-.2px}
+.be .pl{margin-top:auto;display:flex;gap:7px;flex-wrap:wrap}
+.pilot{margin-top:14px;height:84px;padding:0 28px;display:flex;align-items:center;gap:26px;position:relative;overflow:hidden}
+.pilot .big{font-size:42px;font-weight:700;letter-spacing:-1.5px;line-height:1;white-space:nowrap}
+.pilot .t{font-size:14.5px;font-weight:600;line-height:1.3;max-width:200px}
+.pilot .pl{display:flex;gap:7px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end;max-width:470px}
+.pilot .pill{background:rgba(255,255,255,.65)}
+
+/* ===== deck UI ===== */
+.prog{position:fixed;left:0;top:0;height:3px;background:var(--lime-d);width:0;z-index:50;transition:width .5s var(--e)}
+.ctl{position:fixed;right:18px;bottom:14px;display:flex;gap:6px;z-index:40;opacity:.0;transition:opacity .3s}
+body:hover .ctl{opacity:.9}
+.ctl button{width:36px;height:36px;border-radius:50%;border:0;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.14);font-size:16px;cursor:pointer;font-family:inherit;font-weight:700}
+.ctl button:hover{background:var(--lime)}
+.notes{position:fixed;left:50%;bottom:20px;transform:translate(-50%,160%);width:min(920px,92vw);background:rgba(12,12,13,.94);color:#fff;border-radius:22px;padding:20px 26px;z-index:60;font-size:15px;line-height:1.55;transition:transform .45s var(--e);max-height:46vh;overflow:auto}
+.notes.on{transform:translate(-50%,0)}
+.notes small{display:block;color:var(--lime);font-weight:700;font-size:11px;letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px}
+@media (prefers-reduced-motion:reduce){.rv,.slide.active .rv{transition:none!important;opacity:1;transform:none}*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="prog" id="prog"></div>
+<div class="stage" id="stage"><div class="cv">
+
+<!-- 0 COVER -->
+<section class="slide" id="s0">
+  <div class="blur"></div>
+  <div class="orbbg ob1"></div><div class="orbbg ob2"></div><div class="orbbg ob3"></div>
+  <div class="bar"><div class="logo"><i></i>Finora</div><div class="pill d">VPBank Hack4Biz S1 · Topic 2</div></div>
+  <div class="chipf rv z" style="left:150px;top:168px;--d:.9s;animation-delay:-1s"><span class="circ l"><i class="ic" data-ic="check"></i></span>Payments matched</div>
+  <div class="chipf rv z" style="right:96px;top:300px;--d:1.05s;animation-delay:-3s"><span class="circ l"><i class="ic" data-ic="doc"></i></span>Evidence linked</div>
+  <div class="chipf rv z" style="left:330px;bottom:118px;--d:1.2s;animation-delay:-2s"><span class="circ l"><i class="ic" data-ic="user"></i></span>Owner approves</div>
+  <div class="cov">
+    <div class="pill v rv" style="--d:.1s;margin-bottom:22px"><i class="ic" data-ic="spark"></i>AI-powered · human-approved</div>
+    <h1 class="rv" style="--d:.25s">Fin<span class="orb"></span>ra</h1>
+    <p class="rv" style="--d:.5s">AI-powered <mark>revenue assurance</mark> for multichannel merchants</p>
+    <div class="row rv" style="--d:.75s"><span class="pill d"><i class="ic" data-ic="users"></i>Team Mây Trắng Qua Đồi</span><span class="pill l">Project Overview · 20 Dec 2026</span></div>
+  </div>
+  <div class="foot"><span><b>Finora</b> · Mây Trắng Qua Đồi</span><span>01 / 10</span></div>
+</section>
+
+<!-- 1 MEET THE MERCHANT -->
+<section class="slide" id="s1" data-sec="0">
+  <div class="bar"><div class="logo"><i></i>Finora</div><div class="nav"><span class="on">Context</span><span>Product</span><span>Value</span></div></div>
+  <div class="head"><h2 class="rv">Meet the <mark>Merchant</mark></h2><p class="rv" style="--d:.1s">One accountant tracks what every sales channel owes the business</p></div>
+  <div class="body"><div class="m-grid">
+    <div class="card dark m-a rv l" style="--d:.2s">
+      <span class="pill l" style="align-self:flex-start">Illustrative profile</span>
+      <h3>Fashion retailer in Ho Chi Minh City</h3>
+      <div class="sub">Sells on four channels</div>
+      <div class="chs"><div><i></i>Shopee</div><div><i></i>TikTok Shop</div><div><i></i>Website</div><div><i></i>Store</div></div>
+      <div class="who">
+        <div class="p"><span class="circ l" style="color:var(--ink)"><i class="ic" data-ic="user"></i></span><div><b>One accountant</b><span>reconciles payments</span></div></div>
+        <div class="p"><span class="circ" style="background:var(--lav);color:var(--ink)"><i class="ic" data-ic="shield"></i></span><div><b>The owner</b><span>approves changes to the books</span></div></div>
+      </div>
+    </div>
+    <div class="m-b">
+      <div class="card cad rv" style="--d:.35s"><div class="k"><i class="ic" data-ic="clock"></i></div><div><small>Daily</small><b>Check incoming payments</b></div></div>
+      <div class="card cad hi rv" style="--d:.5s"><div class="k"><i class="ic" data-ic="loop"></i></div><div><small>Weekly</small><b>Match payouts to orders</b></div></div>
+      <div class="card cad rv" style="--d:.65s"><div class="k"><i class="ic" data-ic="doc"></i></div><div><small>Monthly</small><b>Reconcile bank statements and books</b></div></div>
+    </div>
+    <div class="card m-c rv r" style="--d:.5s">
+      <span class="pill" style="align-self:flex-start;background:rgba(255,255,255,.8)"><i class="ic" data-ic="target"></i>Case assumption</span>
+      <div class="big num"><span data-count="6">0</span><small>h</small></div>
+      <div class="lbl">of reconciliation work every week</div>
+      <div class="wk"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+    </div>
+  </div></div>
+  <div class="src">Illustrative profile. Hack4Biz Topic 2, Appendices B–C. Six hours per week is a modeling assumption.</div>
+  <div class="foot"><span><b>Finora</b> · Mây Trắng Qua Đồi · VPBank Hack4Biz S1</span><span>02 / 10</span></div>
+</section>
+
+<!-- 2 PROBLEM -->
+<section class="slide" id="s2" data-sec="0">
+  <div class="bar"><div class="logo"><i></i>Finora</div><div class="nav"><span class="on">Context</span><span>Product</span><span>Value</span></div></div>
+  <div class="head"><h2 class="rv">The Problem &amp; <mark>Merchant Needs</mark></h2><p class="rv" style="--d:.1s">A bank deposit can cover many orders and hide individual discrepancies</p></div>
+  <div class="body"><div class="p-grid">
+    <div class="card jr rv" style="--d:.2s">
+      <div class="lane" style="left:170px;top:24px">Prepaid</div>
+      <div class="lane" style="left:170px;top:196px">Collect on delivery</div>
+      <svg viewBox="0 0 790 352" fill="none">
+        <g stroke="#1a1a1c" stroke-width="2" stroke-linecap="round">
+          <path class="dr" pathLength="1" d="M132 176 C151 176 151 82 170 82" style="--d:.6s"/>
+          <path class="dr" pathLength="1" d="M132 176 C151 176 151 258 170 258" style="--d:.7s"/>
+          <path class="dr" pathLength="1" d="M310 82 C333 82 333 150 356 150" style="--d:1s"/>
+          <path class="dr" pathLength="1" d="M310 258 C333 258 333 202 356 202" style="--d:1.1s"/>
+          <path class="dr" pathLength="1" d="M486 176 L528 176" style="--d:1.4s"/>
+          <path class="dr" pathLength="1" d="M650 176 L690 176" style="--d:1.6s"/>
+        </g>
+        <g fill="#9ccc1e"><circle r="4.5"><animateMotion dur="3s" begin="2s" repeatCount="indefinite" path="M132 176 C151 176 151 82 170 82 L310 82 C333 82 333 150 356 150 L486 176 L690 176"/></circle>
+        <circle r="4.5"><animateMotion dur="3s" begin="3.5s" repeatCount="indefinite" path="M132 176 C151 176 151 258 170 258 L310 258 C333 258 333 202 356 202 L486 176 L690 176"/></circle></g>
+      </svg>
+      <div class="jn rv z" style="left:20px;top:126px;width:112px;height:100px;--d:.35s"><b>Order</b><span class="risk">Different IDs</span></div>
+      <div class="jn rv z" style="left:170px;top:40px;width:140px;height:84px;--d:.55s"><b>Payment</b><span class="risk">Duplicate charge</span></div>
+      <div class="jn rv z" style="left:170px;top:216px;width:140px;height:84px;--d:.65s"><b>Delivery / COD</b><span class="risk">Late remittance</span></div>
+      <div class="jn key rv z" style="left:356px;top:116px;width:130px;height:120px;--d:.95s"><b>Settlement</b><span class="risk">Unexpected fee</span></div>
+      <div class="jn rv z" style="left:528px;top:126px;width:122px;height:100px;--d:1.3s"><b>Bank</b><span class="risk">Bundled payout</span></div>
+      <div class="jn rv z" style="left:690px;top:126px;width:96px;height:100px;--d:1.5s"><b>Books</b><span class="risk">Missing entry</span></div>
+    </div>
+    <div class="qs">
+      <div class="card q rv r" style="--d:.4s"><span class="n">1</span>How much is due, and when?</div>
+      <div class="card q rv r" style="--d:.55s"><span class="n">2</span>Whose money is at risk?</div>
+      <div class="card q rv r" style="--d:.7s"><span class="n">3</span>Who should act?</div>
+      <div class="card q l rv r" style="--d:.85s"><span class="n">4</span>What proves resolution?</div>
+    </div>
+    <div class="card dark ban rv" style="--d:1.2s"><div class="ring"></div>
+      <div class="st num"><span data-count="42">0</span>%</div>
+      <p><b>of surveyed SMEs</b> could not reconcile marketplace revenue</p>
+    </div>
+  </div></div>
+  <div class="src">Hoàng Thị Kim Ưng et al., 2026, Table 2. Purposive sample of 80 SMEs surveyed in 2024. Hack4Biz Topic 2, Appendix C.</div>
+  <div class="foot"><span><b>Finora</b> · Mây Trắng Qua Đồi · VPBank Hack4Biz S1</span><span>03 / 10</span></div>
+</section>
+
+<!-- 3 COMPETITIVE -->
+<section class="slide" id="s3" data-sec="0">
+  <div class="bar"><div class="logo"><i></i>Finora</div><div class="nav"><span class="on">Context</span><span>Product</span><span>Value</span></div></div>
+  <div class="head"><h2 class="rv"><mark>Competitive</mark> Analysis</h2><p class="rv" style="--d:.1s">How far do existing tools take an accountant from detection to resolution?</p></div>
+  <div class="body">
+    <div class="card cmp rv" style="--d:.2s">
+      <table class="t">
+        <colgroup><col style="width:196px"><col><col><col><col><col><col style="width:150px"></colgroup>
+        <tr><th>Accountant’s task</th><th>KiotViet</th><th>Sapo</th><th>Salework</th><th>MISA AMIS</th><th>Dtaski</th><th class="fin">Finora MVP</th></tr>
+        <tr class="rv" style="--d:.45s"><td>Check marketplace payouts</td><td>Returns</td><td>Shopee</td><td>Multiple platforms</td><td><span class="unk">?</span></td><td>Shopee</td><td class="fin">Per order</td></tr>
+        <tr class="rv" style="--d:.6s"><td>Reconcile COD</td><td><span class="yes"><i class="ic" data-ic="check"></i></span></td><td><span class="yes"><i class="ic" data-ic="check"></i></span></td><td>Manual updates¹</td><td><span class="unk">?</span></td><td><span class="unk">?</span></td><td class="fin">Net after fees</td></tr>
+        <tr class="rv" style="--d:.75s"><td>Match bank and books</td><td><span class="unk">?</span></td><td><span class="unk">?</span></td><td><span class="unk">?</span></td><td><span class="yes"><i class="ic" data-ic="check"></i></span></td><td>Shopee</td><td class="fin"><span class="yes"><i class="ic" data-ic="check"></i></span></td></tr>
+        <tr class="rv" style="--d:.9s"><td>Determine amount and due date</td><td><span class="unk">?</span></td><td><span class="unk">?</span></td><td><span class="unk">?</span></td><td><span class="unk">?</span></td><td><span class="unk">?</span></td><td class="fin">Contract + calendar</td></tr>
+        <tr class="rv" style="--d:1.05s"><td>Assign, approve and track cases</td><td><span class="unk">?</span></td><td><span class="unk">?</span></td><td><span class="unk">?</span></td><td><span class="unk">?</span></td><td><span class="unk">?</span></td><td class="fin">Named approvers</td></tr>
+      </table>
+    </div>
+    <div class="legend rv" style="--d:1.2s">
+      <span style="display:flex;align-items:center;gap:7px"><span class="yes" style="width:20px;height:20px;font-size:11px"><i class="ic" data-ic="check"></i></span>Documented</span>
+      <span style="display:flex;align-items:center;gap:7px"><span class="unk" style="width:20px;height:20px;font-size:11px">?</span>Unverified in reviewed sources</span>
+      <span>¹ Selected delivery flows</span>
+      <div class="gap"><i class="ic" data-ic="target"></i> The last two rows are what Finora must prove with its interface and workflow.</div>
+    </div>
+  </div>
+  <div class="src">Vendor documentation reviewed 20 Dec 2026. Scope varies by product. Finora column describes the MVP. Source links are listed in Finora_Project_Overview_v2.md.</div>
+  <div class="foot"><span><b>Finora</b> · Mây Trắng Qua Đồi · VPBank Hack4Biz S1</span><span>04 / 10</span></div>
+</section>
+
+<!-- 4 INTRODUCING -->
+<section class="slide" id="s4" data-sec="1">
+  <div class="bar"><div class="logo"><i></i>Finora</div><div class="nav"><span>Context</span><span class="on">Product</span><span>Value</span></div></div>
+  <div class="head"><h2 class="rv">Introducing <mark>Finora</mark></h2><p class="rv" style="--d:.1s">Finora links each discrepancy to its evidence and recommends what to do next</p></div>
+  <div class="body"><div class="i-grid">
+    <div style="padding-top:10px">
+      <div class="dev rv z" style="--d:.25s">
+        <img src="assets/ui-accountant.png" alt="Accountant Workspace">
+        <div class="chip2"><i class="ic" data-ic="user"></i>Accountant Workspace</div>
+        <div class="chip rv" style="--d:1.1s">AI or rule-based fallback is labelled on every case</div>
+      </div>
+    </div>
+    <div class="caps">
+      <div class="card cap rv r" style="--d:.4s"><span class="circ"><i class="ic" data-ic="chart"></i></span><div><b>Analyze</b><span>Fees, payout speed and unresolved amounts by channel</span></div></div>
+      <div class="card cap rv r" style="--d:.55s"><span class="circ"><i class="ic" data-ic="clock"></i></span><div><b>Forecast</b><span>Contractual net amount and payout date</span></div></div>
+      <div class="card cap rv r" style="--d:.7s"><span class="circ"><i class="ic" data-ic="shield"></i></span><div><b>Evaluate</b><span>Differences, likely causes and conflicting records</span></div></div>
+      <div class="card cap l rv r" style="--d:.85s"><span class="circ"><i class="ic" data-ic="target"></i></span><div><b>Recommend</b><span>Next action, owner, evidence and channel options</span></div></div>
+      <div class="card dark own rv r" style="--d:1s"><img src="assets/ui-owner.png" alt="Owner Dashboard"><div><b>Owner Dashboard</b><span>Results by channel, so owners decide which process to change</span></div></div>
+    </div>
+  </div></div>
+  <div class="src">Hack4Biz Topic 2, §6.2. Finora BRD, UC-D and UC-F. Finora demo, simulated merchant records.</div>
+  <div class="foot"><span><b>Finora</b> · Mây Trắng Qua Đồi · VPBank Hack4Biz S1</span><span>05 / 10</span></div>
+</section>
+
+<!-- 5 WORKFLOW -->
+<section class="slide" id="s5" data-sec="1">
+  <div class="bar"><div class="logo"><i></i>Finora</div><div class="nav"><span>Context</span><span class="on">Product</span><span>Value</span></div></div>
+  <div class="head"><h2 class="rv">Business <mark>Workflow</mark></h2><p class="rv" style="--d:.1s">Accountants verify the evidence before anyone approves an action</p></div>
+  <div class="body"><div class="w-wrap">
+    <div class="wg">
+      <div></div>
+      <div class="wh rv" style="--d:.2s"><i>1</i>Reconcile</div><div class="wh rv" style="--d:.3s"><i>2</i>Investigate</div><div class="wh rv" style="--d:.4s"><i>3</i>Decide</div><div class="wh rv" style="--d:.5s"><i>4</i>Follow up</div>
+
+      <div class="wr rv l" style="--d:.45s"><i class="ic" data-ic="user"></i>Accountant</div>
+      <div class="wc rv" style="--d:.55s">Import records</div><div class="wc rv" style="--d:.65s">Verify evidence</div><div class="wc k rv" style="--d:.75s">Sign or return</div><div class="wc rv" style="--d:.85s">Confirm outcome</div>
+
+      <div class="wr rv l" style="background:var(--ink);color:#fff;--d:.6s"><i class="ic" data-ic="spark" style="color:var(--lime)"></i>Finora</div>
+      <div class="wc f rv" style="--d:.7s">Calculate</div><div class="wc f rv" style="--d:.8s">Flag conflicts</div><div class="wc f rv" style="--d:.9s">Draft action</div><div class="wc f rv" style="--d:1s">Recheck</div>
+
+      <div class="wr rv l" style="background:var(--lav);--d:.75s"><i class="ic" data-ic="shield"></i>Second approver</div>
+      <div class="wc e rv" style="--d:.85s"></div><div class="wc e rv" style="--d:.95s"></div><div class="wc v rv" style="--d:1.05s">Approve or reject</div><div class="wc e rv" style="--d:1.15s"></div>
+
+      <div class="wr rv l" style="--d:.9s"><i class="ic" data-ic="users"></i>Counterparty</div>
+      <div class="wc e rv" style="--d:1s"></div><div class="wc rv" style="--d:1.1s"><div>Supply records<small>seller sends the file out</small></div></div><div class="wc e rv" style="--d:1.2s"></div><div class="wc rv" style="--d:1.3s">Confirm resolution</div>
+    </div>
+    <div class="rules">
+      <div class="card rule rv" style="--d:1.25s"><span class="circ"><i class="ic" data-ic="clock"></i></span><div>In transit? Wait and recheck.</div></div>
+      <div class="card rule limec rv" style="--d:1.35s"><span class="circ d"><i class="ic" data-ic="shield"></i></span><div>Customer funds take priority.</div></div>
+      <div class="card rule rv" style="--d:1.45s"><span class="circ"><i class="ic" data-ic="loop"></i></span><div>Missing evidence or returned file?<small>Back to verify evidence</small></div></div>
+      <div class="card rule dark rv" style="--d:1.55s"><span class="circ d" style="background:#212125"><i class="ic" data-ic="lock"></i></span><div>One named approver for every action<small>Second approver above VND 1M or any change to the books</small></div></div>
+    </div>
+  </div></div>
+  <div class="src">Hack4Biz Topic 2, §6.4. Finora BRD, UC-B, UC-C and UC-E. External responses are simulated in the MVP.</div>
+  <div class="foot"><span><b>Finora</b> · Mây Trắng Qua Đồi · VPBank Hack4Biz S1</span><span>06 / 10</span></div>
+</section>
+
+<!-- 6 ARCHITECTURE -->
+<section class="slide" id="s6" data-sec="1">
+  <div class="bar"><div class="logo"><i></i>Finora</div><div class="nav"><span>Context</span><span class="on">Product</span><span>Value</span></div></div>
+  <div class="head"><h2 class="rv">System <mark>Architecture</mark></h2><p class="rv" style="--d:.1s">The engine calculates amounts, AI checks evidence and people approve actions</p></div>
+  <div class="body"><div class="arch"><svg class="alines" viewBox="0 0 1136 360" fill="none"><defs><marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L8.5 5 1 8.5z" fill="#1a1a1c"/></marker></defs><g stroke="#1a1a1c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path class="dr" pathLength="1" d="M366 54V74" marker-end="url(#ah)" marker-start="url(#ah)" style="--d:0.8s"/><path class="dr" pathLength="1" d="M686 54V74" marker-end="url(#ah)" marker-start="url(#ah)" style="--d:0.85s"/><path class="dr" pathLength="1" d="M1006 54V74" marker-end="url(#ah)" marker-start="url(#ah)" style="--d:0.9s"/><path class="dr" pathLength="1" d="M176 159H236" marker-end="url(#ah)" style="--d:1.0s"/><path class="dr" pathLength="1" d="M496 159H556" marker-end="url(#ah)" style="--d:1.25s"/><path class="dr" pathLength="1" d="M816 159H876" marker-end="url(#ah)" style="--d:1.45s"/><path class="dr" pathLength="1" d="M366 264V244" marker-end="url(#ah)" marker-start="url(#ah)" style="--d:1.6s"/><path class="dr" pathLength="1" d="M686 264V244" marker-end="url(#ah)" marker-start="url(#ah)" style="--d:1.65s"/><path class="dr" pathLength="1" d="M366 148V160" marker-end="url(#ah)" style="--d:1.1s"/><path class="dr" pathLength="1" d="M366 190V202" marker-end="url(#ah)" style="--d:1.1s"/><path class="dr" pathLength="1" d="M686 148V160" marker-end="url(#ah)" style="--d:1.1s"/></g></svg><div class="az ex rv " style="left:0px;top:0px;width:1136px;height:54px;--d:0.2s"><b>Experience</b><small>Accountant and owner</small></div><div class="an rv z" style="left:236px;top:10px;width:580px;height:34px;--d:0.3s"><i class="ic" data-ic="user"></i>Accountant Workspace</div><div class="an rv z" style="left:876px;top:10px;width:260px;height:34px;--d:0.4s"><i class="ic" data-ic="shield"></i>Owner Dashboard</div><div class="az dt rv " style="left:0px;top:74px;width:176px;height:170px;--d:0.45s"><b>Data</b></div><div class="an rv z" style="left:12px;top:104px;width:152px;height:44px;--d:.55s">Sources<small>orders, contracts, payments, bank, books</small></div><div class="an rv z" style="left:12px;top:158px;width:152px;height:28px;--d:0.6s">Integration</div><div class="an rv z" style="left:12px;top:196px;width:152px;height:28px;--d:0.65s">Shared state</div><div class="tag2 rv" style="left:12px;top:226px;--d:.7s">+ counterparties, VPBank API</div><div class="gp2 k rv z" style="left:236px;top:74px;width:260px;height:170px;--d:0.8s"><h4><i></i>Understand</h4><div class="gi">Financial Engine</div><div class="gi">Investigation Agent</div><div class="gi">Human Verification</div></div><div class="gp2 d rv z" style="left:556px;top:74px;width:260px;height:170px;--d:1.0s"><h4><i></i>Resolve</h4><div class="gi">Recovery Agent</div><div class="gi">Resolution Lifecycle</div></div><div class="gp2  rv z" style="left:876px;top:74px;width:260px;height:170px;--d:1.2s"><h4><i></i>Prevent &amp; Improve</h4><div class="gi">Prevention Agent</div><div class="cap2" style="margin-top:6px">Learns from closed cases to prevent the next one</div></div><div class="az kb rv " style="left:0px;top:264px;width:1136px;height:42px;--d:1.4s"><b>Knowledge</b><span class="chp">Policy Agent</span><span class="chp">Business Memory</span><small class="nt2">Context for the agents, not evidence</small></div><div class="az tb rv " style="left:0px;top:316px;width:1136px;height:42px;--d:1.55s"><b>Trust &amp; Control</b><span class="chp">Orchestrator</span><span class="chp">Permissions</span><span class="chp">Verification</span><span class="chp">Audit</span><small class="nt2">Every proposal is verified, approved by a named person and logged</small></div><span class="al rv" style="left:374px;top:56px;--d:1.9s">cases and approvals</span><span class="al rv" style="left:179px;top:138px;--d:1.9s">records</span><span class="al rv" style="left:499px;top:138px;--d:1.9s">findings</span><span class="al rv" style="left:818px;top:138px;--d:1.9s">outcomes</span><span class="al rv" style="left:374px;top:248px;--d:1.9s">policy</span><span class="al rv" style="left:694px;top:248px;--d:1.9s">policy</span></div><div class="tst rv" style="--d:2s"><span class="tag">Earlier configuration</span><span style="font-size:12.5px;font-weight:600;max-width:260px;line-height:1.25">Synthetic test of 12 unsafe statements</span>
+      <span class="m sep"><b class="num" data-count="2">0</b>caught by rules</span><span class="m"><b class="num" data-count="9">0</b>more flagged by AI</span></div></div>
+  <div class="src">Finora AI evaluation, 19 Dec 2026, G07 and 12 injected statements. Earlier configuration. Finora implementation map. Dashed outline: external party or proposed integration.</div>
+  <div class="foot"><span><b>Finora</b> · Mây Trắng Qua Đồi · VPBank Hack4Biz S1</span><span>07 / 10</span></div>
+</section>
+
+<!-- 7 VALUE MERCHANTS -->
+<section class="slide" id="s7" data-sec="2">
+  <div class="bar"><div class="logo"><i></i>Finora</div><div class="nav"><span>Context</span><span>Product</span><span class="on">Value</span></div></div>
+  <div class="head"><h2 class="rv">Value for <mark>Merchants</mark></h2><p class="rv" style="--d:.1s">Accountants can focus on exceptions while owners see which funds are still at risk</p></div>
+  <div class="body"><div class="v-grid">
+    <div class="sw">
+      <div class="swh rv" style="--d:.2s"><span>Today</span><span></span><span>With Finora</span></div>
+      <div class="swr rv" style="--d:.3s"><div class="a">Search across files</div><div class="ar">→</div><div class="b"><span class="circ"><i class="ic" data-ic="doc"></i></span>Review linked records</div></div>
+      <div class="swr rv" style="--d:.45s"><div class="a">Follow up manually</div><div class="ar">→</div><div class="b"><span class="circ"><i class="ic" data-ic="clock"></i></span>Track deadlines and owners</div></div>
+      <div class="swr rv" style="--d:.6s"><div class="a">Rely on staff memory</div><div class="ar">→</div><div class="b"><span class="circ"><i class="ic" data-ic="bulb"></i></span>Reuse verified case notes</div></div>
+    </div>
+    <div class="card dark rt rv r" style="--d:.5s">
+      <div class="lab">Base assumptions per active merchant per year</div>
+      <div class="tot num"><small>VND</small><span data-count="3.44" data-dec="2">0</span>M</div>
+      <div class="tl">total economic value</div>
+      <div class="stk"><i style="flex:83.8;background:var(--lime)"></i><i style="flex:14.7;background:var(--lav)"></i><i style="flex:1.5;background:#fff"></i></div>
+      <div class="lg">
+        <div><i style="background:var(--lime)"></i>Reused time (28.8 h × VND 100,000)<b>2.88M</b></div>
+        <div><i style="background:var(--lav)"></i>Additional recoveries<b>0.504M</b></div>
+        <div><i style="background:#fff"></i>Earlier cash received<b>0.053M</b></div>
+      </div>
+      <div class="mini">
+        <div><b class="num"><span data-count="57.6" data-dec="1">0</span> h</b><span>freed per year</span></div>
+        <div><b class="num"><span data-count="28.8" data-dec="1">0</span> h</b><span><mark>reused</mark> and counted as value</span></div>
+        <div><b class="num">504K</b><span>VND additional recoveries</span></div>
+      </div>
+    </div>
+  </div></div>
+  <div class="src">Finora BRD, §§17–18 and UC-F. Base-case estimates, pending pilot validation. Time value is not a payroll saving.</div>
+  <div class="foot"><span><b>Finora</b> · Mây Trắng Qua Đồi · VPBank Hack4Biz S1</span><span>08 / 10</span></div>
+</section>
+
+<!-- 8 VALUE VPBANK -->
+<section class="slide" id="s8" data-sec="2">
+  <div class="bar"><div class="logo"><i></i>Finora</div><div class="nav"><span>Context</span><span>Product</span><span class="on">Value</span></div></div>
+  <div class="head"><h2 class="rv">Value for <mark>VPBank</mark></h2><p class="rv" style="--d:.1s">Free reconciliation could encourage merchants to use VPBank as their main account</p></div>
+  <div class="body"><div class="b-grid">
+    <div class="steps">
+      <div class="card dark svc rv l" style="--d:.2s"><small>Proposed NEOBiz service</small><b>Free to merchants</b></div>
+      <div class="card stp rv l" style="--d:.35s"><span class="n">1</span><div>Connect sales records<span>Orders from sales software, marketplaces and carriers</span></div></div>
+      <div class="card stp rv l" style="--d:.5s"><span class="n">2</span><div>Match incoming payments<span>Raise the share of settlement paid into VPBank</span></div></div>
+      <div class="card stp hl rv l" style="--d:.65s"><span class="n">3</span><div>Measure balances retained at VPBank<span>Incremental daily balance versus similar merchants</span></div></div>
+    </div>
+    <div class="card ben rv r" style="--d:.4s">
+      <h5><span>Annual benefit per active merchant</span><span>Base assumption</span></h5>
+      <div class="br rv" style="--d:.6s"><span>CASA contribution</span><span class="v">VND 315,000</span><i class="bar2" style="--w:100"></i></div>
+      <div class="br rv" style="--d:.7s"><span>Payment margin</span><span class="v">VND 86,400</span><i class="bar2" style="--w:27"></i></div>
+      <div class="br rv" style="--d:.8s"><span>Support savings</span><span class="v">VND 36,000</span><i class="bar2" style="--w:11"></i></div>
+      <div class="br tot rv" style="--d:.95s"><span>Total benefit</span><span class="v">VND 437,400</span></div>
+      <div class="br neg rv" style="--d:1.05s"><span>Variable cost</span><span class="v">− VND 300,000</span></div>
+      <div class="br res rv" style="--d:1.2s"><span>Contribution before fixed costs</span><span class="v">VND 137,400</span></div>
+      <div class="nt rv" style="--d:1.4s"><span class="pill v">Retention and credit excluded from the forecast</span><span class="pill">Proposed integration, not an endorsement</span></div>
+    </div>
+  </div></div>
+  <div class="src">Proposed integration. Finora BRD, §§17–18. VPBank NEOBiz and Open API, public product information.</div>
+  <div class="foot"><span><b>Finora</b> · Mây Trắng Qua Đồi · VPBank Hack4Biz S1</span><span>09 / 10</span></div>
+</section>
+
+<!-- 9 BUSINESS CASE -->
+<section class="slide" id="s9" data-sec="2">
+  <div class="bar"><div class="logo"><i></i>Finora</div><div class="nav"><span>Context</span><span>Product</span><span class="on">Value</span></div></div>
+  <div class="head"><h2 class="rv">Business <mark>Case</mark></h2><p class="rv" style="--d:.1s">Only the high scenario produces a positive three-year NPV for VPBank</p></div>
+  <div class="body">
+    <div class="c-grid">
+      <div class="card sc rv" style="--d:.2s">
+        <table>
+          <tr><th>3 years, VND billion unless noted</th><th>Low</th><th>Base</th><th class="hi">High</th></tr>
+          <tr><td>Eligible SMEs</td><td>900</td><td>3,000</td><td class="hi">6,500</td></tr>
+          <tr><td>CapEx</td><td>2.70</td><td>2.70</td><td class="hi">2.70</td></tr>
+          <tr><td>OpEx</td><td>3.83</td><td>4.77</td><td class="hi">6.35</td></tr>
+          <tr><td>Merchant benefits</td><td>2.00</td><td>15.47</td><td class="hi">65.02</td></tr>
+          <tr><td>VPBank benefits</td><td>0.14</td><td>1.97</td><td class="hi">11.61</td></tr>
+          <tr><td>VPBank ROI</td><td class="ng">−97.9%</td><td class="ng">−73.7%</td><td class="hi">+28.3%</td></tr>
+          <tr class="npv"><td>VPBank NPV at 12%</td><td class="ng">−5.64</td><td class="ng">−4.97</td><td class="hi">+1.20</td></tr>
+        </table>
+      </div>
+      <div class="card dark be rv r" style="--d:.5s">
+        <small>Break-even under high-case assumptions</small>
+        <div class="n num"><span data-count="5327">0</span></div>
+        <p>eligible SMEs needed for a positive NPV</p>
+        <small style="margin-top:12px;display:block">At base-case unit benefits the threshold is 34,519, so the two figures rest on different assumptions.</small>
+        <div class="pl"><span class="pill l">No service fee in any scenario</span></div>
+      </div>
+    </div>
+    <div class="card limec pilot rv" style="--d:1.1s">
+      <div class="big">12 SMEs · 8 weeks</div>
+      <div class="t">Proposed pilot before any scale-up</div>
+      <div class="pl"><span class="pill">Time saved</span><span class="pill">Accuracy</span><span class="pill">Safety</span><span class="pill">Incremental balances</span></div>
+    </div>
+  </div>
+  <div class="src">Hack4Biz Topic 2, §8.2 and Appendix B. Finora BRD, §§17–18. Three-year projections, 20% / 50% / 80% adoption, 12% discount rate. ROI is undiscounted.</div>
+  <div class="foot"><span><b>Finora</b> · Mây Trắng Qua Đồi · VPBank Hack4Biz S1</span><span>10 / 10</span></div>
+</section>
+
+</div></div>
+
+<div class="ctl"><button id="bp" title="Previous">‹</button><button id="bn" title="Next">›</button><button id="bf" title="Fullscreen (F)">⛶</button></div>
+<div class="notes" id="notes"><small>Speaker notes · N to close</small><div id="nt"></div></div>
+
+<style>
+.dr{stroke-dasharray:1;stroke-dashoffset:1}
+.slide.active .dr{stroke-dashoffset:0;transition:stroke-dashoffset .9s ease var(--d,0s)}
+.slide.leaving .dr{stroke-dashoffset:0}
+</style>
+<script>
+const NOTES=/*NOTES*/[];
+const ICONS={
+ check:'<path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+ clock:'<circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>',
+ user:'<circle cx="12" cy="8.5" r="3.6" stroke="currentColor" stroke-width="2" fill="none"/><path d="M5 20c.6-3.6 3.4-5.4 7-5.4s6.4 1.8 7 5.4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>',
+ users:'<circle cx="9" cy="9" r="3.2" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="17" cy="10" r="2.4" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3 19c.5-3.2 2.8-4.8 6-4.8s5.5 1.6 6 4.8M16 14.6c2.6 0 4.4 1.3 5 4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>',
+ doc:'<path d="M7 3.5h7l4 4V20.5H7z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M10 12h5M10 16h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ spark:'<path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z" fill="currentColor"/>',
+ shield:'<path d="M12 3.5l7 2.5v5.5c0 4.2-2.8 7.4-7 9-4.2-1.6-7-4.8-7-9V6z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M9 12l2.2 2.2L15.5 10" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+ loop:'<path d="M19 8a7.5 7.5 0 00-13.5 1.5M5 16a7.5 7.5 0 0013.5-1.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M19.5 3.5V8h-4.5M4.5 20.5V16H9" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+ target:'<circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
+ chart:'<path d="M4 20V4M4 20h16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M8 16v-4M12.5 16V8M17 16v-6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+ lock:'<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5" stroke="currentColor" stroke-width="2" fill="none"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5" stroke="currentColor" stroke-width="2" fill="none"/>',
+ bulb:'<path d="M9 18h6M10 21h4M12 3.5a6 6 0 00-3.5 10.9c.7.6 1 1.3 1 2.1h5c0-.8.3-1.5 1-2.1A6 6 0 0012 3.5z" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+};
+document.querySelectorAll('[data-ic]').forEach(e=>{e.innerHTML='<svg viewBox="0 0 24 24">'+ICONS[e.dataset.ic]+'</svg>'});
+
+const stage=document.getElementById('stage'),slides=[...document.querySelectorAll('.slide')],prog=document.getElementById('prog');
+let cur=-1;
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);
+  stage.style.transform=`translate(${(innerWidth-1920*s)/2}px,${(innerHeight-1080*s)/2}px) scale(${s})`}
+addEventListener('resize',fit);fit();
+
+function counts(s){
+  s.querySelectorAll('[data-count]').forEach(el=>{
+    const to=parseFloat(el.dataset.count),dec=+(el.dataset.dec||0),t0=performance.now()+400,dur=1500;
+    el.textContent=(0).toFixed(dec);
+    (function f(t){const k=Math.max(0,Math.min(1,(t-t0)/dur)),v=to*(1-Math.pow(1-k,3));
+      el.textContent=v.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+      if(k<1&&cur>=0&&slides[cur]===s)requestAnimationFrame(f)})(performance.now());
+  });
+}
+function go(n){
+  n=Math.max(0,Math.min(slides.length-1,n));if(n===cur)return;
+  const old=slides[cur];
+  if(old){old.classList.remove('active');old.classList.add('leaving');setTimeout(()=>old.classList.remove('leaving'),600)}
+  cur=n;const s=slides[n];s.classList.remove('leaving');
+  void s.offsetWidth;s.classList.add('active');counts(s);
+  prog.style.width=((n+1)/slides.length*100)+'%';
+  history.replaceState(null,'','#'+(n+1));
+  document.getElementById('nt').innerHTML=(NOTES[n]||'').split('\n\n').map(p=>'<p>'+p+'</p>').join('')||'<p style="color:#888">No notes.</p>';
+}
+addEventListener('keydown',e=>{
+  if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();go(cur+1)}
+  else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){e.preventDefault();go(cur-1)}
+  else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1);
+  else if(e.key==='f'||e.key==='F')toggleFs();
+  else if(e.key==='n'||e.key==='N')document.getElementById('notes').classList.toggle('on');
+});
+function toggleFs(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+document.getElementById('bn').onclick=()=>go(cur+1);document.getElementById('bp').onclick=()=>go(cur-1);document.getElementById('bf').onclick=toggleFs;
+let tx=null;addEventListener('touchstart',e=>tx=e.touches[0].clientX);
+addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)go(cur+(d<0?1:-1));tx=null});
+const h=parseInt(location.hash.slice(1));
+requestAnimationFrame(()=>go(h>0?h-1:0));
+</script>
+</body>
+</html>

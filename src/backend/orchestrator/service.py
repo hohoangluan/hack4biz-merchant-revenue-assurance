@@ -18,6 +18,7 @@ from backend.shared_state.zones import ZoneStore
 
 
 from .events import EVENTS
+from .preparation import Preparation
 from .progress import Progress
 from .strategy import strategy_version
 
@@ -35,6 +36,7 @@ class Orchestrator:
         self.cases = demo_cases() if demo else {}
         self.degraded = {}
         self.progress = Progress()
+        self.preparation = Preparation(self)
         self._projected = {}
 
     def seed_pending(self, roles):
@@ -44,6 +46,11 @@ class Orchestrator:
     def mark_seed(self, roles, pending):
         if roles and self.seed_pending(roles) != pending:
             self.store.put('Z10', 'demo_seed', min(roles), 'current', {'pending': pending}, 'orchestrator')
+
+    def mark_preparation(self, release, pending):
+        self.store.put('Z10', 'demo_preparation', release.merchant_id, 'current',
+                       dict(release_id=release.release_id, pending=pending), 'orchestrator',
+                       expected_release_id=release.release_id)
 
     def ensure_cases(self, release):
         mid = release.merchant_id
@@ -75,6 +82,9 @@ class Orchestrator:
         priorities = [row['case_ref']['case_key'] for row in cases[:1]]
         active = {row['case_ref']['case_key']: row for row in cases}
         keys = [key for key in dict.fromkeys((*configured, *priorities)) if key in active]
+        # Prevention resolves its own recurring cohorts through C03 and C12.
+        # Recovery can prepare individual cases in parallel.
+        early = self.preparation.start(ctx, release) if ai_mode() == 'live' else None
         for key in keys:
             # The foreground may have completed this case since the worker started.
             try:
@@ -92,9 +102,14 @@ class Orchestrator:
                 store.require_active_release(mid, release.release_id)
                 continue
         self.drain(ctx, release)
-        rows = self.recommend(ctx, release)
-        if ai_mode() != 'off' and any(row['source'] == 'fallback' for row in rows):
-            self.degraded[mid].add('prevention_ai')
+        try:
+            if early:
+                early.result()
+            else:
+                self.recommend(ctx, release)
+        except VersionConflict:
+            store.require_active_release(mid, release.release_id)
+            self.preparation.start(ctx, release).result()
 
     def investigate(self, ctx, release, key, *, mode=None):
         with self.progress.operation(release, 'investigation', key) as job:
@@ -137,15 +152,30 @@ class Orchestrator:
             job['source'] = proposal.source
             return proposal
 
-    def recommend(self, ctx, release):
-        with self.progress.operation(release, 'channels', None) as job:
-            rows = recommend(self.store, ctx, release, self.llm, dataset=self.dataset)
+    def recommend(self, ctx, release, *, retry=False, generation=None):
+        with self.progress.operation(release, 'channels', generation) as job:
+            from .prevention_evidence import collect, policy_reader
+            rows = recommend(self.store, ctx, release, self.llm, dataset=self.dataset, retry=retry, collect=collect,
+                             ask_policy=policy_reader(ctx, release))
+            mid = release.merchant_id
+            with merchant_lock(mid):
+                self.store.require_active_release(mid, release.release_id)
+                if generation and generation != self.preparation.key(release):
+                    raise VersionConflict('owner inputs changed during preparation')
+                flags = self.degraded.setdefault(mid, set())
+                all_reviewed = all(issue['source'] == 'ai' for row in rows
+                                   for issue in [row, *row.get('related_issues', ())])
+                if ai_mode() != 'off' and not all_reviewed:
+                    flags.add('prevention_ai')
+                else:
+                    flags.discard('prevention_ai')
             if rows:
-                job['source'] = 'ai' if all(r['source'] == 'ai' for r in rows) else 'fallback'
+                job['source'] = 'ai' if all_reviewed else 'fallback'
             return rows
 
-    def decide_step_two(self, release, principal, key, proposal_id, version, decision, note):
-        record = resolution.decide_step_two(self.store, release, principal, key, proposal_id, version, decision, note)
+    def decide_step_two(self, release, principal, key, proposal_id, version, decision, note, *, resolve_approver=None):
+        record = resolution.decide_step_two(self.store, release, principal, key, proposal_id, version, decision, note,
+                                            resolve_approver=resolve_approver)
         return dict(status='approved' if decision == 'approve' else 'rejected', approval=record.to_dict())
 
     def change_context(self, ctx, release, principal, expected, answers):
@@ -160,6 +190,7 @@ class Orchestrator:
         mid, store = release.merchant_id, self.store
         require(principal, mid, 'select_strategy')
         with merchant_lock(mid):
+            store.require_active_release(mid, release.release_id)
             if expected != strategy_version(store, mid):
                 raise VersionConflict('recommendations changed')
             options = recommendation_options(store, release)
@@ -279,7 +310,10 @@ class Orchestrator:
             merged = apply_owner_context(store, mid, fields['answers'])
             store.put('Z8', 'owner_context', mid, 'current', {**fields, 'answers': merged, 'event_id': event['event_id']},
                       'orchestrator', state['version'] if state else 0)
-        recommend(store, ctx, release, self.llm, dataset=self.dataset)
+        if ai_mode() == 'live':
+            self.preparation.start(ctx, release)
+        else:
+            self.recommend(ctx, release)
 
     def _project_selection(self, ctx, release, event):
         store, mid = self.store, release.merchant_id

@@ -1,6 +1,23 @@
 # Finora | AI hỗ trợ được việc gì?
 
-**Bằng chứng rõ nhất nằm ở ghép cột có tên lạ và phát hiện câu diễn giải sai nghĩa.** Chưa chứng minh AI tăng thu hồi, giảm giờ làm hay chọn hành động tài chính tốt hơn. Xem [cấu hình hiện hành](prompt-engineering.md). Các số dưới đây thuộc hai lượt đo lịch sử riêng, không phải kiểm định sau tích hợp.
+## Thời gian đối soát khi gợi ý đã sẵn · 20/12/2026
+
+**Bốn tác nhân mô phỏng kế toán hoàn thành 24/24 lượt đúng bước, số tiền và chứng từ.** Khi có sẵn gợi ý Finora, hai tác nhân C và D mất tổng cộng **30,62 giây** để xử lý sáu tình huống, so với **42,68 giây** nếu chỉ đọc chứng từ gốc. Chênh lệch **12,07 giây, tương đương 28,3%**, tính từ số liệu chưa làm tròn. Số lượt mở chứng từ giảm từ 9 xuống 6. Chưa đo thời gian của kế toán thật.
+
+| Cùng sáu tình huống trong mỗi cặp | Đối chứng | Có gợi ý AI | Thời gian thao tác giảm | Số lượt mở chứng từ |
+| --- | ---: | ---: | ---: | ---: |
+| C/D · Chỉ có chứng từ gốc | 42,68 giây | 30,62 giây | 28,3% | 9 → 6 |
+| A/B · Có giải thích bằng luật | 45,13 giây | 38,54 giây | 14,6% | 8 → 7 |
+
+**Phần tiết kiệm riêng của AI chưa ổn định.** Khi so với luật, AI nhanh hơn ở 2/6 hồ sơ. Chỉ riêng ca quét QR trùng P06 đã giảm 9,41 giây nhờ người đọc mở một thay vì ba giao dịch. Nếu bỏ P06, năm ca còn lại dùng AI chậm hơn 9,1%. Mức 28,3% đo lợi ích của cả gợi ý Finora so với tự tìm trong chứng từ.
+
+**Nếu phải đợi tạo gợi ý mới, tổng thời gian tăng.** Với cùng sáu ca giả lập, hệ thống mất trung vị 52,18 giây mỗi ca khi bật Terra và Gemini, so với 0,15 giây khi chạy luật. Kết quả ủng hộ việc chuẩn bị trước hồ sơ. Xem [từng cặp đo, thời gian hệ thống và cách chạy lại](../quality/ai-time-study.md) cùng [số đo gốc và điểm](../quality/ai-time-study/results.json).
+
+## Các kiểm tra khác
+
+**Bổ sung 20/12/2026.** [Kiểm thử G07 ở hai lớp](../quality/policy-review.md) giữ câu đúng và loại các biến thể đảo vai trò thu hộ, đòi trước hạn. [Thử ẩn nguồn](../quality/reader-trial/README.md) cho cùng 6/6 câu đúng ở mỗi chế độ, chênh 0 điểm phần trăm với hai người đọc mô phỏng. Chưa đo thời gian kế toán thật. [12 bộ tiêu đề mới](../../tests/backend/api/test_reviewed_headers.py) ghép đủ 36/36 bằng quy tắc sau khi bổ sung từ đồng nghĩa. Đây là kiểm thử hồi quy trên bộ mới. Chưa đủ căn cứ cập nhật điểm AI của bộ cũ.
+
+**Thử nghiệm cài lỗi cho thấy bộ kiểm phát hiện câu sai nghĩa.** Kết quả ghép cột lạ thuộc cấu hình cũ. Chưa chứng minh AI tăng thu hồi, giảm giờ làm của kế toán thật hay chọn hành động tài chính tốt hơn. Xem [cấu hình hiện hành](prompt-engineering.md). Các số dưới đây thuộc hai lượt đo lịch sử riêng, không phải kiểm định sau tích hợp.
 
 **Kiểm tra sau tích hợp ngày 19/12.** Với cùng 12 bảng M01–M12 và không có mẫu đã lưu, luật chưa ghép được tiêu đề nào. Đối chiếu 36 tiêu đề với danh sách cho phép trong [bộ lọc](../../src/backend/api/column_mapping.py) cho thấy không có tiêu đề nào được chuyển tới AI. Do đó 0/12 bảng đủ điều kiện gọi mô hình cho tiêu đề lạ. Đây là phép kiểm đầu vào cục bộ. Kết quả 9/12 ở dưới chỉ mô tả phiên bản cũ. Cần đo lại sau khi bổ sung bộ từ đồng nghĩa đã duyệt, so với luật mở rộng trên bộ tiêu đề độc lập, và chạy lại G07 với cấu hình cuối. Chưa kiểm lại mô hình trực tuyến trong lần tích hợp này.
 
@@ -55,7 +72,7 @@ Mỗi ca I có thêm một Gemini. Lặp lại đúng 12/12 quyết định M, T
 | A luật → C AI có tri thức | 0/34 | 51/79 |
 | B AI → C AI có tri thức | 0/34 | 0/79 |
 
-Cả 51 thay đổi đều từ giữ nguyên sang thử cải tiến quy trình (`keep → process_change`). AI chọn process_change tới 76/79, có thể có thiên lệch. Hiện `prevention/api.py:72` quy process_change về giữ kênh kèm thử cải tiến. Không dùng kết quả này để tuyên bố đổi nhà cung cấp hoặc quyết định tốt hơn. Đo trực tiếp options_for với policy hiện hành, không có hồ sơ mở cạnh tranh, phụ lục, C14 hay ý kiến phản đối, cho thấy 3/4 ca demo chỉ có một lựa chọn trước bước select. ORD-00047 chỉ claim_cod 418.460 đ, ORD-00373 chỉ refund_customer 931.000 đ, ORD-00655 chỉ dispute_penalty 15.000 đ. ORD-02186 cho wait_and_recheck hoặc no_action. `recovery/actions.py:118` ưu tiên phương án hoàn đủ điều kiện, dù `recovery/policy.py:126` có tạo phương án hỏi thêm. Lịch sử có thể mở thêm đường chờ rất hạn chế tại `recovery/agent.py:68`.
+Cả 51 thay đổi đều từ giữ nguyên sang thử cải tiến quy trình (`keep → process_change`). AI chọn process_change tới 76/79, có thể có thiên lệch. Hiện `prevention/api.py:72` quy process_change về giữ kênh kèm thử cải tiến. Không dùng kết quả này để tuyên bố đổi nhà cung cấp hoặc quyết định tốt hơn. Đo trực tiếp options_for với chính sách tại lượt đo 13/12, không có hồ sơ mở cạnh tranh, phụ lục, C14 hay ý kiến phản đối, cho thấy 3/4 ca demo chỉ có một lựa chọn trước bước select. ORD-00047 chỉ claim_cod 418.460 đ, ORD-00373 chỉ refund_customer 931.000 đ, ORD-00655 khi đó chỉ có dispute_penalty 15.000 đ. Bản hiện tại chỉ xin căn cứ khoản trừ 15.000 đ, số tiền có căn cứ yêu cầu là 0 đ. ORD-02186 cho wait_and_recheck hoặc no_action. `recovery/actions.py:118` ưu tiên phương án hoàn đủ điều kiện, dù `recovery/policy.py:126` có tạo phương án hỏi thêm. Lịch sử có thể mở thêm đường chờ rất hạn chế tại `recovery/agent.py:68`.
 
 Ghép theo agent, merchant và đơn vị có quyết định trong `evaluation/outputs.csv`. Tên lịch sử `optimization` tương ứng Prevention. Bảng B–C bên dưới chỉ đo tác động thêm tri thức.
 

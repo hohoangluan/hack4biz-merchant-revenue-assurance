@@ -2,6 +2,8 @@
 from collections import defaultdict
 from datetime import date, timedelta
 
+from .rail_evidence import rail_evidence
+
 MONEY = ('sales_vnd', 'due_vnd', 'received_vnd', 'within_vnd', 'overdue_vnd', 'refund_vnd', 'non_sales_vnd')
 
 
@@ -9,15 +11,24 @@ def fee_bps(row):
     return round(row['fee_vnd'] * 10000 / row['fee_base_vnd']) if row['fee_base_vnd'] and row['fee_vnd'] is not None else None
 
 
-def channel_summary(release):
+def channel_summary(release, ctx=None):
     baseline = release.metrics['channel_baseline']
     groups = defaultdict(dict)
+    rails = defaultdict(list)
     medians = defaultdict(list)
     bands = ('0-5', '6-20', '>20')
     ageing = defaultdict(lambda: [dict(band=band, unit='business_days_after_grace', amount_vnd=0, count=0)
                                   for band in bands])
-    for row in baseline['segments']:
+    for row, evidence in rail_evidence(release, ctx):
         metrics, group = row['metrics'], groups[row['channel']]
+        observed = ('match_rate', 'order_count', 'effective_fee_bps', 'settlement_business_days',
+                    'settlement_business_days_p90', 'open_shortfall_vnd', 'open_excess_vnd',
+                    'sla_on_time_rate', 'partial_receipt_orders', 'receipts_vnd', 'sales_revenue_vnd')
+        rails[row['channel']].append(dict(
+            partner=row.get('partner'), method=row.get('method'), **evidence,
+            metrics={name: dict(metrics[name]) for name in observed if name in metrics},
+            assumed_rails=row.get('ordinary_payouts', {}).get('assumed_rails'),
+            over_20_vnd=row.get('shortfall_ageing_vnd', {}).get('>20')))
         for item in ageing[row['channel']]:
             item['amount_vnd'] += row.get('shortfall_ageing_vnd', {}).get(item['band'], 0)
             item['count'] += row.get('shortfall_ageing_counts', {}).get(item['band'], 0)
@@ -42,7 +53,8 @@ def channel_summary(release):
                                 basis='Đơn nhận đủ chậm nhất ngày hẹn / đơn phải về đến ngày chốt, kể cả chưa về hoặc thiếu.')
         group['ageing'] = ageing[channel]
         values = medians[channel] if group['settlement_samples'] else []
-        group.update(settlement_min_bd=min(values, default=None), settlement_max_bd=max(values, default=None))
+        group.update(settlement_min_bd=min(values, default=None), settlement_max_bd=max(values, default=None),
+                     rails=rails[channel])
     return dict(merchant_id=release.merchant_id, start=baseline['window']['start'], end=baseline['window']['end'],
                 channels=[dict(channel=key, fee_bps=fee_bps(row), **row) for key, row in sorted(groups.items())])
 

@@ -66,6 +66,8 @@ class CaseObservation:
     store_id: str | None = None
     method: str | None = None
     rail: str | None = None
+    batch_ids: tuple[str, ...] = ()
+    impact_amounts: tuple[tuple[str, int], ...] = ()
 
     @property
     def subject(self) -> dict[str, str | None]:
@@ -83,6 +85,12 @@ def observations(ctx: EvaluationContext, release: FinancialStateRelease) -> list
     contracts = {term.contract_id: term for term in ctx.policy.contracts if term.merchant_id == ctx.merchant_id}
     payments = {row.key: row for row in ctx.snapshot.records("payments")}
     banks = {row.key: row for row in ctx.snapshot.records("bank_statement")}
+    batches = {f"settlement_lines:{row.key}": row.get("settlement_id")
+               for row in ctx.snapshot.records("settlement_lines") if row.merchant_id == ctx.merchant_id}
+    batches.update({f"settlements:{row.key}": row.key for row in ctx.snapshot.records("settlements")
+                    if row.merchant_id == ctx.merchant_id})
+    impacts = {item.impact_key: abs(item.amount_vnd) for item in release.impact_items
+               if item.merchant_id == ctx.merchant_id and item.certainty == "record_backed"}
     partners: dict[str, set[str]] = defaultdict(set)
     capture_times = defaultdict(list)
     for link in release.links:
@@ -133,5 +141,8 @@ def observations(ctx: EvaluationContext, release: FinancialStateRelease) -> list
                 [f"finding:{item.finding_key}@{item.version}" for item in group], primary.is_exception,
                 store_id=order.get("store_id") if order else None, method=term.method_code if term else None,
                 rail=state.expected.rail_code if state and state.expected.rail_basis in {"single_rail", "fee_match"} else None,
+                batch_ids=tuple(sorted({batches[ref] for item in group for ref in item.evidence if batches.get(ref)})),
+                impact_amounts=tuple(sorted({(key, impacts[key]) for item in group
+                                            for key in item.impact_keys if key in impacts})),
             ))
     return result

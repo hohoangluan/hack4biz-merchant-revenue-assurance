@@ -10,6 +10,18 @@ const data = {case:{merchant_id:'store',case_key:'A',money_state:'in_transit',am
     recheck_on:'2026-12-04',approval_requirement:{approvers_required:0},board},evidence:{'payments:local':{}}};
 const render = changes => caseBoard({...data,proposal:{...data.proposal,...changes}},people,'a');
 
+test('a monitored transfer with no current proposal only shows live evidence and its review date',()=>{
+  const item = {status:'watching',case:{...data.case,recheck_on:'2026-12-04'},proposal:null,
+    evidence:{'cod_shipments:current':{}},prior_proposal:{source:'ai',recoverable_vnd:999999}};
+  const html=caseBoard(item);
+  assert.match(html,/Kiểm tra lại 04\/12\/2026/);
+  assert.match(html,/cod_shipments:current/);
+  assert.doesNotMatch(html,/999.999|ký|Đề xuất AI/);
+  assert.equal(caseBoard({...item,status:'resolved'}),'');
+  assert.equal(caseBoard({...item,case:{...item.case,evidence_hold:true}}),'');
+  assert.equal(caseBoard({...item,evidence:{}}),'');
+});
+
 test('inline facts are local and waiting cannot become a loss or a payment', () => {
   const html = render({});
   assert.match(html,/Chưa cần xử lý · Kiểm lại 04\/12/);
@@ -19,6 +31,16 @@ test('inline facts are local and waiting cannot become a loss or a payment', () 
   assert.equal(render({case_key:'foreign'}),'');
   assert.equal(render({policy_stale:true}),'');
   assert.doesNotMatch(render({source:'fallback'}),/Đề xuất AI/);
+});
+
+test('a checked recovery rationale replaces generic prose only for a passed, AI-authored field', () => {
+  const row = {rationale:'Đang chờ 73000 đ qua <cổng>.',narrative:{rationale_vi:{source:'ai'}},
+    decision_review:{verdict:'pass',blocking:false}};
+  assert.match(render(row),/Đang chờ <span class="rb-sum">73000 đ<\/span> qua &lt;cổng&gt;\./);
+  for (const change of [{decision_review:null},{decision_review:{verdict:'block',blocking:true}},
+    {narrative:{rationale_vi:{source:'fallback'}}},{source:'fallback'}]) {
+    assert.doesNotMatch(render({...row,...change}),/73000 đ|&lt;cổng&gt;|<cổng>/);
+  }
 });
 
 test('unknown blocks, links, fabricated values and foreign refs never render', () => {
@@ -70,6 +92,7 @@ test('channel requires exact rail. Gross refunds never come from net ageing', ()
       excess_ageing_vnd:{'0-5':0,'6-20':0,'>20':0,unknown:70000}}]};
   assert.doesNotMatch(channelBoard(row,'Website'),/Foreign|Đề xuất AI/);
   assert.equal(channelBoard({...row,stale:true},'Website'),'');
-  assert.match(portfolio([row],1),/Kiểm tra tiền khách trước[\s\S]*15.000 ₫[\s\S]*Thừa 70.000 ₫/);
+  assert.match(portfolio([row],1),/Đã đối chiếu 1 kênh[\s\S]*15.000 ₫[\s\S]*Thừa 70.000 ₫/);
+  assert.doesNotMatch(portfolio([row],1), /Kiểm tra tiền khách trước|Giữ 1 kênh/);
   assert.doesNotMatch(portfolio([row],2),/15.000|70.000|Giữ 2/);
 });

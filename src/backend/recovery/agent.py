@@ -13,6 +13,7 @@ from backend.common.canonical import digest
 from backend.common.calendar import BusinessCalendar
 from backend.shared_state.zones import ZoneStore
 
+from . import prevention
 from .actions import Action, Option
 from .checks import verify
 from .context import RecoveryContext
@@ -63,7 +64,8 @@ def relevant_knowledge(context: RecoveryContext, option: Option, item: dict) -> 
 def select(store: ZoneStore, context: RecoveryContext, options: list[Option], llm: LLM | None,
            policy_version: str, report: dict | None, knowledge: list[dict], similar: list[dict],
            known_pii: Iterable[str], *, allow_historical_recheck: bool = True,
-           source_records: dict | None = None, calendar: BusinessCalendar | None = None) -> tuple[Option, AgentResult]:
+           source_records: dict | None = None, calendar: BusinessCalendar | None = None,
+           service: dict | None = None) -> tuple[Option, AgentResult]:
     release_id = context.ref.release_id
     claims = [item for item in options if item.action.kind == 'claim']
     if (allow_historical_recheck and context.ref.money_state == 'short' and context.ref.cause_status == 'verified'
@@ -112,9 +114,16 @@ def select(store: ZoneStore, context: RecoveryContext, options: list[Option], ll
                          investigation_gaps=gaps, source_records=source_records or {})
     known_pii = tuple(known_pii)
     default = fallback(options, release_id)
-    result = run_agent(board_prompt(load_prompt('recovery', 5)), merchant_id=context.ref.merchant_id, context=input_context,
+    prompt = board_prompt(load_prompt('recovery', 6))
+    # A history-based recheck may have introduced a choice. Keep service advice away from selection.
+    if service and len(options) == 1:
+        prompt = prevention.prompt_for(prompt)
+        input_context['vpbank_prevention'] = service
+        schema['properties']['prevention_check'] = {}
+    result = run_agent(prompt, merchant_id=context.ref.merchant_id, context=input_context,
                        schema=schema, fallback=lambda _: default, llm=llm, cache=AgentCache(store),
-                       case_version=digest([VERSION, input_context, choices]), policy_version=policy_version, known_pii=known_pii)
+                       case_version=digest([VERSION, prevention.VERSION, prompt.system, input_context, choices]),
+                       policy_version=policy_version, known_pii=known_pii)
     result = replace(result, payload=_restore_ids(result.payload, choices))
     option = verify(result.payload, options, set(by_knowledge), release_id)
     cited = result.payload['knowledge_cited']
@@ -137,4 +146,11 @@ def select(store: ZoneStore, context: RecoveryContext, options: list[Option], ll
     board, status = checked_board(result.payload.get('board'), option.action.kind, result.source,
                                   records=source_records or {})
     result = replace(result, payload={**result.payload, 'board': board}, trace={**result.trace, VERSION: status})
-    return option, reviewed(context, option, by_id, result, input_context, known_pii)
+    checked = reviewed(context, option, by_id, result, input_context, known_pii)
+    if 'vpbank_prevention' in input_context:
+        check = checked.payload.pop('prevention_check', None)
+        note = prevention.selected_reference(service, check) if checked.source == 'ai' else None
+        if note:
+            checked.payload['prevention_reference'] = note
+        checked.trace[prevention.VERSION] = 'accepted' if note else 'omitted'
+    return option, checked

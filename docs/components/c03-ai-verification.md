@@ -413,6 +413,8 @@ Giữ nguyên một điều khoản đã công bố, bỏ liên kết K9 với G
 
 ## 12. Open decisions & cross-component sync
 
+**20/12/2026 · [Improve and Prevent](../quality/improve-and-prevent.md).** Investigation Quality Gate kiểm kết luận trên từng hồ sơ. C10 chỉ tổng hợp các báo cáo còn hiệu lực, đúng phạm vi với nhóm C07. Một hồ sơ kế toán có thể đại diện cho nhiều đơn. Giữ nguyên trạng thái chưa xác minh và mọi ý kiến phản đối.
+
 **17/12/2026 · [Cập nhật bản web](../reviews/finora-2026-12-17/product-upgrades.md).** Khi phát sinh phản chứng COD, C03 tìm dòng bảng kê và báo có theo tham chiếu. Nếu chỉ khớp số tiền hoặc ngày, giữ dưới dạng ứng viên cần xác minh. C05 không dùng ứng viên để đòi tiền.
 
 | ID | [OPEN] cần chốt | Component |
@@ -489,6 +491,10 @@ C03 đọc đúng bản phát hành C02 của hồ sơ. Công cụ `read_trace` 
 ### Sửa đổi 19/12/2026 · Nguồn theo cửa hàng và đối soát
 
 [S08](../../src/backend/policy_agent/service.py) cấp phép kiểm tra giả thuyết. C03 so giờ bàn giao với giờ hẹn bàn giao, lưu căn cứ theo phiên và giữ trạng thái thiếu dữ liệu nếu chỉ biết giờ giao khách.
+
+### Sửa đổi 20/12/2026 · Đọc trước chứng từ cho hồ sơ một đơn
+
+Với Terra, C03 có thể kèm kết quả `read_trace` và `read_records` đã che dữ liệu nhạy cảm ngay lượt đầu. Hai lần đọc vẫn được ghi nhật ký và tính trong giới hạn sáu lượt công cụ. Nếu gói vượt hạn mức hoặc thiếu quyền, C03 bỏ cả gói. C11 tiếp tục kiểm chứng cứ và chặn kết luận không đạt. [Hai lượt đo độc lập](../quality/investigation-latency.md) ghi nhận 49 và 40 phản hồi từ nhà cung cấp cho cả chuỗi C03 và C05 trên cùng sáu hồ sơ.
 
 ## 13. Sources & review limitations
 

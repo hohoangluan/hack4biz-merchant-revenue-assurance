@@ -20,11 +20,15 @@
     const state = o.money_state;
     const books = o.book_issues?.length || o.books_state === 'mismatch' ? 'Lệch sổ' :
       { consistent: 'Sổ khớp', pending_expected: 'Chờ ghi sổ' }[o.books_state] || 'Chưa rõ sổ';
-    return `<span class="os-badges">${pill(state === 'received' ? received(o) : states[state] || 'Chưa xác định',
+    return `<span class="os-badges">${pill(o.primary_code === 'PAYOUT_NETTING' ? 'Xác minh khoản phạt' :
+      o.rail_basis === 'domestic_fallback' ? 'Xác minh loại thẻ' :
+      state === 'received' ? received(o) : states[state] || 'Chưa xác định',
       state === 'received' ? 'good' : state === 'in_transit' ? 'info' : 'warn')}${pill(books, books === 'Lệch sổ' ? 'warn' : 'neutral')}${
       o.refund_due_vnd ? pill('Phải hoàn khách', 'danger') : ''}</span>`;
   }
   function stake(o) {
+    if (o.primary_code === 'PAYOUT_NETTING') return ['Khoản cần xác minh', o.amount_at_stake_vnd];
+    if (o.rail_basis === 'domestic_fallback' && o.amount_at_stake_vnd != null) return ['Chênh lệch giả định', o.amount_at_stake_vnd];
     if (o.primary_code === 'CASH_DRAWER_SHORT') return ['Thiếu quỹ cả ngày', o.amount_at_stake_vnd];
     if (o.primary_code === 'CHARGEBACK') return ['Đã bị ghi nợ', o.amount_at_stake_vnd];
     if (o.refund_due_vnd) return ['Phải hoàn khách', o.refund_due_vnd];
@@ -37,7 +41,8 @@
   }
   const cancelled = o => !!o.cancelled_at || o.primary_code === 'CANCEL_NOT_REFUNDED';
   const orderLabel = o => cancelled(o) ? 'Giá trị trước hủy' : 'Khách phải trả';
-  const netLabel = o => cancelled(o) ? 'Sau phí trước hoàn' : 'Phải nhận sau phí';
+  const netLabel = o => o.rail_basis === 'domestic_fallback' ? 'Giả định thẻ nội địa' :
+    cancelled(o) ? 'Sau phí trước hoàn' : 'Phải nhận sau phí';
   function amounts(o, compact = false) {
     const alert = stake(o);
     const gross = o.refund_due_vnd || o.primary_code === 'PARTIAL_PAYMENT';
@@ -50,11 +55,13 @@
   }
   function dates(o) {
     if (cash(o)) return '';
-    const values = [['Dự kiến tiền về', o.due_date], ['Hết ân hạn', o.due_with_grace], ['Kiểm lại', o.recheck_on]];
+    const values = [['Dự kiến tiền về', o.due_date], ['Hết ân hạn', o.due_date && o.due_with_grace],
+      ['Mốc điều tra nội bộ', !o.due_date && o.investigation_payout_date], ['Kiểm lại', o.recheck_on]];
     return values.filter(([,d]) => d).map(([label,d]) => `${label} ${when(d)}`).join(' · ');
   }
   function signal(o) {
     const notes = [issue(o)];
+    if (o.net_assumption) notes.push(esc(o.net_assumption));
     if (o.method_code === 'COD' && o.collected_vnd != null && o.carrier_fee_vnd != null)
       notes.push(`${esc(o.carrier || 'Hãng vận chuyển')} thu ${money(o.collected_vnd)} − phí ${money(o.carrier_fee_vnd)} = ${money(o.collected_vnd - o.carrier_fee_vnd)}`);
     if (cash(o)) notes.push(o.primary_code === 'CASH_DRAWER_SHORT'
@@ -106,7 +113,14 @@
   }
   function settlementBasis(o, p) {
     const {sale, platform_subsidy: subsidy = 0} = o.components || {};
-    if (o.method_code !== 'ESCROW') return `<small>${esc(p.id)} · Phí ${money(p.fee_vnd)} · Sau phí ${money(p.net_vnd)}</small>`;
+    if (o.method_code !== 'ESCROW') {
+      const terms = p.contract_id && Number.isSafeInteger(p.contractual_fee_vnd)
+        ? `${p.fee_assumed ? 'Phí giả định' : 'Phí theo'} ${esc(p.contract_id)} · ${money(p.contractual_fee_vnd)}`
+        : p.settlement_lines ? 'Chưa xác định biểu phí của lần thu này' : '';
+      const lines = (p.settlement_lines || []).map(esc).join(', ');
+      return `<small>${esc(p.id)} · Phí ${money(p.fee_vnd)} · Sau phí ${money(p.net_vnd)}</small>
+        ${terms ? `<small>${terms}${lines ? ' · ' + lines : ''}</small>` : ''}`;
+    }
     const basis = [sale, subsidy, p.fee_vnd, p.net_vnd].every(Number.isSafeInteger) &&
       o.payments.length === 1 && sale + subsidy - p.fee_vnd === p.net_vnd;
     if (!basis) return `<small>${esc(p.id)} · Xem các khoản cộng trừ của sàn ở mục Đối chiếu.</small>`;
@@ -116,10 +130,19 @@
         ${subsidy ? row('Trợ giá sàn',money(subsidy)) : ''}
         ${row('Phí và khấu trừ',money(-p.fee_vnd))}${row(label,money(p.net_vnd))}</div>`;
   }
-  function payments(o) {
-    const rows = o.payments.map(p => `<div class="os-payment">${row(esc(p.txn_ref || p.id), money(p.amount_vnd))}
+  function payments(o, roles = []) {
+    const lines = (o.settlements || []).flatMap(b => b.lines || []);
+    const rows = o.payments.map(p => {
+      const role = roles.find(r => r.payment_id === p.id && r.provider_txn_id === p.txn_ref);
+      const label = !role ? '' : role.excess_vnd > 0 ?
+        (cancelled(o) ? 'Thu trước hủy' : 'Lần thu thừa') : 'Thanh toán đơn';
+      const linked = (o.method_code === 'ESCROW' || !p.settlement_lines?.length) && p.txn_ref &&
+        o.payments.filter(other => other.txn_ref === p.txn_ref).length === 1
+        ? lines.filter(line => line.txn_ref === p.txn_ref).map(line => esc(line.id)) : [];
+      return `<div class="os-payment">${label ? `<b class="os-role">${label}</b>` : ''}${row(esc(p.txn_ref || p.id), money(p.amount_vnd))}
       <small>${esc(p.provider || o.method)} · ${esc(statuses[p.status] || p.status)} · ${when(p.at)}</small>
-      ${settlementBasis(o, p)}</div>`).join('');
+      ${settlementBasis(o, p)}${linked.length ? `<small>Dòng lô · ${linked.join(' · ')}</small>` : ''}</div>`;
+    }).join('');
     const refunds = o.refunds.map(r => `<div class="os-payment">${row(esc(r.provider_refund_id || r.id), money(r.amount_vnd))}
       <small>${esc(r.id)} · ${esc(r.payment_id)} · ${esc(statuses[r.status] || r.status)} · ${when(r.at)}</small></div>`).join('');
     return group('Giao dịch thanh toán', `<small>${esc(o.payment_status)} · ${esc(o.method)}</small>${rows || '<p>Chưa có chứng từ giao dịch.</p>'}`) +
@@ -138,7 +161,8 @@
     const total = batches.length && Object.values(actual).every(Number.isSafeInteger)
       ? Object.values(actual).reduce((a,b) => a+b,0) : null;
     return group('Đối chiếu theo đơn', (o.contract_id ? `<small>Hợp đồng ${esc(o.contract_id)}</small>` : '') +
-      (keys.length ? `<div class="os-matrix">${line('Khoản mục','Hợp đồng','Bảng kê')}${keys.map(k =>
+      (o.net_assumption ? `<p class="os-issue">${esc(o.net_assumption)}</p>` : '') +
+      (keys.length ? `<div class="os-matrix">${line('Khoản mục',o.rail_basis === 'domestic_fallback' ? 'Giả định' : 'Hợp đồng','Bảng kê')}${keys.map(k =>
         line(esc(lineNames[k] || k), k in expected ? money(expected[k]) : '—', k in actual ? money(actual[k]) : '—')).join('')}
         ${line('Sau phí', money(o.expected_net_vnd), money(total), 'os-sum')}</div>
         <small>“—” là khoản không có dòng đối chiếu.</small>` : '<p>Chưa đủ dữ liệu đối chiếu hợp đồng và bảng kê.</p>') +

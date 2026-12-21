@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finora · Bài thực hành đối soát</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:780px;padding:24px;font:16px/1.55 system-ui,sans-serif;background:#f5f4ef;color:#1b3029}
+header{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #bccbc4;padding-bottom:16px;color:#185448}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.22;letter-spacing:-.6px;margin:30px 0 10px}p{margin:8px 0 20px}
+details,aside{background:white;padding:12px 16px;margin:8px 0;border-radius:12px}aside{background:#e0eee6;white-space:pre-line}
+summary{cursor:pointer;font-weight:650}details div{white-space:pre-line;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+form{display:grid;gap:14px;margin-top:24px}label{font-size:15px;font-weight:600}input,select,button{display:block;font:inherit;width:100%;padding:11px 14px;border-radius:9px;border:1px solid #849a91;background:white;color:inherit;margin-top:5px}
+button{cursor:pointer;color:white;background:#155440;border:0;font-weight:650}small{color:#476457}button:hover{background:#0b4033}:focus-visible{outline:3px solid #b46323}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:520px){body{padding:16px}.pair{grid-template-columns:1fr}}
+</style>
+<header><b>Finora</b><span id="step">Thực hành đối soát</span></header>
+<main>
+  <h1>Bạn sẽ xử lý khoản nào?</h1>
+  <p>Đọc lần lượt mười hồ sơ mô phỏng tại ngày 02/12/2026. Mở chứng từ, chọn bước tiếp theo và ghi số tiền có thể đề nghị xử lý mới. Với đơn đã hủy, giá trị ban đầu chỉ để đối chiếu.</p>
+  <p>Nếu yêu cầu hoàn đang chờ, cần xác minh căn cứ phạt hoặc đã khớp, ghi 0 đ. Nếu hãng đã thu COD nhưng vẫn chờ chuyển sau khi hết ân hạn, tra soát số tiền sau phí. Tra soát là đề nghị xác minh, chưa chuyển tiền.</p>
+  <p>Khi bị trừ phạt, chọn biên bản xác nhận mốc trong phụ lục nếu có. Nếu thiếu, chọn điều khoản nêu chứng từ cần xác minh.</p>
+  <p>Chọn chứng từ quyết định. Nếu thu thừa, chọn lần thu cần hoàn. Nếu đang hoàn, chọn biên nhận đang chờ. Với thu hộ, chọn vận đơn. Nếu khách thanh toán vừa đủ, chọn giao dịch cuối cùng làm đủ số tiền.</p>
+  <p>Trình hoàn là đề xuất để kiểm tra. Trước khi ký, cần xác minh với đối tác để tránh hoàn trùng.</p>
+  <p>Thời gian tính từ lúc mở từng hồ sơ đến lần cuối chọn cách xử lý, số tiền hoặc chứng từ. Sau đó người quan sát ghi số câu hỏi lặp và số lần cần sửa đề xuất. Không có thao tác chuyển tiền hoặc gửi dữ liệu. Bạn có thể dừng bằng cách đóng trang.</p>
+  <form id="start"><label>Kinh nghiệm đối soát<select name="level" required><option value="">Chọn nhóm</option><option value="new">Mới tiếp nhận</option><option value="experienced">Đã có kinh nghiệm</option></select></label><button>Bắt đầu</button></form>
+</main>
+<script>
+const packet=/*DATA*/null;
+const main=document.querySelector('main'), step=document.querySelector('#step');
+const result={form:packet.form,rows:[]};
+document.querySelector('#start').onsubmit=e=>{e.preventDefault();result.experience=e.target.level.value; show(0)};
+function show(i){
+  window.scrollTo(0,0);
+  if(i===packet.tasks.length){
+    step.textContent='Đã hoàn thành';
+    main.innerHTML='<h1>Đã ghi đủ hồ sơ</h1><p>Tải kết quả ẩn danh để người tổ chức chấm. Tệp chỉ lưu trên máy này.</p><button>Tải kết quả</button>';
+    main.querySelector('button').onclick=()=>{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([JSON.stringify(result)],{type:'application/json'}));
+      a.download='finora-'+packet.form+'-'+Date.now()+'.json';a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+    };return;
+  }
+  const task=packet.tasks[i], opened={};
+  step.textContent='Hồ sơ '+(i+1)+' / '+packet.tasks.length;
+  main.innerHTML=`<h1></h1><p id="facts"></p><aside></aside>
+    <details><summary>Giải thích thuật ngữ</summary>
+      <div>pending · Đang chờ kết quả.
+remitted_at · Thời điểm hãng thực chuyển tiền. Nếu trống, cần kiểm tra thêm.
+trace · Dấu vết đối chiếu giữa các chứng từ.
+Tra soát COD · Xác minh khoản thu hộ sau phí khi đã quá ân hạn và còn chờ chuyển. Chưa thực hiện giao dịch.</div></details>
+    <h2>Chứng từ</h2><section></section>
+    <form><label>Bước tiếp theo<select name="action" required><option value="">Chọn cách xử lý</option>
+    <option value="claim">Tra soát khoản thiếu hoặc phạt sai</option><option value="refund">Trình hoàn khách</option>
+    <option value="verify">Xin xác minh căn cứ tính phạt</option>
+    <option value="clear">Đã khớp</option><option value="wait">Chờ và kiểm lại</option></select></label>
+    <label>Số tiền đề nghị mới (đồng)<input type="number" name="amount" required min="0" step="1"></label>
+    <label>Chứng từ quyết định<select name="proof" required><option value="">Chọn mã đã mở</option></select></label>
+    <small>Người quan sát ghi hai số sau. Điền 0 nếu không phát sinh.</small>
+    <div class="pair"><label>Câu hỏi lặp<input type="number" min="0" name="repeated" required></label>
+    <label>Lần cần sửa đề xuất<input type="number" min="0" name="edits" required></label></div>
+    <button>${i===packet.tasks.length-1?'Hoàn tất':'Sang hồ sơ tiếp theo'}</button></form>`;
+  main.querySelector('h1').textContent=task.order;
+  main.querySelector('#facts').textContent='Chốt 02/12/2026 · Giá trị đơn ban đầu '+task.payable.toLocaleString('vi-VN')+' đ · '+task.status+
+    (task.grace?' · Hết ân hạn '+task.grace.split('-').reverse().join('/'):'');
+  main.querySelector('aside').textContent=task.text;
+  const form=main.querySelector('form'), begin=performance.now();
+  const seconds=()=>Math.round((performance.now()-begin)/10)/100;
+  for(const [id,body] of task.docs){
+    const el=document.createElement('details');
+    el.innerHTML='<summary></summary><div></div>';
+    const names={QC:'Phụ lục',BB:'Biên bản bàn giao',BK:'Bảng kê',GH:'Giao hàng',PAY:'Thanh toán',SHP:'Vận đơn',REF:'Biên nhận hoàn'};
+    el.querySelector('summary').textContent=id+' · '+(names[id.split('-')[0]]||'Chứng từ');
+    el.querySelector('div').textContent=body;
+    el.ontoggle=()=>{if(el.open&&!(id in opened)){opened[id]=seconds();form.proof.add(new Option(id,id));}};
+    main.querySelector('section').append(el);
+  }
+  let decision;
+  form.oninput=e=>{
+    if(['action','amount','proof'].includes(e.target.name))decision=seconds();
+  };
+  form.onsubmit=e=>{
+    e.preventDefault();const answers=Object.fromEntries(new FormData(form));
+    for(const field of ['amount','repeated','edits'])answers[field]=Number(answers[field]);
+    const elapsed=decision??seconds();
+    const seen=Object.fromEntries(Object.entries(opened).filter(([,at])=>at<=elapsed));
+    result.rows.push({order:task.order,opened:seen,seconds:elapsed,...answers});
+    show(i+1);
+  };
+}
+</script></html>

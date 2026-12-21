@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Literal
+from typing import Callable, Literal
 
 from backend.agents.pii import mask_narrative
 from backend.shared_state.errors import VersionConflict
@@ -63,6 +63,7 @@ def list_approvals(store: ZoneStore, merchant_id: str, principal: Principal, cas
 def record_approval(store: ZoneStore, merchant_id: str, principal: Principal, case_key: str,
                     proposal_version: int, decision: Literal['approve', 'reject'], note: str = '', *,
                     at: str | None = None, release=None,
+                    resolve_approver: Callable[[str], Principal] | None = None,
                     refund_verification: dict | None = None) -> ApprovalRecord:
     role = require(principal, merchant_id, 'approve_1')
     if type(proposal_version) is not int or proposal_version < 1 or decision not in ('approve', 'reject'):
@@ -86,6 +87,18 @@ def record_approval(store: ZoneStore, merchant_id: str, principal: Principal, ca
         raise PermissionError('first approval requires an accountant')
     if step == 2:
         require(principal, merchant_id, 'approve_2')
+        if decision == 'approve' and resolve_approver is not None:
+            first = records[0]
+            try:
+                previous = resolve_approver(first['actor'])
+                if (previous.account_id != first['actor'] or
+                        require(previous, merchant_id, 'approve_1') != first['role']):
+                    raise PermissionError('assignment changed')
+            except PermissionError as exc:
+                # Keep the original signature as history. A rejection is still allowed.
+                record_audit(store, merchant_id, principal, 'approval_assignment_changed', case_key,
+                             dict(proposal_version=proposal_version, first_actor=first['actor']))
+                raise VersionConflict('Quyền của người ký đầu đã thay đổi. Trả lại hồ sơ để lập bản mới.') from exc
     if decision == 'approve':
         check_obligations(merchant_id, active['payload'], release)
         store.require_active_release(merchant_id, active['payload'].get('release_id'))

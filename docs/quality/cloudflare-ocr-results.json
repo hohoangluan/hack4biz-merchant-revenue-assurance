@@ -1,0 +1,521 @@
+{
+  "model": "@cf/google/gemma-4-26b-a4b-it",
+  "results": [
+    {
+      "id": "A-scan",
+      "image_sha256": "abd003f2e3ee58a435346fb408a6b0591b2356e6e4547503870b7535306525da",
+      "local": {
+        "seconds": 1.775,
+        "edits": 5,
+        "chars": 628,
+        "correct": 7,
+        "total": 8,
+        "missing": [
+          "handover"
+        ]
+      },
+      "local_suggested": {
+        "edits": 1,
+        "chars": 628,
+        "correct": 8,
+        "total": 8,
+        "missing": []
+      },
+      "cloudflare": {
+        "seconds": 5.597,
+        "edits": 0,
+        "chars": 628,
+        "correct": 8,
+        "total": 8,
+        "missing": []
+      }
+    },
+    {
+      "id": "A-phone",
+      "image_sha256": "f6e9aa104de9f2d8fedbbdd8f327be733ec5b7ed7ebb05e966207537dfd06445",
+      "local": {
+        "seconds": 1.809,
+        "edits": 10,
+        "chars": 628,
+        "correct": 7,
+        "total": 8,
+        "missing": [
+          "handover"
+        ]
+      },
+      "local_suggested": {
+        "edits": 7,
+        "chars": 628,
+        "correct": 8,
+        "total": 8,
+        "missing": []
+      },
+      "cloudflare": {
+        "seconds": 17.701,
+        "edits": 8,
+        "chars": 628,
+        "correct": 7,
+        "total": 8,
+        "missing": [
+          "handover"
+        ]
+      }
+    },
+    {
+      "id": "A-shadow",
+      "image_sha256": "36cd73a25c365cecfc72de7b8fc149873101b8082b8f3f9c18542880ed20f639",
+      "local": {
+        "seconds": 1.593,
+        "edits": 6,
+        "chars": 628,
+        "correct": 7,
+        "total": 8,
+        "missing": [
+          "handover"
+        ]
+      },
+      "local_suggested": {
+        "edits": 2,
+        "chars": 628,
+        "correct": 8,
+        "total": 8,
+        "missing": []
+      },
+      "cloudflare": {
+        "seconds": 17.415,
+        "edits": 0,
+        "chars": 628,
+        "correct": 8,
+        "total": 8,
+        "missing": []
+      }
+    },
+    {
+      "id": "A-small",
+      "image_sha256": "ad2f273c54cb2adc1854aed3d91ac885d2e72fd423925054c02b5f6f686a3cdd",
+      "local": {
+        "seconds": 1.436,
+        "edits": 36,
+        "chars": 628,
+        "correct": 4,
+        "total": 8,
+        "missing": [
+          "date",
+          "deadline",
+          "trigger",
+          "handover"
+        ]
+      },
+      "local_suggested": {
+        "edits": 31,
+        "chars": 628,
+        "correct": 5,
+        "total": 8,
+        "missing": [
+          "date",
+          "trigger",
+          "handover"
+        ]
+      },
+      "cloudflare": {
+        "seconds": 6.809,
+        "edits": 1,
+        "chars": 628,
+        "correct": 7,
+        "total": 8,
+        "missing": [
+          "handover"
+        ]
+      }
+    },
+    {
+      "id": "A-tilt",
+      "image_sha256": "b61ad35f674c87baffdb410616a2440a2546ea8d13e98906f7081be2c92e6036",
+      "local": {
+        "seconds": 1.581,
+        "edits": 11,
+        "chars": 628,
+        "correct": 7,
+        "total": 8,
+        "missing": [
+          "handover"
+        ]
+      },
+      "local_suggested": {
+        "edits": 8,
+        "chars": 628,
+        "correct": 8,
+        "total": 8,
+        "missing": []
+      },
+      "cloudflare": {
+        "seconds": 5.729,
+        "edits": 1,
+        "chars": 628,
+        "correct": 7,
+        "total": 8,
+        "missing": [
+          "handover"
+        ]
+      }
+    },
+    {
+      "id": "A-sideways",
+      "image_sha256": "6df61aba1577aceff51cebdbb38c7b558e57af611cbdce379fd1d0c32e7696d0",
+      "local": {
+        "seconds": 2.279,
+        "edits": 6,
+        "chars": 628,
+        "correct": 7,
+        "total": 8,
+        "missing": [
+          "handover"
+        ]
+      },
+      "local_suggested": {
+        "edits": 2,
+        "chars": 628,
+        "correct": 8,
+        "total": 8,
+        "missing": []
+      },
+      "cloudflare": {
+        "seconds": 6.035,
+        "edits": 19,
+        "chars": 628,
+        "correct": 7,
+        "total": 8,
+        "missing": [
+          "handover"
+        ]
+      }
+    },
+    {
+      "id": "B-scan",
+      "image_sha256": "b0f7f1ed25e49f095ca0b9a67eb3bcc8214b76b0ea53c2a8eff5b051bb3b0326",
+      "local": {
+        "seconds": 1.665,
+        "edits": 4,
+        "chars": 628,
+        "correct": 7,
+        "total": 8,
+        "missing": [
+          "handover"
+        ]
+      },
+      "local_suggested": {
+        "edits": 2,
+        "chars": 628,
+        "correct": 8,
+        "total": 8,
+        "missing": []
+      },
+      "cloudflare": {
+        "seconds": 6.03,
+        "edits": 0,
+        "chars": 628,
+        "correct": 8,
+        "total": 8,
+        "missing": []
+      }
+    },
+    {
+      "id": "B-phone",
+      "image_sha256": "c963172104b27421bf7f0528b401d7575a6af9397b1b910c5ba4e64ed48971f4",
+      "local": {
+        "seconds": 1.666,
+        "edits": 6,
+        "chars": 628,
+        "correct": 7,
+        "total": 8,
+        "missing": [
+          "handover"
+        ]
+      },
+      "local_suggested": {
+        "edits": 5,
+        "chars": 628,
+        "correct": 8,
+        "total": 8,
+        "missing": []
+      },
+      "cloudflare": {
+        "seconds": 3.969,
+        "edits": 3,
+        "chars": 628,
+        "correct": 8,
+        "total": 8,
+        "missing": []
+      }
+    },
+    {
+      "id": "B-shadow",
+      "image_sha256": "8159f5306154c7cb329a201e355c7a8a18d59436694ab13ff16ea0968e90df7b",
+      "local": {
+        "seconds": 3.084,
+        "edits": 4,
+        "chars": 628,
+        "correct": 7,
+        "total": 8,
+        "missing": [
+          "handover"
+        ]
+      },
+      "local_suggested": {
+        "edits": 2,
+        "chars": 628,
+        "correct": 8,
+        "total": 8,
+        "missing": []
+      },
+      "cloudflare": {
+        "seconds": 7.246,
+        "edits": 0,
+        "chars": 628,
+        "correct": 8,
+        "total": 8,
+        "missing": []
+      }
+    },
+    {
+      "id": "B-small",
+      "image_sha256": "17b398ec6a126c3b0e2169fe299c430e7430443ee6c6cdeca17590d73020113c",
+      "local": {
+        "seconds": 2.865,
+        "edits": 15,
+        "chars": 628,
+        "correct": 7,
+        "total": 8,
+        "missing": [
+          "handover"
+        ]
+      },
+      "local_suggested": {
+        "edits": 15,
+        "chars": 628,
+        "correct": 7,
+        "total": 8,
+        "missing": [
+          "handover"
+        ]
+      },
+      "cloudflare": {
+        "seconds": 4.15,
+        "edits": 0,
+        "chars": 628,
+        "correct": 8,
+        "total": 8,
+        "missing": []
+      }
+    },
+    {
+      "id": "B-tilt",
+      "image_sha256": "814bd4f459a2d912a9b0c6e6940f2b1275226007b669a1819b7093095ed7360a",
+      "local": {
+        "seconds": 3.118,
+        "edits": 3,
+        "chars": 628,
+        "correct": 7,
+        "total": 8,
+        "missing": [
+          "handover"
+        ]
+      },
+      "local_suggested": {
+        "edits": 2,
+        "chars": 628,
+        "correct": 7,
+        "total": 8,
+        "missing": [
+          "handover"
+        ]
+      },
+      "cloudflare": {
+        "seconds": 6.465,
+        "edits": 1,
+        "chars": 628,
+        "correct": 7,
+        "total": 8,
+        "missing": [
+          "handover"
+        ]
+      }
+    },
+    {
+      "id": "B-sideways",
+      "image_sha256": "1e6db844fc461bef60c56edb7a063c6c8b9f76f038abb70c7a91a3d7cfd220ad",
+      "local": {
+        "seconds": 5.534,
+        "edits": 4,
+        "chars": 628,
+        "correct": 7,
+        "total": 8,
+        "missing": [
+          "handover"
+        ]
+      },
+      "local_suggested": {
+        "edits": 2,
+        "chars": 628,
+        "correct": 8,
+        "total": 8,
+        "missing": []
+      },
+      "cloudflare": {
+        "seconds": 7.574,
+        "edits": 17,
+        "chars": 628,
+        "correct": 6,
+        "total": 8,
+        "missing": [
+          "date",
+          "handover"
+        ]
+      }
+    },
+    {
+      "id": "h01",
+      "image_sha256": "5eb2e5796a85a3b500588694f90917e970bbfcdc3debfbc0b67cf17412eaeeba",
+      "local": {
+        "seconds": 2.704,
+        "edits": 2,
+        "chars": 275,
+        "correct": 6,
+        "total": 6,
+        "missing": []
+      },
+      "local_suggested": {
+        "edits": 2,
+        "chars": 275,
+        "correct": 6,
+        "total": 6,
+        "missing": []
+      },
+      "cloudflare": {
+        "seconds": 6.753,
+        "edits": 0,
+        "chars": 275,
+        "correct": 6,
+        "total": 6,
+        "missing": []
+      }
+    },
+    {
+      "id": "h02",
+      "image_sha256": "bcf5aafd8ac82632925c0310bb46efa514cd7c9cd415fa5ab437f8d8c36f5d18",
+      "local": {
+        "seconds": 2.702,
+        "edits": 175,
+        "chars": 357,
+        "correct": 0,
+        "total": 8,
+        "missing": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "local_suggested": {
+        "edits": 175,
+        "chars": 357,
+        "correct": 0,
+        "total": 8,
+        "missing": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "cloudflare": {
+        "seconds": 5.493,
+        "edits": 0,
+        "chars": 357,
+        "correct": 8,
+        "total": 8,
+        "missing": []
+      }
+    },
+    {
+      "id": "h03",
+      "image_sha256": "7727f69d8dca909913bbe1c3a65f5ead8688b94e20aa6cf9e8127313ec8cea96",
+      "local": {
+        "seconds": 2.584,
+        "edits": 1,
+        "chars": 506,
+        "correct": 8,
+        "total": 8,
+        "missing": []
+      },
+      "local_suggested": {
+        "edits": 1,
+        "chars": 506,
+        "correct": 8,
+        "total": 8,
+        "missing": []
+      },
+      "cloudflare": {
+        "seconds": 6.886,
+        "edits": 0,
+        "chars": 506,
+        "correct": 8,
+        "total": 8,
+        "missing": []
+      }
+    },
+    {
+      "id": "h04",
+      "image_sha256": "11e85de97d8c4f0b3a2b2a4f8bc76b5c9e94f313bba639d36186eb364f01a7ad",
+      "local": {
+        "seconds": 2.496,
+        "edits": 251,
+        "chars": 423,
+        "correct": 0,
+        "total": 8,
+        "missing": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "local_suggested": {
+        "edits": 251,
+        "chars": 423,
+        "correct": 0,
+        "total": 8,
+        "missing": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "cloudflare": {
+        "seconds": 5.342,
+        "edits": 0,
+        "chars": 423,
+        "correct": 8,
+        "total": 8,
+        "missing": []
+      }
+    }
+  ]
+}

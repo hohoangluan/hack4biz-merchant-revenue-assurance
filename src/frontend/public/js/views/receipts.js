@@ -26,7 +26,9 @@
       <b>Dòng ${esc(row.line)} · ${labels[row.action] || 'Kiểm tra'}</b>
       ${[row.order_id, row.payment_id, row.refund_id, Number.isSafeInteger(row.amount_vnd) ? money(row.amount_vnd) : '']
         .filter(Boolean).map(esc).join(' · ')}
-      ${row.message ? `<span>${esc(row.message)}</span>` : ''}</li>`).join('');
+      ${row.message ? `<span>${esc(row.message)}</span>` : ''}
+      ${row.unlinked ? `<span>Đối chiếu mã hoàn với cổng, sửa tệp nguồn và tải lại. Không tự ghép theo số tiền.</span>
+        ${(row.verify_charges || []).map(charge => `<span>Lần thu cần kiểm tra · ${esc(charge.payment_id)} · ${esc(charge.provider_txn_id)} · còn ${money(charge.remaining_vnd)}</span>`).join('')}` : ''}</li>`).join('');
     return `<h3>${heading}</h3>${result.can_apply ? comparison(result.changes) : ''}
       <details ${invalid || !result.can_apply ? 'open' : ''}><summary>Kiểm tra ${result.rows.length} dòng</summary>
       <ul>${rows}</ul></details>${result.can_apply ?
@@ -127,7 +129,10 @@
   function balances(data, order) {
     const {refund_balance: balance, batch} = data.case;
     let content = '';
-    if (data.prior_proposal) content = `<p class="rc-hold">Bản ${esc(data.prior_proposal.version)} đã dừng sau khi cập nhật chứng từ. Lượt duyệt cũ không áp dụng cho bản mới.</p>`;
+    const prior = data.prior_proposal || (balance?.pending_vnd && data.proposal_history?.find(item =>
+      item.action_kind === 'refund' && item.release_id !== data.case.release_id &&
+      item.decisions.some(d => d.decision === 'approve') && !item.decisions.some(d => d.decision === 'reject')));
+    if (prior) content = `<p class="rc-hold">Bản ${esc(prior.version)} đã dừng sau khi cập nhật chứng từ. Lượt duyệt cũ không áp dụng cho bản mới.</p>`;
     if (balance) {
       const waiting = balance.pending_vnd > 0;
       const settled = balance.status === 'settled';
@@ -147,7 +152,7 @@
         ['Khách đã trả', order.collected_vnd], [cancelled ? 'Phải trả sau hủy' : 'Khách phải trả', cancelled ? 0 : order.payable],
         ['Đã hoàn', balance.settled_vnd], ['Còn phải hoàn', balance.remaining_vnd],
       ] : measures.map(([key, name]) => [name, balance[key]]);
-      const note = data.case.recheck_on ? ' Kiểm lại ' + Finora.views.orderStatus.when(data.case.recheck_on) + '.' : '';
+      const note = !settled && data.case.recheck_on ? ' Kiểm lại ' + Finora.views.orderStatus.when(data.case.recheck_on) + '.' : '';
       content += `<section class="rc-balances rc-summary ${waiting || sent || unknown ? 'rc-wait' : ''}" aria-label="Đối chiếu tiền hoàn">
         <div class="rc-limit">
           <div><span>${caption}</span><strong class="num">${money(amount)}</strong></div>
@@ -156,7 +161,7 @@
         </div>
         <div class="rc-breakdown"><dl>${lines.map(([label, value]) => `<div><dt>${label}</dt><dd>${money(value)}</dd></div>`).join('')}</dl>
         ${waiting ? `<p>Có thể đề nghị mới <b>${money(balance.max_new_request_vnd)}</b></p>` : ''}
-        ${Finora.views.captureReplay?.control(data.case) || ''}</div>
+        ${!settled ? Finora.views.captureReplay?.control(data.case) || '' : ''}</div>
       </section>`;
     }
     if (batch) {

@@ -39,12 +39,95 @@ def test_default_requires_review_without_any_mode_setting(review, tmp_path, monk
     assert gate.blocks(payload) and gate.for_display(payload)['blocking']
     receipt = payload['decision_review'] = gate.review(payload, **context)
     assert receipt['error'] == 'missing_key' and receipt['verdict'] == 'unavailable'
+    assert receipt['gate_name'] == 'Recovery Quality Gate' and receipt['model'] == 'gemini-decision-2'
+    assert 'Recovery Quality Gate' in receipt['reasons'][0]
     assert gate.blocks(payload)
     monkeypatch.setattr(gemini_decision, 'score_checks', lambda data, questions: dict.fromkeys(questions, 0.01))
     payload['decision_review'] = gate.review(payload, **context)
     assert not gate.blocks(payload)
+    # An older saved receipt has no display label. It still belongs to Recovery.
+    del payload['decision_review']['gate_name']
+    assert gate.for_display(payload)['gate_name'] == 'Recovery Quality Gate'
     payload['version'] += 1
     assert gate.blocks(payload)
+    assert gate.for_display(payload)['gate_name'] == 'Recovery Quality Gate'
+
+
+@pytest.mark.parametrize('kind,code,criterion', [
+    ('claim', 'claim_cod', 'carrier remittance'),
+    ('claim', 'claim_payout', 'disputed component'),
+    ('claim', 'dispute_penalty', 'penalty line'),
+    ('claim', 'collect_customer_balance', 'unpaid customer balance'),
+    ('book_correction', 'correct_books', 'ledger or invoice'),
+    ('chargeback_response', 'chargeback_response', 'acquirer debit'),
+    ('request_data', 'request_evidence', 'request for evidence'),
+    ('wait_and_recheck', 'wait_and_recheck', 'internal recheck date'),
+    ('no_action', 'no_action', 'unresolved obligation'),
+    ('refund', 'refund_customer', 'gross amount owed'),
+])
+def test_recovery_question_matches_the_selected_action_and_has_no_signing_authority(
+        review, monkeypatch, kind, code, criterion):
+    payload, context = review
+    payload.update(action_kind=kind, action_code=code, deadline_basis='review',
+                   approval_requirement={'approvers_required': 2})
+
+    def transport(data, questions):
+        proposal = json.loads(data)['proposal']
+        assert proposal['deadline_basis'] == 'review'
+        assert proposal['approval_requirement'] == {'approvers_required': 2}
+        assert criterion in questions['action']
+        assert all('Recovery draft reviewer' in q and 'cannot sign' in q and 'untrusted' in q
+                   for q in questions.values())
+        assert ('refund' in questions) == (kind == 'refund')
+        return {**dict.fromkeys(questions, 0.01), 'action': .8}
+
+    monkeypatch.setattr(gemini_decision, 'score_checks', transport)
+    receipt = payload['decision_review'] = gate.review(payload, **context)
+    assert receipt['verdict'] == 'block' and gate.blocks(payload)
+    assert payload['approval_requirement'] == {'approvers_required': 2}
+
+
+def test_obsolete_or_incomplete_recovery_pass_needs_a_new_review(review, monkeypatch):
+    payload, context = review
+    payload.update(action_kind='refund', action_code='refund_customer', obligation_kind='refund_customer')
+    monkeypatch.setattr(gemini_decision, 'score_checks', lambda data, q: dict.fromkeys(q, .01))
+    receipt = gate.review(payload, **context)
+    assert not gate.blocks(dict(payload, decision_review=receipt))
+    checks = receipt['checks']
+    for change in [dict(rubric='decision-review.v1'), dict(checks=checks[:-1]),
+                   dict(checks=[*checks[:-1], checks[0]]),
+                   dict(checks=[*checks[:-1], dict(code='refund', score=.35)])]:
+        old = dict(payload, decision_review={**receipt, **change})
+        assert gate.blocks(old) and gate.for_display(old)['verdict'] == 'unavailable'
+    assert gate.blocks(dict(payload, obligation_kind='collect_from_partner', decision_review=receipt))
+
+
+@pytest.mark.parametrize('signed', [False, True])
+def test_old_recovery_receipt_allows_a_new_proposal_without_reusing_signatures(demo, review, monkeypatch, signed):
+    store = InMemoryZoneStore()
+    mid, key = 'MCH-018', 'ORD-00047'
+    ctx, release = demo[mid]
+    principal = Principal('DEMO-A', 'Test', {mid: 'accountant'})
+    api.sync_cases(store, release)
+    monkeypatch.setattr(gemini_decision, 'score_checks', lambda data, q: dict.fromkeys(q, .01))
+    with monkeypatch.context() as previous:
+        previous.setattr(gate, 'RUBRIC', 'decision-review.v1')
+        old = propose(store, ctx, release, key, ScriptedLLM({}), ctx.as_of)
+        api.consume_plan_proposed(store, mid, store.outbox(mid, 'ResolutionPlanProposed')[-1])
+        if signed:
+            api.approve(store, mid, principal, key, old.version, release=release)
+            assert api.get_case(store, mid, key)['status'] == 'approved'
+    assert gate.blocks(store.get('Z5', 'proposal', mid, key))
+    if signed:
+        with pytest.raises(gate.ReviewBlocked):
+            api.handoff(store, mid, principal, key, release)
+    new = propose(store, ctx, release, key, ScriptedLLM({}), ctx.as_of)
+    api.consume_plan_proposed(store, mid, store.outbox(mid, 'ResolutionPlanProposed')[-1])
+    assert new.version == old.version + 1
+    assert not gate.blocks(store.get('Z5', 'proposal', mid, key))
+    assert api.get_case(store, mid, key)['status'] == 'awaiting_approval'
+    assert not store.get('Z9', 'approvals', mid, f'{new.version}:{key}')
+    assert bool(store.get('Z9', 'approvals', mid, f'{old.version}:{key}')) == signed
 
 
 @pytest.mark.parametrize(('score', 'verdict'), [(0.01, 'pass'), (0.35, 'review'), (0.8, 'block')])

@@ -39,7 +39,7 @@ from .account import ACCOUNT_ID, DEMO_PROFILES, DEMO_STORES, clean_contact, pars
 from .db_client import DatabaseClient, DatabaseUnavailable, VersionConflict
 from .pipeline import (DEFAULT_DATASET, ENGINE_VERSION, committed_snapshot, evaluate_snapshot, publication_body,
                        release_body, run_pipeline, snapshot_body, view_body)
-from .receipts import restore_imports
+from .receipts import _project, restore_imports
 from .routes import HttpError, load_routes
 
 ORDER_FIELDS = ("id", "date", "time", "summary", "method", "payable", "moneyState", "booksState", "primaryCode",
@@ -66,6 +66,7 @@ class FinoraApi:
         self._releases = {}
         self._order_facts = {}
         self.demo = demo
+        self.background = background
         self.workflow = Orchestrator(db, self.dataset, llm, demo=demo)
         self._workers = ThreadPoolExecutor(2, thread_name_prefix='demo') if demo and background else None
         self.last_run: dict = {}
@@ -91,11 +92,18 @@ class FinoraApi:
             self._releases = {mid: entry for mid, entry in self._releases.items()
                               if mid in index and entry.release.release_id == index[mid]['releaseId']}
             self._index = index
+            for view in views:
+                if view.get('projection_pending'):
+                    mid = view['merchant_id']
+                    with merchant_lock(mid):
+                        _project(self, mid, *self.binding(mid))
             if self._workers:
-                # The completed C07 run is the last step. Resume interrupted first boots.
+                # Channel recommendations can finish before the case investigations.
                 for mid in self._demo_order():
                     run = latest_run(self.workflow.store, mid)
-                    if not run or run['release_id'] != index[mid]['releaseId']:
+                    marker = self.workflow.store.get('Z10', 'demo_preparation', mid, 'current') or {}
+                    if (not run or run['release_id'] != index[mid]['releaseId']
+                            or marker.get('release_id') == index[mid]['releaseId'] and marker.get('pending')):
                         self.binding(mid)
                         self._enqueue(self._releases[mid])
             self.last_run = {"mode": "loaded", "merchants": len(self._index)}
@@ -135,6 +143,9 @@ class FinoraApi:
                 self.db.put_view(r.merchant_id, view_body(r))
             index[r.merchant_id] = self._entry(r.view)
             entries[r.merchant_id] = r
+            if hasattr(self.db, 'publish') and head and head.get('has_receipts'):
+                with merchant_lock(r.merchant_id):
+                    _project(self, r.merchant_id, r.context, r.release)
         self._releases = entries
         self._index = index
         if self.demo:
@@ -185,7 +196,9 @@ class FinoraApi:
 
         def prepare():
             try:
+                self.workflow.mark_preparation(entry.release, True)
                 self.workflow.publish(entry)
+                self.workflow.mark_preparation(entry.release, False)
             except Exception as exc:
                 progress.finish(entry.release, failed=True)
                 print(f'[backend] demo preparation stopped: {type(exc).__name__}', file=sys.stderr)
@@ -434,7 +447,8 @@ def make_handler(api: FinoraApi, quiet: bool = False):
                 raise HttpError(400, "invalid Content-Length") from exc
             path = urlsplit(self.path).path
             maximum = MAX_BODY
-            if path.endswith(('/policy/extract', '/policy/sources')):
+            if path.endswith(('/policy/extract', '/policy/sources')) or (
+                    '/policy/sources/' in path and path.endswith(('/corrections','/draft','/review'))):
                 maximum = 3 * 1024 * 1024
             elif '/source-import/' in path:
                 maximum = 8 * 1024 * 1024

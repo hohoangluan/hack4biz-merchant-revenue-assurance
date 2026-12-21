@@ -23,7 +23,7 @@ def propose(demo, monkeypatch, sections, *, mid='MCH-018', key='ORD-00047', **ch
     monkeypatch.setenv('FINORA_AI_MODE', 'live')
     result = recovery.propose(store, ctx, release, key, llm, ctx.as_of)
     row = store.get('Z5', 'proposal', mid, key, result.version)
-    assert row['version'] == baseline.version + 1 and row['prompt_version'] == 'v5'
+    assert row['version'] == baseline.version + 1 and row['prompt_version'] == 'v6'
     assert store.get('Z5', 'proposal', mid, key, baseline.version)['advisory_sections'] == []
     assert 'advisory_sections' not in (result.draft_package or {})
     for field in ('selected_option_id', 'recoverable_vnd', 'amount_basis', 'action_code', 'approval_requirement',

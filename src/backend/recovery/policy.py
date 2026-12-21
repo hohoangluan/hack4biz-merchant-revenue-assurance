@@ -117,8 +117,9 @@ def options_for(ctx: EvaluationContext, context: RecoveryContext, blocked: set[t
                       checklist=primary['evidence_checklist'] if primary else (),
                       preconditions=primary['preconditions'] if primary else (),
                       steps=_steps(primary, 'wait_and_recheck'))
-        idle = Option(no_action, watch, recheck_on=context.recheck_on)
-        return [wait, idle] if context.recheck_on else [idle]
+        # A dated check belongs on the accountant's watch list. no_action hides
+        # that date in the queue and would leave the same order looking closed.
+        return [wait] if context.recheck_on else [Option(no_action, watch)]
 
     choices: list[Option] = []
     if case.customer_money:

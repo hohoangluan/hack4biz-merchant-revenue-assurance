@@ -172,7 +172,7 @@ def test_unrelated_capture_cannot_refute_overdue_remittance_or_supply_owner_pros
                      'ai_assessment': 'alternative_suspected',
                      'explanation': {'owner': 'The carrier already paid everything.', 'accountant': 'No gap.'}})
     assert result.cause_status == 'verified' and result.ai_assessment == 'insufficient'
-    assert result.prompt_version == 'v4'
+    assert result.prompt_version == 'v6'
     assert 'paid everything' not in result.explanation['owner']
     assert {issue['reason'] for issue in result.rejected_claims} == {
         'no_validated_conflicting_proposition', 'engine_status_mismatch'}

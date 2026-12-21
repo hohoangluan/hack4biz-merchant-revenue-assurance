@@ -496,6 +496,10 @@ Thử cùng đầu vào với AI và mẫu dự phòng. Các nhánh thay đổi 
 
 ## 12. Open decisions & cross-component sync
 
+**20/12/2026 · [Improve and Prevent](../quality/improve-and-prevent.md).** Recovery Quality Gate dùng tiêu chí riêng theo loại hành động và quyền thực hiện. Việc theo dõi từng đơn bị lỗi vẫn thuộc Recovery. C07 đề xuất cơ chế áp dụng cho những giao dịch tiếp theo.
+
+**20/12/2026 · Phòng ngừa sau tra soát.** Với hồ sơ đủ căn cứ, C12 cung cấp mô tả dịch vụ VPBank theo kênh và phương thức. C05 có thể chọn câu hỏi phù hợp với nguyên nhân trong danh sách cho phép. Lưu riêng `prevention_reference` trên bản ghi nội bộ, đưa sang C13 theo cùng nhóm sau kiểm tra C11. Căn cứ, số tiền, hạn và thư gửi đối tác giữ theo hồ sơ gốc. [Ví dụ và giới hạn](../quality/vpbank-fee-comparison.md).
+
 **17/12/2026 · [Cập nhật bản web](../reviews/finora-2026-12-17/product-upgrades.md).** C05 chuyển mã lựa chọn ngắn cho mô hình trong từng yêu cầu. Máy chủ khôi phục đúng mã gốc đã gắn với phiên bản rồi kiểm tra số tiền, loại hành động, căn cứ và nguồn. Nếu không khớp, lưu lý do dùng quy tắc dự phòng. C11 vẫn kiểm tra kết quả.
 
 | ID | Quyết định cần review | Đồng bộ |
@@ -591,6 +595,10 @@ Khi bật kiểm tra lần cuối, C05 lấy dữ kiện đúng hồ sơ, lời 
 ### Sửa đổi 19/12/2026 · Nguồn theo cửa hàng và đối soát
 
 C05 hỏi S08 trước khi chọn phương án. [Ghi điều chỉnh](../../src/backend/api/book_adjustment.py) trong demo dùng đúng đề xuất đã qua hai chữ ký và kiểm tra độc lập. Số liệu tính từ dòng phí, không nhận mức sửa từ trình duyệt. Bản chốt mới giữ nguyên tiền thực nhận.
+
+### Sửa đổi 20/12/2026 · Giữ phạm vi khoản tra soát
+
+C05 liên kết từng khoản phí với nghĩa vụ và dòng phí đã xác minh. Phạt cùng đơn phải đối chiếu riêng. Với khoản đang về đã có ngày kiểm tra lại, C05 giữ `wait_and_recheck` để lịch hiện trong hàng chờ. Z5 lưu `review_basis` gồm thông tin biểu phí dựng từ bảng tham chiếu, phiên bản nguồn và ghi nhớ của đề xuất. C13 dùng đúng phiên đó để mở lại căn cứ. [Ca kiểm](../quality/policy-review.md).
 
 ## 13. Sources & review limitations
 

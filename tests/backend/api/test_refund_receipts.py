@@ -260,6 +260,34 @@ def test_failed_refund_after_handoff_reopens_only_the_residual(stack, monkeypatc
     assert resolution.get_case(store, MID, ORDER, maker)['approvals'] == []
 
 
+def test_refund_progress_shows_only_excess_charge_and_separate_receipt(stack, monkeypatch):
+    from backend.resolution import api as resolution
+    from test_case_flow import call
+    monkeypatch.setenv('FINORA_DECISION2_MODE', 'off')
+    service = stack.api
+    store = service.workflow.store
+    maker, owner = service.principal('ACC-MAI'), service.principal('ACC-LEHA')
+    ctx, release = service.binding(MID)
+    resolution.sync_cases(store, release)
+    draft = service.workflow.propose(ctx, release, ORDER, principal=maker)
+    resolution.approve(store, MID, maker, ORDER, draft.version, release=release,
+                       refund_verification=refund_check(release.release_id))
+    resolution.approve(store, MID, owner, ORDER, draft.version, release=release)
+    resolution.handoff(store, MID, maker, ORDER, release, resolve_approver=service.principal)
+    path = f'/api/merchants/{MID}/cases/{ORDER}'
+    assert call(stack.url, path + '/progress',
+                dict(status='partner_acknowledged', partner_reference='REF-TEST-123'))[0] == 200
+    detail = call(stack.url, path + '/workspace')[1]
+    assert detail['progress_sources']['refund_refs'] == []
+    lines = detail['progress_sources']['groups'][0]['lines']
+    assert lines and all('TXN-000363' in detail['evidence'][line['ref']]['detail'] for line in lines)
+    _, command = stack.preview(PARTIAL)
+    assert stack.post('apply', command)[0] == 200
+    revised = call(stack.url, path + '/workspace')[1]
+    assert revised['progress_sources']['refund_refs'] == ['refunds:SAMPLE-REF-001']
+    assert revised['case']['refund_balance']['remaining_vnd'] == 631000
+
+
 def test_invalid_or_foreign_rows_never_authorize_a_partial_file(stack):
     head = stack.client.active_release(MID)
     for invalid in ('', 'x', PARTIAL.splitlines()[0], PARTIAL + 'bad,row', PARTIAL + '"broken',

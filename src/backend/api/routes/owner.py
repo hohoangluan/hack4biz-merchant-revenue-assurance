@@ -3,11 +3,13 @@ from backend.governance.authz import require
 from backend.governance.consent import ConsentRequired, require_active
 from backend.shared_state.locking import merchant_lock
 from backend.governance.audit import record_audit
+from backend.knowledge.bank_credits import classify_credit
 from backend.prevention.advice import advise
 from backend.orchestrator.strategy import strategy_version
 from backend.presentation import owner
 from backend.shared_state.errors import VersionConflict
 
+from ..account import DEMO_ACCOUNTANTS
 from . import HttpError
 
 
@@ -30,9 +32,9 @@ def routes(api):
             if operation == 'inbox':
                 return owner.inbox(api, selected, principal)
             period = query.get('period', ['28d'])[0]
-            if period not in {'28d', '7d', '3d', '1d'}:
+            if period not in {'90d', '28d', '7d', '3d', '1d'}:
                 raise HttpError(400, 'invalid period')
-            return owner.dashboard(api, directory, selected, period, principal)
+            return owner.dashboard(api, directory, selected, period, principal, DEMO_ACCOUNTANTS)
         return read
 
     def step_two(match, query, body, principal):
@@ -47,7 +49,8 @@ def routes(api):
                 not isinstance(note, str) or (decision == 'reject' and not note.strip())):
             raise HttpError(400, 'invalid approval')
         try:
-            return api.workflow.decide_step_two(release, principal, key, body['proposal_id'], version, decision, note)
+            return api.workflow.decide_step_two(release, principal, key, body['proposal_id'], version, decision, note,
+                                                resolve_approver=api.principal)
         except KeyError as exc:
             raise HttpError(404, 'case not found') from exc
         except ValueError as exc:
@@ -63,7 +66,11 @@ def routes(api):
                 raise HttpError(400, 'invalid expected version')
             try:
                 if operation == 'context':
-                    return api.workflow.change_context(ctx, release, principal, expected, body.get('answers'))
+                    result = api.workflow.change_context(ctx, release, principal, expected, body.get('answers'))
+                    jobs = api.workflow.preparation
+                    if jobs.status(jobs.key(release))[0]:
+                        result['preparing'] = True
+                    return result
                 return api.workflow.select_strategy(ctx, release, principal, expected, body.get('channel'),
                                                     body.get('decision'))
             except ValueError as exc:
@@ -147,7 +154,7 @@ def routes(api):
 
         with api._lock:
             ctx, release = snapshot()
-        result = advise(store, ctx, release, api.workflow.llm, brief.strip())
+        result = advise(store, ctx, release, api.workflow.llm, brief.strip(), expected_version=expected)
         with api._lock:
             snapshot()
             record_audit(store, mid, principal, 'owner_advice_requested', release.release_id,
@@ -155,6 +162,21 @@ def routes(api):
         return dict(result, version=expected)
 
     advice.snapshot_read = True
+
+    def credit_source(match, query, body, principal):
+        mid, statement_id = match
+        if require(principal, mid, 'investigate') != 'owner' or not principal.explicit:
+            raise PermissionError('explicit owner required')
+        if query:
+            raise HttpError(400, 'invalid credit source')
+        with merchant_lock(mid):
+            ctx, release = api.binding(mid)
+            try:
+                return classify_credit(store, ctx, release, principal, statement_id, body)
+            except KeyError as exc:
+                raise HttpError(404, 'no editable credit') from exc
+            except ValueError as exc:
+                raise HttpError(400, 'invalid credit source') from exc
 
     def history(match, query, body, principal):
         mid, = match
@@ -167,6 +189,7 @@ def routes(api):
             ('GET', '/api/owner/approvals', dashboard_or_inbox('inbox')),
             ('GET', f'{prefix}/owner-history', history),
             ('POST', f'{prefix}/owner-advice', advice),
+            ('POST', f'{prefix}/bank-credits/([^/]+)/source', credit_source),
             ('POST', f'{prefix}/cases/([^/]+)/approvals/step-2', step_two),
             ('POST', f'{prefix}/context', strategy('context')),
             ('POST', f'{prefix}/strategy/select', strategy('select')),

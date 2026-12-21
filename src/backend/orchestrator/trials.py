@@ -3,6 +3,7 @@ from datetime import date, datetime, timezone
 
 from backend.financial_intelligence.trial_metrics import WINDOWS, cohorts, compare
 from backend.governance.authz import require
+from backend.prevention.monitor import publish_observation
 from backend.shared_state.errors import VersionConflict
 from backend.shared_state.locking import merchant_lock
 
@@ -27,18 +28,59 @@ def weekly_hours_delta(item):
     return (logs['after']['minutes'] - logs['before']['minutes']) * 7 / item['days'] / 60
 
 
+def monitor_release(store, release, load_facts):
+    """Consume only a committed source with a pinned selection and active owner-confirmed rollout."""
+    mid = release.merchant_id
+    events = [e for e in store.outbox(mid, 'NewMonitoringData')
+              if e['attributes'].get('release_id') == release.release_id and
+              e['attributes'].get('snapshot_digest') == release.input_versions['snapshot_digest']]
+    if not events:
+        return {}
+    observations = {e['payload']['channel']: e['payload']
+                    for e in store.list('Z7b', 'MonitoringComparison', mid)
+                    if e['payload']['release_id'] == release.release_id}
+    facts = groups = None
+    for event in events:
+        for channel, version in event['attributes']['trial_versions'].items():
+            if channel in observations:
+                continue
+            entry = store.get_entry('Z7c', KIND, mid, channel, version)
+            if not entry:
+                continue
+            trial = _view(entry)
+            selection = store.get('Z7c', 'selection', mid, channel, trial['selection_version'])
+            if (trial['action'] not in ('start', 'continue') or trial['channel'] != channel or not selection
+                    or selection['release_id'] != trial['initial_release_id']
+                    or selection['decision'] != trial['decision'] or release.as_of[:10] < trial['start']):
+                continue
+            if facts is None:
+                facts = load_facts()
+                if len(facts) != len(release.orders):
+                    raise VersionConflict('incomplete monitoring source')
+                groups = cohorts(release, facts)
+            scope = (channel, trial['method'])
+            metrics = _metrics(release, facts, groups, scope, date.fromisoformat(trial['start']), trial['days'])
+            observations[channel] = publish_observation(store, release, event, trial, metrics)
+    return observations
+
+
 def tracking(store, release, facts):
     mid = release.merchant_id
     groups = cohorts(release, facts)
     choices = {e['key']: e for e in store.list('Z7c', 'selection', mid)
                if e['payload']['release_id'] == release.release_id}
     observed = []
+    observations = monitor_release(store, release, lambda: facts)
     for entry in store.list('Z7c', KIND, mid):
         item = _view(entry)
         scope = (item['channel'], item['method'])
         if item['action'] in ('start', 'continue'):
             item['metrics'] = _metrics(release, facts, groups, scope, date.fromisoformat(item['start']), item['days'])
             item['measured_on'] = release.as_of[:10]
+            update = observations.get(item['channel'])
+            if update and update['trial_version'] == item['version'] and update['metrics'] == item['metrics']:
+                item['monitoring'] = dict(source_refs=update['source_refs'], measured_on=update['measured_on'],
+                                          release_id=update['release_id'])
         item['weekly_hours_delta'] = weekly_hours_delta(item)
         item['history'] = []
         for record in reversed(store.history('Z7c', KIND, mid, item['channel'])):

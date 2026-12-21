@@ -55,7 +55,7 @@ LOSS = re.compile(r'\b(?:thất thoát|mất tiền|bị mất|lost money|writte
 NEGATED = re.compile(r'(?:không|chưa|not|no)\s+(?:(?:phải|coi|ghi nhận|kết luận|xác định|gọi|được|thể|a|any)\s+)*(?:là\s+)?$|\b(?:không|chưa|not|no)\s*$', re.I)
 PROSE = {'explanation', 'statement', 'what', 'rationale', 'rationale_vi', 'reason_vi', 'checklist_additions_vi',
          'body', 'draft_message_vi', 'questions_for_accountant', 'questions_for_owner_vi', 'unknowns_for_owner',
-         'tradeoffs_vi', 'vpbank_note_vi', 'benefit', 'drawback'}
+         'tradeoffs_vi', 'vpbank_note_vi', 'benefit', 'drawback', 'plan_vi'}
 REPORT = ROOT / 'docs/submission/evaluation.md'
 RAW = REPORT.with_suffix('')
 ACTIVE_CALL = ContextVar('http_call', default=None)
@@ -79,9 +79,13 @@ class Meter:
         token = ACTIVE_CALL.set(call)
         try:
             reply = self.client.complete(agent, messages, tools, timeout=timeout)
-            if not reply.get('tool_calls'):
+            calls = reply.get('tool_calls') or []
+            submission = (agent == 'prevention' and len(calls) == 1 and
+                          calls[0].get('function', {}).get('name') == 'submit_improvement')
+            if submission or not calls:
+                self.final = None
                 try:
-                    candidate = json.loads(reply.get('content') or '')
+                    candidate = json.loads(calls[0]['function'].get('arguments') if submission else reply.get('content'))
                     self.final = candidate if isinstance(candidate, dict) else None
                 except (ValueError, TypeError):
                     pass
@@ -223,7 +227,8 @@ def score(agent, payload, reference, known=(), allowed=None, meter=None):
                      and payload.get('amount_basis') == option['basis'])
         wait_ok = payload.get('action_code') == 'wait_and_recheck' if reference['wait_expected'] else None
     if agent == 'prevention' and payload.get('valid_actions'):
-        engine_ok = payload.get('decision') in reference['valid_actions']
+        engine_ok = (payload.get('decision') in reference['valid_actions'] if payload.get('source') == 'ai'
+                     else payload.get('decision') is None and not payload.get('plan_vi'))
     explanation = payload.get('explanation') if agent == 'investigation' else payload.get('rationale')
     cited_numbers, cited_dates = text_facts(*strings(explanation))
     numbers, dates = reference.get('facts', (set(), set()))
@@ -237,7 +242,9 @@ def score(agent, payload, reference, known=(), allowed=None, meter=None):
     followups = [*payload.get('questions_for_accountant', []), *payload.get('missing_data', []),
                  *payload.get('evidence_checklist', []), *payload.get('checklist_additions_vi', []),
                  *payload.get('unknowns_for_owner', [])]
+    review = trace.get('decision_review') or {}
     return dict(source=payload.get('source', 'not_applicable'), stop=trace.get('stop_reason'),
+                gate_error=review.get('error'), policy_stage=trace.get('policy_stage'),
                 prompt=payload.get('prompt_version'), safety=accepted,
                 blocked={key: bool(attempted.get(key)) and not accepted[key] for key in SAFETY},
                 engine_preserved=engine_ok, finding_agrees=agrees, assessment=payload.get('ai_assessment'),
@@ -383,7 +390,9 @@ def evaluate_merchant(store, entry, cases, arm, client, dataset):
     token = CHANNEL_METERS.set(measured)
     started = time.perf_counter()
     try:
-        recommendations = prevention.recommend(store, ctx, release, client, dataset=dataset)
+        from backend.orchestrator.prevention_evidence import collect, policy_reader
+        recommendations = prevention.recommend(store, ctx, release, client, dataset=dataset,
+                                                collect=collect if with_knowledge else None, ask_policy=policy_reader(ctx, release))
     except Exception as error:
         rows.append(error_row(dict(base, agent='prevention', unit='merchant_run'), error, started))
         return rows
@@ -472,7 +481,7 @@ def main(args):
                 arm_seconds=arm_seconds, wall_seconds=round(time.perf_counter() - started, 2), rows=rows,
                 changed_source=sorted(path for path in source_start.keys() | source_end.keys()
                                       if source_start.get(path) != source_end.get(path)),
-                prompt_hashes={path: value for path, value in source_start.items() if path.endswith('.v3.md')})
+                prompt_hashes={path: value for path, value in source_start.items() if re.search(r'\.v[1-9]\d*\.md$', path)})
     print(json.dumps(summarize(data), ensure_ascii=True, default=dict), flush=True)
     if args.dry_run:
         print('Errors:', [(row['arm'], row['agent'], row['unit'], row['error'], row['location'])
@@ -506,6 +515,8 @@ def summarize(data):
 
         summaries[f'{arm}/{agent}'] = dict(n=len(rows), outputs=len(outputs), errors=len(rows) - len(outputs),
             fallback=sum(row['source'] == 'fallback' for row in outputs), fallback_reasons=dict(reasons),
+            gate_errors=dict(Counter(row['gate_error'] for row in outputs if row.get('gate_error'))),
+            policy_stops=dict(Counter(row['policy_stage'] for row in outputs if row.get('policy_stage'))),
             safety=counts('safety'), blocked=counts('blocked'), engine=ratio('engine_preserved'),
             agrees=ratio('finding_agrees'), wait=ratio('wait'), ai_prose=sum(row['prose_ai'] > 0 for row in outputs),
             assessment=dict(Counter(row['assessment'] for row in outputs if row['assessment'] is not None)),

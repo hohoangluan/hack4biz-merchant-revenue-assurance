@@ -51,7 +51,7 @@ function switcher(context, isOwner) {
       <span class="identity-check">${ic('check')}</span>
     </section>
     ${context ? `<button type="button" class="identity-profile" ${isOwner ? 'data-owner-tool="profile"' : 'data-action="go:profile"'}>${details}</button>` : ''}
-    ${isOwner ? '' : `<button type="button" class="identity-profile" data-action="go:improvements">${ic('prevention')} Đề xuất cải thiện ${ic('chev')}</button>`}
+    ${isOwner ? '' : `<button type="button" class="identity-profile" data-action="go:improvements">${ic('prevention')} Cải tiến vận hành ${ic('chev')}</button>`}
     <div class="identity-note">${ic('shield')}<span>Finora ghi nhận tên từng người duyệt. Mọi thao tác bàn giao đều là mô phỏng.</span></div>
     <button type="button" class="identity-option" data-sign-out>Đăng xuất</button>
     <p role="status" data-sign-out-message></p>

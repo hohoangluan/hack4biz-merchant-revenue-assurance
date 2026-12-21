@@ -1,7 +1,7 @@
-import { esc } from './owner-ui.js';
+import { agentText } from '../components/agent-text.js';
 
 // Only the renderer creates tags. HTML, URLs and unsupported syntax remain text.
-const inline = text => esc(text).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+const inline = text => agentText(text).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 const heading = /^(#{1,6})\s+(.+)$/;
 const bullet = /^(?:[-+*•]|(\d{1,9})[.)])\s+(.+)$/;
 
