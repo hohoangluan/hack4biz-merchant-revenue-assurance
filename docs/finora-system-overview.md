@@ -4,13 +4,13 @@
 
 Khi ngân hàng báo có 950.000 đ cho một phiên dự kiến 1.000.000 đ, kế toán cần biết **50.000 đ nằm ở khâu nào, căn cứ giữ tiền là gì và hôm nay cần hỏi ai**. Chủ cần biết người nào đang theo, bao nhiêu đã được bù và có cần sửa quy trình cho các kỳ sau. Finora theo dõi từng khoản đến kết quả có chứng cứ. Con người có thẩm quyền duyệt và thực hiện bên ngoài hệ thống.
 
-[MVP và lộ trình triển khai](architecture/judges.md) · [14 thành phần thiết kế](#components) · [Policy Agent](#policy) · [Bộ prompt đang dùng](submission/prompt-engineering.md)
+[MVP và lộ trình triển khai](architecture/judges.md) · [13 thành phần thiết kế](#components) · [Policy Agent](#policy) · [Bộ prompt đang dùng](submission/prompt-engineering.md)
 
 ![Bốn bước và hai lớp dùng chung của MVP](architecture/runtime.svg)
 
 ## 0. Mục đích và phạm vi tài liệu
 
-**Phạm vi thiết kế ngày 15/12.** Sáu giá trị, hai giao diện, 14 component và bốn vai trò AI. C03 điều tra, C05 chuẩn bị xử lý, C07 đề xuất phòng ngừa. C12 có Policy Agent dùng chung, tra cứu thêm khi thiếu căn cứ. C02 tính tiền bằng quy tắc xác định. C14 ghi nhớ cách làm theo cửa hàng. C11 kiểm quyền và việc phê duyệt.
+**Phạm vi thiết kế cập nhật ngày 20/12.** Sáu giá trị, hai giao diện, 13 thành phần và bốn vai trò AI. C03 điều tra, C05 chuẩn bị xử lý, C07 đề xuất phòng ngừa. C12 có Policy Agent dùng chung, tra cứu thêm khi thiếu căn cứ. C02 tính tiền bằng quy tắc xác định. C14 ghi nhớ cách làm theo cửa hàng. C11 kiểm quyền và việc phê duyệt.
 
 **Ranh giới phiên bản.** Đây là đặc tả đích L0–L1, thay đổi thiết kế 1.3 về C12 và phạm vi thử vận hành. [MVP trong mã nguồn](architecture/judges.md) dùng danh mục và logic chính sách nội bộ. Tra cứu ngoài, phát hành thay đổi có kiểm soát và giám sát chủ động trong thiết kế này chưa được triển khai bằng việc viết tài liệu. Ví dụ P42 là dữ liệu giả lập.
 
@@ -33,7 +33,7 @@ Sản phẩm có sáu giá trị, với hai người dùng chính trong cùng m�
 | Investigation · INV | Vì sao lệch, đã chứng minh được gì, còn thiếu bằng chứng nào? | C03 điều tra, C12 tra căn cứ, C04 nhận xác minh, C02 kiểm lại |
 | Resolution · RES | Xử lý gì bây giờ và bằng bộ hồ sơ nào? | C05 lập phương án theo điều kiện từ C12, C11 kiểm quyền và duyệt |
 | Tracking · TRK | Ai giữ việc, đã làm tới đâu và còn bao nhiêu? | C06 theo dõi nghĩa vụ, C10 điều phối và C02 kiểm kết quả |
-| Prevention & Improvement · PRE | Quy trình nào cần sửa và làm sao biết sửa có ích? | C07 đề xuất, C08 so phương án và đo sau khi áp dụng |
+| Prevention & Improvement · PRE | Quy trình nào cần sửa và làm sao biết sửa có ích? | C07 so phương án, đề xuất và đo sau khi áp dụng |
 | Business Memory · MEM | Cửa hàng này từng làm gì và nên dùng lại phần nào? | C14 cấp ngữ cảnh có nguồn trong từng lần điều tra, lập hồ sơ và cải tiến |
 
 C09 lưu trạng thái theo phiên bản, C13 trình bày cùng hồ sơ cho kế toán và chủ theo quyền. Finora hỗ trợ công việc đối soát, quyết định và bàn giao. Thực hiện tài chính, kế toán và thay đổi quy trình sản xuất thuộc về con người có thẩm quyền và hệ thống bên ngoài.
@@ -100,9 +100,8 @@ flowchart TB
     R -->|Phương án qua kiểm soát| T
     T -->|Phản hồi mới| D
     T -->|Vụ việc và kết quả| O["C07 · Prevention & Improvement Agent"]
-    O <-->|Đánh đổi và kết quả sau thử| S["C08 · Mô phỏng"]
     T -->|Kết quả đã ghi| M["C14 · Business Memory"]
-    S -->|Kết quả thực đo| M
+    O -->|Kết quả thực đo| M
     M -.->|Ngữ cảnh qua C09| I & R & O
     W <-->|PolicyQuery và PolicyAnswer| P["C12 · Policy Agent và danh mục"]
     P -->|PolicySnapshot đã phát hành| F
@@ -125,7 +124,9 @@ Giữ C12 là một component vì tra cứu, chọn bản hiệu lực và kiể
 
 <a id="components"></a>
 
-## 5. Component inventory · 14 thành phần và quyền quyết định
+## 5. Component inventory · 13 thành phần và quyền quyết định
+
+Từ 20/12, phần so sánh phương án thuộc **C07 · Cải tiến vận hành**. Giữ mã C08 trong [phụ lục công thức](components/c08-strategy-simulation.md) để tra các bản cũ. C02 phát hành số quan sát. C07 tính trên cùng nhóm giao dịch và ghi riêng các giả định. Chủ chọn phương án và xác nhận áp dụng ở hai bước khác nhau.
 
 Mỗi output nghiệp vụ gắn merchant scope, nguồn/provenance khi phù hợp, phiên bản dữ liệu/chính sách và trạng thái xác minh. Các tên dưới đây là hợp đồng dữ liệu khái niệm, không phải tên class, endpoint hay bảng DB đã chốt.
 
@@ -137,8 +138,7 @@ Mỗi output nghiệp vụ gắn merchant scope, nguồn/provenance khi phù h�
 | C04 · Human Verification | Câu hỏi, lời khai, tệp bổ sung | Ghi nhận xác minh từng phần, cho phép chưa biết, chuyển chứng từ về C01 | HumanDecision, Attestation, phản hồi chưa đủ | Xác nhận sự việc theo quyền. Không tự duyệt quy định. |
 | [C05 · Recovery Agent](../src/backend/recovery/) | Nghĩa vụ, kết quả điều tra, hành động hợp lệ và lịch sử | Chuẩn bị nháp, danh mục chứng cứ, bảng phân bổ và nhánh phản hồi | Resolution Plan, EvidencePackage, FollowUpProposal | Không tự gửi, hoàn tiền hay sửa sổ. |
 | [C06 · Resolution Lifecycle](../src/backend/resolution/) | Phương án, duyệt, phản hồi, kết quả C02 | Theo dõi người giữ việc, hẹn, số đang mở, giao ca, mở lại và kết thúc | Trạng thái vụ, lần bàn giao và kết quả | Xác nhận của đối tác chưa đủ để ghi tiền đã về. |
-| [C07 · Prevention & Improvement Agent](../src/backend/prevention/) | Sự cố có nguồn, đối chứng, điều kiện, lịch sử triển khai | Cải tiến vận hành · Tìm khâu gây lỗi lặp lại, đề xuất cách thử và cách quay lại quy trình cũ | Opportunity, Strategy Recommendation, ImprovementPlan | Chủ chọn thử, hoãn hay giữ nguyên. Không tự triển khai. |
-| [C08 · Strategy & Simulation](../src/backend/prevention/) | Nhóm so sánh, giả định, phí, dữ liệu sau triển khai | Tính đánh đổi, so kênh và phương án VPBank phù hợp, kiểm sau thử | Scenario Result, VPBank Comparison, MonitoringComparison | Tách số giả định với số thực đo. |
+| [C07 · Prevention & Improvement](../src/backend/prevention/) | Sự cố, mẫu số, điều kiện và báo giá cùng phương thức | So với giữ nguyên, đối chiếu VPBank, đề xuất cách thử và đo sau áp dụng | Kế hoạch, phép so sánh, kết quả quan sát | Chủ quyết định. Tách giả định khỏi kết quả đo được. |
 | [C09 · Shared State](components/c09-shared-state.md) | Bản ghi có chủ sở hữu và phạm vi | Lưu theo phiên bản, cấp đúng quyền đọc, giữ vết và bảo đảm ghi nhất quán | Scoped views, lịch sử, tham chiếu, outbox | Không tự kết luận nghiệp vụ. |
 | [C10 · Workflow Orchestrator](../src/backend/orchestrator/) | Tác vụ, sự kiện, phụ thuộc và phản hồi | Điều phối, hẹn, phục hồi, phát lại an toàn, chuyển truy vấn chính sách | Trạng thái luồng, công việc, bản ghi điều phối | Không phê duyệt hoặc xác lập số. |
 | [C11 · Trust & Governance](../src/backend/governance/) | Danh tính, phân quyền, mục đích, phiên bản và hành động | Kiểm đầu vào, quyền dùng nguồn và công cụ, đầu ra, chữ ký và consent | Quyết định cho phép hoặc từ chối, duyệt, nhật ký | Nguồn duy nhất của quy tắc duyệt. AI không có quyền ký. |
@@ -202,7 +202,7 @@ Một `PolicyChangeProposal` đi qua kiểm tra nguồn, xem khác biệt, kiể
 
 Trong ca giả lập, ngân hàng đã chuyển đúng bảng kê. Khoản lệch 50.000 đ nằm ở dòng giữ lại K9 của G7. C14 tìm được cả trường hợp giữ đúng lẫn gắn nhầm trước đây tại An. C03 xin điều kiện áp dụng K9 từ C12 và mã kiện gốc từ chứng từ. Nếu chỉ có thông báo công khai về K9, C05 chuẩn bị câu hỏi qua R17. Khi có căn cứ xác nhận K9 hợp lệ, dừng nháp khiếu nại. Nếu xác minh gắn nhầm và C02 xác nhận nghĩa vụ, C05 chỉ trình đúng phần còn mở.
 
-Khi đối tác hứa trả đủ nhưng mới có 30.000 đ được phân bổ đúng, C06 giữ 20.000 đ cho ca sau. C07 chỉ đề nghị sửa mẫu xuất nếu kiểm được cơ chế làm mất mã. C08 đo trên kỳ sau khi thật sự triển khai. C14 lưu kết quả riêng của An, kể cả khi thử thất bại. Không tự áp cho Bình.
+Khi đối tác hứa trả đủ nhưng mới có 30.000 đ được phân bổ đúng, C06 giữ 20.000 đ cho ca sau. C07 chỉ đề nghị sửa mẫu xuất nếu kiểm được cơ chế làm mất mã. C07 đo trên kỳ sau khi thật sự triển khai. C14 lưu kết quả riêng của An, kể cả khi thử thất bại. Không tự áp cho Bình.
 
 ## 6. Layer 1 — Understand: Financial Intelligence & Progressive Verification
 
@@ -280,7 +280,7 @@ flowchart TD
     F["Phát hiện và kết quả có nguồn"] --> G{"Đủ căn cứ và shop có thể tác động?"}
     G -->|Chưa| W["Giữ nguyên hoặc kiểm một giả thuyết"]
     G -->|Có| A["So giữ nguyên với biện pháp khắc phục"]
-    A --> S["C08 tính đánh đổi, kiểm phạm vi và mẫu số"]
+    A --> S["C07 tính đánh đổi, kiểm phạm vi và mẫu số"]
     S --> U{"Quyết định của chủ"}
     U -->|Hoãn hoặc từ chối| W
     U -->|Thử| P["Kế hoạch và đường cơ sở"]
@@ -294,7 +294,7 @@ Mỗi merchant vẫn được đánh giá theo kênh. So giữ, đổi, thêm, b
 
 Ví dụ, nếu mã đơn bị cắt khi xuất file làm nhiều lần chuyển khoản không ghép được, ưu tiên thử sửa mẫu xuất. Chỉ so QR có tham chiếu khi cửa hàng kiểm soát cách thu và thay đổi có khả năng xử lý đúng nguyên nhân. Đo tỷ lệ phải ghép tay trên giao dịch đủ điều kiện, số ghép sai, thời gian xử lý và phí tăng thêm. Tư vấn kinh doanh chung nằm ngoài phạm vi.
 
-Tiêu chí thiết kế ở PRE-01 đến PRE-03, [C07](../src/backend/prevention/) và [C08](../src/backend/prevention/).
+Tiêu chí thiết kế ở PRE-01 đến PRE-03, [C07 và các phép tính so sánh](../src/backend/prevention/).
 
 ## 9. Shared State — quyền sở hữu và hợp đồng dữ liệu
 
@@ -308,7 +308,7 @@ Shared State cung cấp một nguồn sự thật logic thống nhất cho các 
 | Verification State | Giả thuyết, đề xuất bằng chứng, câu hỏi, xác nhận và provenance | AI/Human Verification phát hành proposal/decision; Engine phát hành kết luận tài chính |
 | Resolution Plan | Phương án và hồ sơ dự thảo theo finding version | Recovery Agent qua cổng validation |
 | Resolution State | Case, handoff, monitoring, outcome dựa trên đánh giá engine | Resolution Lifecycle |
-| Prevention & Improvement · Z7 | Kịch bản, kế hoạch, đường cơ sở, lựa chọn và lần áp dụng | C07 lập kế hoạch, C08 tính số, C10 ghi nhận lựa chọn và mốc triển khai riêng |
+| Prevention & Improvement · Z7 | Kịch bản, kế hoạch, đường cơ sở, lựa chọn và lần áp dụng | C07 lập kế hoạch và tính số theo quy tắc, C10 ghi nhận lựa chọn và mốc triển khai riêng |
 | Merchant Context | Mục tiêu, ràng buộc, ưu tiên, phản hồi | Merchant Experience qua command hợp lệ; AI chỉ đề xuất cập nhật cần xác nhận |
 | Approval / Consent / Audit | Người duyệt, phạm vi, phiên bản, thời điểm, quyết định | Trust & Governance |
 | Business Memory · Z11 | Hồ sơ doanh nghiệp, quy ước theo cửa hàng, quan sát, giả thuyết, phản ví dụ và kết quả có nguồn | C14 cấp V10 qua C09. Người có tên xác nhận theo quyền. C06 vẫn giữ trách nhiệm về việc đang mở. |
@@ -357,7 +357,7 @@ Hai thao tác với C12 là gọi nội bộ và đọc lại biên nhận. Lệ
 |---|---|---|---|
 | Số tiền, hạn, nghĩa vụ, kết luận tài chính | Xác nhận từ dữ liệu/chính sách | Điều tra và đề xuất bằng chứng | Bổ sung/xác nhận thông tin có provenance |
 | Phương án Recovery | Xác định hành động hợp lệ, số tiền, điều kiện và kiểm chứng | Lựa chọn, so sánh, lập hồ sơ phù hợp | Chọn, sửa đề xuất trong giới hạn và duyệt |
-| Biện pháp phòng ngừa | C08 so sánh, kiểm ràng buộc | C07 đề nghị thử hoặc giữ nguyên | Chủ quyết định, người phụ trách xác nhận đã áp dụng |
+| Biện pháp phòng ngừa | Hàm tính của C07 kiểm ràng buộc | C07 đề nghị thử hoặc giữ nguyên | Chủ quyết định, người phụ trách xác nhận đã áp dụng |
 | Phê duyệt, consent | Kiểm quyền, điều kiện, phiên bản, audit | Không có quyền | Người có danh tính thực hiện |
 | Thực thi tiền, sổ, claim | Không cung cấp quyền thực thi trong MVP | Không được thực thi | Thực hiện bên ngoài Finora sau khi đủ duyệt |
 
@@ -411,7 +411,7 @@ Có hai vòng phản hồi nghiệp vụ, không phải vòng tự huấn luyệ
 | Loại bất thường mới | Detection Capability | Finding, evidence, obligation và uncertainty contracts; mở domain nếu nghiệp vụ mới đòi hỏi |
 | Công cụ điều tra mới | AI Verification Tool | Read scope, proposal contract, engine validation |
 | Phương án xử lý mới | Recovery Capability | Action plan, policy, approval và lifecycle |
-| Chiến lược mới | C07 và C08 | Goals, constraints, scenario, assumptions và plan contracts |
+| Chiến lược mới | C07 | Goals, constraints, scenario, assumptions và plan contracts |
 | Mô hình AI mới | AI Gateway / Model Interface | Tool permissions, structured outputs, verifier và eval |
 | Người phụ trách/kiểm soát mới | Governance Policy | Identity, scope, independent approval và audit |
 
@@ -464,8 +464,8 @@ Các chỉ số trên là kế hoạch nghiệm thu, không phải kết quả �
 | Yêu cầu chính thức | Component / năng lực đáp ứng |
 |---|---|
 | §6.2 Analyze, Forecast, Evaluate | C01–C04, C09, Overview |
-| §6.2 Recommend, customer money first | C05–C08, C11, Recovery và Prevention & Improvement |
-| §6.3 VPBank alternative | C07–C08, Merchant Experience |
+| §6.2 Recommend, customer money first | C05–C07, C11, Recovery và Prevention & Improvement |
+| §6.3 VPBank alternative | C07, Merchant Experience |
 | §6.4 Human approval, audit, consent, privacy | C11 xuyên suốt, C06, C13 |
 | §7 Demo | End-to-end ba lớp theo tình huống thích hợp; không ép mọi case phải gọi AI hoặc có hành động |
 | Part C Meaningful AI, UX, feasibility, reliability | Progressive verification, context-aware Recovery, adaptive Prevention & Improvement, governance, benchmark và scope |
@@ -474,7 +474,7 @@ Các chỉ số trên là kế hoạch nghiệm thu, không phải kết quả �
 
 ## 19. Kết luận và nguồn
 
-Kiến trúc 1.4 giữ hai người dùng chính và 14 component. C02 xác lập số tiền. C12 kiểm điều khoản, C14 giữ kinh nghiệm và C11 kiểm quyền. Ba Agent nghiệp vụ sử dụng đúng nguồn để điều tra, chuẩn bị xử lý và ngăn tái diễn. Policy Agent hỗ trợ làm rõ căn cứ theo yêu cầu. Việc mở rộng triển khai phụ thuộc kết quả thử trên quy trình thực tế.
+Kiến trúc 1.4 giữ hai người dùng chính và 13 thành phần. C02 xác lập số tiền. C12 kiểm điều khoản, C14 giữ kinh nghiệm và C11 kiểm quyền. Ba Agent nghiệp vụ sử dụng đúng nguồn để điều tra, chuẩn bị xử lý và ngăn tái diễn. Policy Agent hỗ trợ làm rõ căn cứ theo yêu cầu. Việc mở rộng triển khai phụ thuộc kết quả thử trên quy trình thực tế.
 
 **Nguồn tham chiếu nội bộ:**
 - `H4B S1_Round 2_Topic 2_Case.pdf`: §2–5 (bài toán, người dùng, dữ liệu, phương pháp); §6–7 (MVP, bảo vệ, demo); §8–9 và Part C (deliverables, rubric); Appendix A (payout binding), Appendix C (banking practice). Clarifications log chính thức chưa được cung cấp; cần kiểm tra trước khi nộp.

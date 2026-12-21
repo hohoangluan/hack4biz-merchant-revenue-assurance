@@ -522,6 +522,18 @@ Template mỗi L3: Goal → View/command contract → Story/state table → Copy
 
 ## 12. Open decisions & cross-component sync
 
+**20/12/2026 · Cải tiến theo vai.** Kế toán mở `#improvements` từ thanh điều hướng, kiểm tra đơn và lô liên quan, xem cách phòng ngừa rồi chọn **Gửi chủ cửa hàng xem**. Hộp xem trước cho nhập tối đa 500 ký tự. Chủ mở `#owner-prevention`, thấy thẻ **Kế toán [tên] đề xuất** kèm ngày, lời nhắn và quyết định cần cân nhắc ở đầu trang. Mỗi phương án chỉ xuất hiện một lần. Chủ có thể đánh dấu đã xem để kế toán biết. Tiếp theo là rủi ro dòng tiền, phương án kinh doanh và sai lệch báo cáo. Ưu tiên đối soát của chủ có thể đưa sai lệch báo cáo lên nhóm phương án vận hành. Xem [kiểm chứng hai vai](../quality/improve-and-prevent.md).
+
+**20/12/2026 · Cải tiến vận hành.** Tiêu đề hiện trạng nêu thẳng lỗi, đi cùng một dòng bằng chứng đúng loại tiền và số đơn của nhóm. Mỗi giải pháp hiển thị hai mục “Lợi ích” và “Rủi ro”. `verified_plan.vpbank_reference` chỉ dẫn tới nguồn VPBank đã đối chiếu với danh mục khi có phương án MerchantQR có điều kiện cho giao dịch mới. Không đưa đường dẫn từ lời agent vào trang.
+
+**20/12/2026 · [Improve and Prevent](../quality/improve-and-prevent.md).** Hai vai dùng chung bộ hiển thị văn bản đã duyệt. Hỗ trợ danh sách, chữ đậm, đoạn cảnh báo, chữ nghiêng và số liệu nổi bật. Không thay đổi chuỗi gốc của agent khi áp kiểu.
+
+**20/12/2026 · Cải tiến vận hành.** Mỗi bảng ứng với một nhóm vấn đề được duyệt, kể cả khi một kênh có nhiều đối tác hoặc nguyên nhân. Hai vai dùng căn cứ chung từ `verified_plan` và `issue_plans`, với phần hướng dẫn theo vai. Số liệu được ghép đúng nhóm từ C02. Khi agent chọn phép so phí hợp lệ, giao diện hiện cả hai mức phí và nguồn. [Kiểm chứng](../quality/improve-and-prevent.md).
+
+**Rà toàn văn · 20/12/2026.** Các trang liên tiếp trong một vùng cuộn. Mỗi dòng hoặc ô có vị trí riêng để sửa. Hai lần đọc khác nhau được tô màu và giải thích bằng chữ. Nháp tự lưu ở máy chủ. So sánh theo phiên, chọn dòng đã đổi để trở về vị trí gốc. [Ảnh minh họa và kiểm thử](../quality/role-gap-closure.md).
+
+**20/12/2026.** Kho hợp đồng cuộn liên tục, sửa từng vùng ngay trên bản điện tử, chuyển duyệt một lần. Màn đối soát mở chứng từ từ phản hồi, tách tài liệu theo nhánh. Chủ giao việc và đặt hạn trên khuyến nghị, xem biểu phí công khai riêng với báo giá, chọn ghi Có và đơn không cộng trùng. [Báo cáo theo vai](../quality/role-gap-closure.md).
+
 **17/12/2026 · [Cập nhật bản web](../reviews/finora-2026-12-17/product-upgrades.md).** Web kế toán bổ sung nhập tệp, việc hôm nay, lịch sử bàn giao, nhớ theo cửa hàng và chế độ đọc. Chủ xem ngưỡng cảnh báo, căn cứ ký, hiệu quả sau áp dụng và các nguồn phí tham khảo.
 
 **17/12/2026.** C13 chỉ cho kế toán chọn giao dịch còn số dư được hoàn. Chủ cửa hàng xem mã phiếu, giao dịch và số tiền của bước đầu trước khi ký. [Xuất hồ sơ](../submission/api-spec.md#get-kexport) dùng đúng phiên dữ liệu, trạng thái và chữ ký đang xem để tạo bảng tính, bản in và gói ZIP nội bộ theo hồ sơ.
@@ -630,8 +642,8 @@ Lần 3:
 
 - **Dòng tiền** tách tiền về trong kỳ khỏi số còn trong hạn, thiếu cần kiểm tra và phải hoàn khách tại ngày chốt. Lịch bảy ngày cho xem từng cửa hàng. Công cụ ước tính dùng số dư chủ nhập sau khi trừ các khoản bắt buộc, có cả tình huống khoản lớn nhất theo cửa hàng về trễ. Chỉ gộp khi có thể chuyển tiền giữa các cửa hàng.
 - **Hộp duyệt** chỉ tính hồ sơ cần chữ ký của chủ đăng nhập. Từ khoản cần theo dõi, kiểm tra đúng cửa hàng, mã đề xuất và phiên bản trước khi cho ký. Chủ xem số tiền, người ký bước một, chứng từ hoặc mã tham chiếu. “Yêu cầu xem lại” từ chối phiên bản hiện tại và yêu cầu ghi lý do. “Duyệt và bàn giao” mô phỏng bàn giao, chưa xác nhận giao dịch tiền.
-- **Cải tiến vận hành** thay màn Kênh thu tiền. Mở theo từng cửa hàng, ưu tiên khoản thu thừa cần xác minh, sau đó đến phương án thay đổi và số còn thiếu. Đây là thứ tự hiển thị của giao diện. Đề xuất C07, số quan sát của nhóm giao dịch và kịch bản C08 có phạm vi riêng. Biểu đồ kênh ở Dòng tiền. Bảng so sánh chi tiết mở khi cần.
-- Chủ đặt mục tiêu và giới hạn, xem đánh đổi, chọn chiến lược. Kế toán kiểm tra phí, ghép giao dịch và báo ngay nếu liên quan tiền khách hoặc cần quyền duyệt của chủ. Nút sao chép chỉ tạo nội dung để chủ gửi. Mốc 14 ngày là gợi ý đánh giá, cần xem số mẫu hai kỳ trước khi kết luận. Chưa có luồng tự giao việc hoặc tự đo kết quả thử nghiệm.
+- **Cải tiến vận hành** mở theo từng cửa hàng. Ưu tiên ảnh hưởng tiền thực nhận và lợi ích ròng, sau đó là nhận tiền trễ và sai lệch chi phí. Cùng một lô chỉ tính một sự cố. Biểu đồ kênh ở Dòng tiền. Bảng so sánh chi tiết mở khi cần.
+- Chủ đặt mục tiêu, giới hạn và chọn chiến lược trong chi tiết. Trang cải tiến đã bỏ thao tác giao việc. Phần theo dõi vẫn đọc các việc đã giao. Mốc 14 ngày là gợi ý đánh giá, cần xem số mẫu hai kỳ trước khi kết luận.
 - **Tư vấn mở** nằm ngay trên các phương án thu tiền. Khi chủ yêu cầu, agent có thể đề xuất theo nhiều vấn đề của cửa hàng và tự chọn bố cục nội dung. Mục tiêu nhập tay và kết quả hiển thị được giữ trong bộ nhớ của trang theo cửa hàng, bản dữ liệu và phiên bản chiến lược. Giao diện tách tư vấn khỏi lệnh lưu chiến lược.
 - **Quyền dữ liệu** tách từng mục đích, cửa hàng, trạng thái và lịch sử. Lưu chiến lược không đổi dịch vụ hay cấp quyền dữ liệu cho ngân hàng.
 
@@ -657,6 +669,14 @@ Hồ sơ kế toán và hộp duyệt của chủ hiển thị trạng thái và
 
 Hai vai mở Nguồn dữ liệu. Tab Hợp đồng nhận PDF. Tab Dữ liệu nhận XLSX, CSV và cho tra cứu chứng từ từ từng đơn. [Hướng dẫn](../examples/policy/README.md).
 
+### Sửa đổi 20/12/2026 · Hồ sơ có nhiều khoản
+
+C13 ghi rõ vấn đề của từng hạn, cho chọn nhánh khi thêm phụ lục, mở đúng phiên điều khoản và ghi nhớ của bản đã ký. Bản trích ZIP đối tác hỗ trợ thêm phí thu vượt có dòng chứng từ, giới hạn trong khoản phí của đúng nghĩa vụ đã duyệt. [Ca kiểm](../quality/policy-review.md).
+
+### Sửa đổi 20/12/2026 · Mở nhanh phần Ngăn ngừa và cải tiến
+
+Trang chủ cửa hàng hiện **Xem trước theo quy tắc** khi AI còn phân tích. Chủ có thể đối chiếu số liệu và chờ bản đầy đủ để lưu chiến lược. Giao diện kiểm tra trạng thái trong nền. Nếu chủ đang nhập liệu, đọc sâu trong trang hoặc mở bảng so sánh, nút **Xem kết quả** cho phép cập nhật khi thuận tiện. Khi có lỗi tạm thời, chủ có thể chọn **Thử phân tích lại**. Xem [hai lượt kiểm tra trên Edge](../quality/prevention-latency.md).
+
 ## 13. Sources & review limitations
 
 - **[DESIGN]** `CLAUDE.md`; `finora-system-overview.md` §2, §5, §9–§12, §14–§18 là nguồn sự thật L0–L1; tài liệu này không thay ownership/event registry.
@@ -664,3 +684,17 @@ Hai vai mở Nguồn dữ liệu. Tab Hợp đồng nhận PDF. Tab Dữ liệu 
 - **[BTC]** `H4B S1_Round 2_Topic 2_Case.md` §3, §5, §6.2–§6.4, §7–§9, Part C và Appendix A/C. Bản này không giả định đã đối chiếu published clarifications log; review lại nếu có clarifications mới.
 - **[DATA]** Dataset `ai-merchant-revenue-assurance/`: `README.md`, `FOR_TEAMS.md`, `docs/data-dictionary.md`, `docs/reconciliation-rules.md` (ngày payout, exposure, sổ/sao kê), `docs/vpbank-merchant-services-snapshot.md`, headers/taxonomy trong `reference/*.csv`, `samples/worked_examples.md`, `practice_set/README.md`. Dùng để chốt loại chứng từ và acceptance fixtures; không suy biểu phí thật, adoption, ROI hoặc tỷ lệ lỗi production từ sandbox.
 - **[PROBE]** Ứng viên demo thứ tư kế thừa C02 §10, chưa replay cho tài liệu này. Chưa xác minh runtime, tính khả dụng thật, kết quả eval, demo hay quyền truy cập production. Các sơ đồ và acceptance gates là thiết kế đề xuất, chưa phải báo cáo thực thi.
+
+### Sửa đổi 20/12/2026 · Tổng quan của chủ: đối chiếu sao kê và tiến độ kế toán
+
+- Thanh bên trên màn rộng chỉ còn biểu tượng kèm chú giải. Bỏ chế độ mở rộng.
+- Sao kê không còn hiện tổng ở ngoài. Khi mở, chủ xem cầu nối từ ghi có bán hàng đến “Tiền bán đã về” bằng `bank_credits.batch_offset_vnd` (đối tác cấn trừ trong lô) và `bank_credits.sales_debits_vnd` (ghi nợ gắn với đơn hoặc lô).
+- Bỏ “Báo cáo trong kỳ”, gồm cả chỉ số đề xuất hoàn bị từ chối. “Tiền về sau xử lý” chỉ hiện khi lớn hơn 0. API vẫn trả `discrepancies` và `rejected_refunds`.
+- Thêm “Kế toán đang xử lý đến đâu” từ `work[]`: mỗi đơn và loại tiền có tình trạng, thao tác gần nhất của kế toán có tên (giờ, người), người phụ trách, hạn. Lọc theo tình trạng, cửa hàng và khoảng ngày (ngày đặt đơn hoặc ngày cập nhật). Chỉ đọc, không đổi hồ sơ.
+
+### Sửa đổi 20/12/2026 (lần 2) · Trang “Tiến độ xử lý” của chủ
+
+- Thêm mục “Tiến độ xử lý” (`#owner-progress`) trên thanh điều hướng của chủ. Trang dùng `work[]` của mọi cửa hàng chủ sở hữu: danh sách cửa hàng bên trái có ô tìm (số hồ sơ, tình trạng, tiền thiếu và phải hoàn chưa xong), bảng đơn của cửa hàng đang chọn bên phải, cuộn ngang và dọc.
+- Cột của bảng: Đơn, Vấn đề, Số tiền, Tình trạng, Kế toán làm gần nhất, Kế toán phụ trách. `work[].accountant` là kế toán đầu tiên trong danh sách tài khoản kế toán có quyền ở cửa hàng đó. `assignee` và `deadline` vẫn có trong API nhưng không hiển thị. Chỉ đọc.
+- Tổng quan không còn khối tiến độ; vào trang này từ thanh điều hướng. “Tiền về sau xử lý” vẫn ở Tổng quan vì tính theo kỳ.
+- Gỡ khối đối chiếu sao kê khỏi Tổng quan của chủ, gồm cả thao tác xác nhận tiền chủ tự nộp và đính chính nguồn tiền; hiện không còn chỗ nào khác trên giao diện làm việc này. API không đổi.

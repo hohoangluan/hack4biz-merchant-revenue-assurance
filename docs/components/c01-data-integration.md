@@ -430,6 +430,8 @@ Nộp lại cùng phụ lục rồi bổ sung bản sửa hiệu lực từ kỳ
 
 ## 12. Open decisions & cross-component sync
 
+**20/12/2026.** Bổ sung tên cột đã thẩm định, từ chối ghép khi nhiều cột trỏ cùng trường. Cùng mã tham chiếu cổng cần kiểm tra nhập lặp trước khi tạo nghĩa vụ. Cùng số tiền với mã khác phải giữ hai lần thu để C02 tính lại. [Bằng chứng nhập liệu](../quality/accounting-review.md).
+
 **17/12/2026 · [Cập nhật bản web](../reviews/finora-2026-12-17/product-upgrades.md).** Kế toán có thể nhập nhiều nguồn XLSX/CSV trong một lần. C01 kiểm phạm vi, cột, kỳ dữ liệu và trùng lặp. Bản xem trước không cập nhật số dư. Xác nhận gắn với người dùng, nội dung và phiên bản gốc.
 
 | ID | [OPEN] Quyết định trước freeze | Owner / design gate |
@@ -504,6 +506,10 @@ Lần 3:
 ### Sửa đổi 19/12/2026 · Nguồn theo cửa hàng và đối soát
 
 [Kho bảng gốc](../../src/backend/data_integration/table_archive.py) giữ các cột riêng của doanh nghiệp ở Z1. Luồng tự động chỉ bổ sung dòng đủ trường, đúng cửa hàng, đúng kỳ. Số đã ghi thay đổi phải qua luồng điều chỉnh riêng.
+
+### Sửa đổi 20/12/2026 · Dòng thanh toán lặp
+
+[Nhập bổ sung](../../src/backend/data_integration/merchant_files.py) kiểm cặp mã đối tác và mã giao dịch trong một cửa hàng. Khi cùng trạng thái và các trường giao dịch khớp, dòng lặp dưới mã thanh toán khác không tạo lần thu. Mâu thuẫn về đơn, phương thức hoặc số tiền chặn cả tệp. C02 xử lý chuyển trạng thái và xác định phần thu thừa trên từng giao dịch riêng. Biên nhận hoàn thiếu liên kết chỉ hiển thị các lần thu cần kiểm tra, không tự gắn theo số tiền.
 
 ## 13. Sources & review limitations
 

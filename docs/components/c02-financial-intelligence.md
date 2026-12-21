@@ -632,6 +632,8 @@ Gate integrity và trace phải được xây từ đầu cùng từng module, k
 
 ## 12. Review decisions & open issues
 
+**20/12/2026 · Bằng chứng theo nguồn thu.** C02 cung cấp `rails[].causes` theo kênh, phương thức và đối tác. Đếm riêng số đơn, số sự cố độc lập và số tiền theo từng loại ảnh hưởng. `timing` tách lần ghi Có đầu tiên, nhận đủ và chưa nhận. C13 dùng các số này để nhận diện lỗi lặp lại. [Ví dụ OnePay](../quality/vpbank-fee-comparison.md).
+
 **17/12/2026 · [Cập nhật bản web](../reviews/finora-2026-12-17/product-upgrades.md).** C02 tính số dư hoàn gộp và phân bổ về từng lần thu. Tách số đã hoàn, phần còn chờ và giới hạn yêu cầu mới. Khi chứng từ đổi, C06 đánh giá lại trước khi cho mở hoặc đóng hồ sơ.
 
 ### 12.1 Thay đổi kiến trúc so với v1

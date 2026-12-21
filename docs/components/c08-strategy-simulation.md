@@ -1,4 +1,6 @@
-# C08 — Strategy & Simulation
+# Phụ lục C07 · Công thức so sánh phương án
+
+**Cập nhật 20/12/2026.** Mã C08 dưới đây là ký hiệu lịch sử của phần tính toán trong [C07](c07-prevention-improvement-agent.md). C07 sở hữu Z7a và Z7b. Các sơ đồ, hợp đồng đề xuất và tên gọi cũ dưới đây phục vụ truy vết. Phần này dùng chung API, quyền và vòng đời khuyến nghị.
 
 **Finora · Hack4Biz S1 · Round 2 · Topic 2**  
 **Version:** 1.4 + vNext · 15/12/2026 · Prevention & Improvement (§0.1–0.3, §12)
@@ -461,6 +463,8 @@ Nối ví dụ ở [C07 §0.3](c07-prevention-improvement-agent.md) với hai k�
 
 ## 12. Open decisions & cross-component sync
 
+**Thay đổi 20/12/2026.** Chuyển hợp đồng tính vào C07. Không còn thành phần độc lập hay luồng chọn kịch bản riêng trên màn chủ. Giữ công thức để đọc bản cũ và đối chiếu bằng chứng.
+
 **17/12/2026 · [Cập nhật bản web](../reviews/finora-2026-12-17/product-upgrades.md).** Báo cáo sau triển khai dùng hai kỳ 14 hoặc 28 ngày và ngưỡng mẫu riêng cho từng chỉ số. Phân biệt biến động quan sát, giờ khai báo và mô phỏng. Không cộng vào tiền thu hồi.
 
 | ID | Quyết định [OPEN] | Hợp đồng cần đối chiếu |
@@ -519,6 +523,10 @@ Lần 3:
 ### Sửa đổi 15/12/2026 · Policy Agent [vNext]
 
 Bổ sung nguồn chính sách C12 cho PRE-02/03, tách giả định, báo giá và kỳ chịu tác động. C08 vẫn tất định. Theo [tổng quan v1.4](../finora-system-overview.md), đây là yêu cầu cho bản đích, chưa nghiệm thu trên MVP hiện tại.
+
+### Sửa đổi 20/12/2026 · Kịch bản trong bản xem trước
+
+C08 giữ cùng cách tính kịch bản theo nhóm thanh toán và kỳ quan sát khi C07 chuẩn bị nhiều kênh cùng lúc. Bản xem trước chỉ dùng để đọc, chưa ghi kịch bản hoặc lựa chọn chiến lược. Khi có đề xuất đầy đủ, giao diện lấy lại đúng nhóm và kịch bản của phương án được chọn vì phương án sơ bộ có thể thay đổi.
 
 ## 13. Sources & review limitations
 

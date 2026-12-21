@@ -90,7 +90,7 @@ flowchart LR
 | C02 → C09 | Consume `ReleaseCandidate`, integrity, event intents; phục vụ input refs qua C10 | C02 tính và xác minh; C09 commit, không tính lại. |
 | C03, C04 ↔ C09 | Consume `EvidenceProposal`, `HumanDecision / Attestation / Unresolved`; view giới hạn | Không ghi financial truth; không hợp thức hóa attestation thành chứng từ. |
 | C05, C06 ↔ C09 | Consume `ResolutionPlan`, `EvidencePackage`, `ResolutionCase`, `ActionStatus`, `CaseOutcome` | View Recovery có evidence/obligation; `CaseOutcome` tách `OutcomeEvaluation` C02. |
-| C07, C08 ↔ C09 | Consume `ImprovementPlan`, `ScenarioResult`, `Assumptions`, `VPBankComparison`; view baseline | Observe và simulate tách provenance; C09 không xếp hạng hoặc tính scenario. |
+| C07 ↔ C09 | Consume `ImprovementPlan`, `ScenarioResult`, `Assumptions`, `VPBankComparison`; view baseline | Observe và simulate tách provenance; C09 không xếp hạng hoặc tính scenario. |
 | C10 ↔ C09 | Consume command context đã xác thực; cấp commit receipt và intent records | C10 route, retry, invalidation và ghi nhận lựa chọn merchant. |
 | C11 ↔ C09 | Consume `ValidationDecision`, `ApprovalRecord`, `ConsentRecord`, `AuditTrail`; cung cấp lineage | C11 quyết quyền, PII, consent, approval; C09 bảo vệ scope tại đường dữ liệu. |
 | C13 ↔ C09 | Consume `Merchant Commands` hợp lệ qua C10; trả view cho ba lớp | C13 trình bày, không tự tính số hoặc cho phép duyệt. |
@@ -148,9 +148,9 @@ S02–S05 và Commit Log cùng tham gia **một đơn vị nguyên tử**. S06 c
 | Z4b | Human verification | `VerificationQuestion`, `HumanDecision`, `Attestation`, `Unresolved` | C04 | C11 kiểm principal/assignment; question đã lọc, decision giữ provenance riêng với chứng từ C01 | (merchant, question_key) → revision/current status; decision append-only theo task | C02 qua C10, C04 và C13 theo quyền |
 | Z5 | Recovery plan | `ResolutionPlan`, `EvidencePackage`, `FollowUpProposal` | C05 | Chỉ commit cùng intent `ResolutionPlanProposed` sau `ValidationDecision` C11 pass đúng digest/use; không lưu `VerifiedDraftCandidate` như plan active | (merchant, plan/subject key) → plan version | C06, C11, C13 |
 | Z6 | Resolution State | `ResolutionCase`, `PlanBinding`, `ActionStatus`, `HandoffRecord`, `CaseOutcome` | C06 | Commit `plan_bindings[]` của C06 cùng CAS con trỏ active của case/membership; không suy binding từ Z5 hay approval. Handoff hậu gate C11, cùng intent `HandoffRecorded`; outcome tài chính pin `OutcomeEvaluation` của C02 | (merchant, case key); handoff bất biến theo exact action/intent | C05, C07, C11, C13 |
-| Z7a | Prevention & Improvement / Plan | StrategyRecommendation, ImprovementPlan | C07 | Refs baseline, scenario, context; không ghi số mô phỏng có thẩm quyền | (merchant, strategy key) | C08, C13 |
-| Z7b | Prevention & Improvement / Scenario | `ScenarioResult`, `VPBankComparison`, `MonitoringComparison`; assumptions và trade-offs của C08 | C08 | Giữ validity/assumptions; monitoring pin rollout, baseline/selection và post-release | Append-only theo scenario/comparison | C07, C10, C11, C13 |
-| Z7c | Prevention & Improvement / Selection & rollout | `StrategySelection`, `RolloutRecord` | C10 ghi nhân danh merchant từ command C13 | C11 kiểm principal, scope và exact plan/version; selection không phải rollout hoặc approval | (merchant, selection key); exact rollout ref riêng | C07, C08, C10, C13 |
+| Z7a | Prevention & Improvement / Plan | StrategyRecommendation, ImprovementPlan | C07 | Refs baseline, scenario, context; không ghi số mô phỏng có thẩm quyền | (merchant, strategy key) | C13 |
+| Z7b | Prevention & Improvement / Scenario | `ScenarioResult`, `VPBankComparison`, `MonitoringComparison`; giả định và đánh đổi được ghi riêng | C07 | Giữ validity/assumptions; monitoring pin rollout, baseline/selection và post-release | Append-only theo scenario/comparison | C07, C10, C11, C13 |
+| Z7c | Prevention & Improvement / Selection & rollout | `StrategySelection`, `RolloutRecord` | C10 ghi nhân danh merchant từ command C13 | C11 kiểm principal, scope và exact plan/version; selection không phải rollout hoặc approval | (merchant, selection key); exact rollout ref riêng | C07, C10, C13 |
 | Z8 | MerchantContext | `MerchantContext` (goals, constraints, priorities, feedback đã xác nhận) | C13 qua command hợp lệ | C11 authz; đề xuất AI nằm trong output của owner đề xuất, không ghi vào Z8 | (merchant, context key) | C05, C07, C08, C13 |
 | Z9 | Approval / Consent / Audit | `ApprovalRecord`, `ConsentRecord`, `ValidationDecision`, `GovernedDisposition`, `AuditTrail` | C11 | Binding theo kind; disposition pin obligation/basis và commit cùng continuation §5, consent revision theo purpose; audit giữ links có quyền | Consent active theo purpose; quyết định/audit append-only | C02 qua C10 nhận disposition; C06/C13 đọc projection và refs theo quyền |
 | Z10 | WorkflowStatus ref [OPEN] | WorkflowStatus, không phải trạng thái nghiệp vụ | C10 | Nếu cần projection, chỉ C10 phát hành | (merchant, workflow key) | C10, C13 theo quyền |
@@ -265,7 +265,7 @@ Không chọn dual write hoặc event broker bắt buộc. Crash trước dispat
 | V2 RecoveryContextView | C05 | Finding, Obligation, evidence theo case; MerchantContext, case history, AllowedCapabilities/PolicySnapshot refs; không có danh bạ approver hoặc công cụ thực thi. |
 | V3 VerificationScopeView | C03; C04 theo quyền | Records trong evidence scope của `VerificationTaskBinding`; C04 đọc `HumanQuestion` hint nếu có. C13 nhận projection `VerificationQuestion` đúng assignment, current revision/status và hạn; không nhận hint thô hoặc answer của người khác. |
 | V4 PreventionContextView | C07 | Observed metrics + `release_id`, findings/outcomes theo phạm vi, goals/constraints và scenarios tách rõ nhãn; không mặc định cấp buyer-level data. |
-| V5 SimulationBaselineView | C08 | Baseline quan sát pin release, policy refs và inputs được phép, assumptions do C08 sở hữu. |
+| V5 SimulationBaselineView | C07 | Baseline quan sát pin release, policy refs và inputs được phép, assumptions do C07 sở hữu. |
 | V6 GovernanceAuditView | C11 | Refs/lineage, plan/action version, approvals, consent theo purpose, evaluation/outcome và mốc commit; export kiểm quyền và mask riêng. |
 | V7 WorkflowStatusView [OPEN] | C13 | Trạng thái do C10 cung cấp nếu cần projection: running, pending, degraded; không trả log kỹ thuật thô. |
 | V8 EvaluationInputView | C10 thay C02 | Refs bất biến và read-set revisions để dựng `EvaluationContext`; không mở cho agent. |
@@ -338,7 +338,7 @@ Khi C10 nhận `PublicationReceipt`, đối chiếu phiên bản, phạm vi, kho
 | `must_be_current` | Approve/handoff: active `PlanBinding`, exact plan/digest, action slice, policy/capability và material dependencies theo C06/C11; handoff thêm đủ approvals hiện hành. Selection/rollout: expected active plan/context/selection theo lệnh, không ép baseline lịch sử là release mới nhất. Verification: task/question revision tại submit/commit. Mọi read/commit/egress: grant, assignment, consent/mask policy theo purpose/sink tại điểm dùng. |
 | `freshness_marker` — không là guard | Tuổi baseline, coverage/availability, release mới ngoài material deps; chỉ báo recheck khi dựng view/selection/handoff, không tự deny/supersede/cấp quyền. Owner quyết materiality trước khi đổi guard. |
 
-C02/C06/C07/C08 xác định thay đổi trọng yếu theo artifact; C11 recheck right-to-use tại commit/egress, C06 recheck khi commit handoff. C09 giữ exact ref và check revision/CAS. Release mới ngoài read set không tự làm stale. Khi conflict, C10 yêu cầu owner đánh giá lại từ cut mới; không rebase candidate cũ.
+C02/C06/C07 xác định thay đổi trọng yếu theo artifact; C11 recheck right-to-use tại commit/egress, C06 recheck khi commit handoff. C09 giữ exact ref và check revision/CAS. Release mới ngoài read set không tự làm stale. Khi conflict, C10 yêu cầu owner đánh giá lại từ cut mới; không rebase candidate cũ.
 
 **[DESIGN]** (chốt theo integration review R-OI05 / G05) C10 dùng đúng bảng này cho read set và readback; không so toàn bộ `release_id` thay dependency. C09 kiểm exact pointers/CAS, C11 kiểm quyền tại điểm dùng kể cả historical view, owner phân biệt thay đổi trọng yếu với marker.
 
@@ -489,18 +489,18 @@ C09 **không produce hoặc consume event nghiệp vụ để ra quyết định
 | Hợp đồng overview §10 | Producer → consumer / phản ứng | Vai trò C09 |
 |---|---|---|
 | `DataSnapshotReady` / `ReconcileRequested` | C01 / Merchant qua C13 → C10 gọi C02 | Snapshot ref sau commit; command route bởi C10. |
-| `FindingsPublished` | C02 → C10 route refresh C13, đọc task hiện có, C04 recheck câu hỏi hiện hữu; C06/C05 và C07/C08 khi đủ điều kiện | Chỉ sau release commit; xem C10 §7. Không tạo/dispatch episode. |
+| `FindingsPublished` | C02 → C10 route refresh C13, đọc task hiện có, C04 recheck câu hỏi hiện hữu; C06/C05 và C07 khi đủ điều kiện | Chỉ sau release commit; xem C10 §7. Không tạo/dispatch episode. |
 | `VerificationRequired` | C02 → C10 route C03 hoặc C04 | Exact `VerificationTask` sub-ref; task mới/đổi `task_version`, không so release hash. |
 | `EvidenceProposed` / `HumanDecisionRecorded` | C03 / C04 → C02 kiểm tra và đánh giá lại qua C10 | Trỏ proposal/decision, không đổi Z3. |
-| `FindingChanged` | C02 → C10 route C04 recheck câu hỏi hiện hữu, C06 recheck binding, C05 replan khi đủ điều kiện, C07/C08/C11 recheck, C13 refresh | Exact affected refs theo C02; C10 §7, không suy materiality từ revision. |
+| `FindingChanged` | C02 → C10 route C04 recheck câu hỏi hiện hữu, C06 recheck binding, C05 replan khi đủ điều kiện, C07/C11 recheck, C13 refresh | Exact affected refs theo C02; C10 §7, không suy materiality từ revision. |
 | `ResolutionPlanProposed` | C05 → C06 bind sau kiểm exact validation; C11 audit, C13 đọc projection | Chỉ hậu commit Z5; pre-gate dùng `VerifiedDraftCandidate` command nội bộ C05/C10 → C11. |
 | `ApprovalRecorded` | C11 → C06 kiểm đủ người và đúng version | Chỉ lưu decision refs của C11; event không tự cho phép handoff. |
 | `HandoffRecorded` | C06 → C10, C11 audit, C05/C13 qua state | Pin `HandoffRecord` Z6 hậu gate; không tái thực hiện command. |
 | `OutcomeEvidenceReceived` | C01 → C10 route C02 và C06 theo dõi; C11 audit | Pin evidence Z1 đã commit và binding case/action/obligation đã kiểm; progress không dẫn tới event. |
 | `OutcomeVerified` | C02 → C06 cập nhật outcome; C07 dùng để tìm cơ hội phòng ngừa | Pin `OutcomeEvaluation`; chỉ có intent khi outcome đổi dựa evidence hợp lệ. |
 | `GoalsOrConstraintsChanged` | C13 author `MerchantContext` Z8 theo xác nhận merchant (actor), C10 phát sau commit → C07 tạo lại kịch bản liên quan | Context version qua C13; baseline cũ không đổi; owner Z8 không đổi (V4-04). |
-| `StrategySelected` | C10 ghi theo quyết định merchant qua C13 → C07/C08/C13 | Hậu commit `StrategySelection` Z7c, không xác nhận rollout. |
-| `NewMonitoringData` | C01 → C10 điều phối C02 và chờ đủ refs trước khi route C07/C08 | Giữ committed data refs; không tính kết quả hoặc suy rollout. |
+| `StrategySelected` | C10 ghi theo quyết định merchant qua C13 → C07/C13 | Hậu commit `StrategySelection` Z7c, không xác nhận rollout. |
+| `NewMonitoringData` | C01 → C10 điều phối C02 và chờ đủ refs trước khi route C07 | Giữ committed data refs; không tính kết quả hoặc suy rollout. |
 | `KnowledgeUpdated` | C14 → C10 route C13 refresh; C03/C05/C07 dùng ở lượt sau | Hậu commit Z11; không kích hoạt lập lại plan. |
 
 ### 7.2 Decision authority
@@ -508,7 +508,7 @@ C09 **không produce hoặc consume event nghiệp vụ để ra quyết định
 | Quyết định | Code | AI | Human |
 |---|---|---|---|
 | Financial truth, obligation, outcome evaluation | C02 xác lập; C09 kiểm cấu trúc và công bố | Đề xuất evidence | Bổ sung/xác nhận thông tin, không thay engine |
-| Proposal, plan, scenario | C02/C08/C11 kiểm phần có thẩm quyền; C06 quản lifecycle | C03/C05/C07 đề xuất qua tools có scope | Chọn phương án hoặc mục tiêu theo quyền |
+| Proposal, plan, scenario | C02/C07/C11 kiểm phần có thẩm quyền; C06 quản lifecycle | C03/C05/C07 đề xuất qua tools có scope | Chọn phương án hoặc mục tiêu theo quyền |
 | Approval, consent, execution | C11 kiểm và phát hành record; C09 giữ binding/version; C06 kiểm trước handoff | Không có quyền duyệt hay thực thi | Người có tên duyệt, thực thi **bên ngoài Finora** |
 
 **[DESIGN]** (chốt theo integration review B01 / V3-01) Chỉ dùng exact `GateDecision` và binding do C11 §4 S03 xác định. C09 kiểm refs/currentness tại điểm commit, không tính ngưỡng, đếm signer theo tên hiển thị, cấp consent hay cho phép handoff.
@@ -616,6 +616,12 @@ components/
 | 4 | Test độc lập và BTC theo §10; ghi bằng chứng gắn với bản code/test khi có implementation. |
 
 ## 12. Open decisions & cross-component sync
+
+**20/12/2026 · Gửi cải tiến cho chủ.** C10 ghi `ImprovementSuggestion` vào Z7c theo cửa hàng. Khóa gắn với kỳ dữ liệu, quyết định, nội dung đã kiểm tra, căn cứ và nhóm giao dịch. Khi ghi, phải khớp kỳ hiện hành và phiên bản lần phân tích ở Z7a. Bản đầu ghi tài khoản, tên kế toán, thời điểm và lời nhắn. Bản kế tiếp ghi tài khoản chủ và thời điểm xác nhận đã xem. Chỉ hiện trên đề xuất còn hiệu lực. Lịch sử này độc lập với lựa chọn chiến lược và thử nghiệm.
+
+**20/12/2026 · B02.** Ghi `NewMonitoringData` cùng giao dịch công bố nguồn nhập đã xác nhận khi có `StrategyTrial` đang chạy. Sự kiện giữ mã nguồn, bản chốt, dấu vân tay dữ liệu và phiên bản thử nghiệm theo kênh. `MonitoringComparison` Z7b chỉ tạo một lần cho từng cặp sự kiện và kênh. `RecommendationAssignment` Z7c kiểm tra đồng thời bản chốt, phiên bản khuyến nghị Z7a và phiên bản việc. Xem [kiểm thử ghi cạnh tranh và phát lại](../quality/owner-review.md).
+
+**Thay đổi 20/12/2026.** Z7b thuộc C07 cùng với Z7a. Không chuyển dữ liệu vật lý. Tên C08 trong lịch sử chỉ phần tính của C07. Phiên có biên nhận chờ đồng bộ giữ dấu đến khi khôi phục đủ sự kiện và nhật ký.
 
 **17/12/2026 · Cập nhật bản web.** Ghi gói nguồn, cách ghép cột, snapshot, phiên bản tài chính và nhật ký trong cùng giao dịch công bố. Kiểm tra phiên bản tài chính hiện hành khi trình hoặc duyệt phụ lục để tránh ghi trên dữ liệu đã thay đổi.
 

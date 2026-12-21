@@ -32,7 +32,7 @@ flowchart TB
     subgraph P["Sáu trụ giá trị · người dùng thấy"]
         direction LR
         DET["Detection<br/>C02"] --> INV["Investigation<br/>C03 · C04"] --> RES["Resolution<br/>C05"] --> TRK["Tracking<br/>C06"]
-        TRK --> PRE["Prevention & Improvement<br/>C07 · C08"]
+        TRK --> PRE["Prevention & Improvement<br/>C07"]
         MEM["Business Memory<br/>C14"]
     end
     subgraph F["Lớp nền · dùng chung"]
@@ -78,7 +78,6 @@ Năm trụ đầu là chuỗi công việc. **Business Memory là trụ vì ngư
 | C05 Recovery Agent | | | ● | | | |
 | C06 Resolution Lifecycle | | | | ● | | |
 | C07 Prevention & Improvement Agent | | | | | ● | |
-| C08 Strategy & Simulation | | | | | ● | |
 | C14 Business Memory | | ○ | ○ | ○ | ○ | ● |
 | C12 Policy (nền) | ○ | ○ | ○ | ○ | ○ | ○ |
 | C11, C10, C09, C13 (nền) | ○ | ○ | ○ | ○ | ○ | ○ |
@@ -186,7 +185,7 @@ Mỗi trụ ghi: component chịu trách nhiệm, yêu cầu, hiện trạng và
 
 ### 2.5 Prevention & Improvement · Sửa nguyên nhân gây lặp
 
-**Chính:** [C07 Prevention & Improvement Agent](../components/c07-prevention-improvement-agent.md) (giao diện: **Cải tiến vận hành**, mã `prevention`), [C08 Strategy & Simulation](../components/c08-strategy-simulation.md). **Phụ:** C02 cấp mẫu số, C14 cấp các lần thử trước, C12 S10 báo điều khoản đổi.
+**Chính:** [C07 Prevention & Improvement Agent](../components/c07-prevention-improvement-agent.md) (giao diện: **Cải tiến vận hành**, mã `prevention`), gồm [các phép so sánh](../components/c08-strategy-simulation.md). **Phụ:** C02 cấp mẫu số, C14 cấp các lần thử trước, C12 S10 báo điều khoản đổi.
 
 | ID | Yêu cầu |
 |---|---|
@@ -248,7 +247,7 @@ Mỗi trụ ghi: component chịu trách nhiệm, yêu cầu, hiện trạng và
 | Z4a/Z4b Verification | Báo cáo điều tra, câu hỏi, xác nhận | C03 / C04 |
 | Z5 Resolution Plan | Phương án và nháp | C05 qua cổng kiểm |
 | Z6 Resolution State | Vụ việc, bàn giao, kết quả | C06 |
-| Z7a/b/c Prevention | Kế hoạch, mô phỏng, lựa chọn của chủ | C07 / C08 / C10 |
+| Z7a/b/c Prevention | Kế hoạch, mô phỏng, lựa chọn của chủ | C07 / C10 |
 | Z8 Merchant Context | Mục tiêu, ràng buộc, phản hồi | C13 qua C10 |
 | Z9 Governance | Duyệt, consent, nhật ký | C11 |
 | Z10 Workflow | Trạng thái luồng | C10 |
@@ -281,7 +280,7 @@ Mỗi trụ ghi: component chịu trách nhiệm, yêu cầu, hiện trạng và
 |---|---|---|---|
 | Số tiền, hạn, nghĩa vụ | Xác nhận từ dữ liệu và chính sách | Điều tra, đề xuất bằng chứng | Bổ sung, xác nhận có nguồn |
 | Phương án Recovery | Hành động hợp lệ, số tiền, điều kiện | Chọn, so sánh, lập hồ sơ | Sửa trong giới hạn, duyệt |
-| Biện pháp phòng ngừa | C08 so sánh | C07 đề nghị | Chủ quyết định, người phụ trách xác nhận áp dụng |
+| Biện pháp phòng ngừa | Hàm so sánh của C07 | C07 đề nghị | Chủ quyết định, người phụ trách xác nhận áp dụng |
 | Phê duyệt, consent | Kiểm quyền, phiên bản, nhật ký | Không có quyền | Người có danh tính |
 | Thực thi tiền, sổ, khiếu nại | Không có trong MVP | Không được | Ngoài Finora sau khi đủ duyệt |
 
@@ -397,7 +396,7 @@ Ba tiến trình, gọi nhau qua HTTP/JSON. Chạy: `python -B scripts/run_servi
 | Investigation | C03 có công cụ và fallback, C04 gộp câu hỏi trong một hồ sơ | Vòng chứng cứ → C02, gộp câu hỏi nhiều hồ sơ |
 | Resolution | C05 đề xuất cho 550 hồ sơ, duyệt hai người qua C11 | Không còn `no_action` cho ca thiếu quy trình, Policy trước khi lọc |
 | Tracking | C06 bind đề xuất, bàn giao, kết quả | Theo từng nghĩa vụ đến chứng cứ, nhắc việc sau khởi động lại |
-| Prevention | C07, C08, so VPBank cho 40 merchant | Sự cố gốc, mẫu số, `RecordRollout`, đo sau áp dụng |
+| Prevention | C07 so VPBank cho 40 merchant | Sự cố gốc, mẫu số, `RecordRollout`, đo sau áp dụng |
 | Memory | C14 hồ sơ, quan sát, xác nhận, tìm ca tương tự | Lọc phạm vi, `context_ref`, tách `needs_review`, trả rỗng |
 | Grounding | S03, phụ lục riêng, `resolution_paths`, S08 diễn giải tại chỗ | Phát hành quy định nội bộ, S09 tra ngoài và S10 giám sát |
 | Trust | Duyệt, consent, nhật ký | Danh tính thật, chống hai chữ ký cùng người |

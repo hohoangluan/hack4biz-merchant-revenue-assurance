@@ -234,6 +234,7 @@ flowchart TD
 | Strategy catalog | ID/version, mục tiêu, segment/kênh, input schema, constraints, facts cần có, simulator/validator ref, consent requirement nếu có, action family refs. Ví dụ: giữ/đổi provider, thêm/bớt kênh, QR động per order. |
 | Service profile | Service/version, source/date, scope/segment, rails/fit, fee/SLA/eligibility/reconciliation access theo từng field; validity/độ tươi chưa biết thì ghi rõ. Quote riêng phải đúng tenant và điều kiện. |
 | VPBank snapshot **[DATA]** | Nguồn `docs/vpbank-merchant-services-snapshot.md` trong gói BTC, BTC ghi đọc **07/12/2026**. MerchantQR (QR/chuyển khoản), POS/SmartPOS (thẻ tại quầy), SoftPOS (tap-to-phone), EcomPay (gateway online) là ứng viên theo fit. Mapping sandbox chỉ minh họa, không phải giao dịch VPBank. |
+| QR tại quầy cho giao dịch mới | [VPBank, QR Payment, 01/01/2026](https://www.vpbank.com.vn/uu-dai/sme/mot-ma-qr-quan-ly-da-phuong-thuc-thanh-toan) xác nhận khả năng tạo mã QR tĩnh hoặc động và theo dõi giao dịch phát sinh để đối soát. Nguồn này chưa chứng minh báo cáo tách phí từng giao dịch, mã đơn trên báo cáo, khả năng xuất dữ liệu hay tích hợp sổ kế toán. |
 | Comparison gate **[BTC]** | Case §6.3: khi khuyến nghị kênh dùng/giữ giải pháp ngoài VPBank, nêu dịch vụ VPBank gần nhất, trade-offs và điều kiện tốt hơn; không bắt buộc cho action theo đơn. Không dùng sandbox để điền fee/SLA, điều kiện đăng ký hay quyền truy cập dữ liệu đối soát. |
 
 C12 cấp capability/profile refs; C07 chọn candidate và C08 đánh giá so sánh, ghi assumptions hoặc `unknown`. Không ưu tiên VPBank vô điều kiện, không tuyên bố tích hợp/báo giá hiện hành. Ngày quan sát hồ sơ không phải ngày hiệu lực biểu phí và không dùng suy ngược cho C02 tại sandbox `as_of`.
@@ -636,6 +637,16 @@ Sequence, API, prompts, code, README và demo ở Case §8 phải khớp bản t
 
 ## 12. Open decisions & cross-component sync
 
+**20/12/2026 · Phí ví điện tử tại quầy.** Khi C02 xác nhận nhiều sự cố bỏ sót phí cùng đối tác, C12 kiểm lại số đơn, số sự cố và số tiền trước khi cung cấp cho C07 thông tin MerchantQR ở mức `partial`. Phạm vi `future_qr_payments_only` giới hạn ở giao dịch mới khi khách đồng ý đổi cách trả tiền. Phí ví cũ vẫn cần chứng từ từ ví. C05 giữ nguyên phạm vi dịch vụ trực tiếp, C08 chưa có căn cứ để tính mức tiết kiệm từ thay đổi này.
+
+**20/12/2026 · [Improve and Prevent](../quality/improve-and-prevent.md).** Policy Agent nhận lô câu hỏi đã lập kế hoạch qua C10. C12 xác thực đúng cửa hàng, kỳ, phương thức, đối tác và hợp đồng theo ngày của từng giao dịch. Tách phí thu hộ, cước giao hàng và phí chuyển đổi. Một câu trả lời có thể chỉ xác minh được một phần. Quy trình trích từ hợp đồng cần qua Contract Procedure Quality Gate độc lập sau khi đọc.
+
+**20/12/2026 · Tham khảo dịch vụ VPBank.** `service_reference` trả về phạm vi dịch vụ khớp kênh và phương thức, ngày tài liệu và các điều kiện chưa xác nhận. C05 nhận mô tả giới hạn theo hồ sơ, C07 dùng thông tin để đánh giá khả năng áp dụng. Nếu không khớp phạm vi, thiếu nguồn hoặc chưa xác minh liên kết, C05 bỏ qua gợi ý. Tham khảo này tách khỏi điều khoản thu hồi hiện tại. [Ví dụ](../quality/vpbank-fee-comparison.md).
+
+**Đối chiếu ảnh quét.** Hai bộ đọc độc lập nhận dạng chữ tại cùng tọa độ. Giữ cả hai cách đọc khi khác nhau. Vùng thiếu kết quả, số tiền, mốc ngày và điều kiện quan trọng cần người xác minh. [Cách chạy và giới hạn bộ đọc thứ hai](../quality/second-reader.md). Chỉ sửa mã đọc nhầm trong phạm vi đúng cửa hàng, đối tác và bằng chứng trên bản đã sửa. Lưu lý do để người khác kiểm lại.
+
+**20/12/2026.** C12 xuất vùng chữ theo tọa độ PDF hoặc ảnh OCR cho C13 khi khớp đúng thứ tự văn bản. Bản gốc, chữ máy đọc và các bản sửa được lưu riêng. C11 kiểm người, phiên và nguồn của lần lưu toàn văn. C12 trả căn cứ riêng theo nguyên nhân. Thêm nguồn tham khảo J&T và Shopee. [Giới hạn kiểm chứng](../quality/role-gap-closure.md).
+
 **17/12/2026 · [Cập nhật bản web](../reviews/finora-2026-12-17/product-upgrades.md).** C12 đọc trích đoạn hợp đồng có định vị nguồn. Chỉ phụ lục quy trình đã được chủ duyệt độc lập, đúng thời gian và phạm vi mới ảnh hưởng thời hạn xử lý. Điều khoản tiền được lưu tham khảo riêng.
 
 | ID | Quyết định còn mở | Điều kiện đóng |
@@ -732,6 +743,16 @@ Lần 3:
 ### Sửa đổi 19/12/2026 · Policy Agent và nguồn hợp đồng theo cửa hàng
 
 Tách [S08](#policy-source-use) khỏi Investigation sang `backend.policy_agent.service`. C03 hỏi tiêu chí kiểm tra giả thuyết, C05 hỏi cách xử lý được phép. [C11](c11-trust-governance.md#clause-gate) quản lý nguồn. Terra 6.1 đối chiếu thủ tục của PDF đã lọc. Việc bổ sung chứng từ không phát hành điều khoản tài chính. Đối chiếu [kiểm thử C11](../../tests/backend/governance/test_policy_gate.py) và [kiểm thử phản chứng C03](../../tests/backend/investigation/test_counterevidence.py).
+
+### Sửa đổi 20/12/2026 · Nhiều nguyên nhân trong một đơn
+
+Với hồ sơ có nhiều nguyên nhân, S08 trả căn cứ và hạn theo từng nhánh. Khi trình phụ lục, chọn rõ `path_code` nếu nhiều nhánh cùng nhận phụ lục. Policy v3 chỉ giải thích từ hướng dẫn tĩnh và trạng thái đã tách theo nhánh. [Ca kiểm](../quality/policy-review.md).
+
+### Sửa đổi 20/12/2026 · Đọc lại một dòng hợp đồng qua Cloudflare
+
+Sau [hai lượt OCR cục bộ](../quality/second-reader.md), người sửa có thể yêu cầu Gemma 26B đọc lại một vùng quét đã định vị. [Máy chủ](../../src/backend/api/routes/policy_sources.py) kiểm quyền và phiên bản, cắt ảnh từ PDF gốc và gửi riêng vùng đã chọn. Chỉ bật ở nơi được phép chuyển ảnh ra ngoài. Đặt `FINORA_OCR_CLOUDFLARE=0` để tắt. Kết quả khác chữ đang sửa yêu cầu người dùng rà lại. Việc dùng gợi ý chỉ sửa bản nháp, không phát hành điều khoản hay thay đổi số tiền của C02.
+
+[Kết quả đo và ảnh Edge](../quality/cloudflare-ocr.md) tách hai lượt đọc cùng một dòng trên giao diện khỏi phép đo toàn trang. Gemma khớp 89/96 mục trên 12 ảnh phụ lục và 30/30 dòng trên bốn bảng giả lập. Chưa có cơ sở bảo đảm đúng tuyệt đối trên hợp đồng thực tế.
 
 ## 13. Sources & review limitations
 

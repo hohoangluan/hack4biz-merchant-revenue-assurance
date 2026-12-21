@@ -65,7 +65,7 @@ flowchart LR
     ORCH <-->|Evaluation context and candidate| FIN["C02 Financial Intelligence"]
     ORCH <-->|VerificationTask and committed refs| VER["C03 AI / C04 Human Verification"]
     ORCH <-->|Plans, case triggers and receipt refs| REC["C05 Recovery / C06 Lifecycle"]
-    ORCH <-->|Sự cố và kết quả kiểm tra| PRE["C07 Prevention &amp; Improvement Agent / C08 Simulation"]
+    ORCH <-->|Sự cố và kết quả kiểm tra| PRE["C07 Prevention &amp; Improvement"]
     STATE -->|Scoped business views| UI
 ```
 
@@ -75,7 +75,7 @@ flowchart LR
 | Financial gate | C02 | `evaluate(context)` trả candidate hoặc lỗi; chỉ C02 quyết kết quả và event intents tài chính |
 | Verification | C03, C04 | Consume EvidenceProposal, InvestigationResult, HumanQuestion, HumanDecision / Attestation / Unresolved |
 | Resolve | C05, C06 | Consume plan refs, `ResolutionCase`, `ActionStatus` và `CaseOutcome`; C06 sở hữu transition. |
-| Prevention & Improvement | C07, C08 | Consume ImprovementPlan, ScenarioResult, Assumptions và kết quả so sánh từ owner; C10 chỉ route và ghi selection |
+| Prevention & Improvement | C07 | Consume ImprovementPlan, ScenarioResult, Assumptions và kết quả so sánh từ owner; C10 chỉ route và ghi selection |
 | State & control | C09, C11, C12 | Consume `ScopedView<T>`/`History`, `CommitReceipt`, `ValidationDecision`, `ApprovalRecord`, `ConsentRecord`, `PolicySnapshot`, `AllowedCapabilities` |
 | Experience | C13 | Consume receipt/status/refresh refs và đọc state nghiệp vụ riêng theo quyền; không cần biết transport |
 
@@ -144,12 +144,12 @@ flowchart TB
 |---|---|---|
 | Snapshot / effective policy / engine config | Pin context mới; công việc cũ không được promote khi currency guard fail | C01/C12 phát hành input thuộc quyền mình; C02 đánh giá lại và xác lập thay đổi tài chính |
 | `FindingChanged` / evidence đổi | Chỉ route các binding liên quan; fence task cũ, chuyển recheck | C02 xác định thay đổi finding; C05/C06/C11 quyết plan còn dùng được, cần kiểm lại, supersede hay duyệt lại |
-| Goals / constraints / baseline liên quan | Chuyển C07 refresh phần phụ thuộc; không sửa selection hoặc baseline lịch sử | C13 là kênh merchant context; C07/C08 quyết tính phù hợp và validity |
+| Goals / constraints / baseline liên quan | Chuyển C07 refresh phần phụ thuộc; không sửa selection hoặc baseline lịch sử | C13 là kênh merchant context; C07 quyết tính phù hợp và validity |
 | Quyền / consent / approval revision đổi | Không cho task hoặc artifact được dùng vượt quyền; recheck tại write/egress | C11 quyết authz/consent và approval; C06 áp gate handoff |
 
 Kiểm guard trước dispatch để tránh công thừa và kiểm lại tại commit/use để chống race. Dùng revision/CAS hoặc cơ chế tương đương; hash/`release_id` nhận diện nội dung, không xếp thứ tự mới/cũ. Event đến trễ không thay thế guard. Nếu CAS fail, giữ kết quả cũ và history hợp lệ; tạo operation mới trên cut mới nếu trigger còn hợp lệ và còn budget.
 
-**Phương án / edge cases [OPEN].** Pin scoped read-set thay vì invalidate mọi thứ theo `release_id`. Đổi metrics không liên quan không tự vô hiệu approval; thiếu binding hoặc không chứng minh còn hiệu lực ở bước được bảo vệ thì fail closed. Chốt granularity, first publish và quy tắc coalesce với C02/C05/C06/C07/C08/C09/C11/C12.
+**Phương án / edge cases [OPEN].** Pin scoped read-set thay vì invalidate mọi thứ theo `release_id`. Đổi metrics không liên quan không tự vô hiệu approval; thiếu binding hoặc không chứng minh còn hiệu lực ở bước được bảo vệ thì fail closed. Chốt granularity, first publish và quy tắc coalesce với C02/C05/C06/C07/C09/C11/C12.
 
 ### S03 — Workflow Runtime & Budget
 
@@ -212,7 +212,7 @@ C03/C05/C07 sở hữu **Goal → Observe → Plan → Act (tools) → Evaluate 
 1. **Khi có câu hỏi.** C03, C05, C07 hoặc người dùng qua C13 yêu cầu tra cứu. C10 gắn `PolicyQuery` với công việc, danh tính, phạm vi, mục đích, mốc nghiệp vụ và bản chính sách từ ngữ cảnh đã xác thực. C11 kiểm quyền trước từng bước. C10 chuyển câu hỏi tới [C12 S08](c12-policy-capability-catalog.md#policy-agent) trong ngân sách tác vụ. Không cho Agent tự mở rộng quyền, gọi chéo nhau hoặc lấy toàn bộ V10.
 2. **Khi nhận `PolicyAnswer`.** `resolved` dẫn tới mục do bộ tra cứu tất định chọn trong `PolicySnapshot` đã công bố và đúng hiệu lực. `candidate` chỉ cho xem nguồn chờ thẩm định. `conflict` chuyển xung đột cho người có thẩm quyền. `insufficient` chỉ ra nguồn còn thiếu. `denied` dừng truy cập và không tiết lộ tài liệu. Hết thời gian thì giữ kết quả độc lập đã có và chặn riêng quyết định thiếu căn cứ. Không tự gửi lại cùng câu hỏi cho đến khi có dữ kiện mới.
 3. **Khi cần nguồn mới.** Thiếu dữ kiện giao dịch thì chuyển C03/C04. Thiếu nguồn công khai thiết yếu thì S08 chỉ yêu cầu S09 tra khi đã bật và C11 cho phép. S10 lập `PolicyChangeProposal` kèm danh sách ảnh hưởng dự kiến để người có quyền xem xét. Nếu được tiếp nhận, C12 S01 lập `PolicyChangeSet` để kiểm theo S06. Đề xuất chưa làm đổi trạng thái hồ sơ. Theo dõi nguồn công khai định kỳ là bước phát triển sau.
-4. **Sau phát hành.** Dùng `PublicationReceipt` đã ghi của C12 theo §5, không tạo sự kiện chính sách mới. Chống lặp theo phiên bản kích hoạt, phạm vi và đối tượng cần xét. Đổi quyền hưởng thì C02 đánh giá lại theo kỳ liên quan, C03/C04 kiểm kết luận và câu hỏi phụ thuộc. Đổi thủ tục gửi thì C05/C06 và C11 kiểm bản đang trình. Đổi điều kiện thử thì C07/C08 kiểm lại. C14 xem lại mục phụ thuộc, C13 làm mới phần liên quan. Không chuyển chữ ký sang bản thay đổi trọng yếu, tự gửi hồ sơ hay tự mở lại toàn bộ vụ đã đóng.
+4. **Sau phát hành.** Dùng `PublicationReceipt` đã ghi của C12 theo §5, không tạo sự kiện chính sách mới. Chống lặp theo phiên bản kích hoạt, phạm vi và đối tượng cần xét. Đổi quyền hưởng thì C02 đánh giá lại theo kỳ liên quan, C03/C04 kiểm kết luận và câu hỏi phụ thuộc. Đổi thủ tục gửi thì C05/C06 và C11 kiểm bản đang trình. Đổi điều kiện thử thì C07 kiểm lại. C14 xem lại mục phụ thuộc, C13 làm mới phần liên quan. Không chuyển chữ ký sang bản thay đổi trọng yếu, tự gửi hồ sơ hay tự mở lại toàn bộ vụ đã đóng.
 
 **MVP vận hành đích.** Trong thử nghiệm thực tế, nhận biên nhận sau khi phát hành, xử lý cả mốc đến hiệu lực trong tương lai và kiểm lại ngay tại điểm dùng bằng giờ hệ thống đáng tin cậy. Lưu tiến độ bền vững để tiếp tục sau gián đoạn. Nếu bỏ lỡ biên nhận, đối chiếu với phiên bản kích hoạt hiện hành, xử lý bù và đo độ trễ tới lúc hồ sơ được kiểm lại. Không chờ lượt kiểm định kỳ để chặn bản bị thu hồi. MVP hiện tại chưa chứng minh đường xử lý này.
 
@@ -338,11 +338,11 @@ Ghi receipt và task đầu tiên trong cùng ranh giới bền, hoặc ghi inte
 |---|---|---|
 | `DataSnapshotReady` | Event — C01 | C02 evaluate từ snapshot usable đã commit theo scope/mode. Không route trực tiếp sang C04: câu hỏi hiện hữu chỉ recheck gián tiếp qua release C02 (`FindingsPublished`/`FindingChanged`) (V4-05). |
 | `ReconcileRequested` | Command — merchant qua C13 | C02 evaluate theo scope/`as_of` được phép; accept/deny và dedupe trước work, không mặc định ingest lại. |
-| `FindingsPublished` | Event intent — C02 | C13 refresh/đọc task sẵn có; C06/C05 recheck case/plan đủ điều kiện, C07/C08 recheck baseline theo dependencies, C11 đọc refs theo scope; C04 recheck câu hỏi hiện hữu nếu affected dependencies giao nhau. Không enqueue episode. |
+| `FindingsPublished` | Event intent — C02 | C13 refresh/đọc task sẵn có; C06/C05 recheck case/plan đủ điều kiện, C07 recheck baseline theo dependencies, C11 đọc refs theo scope; C04 recheck câu hỏi hiện hữu nếu affected dependencies giao nhau. Không enqueue episode. |
 | `VerificationRequired` | Event intent — C02 | Route task mới/đổi `task_version` qua `VerificationTaskBinding` tới C03 hoặc C04 trực tiếp; C11 kiểm scope quyền, C13 chỉ đọc projection. |
 | `EvidenceProposed` | Event — C03 | Pin exact proposal/task và `ClaimRef` C03 §7 cho C02 kiểm field/basis; C11 kiểm/audit. |
 | `HumanDecisionRecorded` | Event — C04 | C02 đánh giá lại decision có provenance; C11 audit, C13 refresh question/decision theo quyền. Không thay approval; unresolved không lặp hỏi. |
-| `FindingChanged` | Event intent — C02 | C06 recheck binding; C05 replan khi được route, C07/C08 recheck deps, C11 recheck gate, C13 refresh, C04 recheck câu hỏi hiện hữu theo affected dependencies. Không suy event từ đổi `release_id` hay tự gọi AI. |
+| `FindingChanged` | Event intent — C02 | C06 recheck binding; C05 replan khi được route, C07 recheck deps, C11 recheck gate, C13 refresh, C04 recheck câu hỏi hiện hữu theo affected dependencies. Không suy event từ đổi `release_id` hay tự gọi AI. |
 | `VerifiedDraftCandidate` | Command nội bộ — C05 | C10 gọi C11 validate exact digest trước commit Z5; chưa phải plan hay event. |
 | `ResolutionPlanProposed` | Event — C05, hậu commit Z5 | C06 bind exact plan/pass refs và currentness; C11 chỉ đối chiếu/audit, C13 refresh projection. |
 | `ApprovalRecorded` | Event — C11 | C10 lấy `GateDecision` C11 theo exact action binding đưa vào `gate_decisions_by_action[]` của C06 (V4-01); C06 đọc exact records/gate, C13 refresh; event không tự bàn giao. |
@@ -351,13 +351,13 @@ Ghi receipt và task đầu tiên trong cùng ranh giới bền, hoặc ghi inte
 | `OutcomeEvidenceReceived` | Event — C01 duy nhất, hậu commit evidence Z1 | Route C02 qua `outcome_evidence_inputs[]` §5/C02 §7; C06 theo dõi, C11 audit. Không chờ snapshot với evidence-only; chứng từ answer đi C04. |
 | `OutcomeVerified` | Event intent — C02 | Pin `OutcomeEvaluation`; C06 close/reopen, C05 replan phần mở, C07 tìm cơ hội phòng ngừa, C11/C13 đọc scoped refs. Không gọi lại C02 trên input cũ. |
 | `GoalsOrConstraintsChanged` | Intent theo xác nhận merchant qua C13, phát qua C10 sau commit Z8 | C07 tạo lại kịch bản liên quan với C08 theo `MerchantContext` đã commit; không sửa historical baseline. |
-| `StrategySelected` | Event — C10 theo quyết định merchant qua C13 | Tách command chọn với event hậu commit `StrategySelection`; C07/C08/C13 đọc refs, C11 guard quyền/version. Không phải rollout, approval hay handoff. |
-| `NewMonitoringData` | Event — C01 | Điều phối C02 khi cần post-release; giữ pending đến đủ `RolloutRecord`, baseline/selection và committed post-release. Route C07/C08, C13 chỉ đọc projection; không suy rollout từ thứ tự event. |
+| `StrategySelected` | Event — C10 theo quyết định merchant qua C13 | Tách command chọn với event hậu commit `StrategySelection`; C07/C13 đọc refs, C11 guard quyền/version. Không phải rollout, approval hay handoff. |
+| `NewMonitoringData` | Event — C01 | Điều phối C02 khi cần post-release; giữ pending đến đủ `RolloutRecord`, baseline/selection và committed post-release. Route C07, C13 chỉ đọc projection; không suy rollout từ thứ tự event. |
 | `KnowledgeUpdated` | Event — C14 sau commit Z11 | Route C13 refresh. Không route C05/C07 lập lại plan; tri thức mới dùng ở lượt chạy sau. |
 | Gọi C14 | Sau commit `FindingsPublished`, `FindingChanged`, `HumanDecisionRecorded`, `HandoffRecorded`, `OutcomeVerified`, `GoalsOrConstraintsChanged`, `StrategySelected`, `ResolutionPlanProposed`, `EvidenceProposed`, PolicySnapshot mới | Truyền exact committed refs; idempotent theo (merchant, ref, version). C14 lỗi không chặn luồng chính. |
 | `ConfirmKnowledge` / `RejectKnowledge` / `AddBusinessNote` / `EscalateAlert` | Command — người dùng qua C13 | C11 kiểm quyền (A01.5) rồi gọi C14 commit Z11. |
 | `RecordDisposition` | Command — merchant qua C13 | C11 author Z9; lưu intent cùng commit Z9, enqueue C02 sau commit theo §5. Không tạo event L1. |
-| `RecordRollout` | Command — merchant qua C13 | C10 ghi Z7c sau C11 guard, C07/C08 đọc exact `RolloutRecord`; có thể giải phóng pending monitoring. |
+| `RecordRollout` | Command — merchant qua C13 | C10 ghi Z7c sau C11 guard, C07 đọc exact `RolloutRecord`; có thể giải phóng pending monitoring. |
 | `VerificationAnswer` / `DocumentSubmission` / `HumanQuestion` | Input lần lượt từ C13 / C04 / C03 | C10 route C04 / C01 / C04 theo scope; không phải ba event mới. |
 
 `HandoffRecorded` thuộc C06; `StrategySelected` là intent C10 author theo lựa chọn merchant đã xác thực. C10 chỉ dispatch intent sau commit; C09 lưu outbox, không author event nghiệp vụ.
@@ -446,7 +446,7 @@ Phiếu R17 bị nhận hai lần khi đổi ca và có báo có muộn. Chỉ x
 |---|---|---|
 | 1 | Message/route registry, authority, typed envelopes, causal/operation keys | C01–C09/C11–C13; freeze route table và permission matrix |
 | 2 | Publication transaction, outbox/inbox, checkpoints, receipt lookup và crash recovery | C09/C02; test cut points trước tích hợp agent |
-| 3 | Dependency binding, version/currency guard và invalidation triggers | C02/C05/C06/C07/C08/C09/C11/C12; test race approval/handoff và historical isolation |
+| 3 | Dependency binding, version/currency guard và invalidation triggers | C02/C05/C06/C07/C09/C11/C12; test race approval/handoff và historical isolation |
 | 4 | Runtime state, budget ledger, timeout/fencing, backoff, stop và resume | C03/C04/C05/C07/C11; chọn caps bằng benchmark, test vòng lặp và late result |
 | 5 | WorkflowStatus projection, errors, dead-letter/redrive và UI | C09/C11/C13; kiểm wording, scope và giữ release ở nhánh lỗi |
 | 6 | End-to-end scenarios, sequence diagrams, README Testing và video | Case §7–§8, overview §17–§18; chỉ báo kết quả khi chạy trên commit nghiệm thu |
@@ -454,6 +454,16 @@ Phiếu R17 bị nhận hai lần khi đổi ca và có báo có muộn. Chỉ x
 Test scope/authority và trace từ bước đầu; không đợi UI hoặc agent hoàn thiện. Không chọn hạ tầng trước khi chốt semantics và điểm lỗi.
 
 ## 12. Open decisions & cross-component sync
+
+**20/12/2026 · Kế toán gửi cải tiến cho chủ.** [Luồng C10](../../src/backend/orchestrator/suggestions.py) nhận `POST /api/merchants/{id}/recommendations/suggest`. Chỉ kế toán của cửa hàng được `send` một phương án đã kiểm tra. Chỉ chủ được `seen`. C10 xác minh lại vai, cửa hàng, kỳ dữ liệu, đề xuất và phạm vi cho phép ở thời điểm ghi. Lặp lại cùng yêu cầu trả về trạng thái hiện có. Không cho đổi người gửi hoặc ghi đè lời nhắn. Nhật ký ghi `improvement_sent` và `improvement_seen`, không lưu lời nhắn vào audit. Cả hai thao tác không tạo chữ ký, giao việc, chọn chiến lược hay bắt đầu thử nghiệm.
+
+**20/12/2026 · [Improve and Prevent](../quality/improve-and-prevent.md).** C10 cung cấp cho C07 đúng một hàm chỉ đọc `policy_agent.improvement.answer`. Mỗi lô câu hỏi gắn với cửa hàng, kỳ, kênh, phương thức, đối tác. Khi điều tra, phản hồi của người kiểm tra hoặc chính sách đổi, bản đề xuất cũ cần được kiểm tra lại.
+
+**20/12/2026 · Nguyên nhân lặp lại.** C10 đối chiếu nhóm C02 với hồ sơ điều tra, kiểm tra chính sách và chuyển thống kê cho C07. Một hồ sơ kế toán có thể bao phủ nhiều đơn. Các kết luận điều tra khác kỳ, khác phạm vi, bị phản đối hoặc còn thiếu kết quả kiểm duyệt không được dùng làm xác nhận nguyên nhân. Chi tiết ở [Improve and Prevent](../quality/improve-and-prevent.md).
+
+**20/12/2026 · B02.** Lệnh giao việc lưu `RecommendationAssignment` Z7c theo cửa hàng và việc C07. Chỉ chủ giao cho chính mình hoặc kế toán cùng cửa hàng. Lệnh độc lập với chọn phương án, bắt đầu thử nghiệm và duyệt chi. MVP tiếp nhận `NewMonitoringData` khi nhập nguồn trên thử nghiệm đã xác nhận, kiểm tra bản chọn cùng phiên bản thử nghiệm tại lúc ghi nguồn và cho phép đọc lại để khôi phục phép đo của bản chốt đang dùng. Chưa xử lý ngược các nguồn có trước mốc xác nhận. Xem [kiểm thử](../quality/owner-review.md).
+
+**Thay đổi 20/12/2026.** Định tuyến thay đổi mục tiêu, lựa chọn và dữ liệu theo dõi tới C07 một lần. Mã C08 trong lịch sử chỉ phép tính bên trong C07. Z7c vẫn tách chọn và áp dụng.
 
 **17/12/2026 · [Cập nhật bản web](../reviews/finora-2026-12-17/product-upgrades.md).** Theo dõi triển khai và thời gian thực hiện theo cửa hàng, kênh, lựa chọn đã lưu và phiên bản. Chỉ chủ xác nhận thay đổi thực tế. Kế toán xem cùng số liệu.
 
@@ -574,6 +584,10 @@ Lần 3:
 ### Sửa đổi 15/12/2026 · Policy Agent [vNext]
 
 Đồng bộ [C12 S08–S10](c12-policy-capability-catalog.md#policy-agent) và C11. Gọi theo công việc, dùng biên nhận hiện có để điều phối kiểm lại từng phụ thuộc. Theo [tổng quan v1.4](../finora-system-overview.md), đây là yêu cầu cho bản đích, chưa nghiệm thu trên MVP hiện tại.
+
+### Sửa đổi 20/12/2026 · Dùng chung lượt phân tích đang chạy
+
+C10 gộp yêu cầu khởi động, mở trang và tính lại khi cùng cửa hàng, bản chốt, phiên mục tiêu và chính sách kiểm. Đổi mục tiêu rồi quay về giá trị cũ vẫn tạo phiên mới, nên lượt trước không được công bố thay thế. Kiểm tra trạng thái không khởi chạy mô hình. [Kiểm thử C07](../../tests/backend/prevention/test_fast_prevention.py) bao gồm hai lượt mở đồng thời và thử lại một kênh bị gián đoạn.
 
 ## 13. Sources & review limitations
 

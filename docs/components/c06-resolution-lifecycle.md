@@ -496,6 +496,8 @@ L4 mới chọn lưu trữ, scheduling, schema/transport và cách triển khai.
 
 ## 12. Open decisions & cross-component sync
 
+**Thay đổi 20/12/2026.** Khi chốt biên nhận, C06 khôi phục trạng thái hồ sơ, nhật ký và sự kiện từ cùng mốc công bố. Thông báo của đối tác chưa đủ để ghi tiền về. Chữ ký cũ mất hiệu lực khi đổi bản.
+
 **17/12/2026 · [Cập nhật bản web](../reviews/finora-2026-12-17/product-upgrades.md).** Phân công theo hồ sơ và bàn giao theo ca có người nhận, thời hạn và lịch sử phiên bản. Khi nhiều biên nhận chuyển trạng thái, mở lại đúng phần chưa hoàn đã có bằng chứng thất bại và không còn khoản chờ.
 
 **17/12/2026.** C06 chuyển phiên dữ liệu hiện hành cho C11 ở hai lượt ký. Bàn giao hoàn tiền mô phỏng kiểm tra lại và lưu phiếu tra soát cùng giao dịch gốc trong gói đã duyệt. Xuất hồ sơ không kích hoạt chuyển trạng thái hoặc bàn giao.
@@ -599,6 +601,10 @@ Lần 3:
 ### Sửa đổi 17/12/2026 — Kiểm tra đề xuất trước khi duyệt
 
 C06 kiểm trạng thái giữ phiếu ở lần bàn giao đầu. Thử lại khi đã có biên nhận dùng lại biên nhận cũ. Với đề xuất `no_action` bị giữ, hồ sơ chuyển sang `reopened` để kế toán xem lại. Với `wait_and_recheck`, lịch kiểm tra vẫn được duy trì. [Phạm vi và kiểm thử](../reviews/finora-2026-12-17/live-results.md).
+
+### Sửa đổi 20/12/2026 · Truy chứng từ của phản hồi
+
+Khi kế toán ghi phản hồi trong giao diện, C06 lưu mã bàn giao, phiên đề xuất, bản chốt và các tham chiếu đã có. Kế toán có thể chỉ định một dòng ghi Có đã phân bổ cho đúng hồ sơ. C06 kiểm lại liên kết theo C02 và khóa ghi theo phiên. Nếu chứng từ được điều chỉnh, C13 đánh dấu cần kiểm lại. Với phản hồi chưa chỉ định dòng, C13 hiển thị chứng từ hiện tại của cùng lượt bàn giao để người mới đối chiếu. Ghi Có cấp lô không phân chia tự động cho từng đơn. Tiến độ không ghi nhận tiền hoặc đóng hồ sơ.
 
 ## 13. Sources & review limitations
 

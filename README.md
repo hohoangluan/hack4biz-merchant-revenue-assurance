@@ -4,9 +4,18 @@ Một đơn 931.000 đ bị thu hai lần. Lô quyết toán khớp sao kê đ�
 
 **Hack4Biz S1 · Vòng 2 · Chủ đề 2** · Đã tích hợp Policy Agent v2 và kho dữ liệu theo cửa hàng.
 
-**Mở nhanh** · [Tải hợp đồng PDF và xem trích dẫn](docs/examples/policy/README.md) · [Bộ tệp Excel và CSV](docs/examples/merchant-import/README.md) · [Phạm vi kiến trúc v2 đã chạy](docs/architecture/implementation-map.md#policy-now)
+Chủ cửa hàng mở **Cải tiến vận hành** để xem nguyên nhân lặp lại, số tiền bị ảnh hưởng và cách cải thiện. Thẻ ghi **Đề xuất AI** khi giải pháp đã qua kiểm tra cho đúng nguyên nhân. **Xem phân tích** có cách đo kết quả và [so sánh phí riêng với VPBank](docs/quality/vpbank-fee-comparison.md). Xem thêm [thời gian chuẩn bị đề xuất](docs/quality/prevention-latency.md) và [thử nghiệm đọc chứng từ](docs/quality/ai-time-study.md).
 
-Trong **Nguồn dữ liệu**, kế toán thả tệp vào **Hợp đồng** hoặc **Dữ liệu**. Hệ thống tự đọc PDF, giữ tệp gốc theo cửa hàng, nhận diện bảng tính và đối chiếu từng đơn. Để đọc trang quét tiếng Việt, chạy `python scripts/setup_policy_ocr.py --install --download` một lần. Dùng tài liệu giả lập khi thử.
+**Mở nhanh** · [Hồ sơ 11 mục](docs/submission/index.html) · [Tải hợp đồng PDF và xem trích dẫn](docs/examples/policy/README.md) · [Bộ tệp Excel và CSV](docs/examples/merchant-import/README.md) · [Phạm vi kiến trúc v2 đã chạy](docs/architecture/implementation-map.md#policy-now)
+
+Trong **Nguồn dữ liệu**, kế toán thả tệp vào **Hợp đồng** hoặc **Dữ liệu**. Hệ thống tự đọc PDF, giữ tệp gốc theo cửa hàng, nhận diện bảng tính và đối chiếu từng đơn. Để đọc trang quét tiếng Việt, chạy `python scripts/setup_policy_ocr.py --install --download` một lần. Dùng [PDF mẫu](docs/examples/policy/contract-mixed-demo.pdf) ở MCH-011. Sau khi tải, cuộn PDF cạnh bản điện tử. Bấm vào từng dòng hoặc ô bảng để sửa tại chỗ và so với vùng sáng trên ảnh gốc. Chọn **Cần rà** để đến từng số, ngày, điều kiện và vùng hai bộ đọc chưa thống nhất. Phải xác minh riêng từng vùng. Nháp tự lưu ở máy chủ. Chọn **Lịch sử** để đối chiếu hai phiên bản. Có thể tải TXT. Đánh dấu đã so và lưu toàn bộ một lần. Đổi sang chủ cửa hàng khác người nhập để xác nhận tại Nguồn dữ liệu → Hợp đồng. Thao tác không tự đổi số tiền hay thời hạn. [Xem ảnh giao diện và giới hạn đo OCR](docs/quality/role-gap-closure.md).
+
+Để đối chiếu độc lập các vùng quét, chạy thêm `python -B scripts/setup_second_ocr.py --install --download` trước khi tải PDF. Thiếu lượt đọc thứ hai thì cần xác minh thủ công các vùng quét. Mặc định đọc ảnh cục bộ. Tùy chọn `FINORA_OCR_GEMMA=1` ở môi trường máy chủ cho phép gửi **ảnh vùng điều khoản** đến dịch vụ HTTPS cấu hình bằng `UIT_API_BASE_URL`, `UIT_API_MODEL=gemma-4-26b` và `UIT_API_KEY` khi mở đối chiếu OCR. Chỉ bật ở nơi được phép xử lý các ảnh đó. Nếu dịch vụ lỗi, tiếp tục đối chiếu bản gốc cục bộ. Không đổi model của các Agent.
+
+Khi máy chủ có cấu hình Cloudflare, chọn một dòng quét rồi bấm **Đọc vùng qua Cloudflare** để gửi ảnh riêng của vùng đó cho Gemma 26B. Chỉ dùng khi được phép gửi ảnh ra ngoài. Đặt `FINORA_OCR_CLOUDFLARE=0` để tắt.
+So gợi ý với PDF gốc trước khi sửa và xác nhận. [Xem cấu hình, ảnh giao diện và kết quả trên 16 ảnh giả lập](docs/quality/cloudflare-ocr.md).
+
+[Đối chiếu 31 góc nhìn và tám bài thử bổ sung](docs/quality/role-feedback.md) · [Cách thử ẩn nhãn với kế toán](docs/quality/role-feedback.md#thử-với-kế-toán)
 
 ## Hồ sơ theo mục 8 của đề
 
@@ -18,11 +27,11 @@ Trong **Nguồn dữ liệu**, kế toán thả tệp vào **Hợp đồng** ho�
 | 4 | [Use Cases & User Stories](docs/brd/brd.md#use-cases) · BRD §§13–14 |
 | 5 | [Màn hình theo vai trò](docs/submission/ui/README.md) |
 | 6 | [Điều tra](docs/submission/diagrams/sequence-investigation.svg) · [Duyệt và bàn giao](docs/submission/diagrams/sequence-recovery.svg) · [Chủ doanh nghiệp](docs/submission/diagrams/sequence-owner.svg) |
-| 7 | [Đặc tả API](docs/submission/api-spec.md) · 77 thao tác HTTP khi bật demo |
+| 7 | [Đặc tả API](docs/submission/api-spec.md) · 97 thao tác HTTP khi bật demo, gồm 4 thao tác phiên |
 | 8 | [Prompt, công cụ và kiểm soát](docs/submission/prompt-engineering.md) |
 | 9 | [Mã nguồn](src/) · [Khởi chạy](scripts/run_services.py) |
 | 10 | README này · [Testing](#testing) |
-| 11 | Video và phụ đề nộp riêng qua form, cùng commit ứng dụng · [Kịch bản](docs/submission/video/script.md) |
+| 11 | Xem `finora-demo.mp4` và phụ đề `finora-demo.srt` trong bộ bàn giao. Đối chiếu mã Git trên phim với bản nộp. |
 
 ## Chạy đúng bản nộp
 
@@ -81,6 +90,10 @@ Chọn **Nguyễn Thu Mai** (ACC-MAI) để mở hồ sơ kế toán. Đăng xu�
 
 Chỉ chạy thử trên máy cục bộ với dữ liệu giả lập. Dùng SSO/OIDC và kiểm định phân quyền trước khi xử lý dữ liệu thật. Xem [cấu hình mẫu](.env.example). Đặt biến trong môi trường tiến trình, không đưa khóa vào tệp theo dõi bằng Git.
 
+## Kiểm tra bản bàn giao
+
+Đối chiếu `git rev-parse HEAD` với SHA trên form, tag (nếu có) và khung đầu phim trước khi dùng làm bằng chứng. Phim cũ chỉ minh họa bản trước. Đặc biệt, ORD-00655 đang **xin căn cứ, được đòi 0 đ**. Trạng thái web sẵn sàng không đảm bảo từng hồ sơ đã qua kiểm duyệt. Xem tiến độ theo cửa hàng, sau đó kiểm tra đúng phiên trong hồ sơ. Khi chưa có kết quả kiểm độc lập hợp lệ, vẫn xem được chứng từ và chưa thể ký.
+
 ## Testing
 
 **Phân quyền theo cửa hàng.** Lê Hà mở **Phân quyền**, chọn **Phạm Minh Khoa** rồi kiểm tra các cửa hàng đã giao. Chọn **Cấp quyền** tại MCH-025 và xác nhận. Khoa tải lại trang để thấy cửa hàng mới. Lê Hà có thể **Thu hồi** tại cùng dòng. Phiên Khoa cũ không còn đọc được cửa hàng này ở yêu cầu kế tiếp. Chỉ cấp vai trò kế toán hiện hành, bao gồm quyền tham gia duyệt khi đúng quy tắc. Không chuyển quyền chủ hoặc quyền đồng ý sử dụng dữ liệu. [Đặc tả](docs/submission/api-spec.md) và [bài thử trên DB demo riêng](tests/frontend/store-access-browser.py).
@@ -102,12 +115,12 @@ Sau khi đăng nhập, mở các đường dẫn tương đối dưới đây tr
 
 ### Hai cửa hàng của chủ Lê Hà
 
-Chọn **Dòng tiền → 28 ngày qua**, sau đó **Cải tiến vận hành → Xem phương án → Phương án VPBank**. Các số dưới đây là mốc kiểm trên DB mới khi AI tắt, trước khi chọn chiến lược.
+Chọn **Dòng tiền → 28 ngày qua**, sau đó **Cải tiến vận hành → Xem phân tích**. Các số dưới đây là mốc kiểm trên DB mới khi AI tắt, trước khi chọn chiến lược.
 
 | Cửa hàng | Dòng tiền 05/11–02/12 | Kết quả và lựa chọn VPBank |
 |---|---|---|
-| MCH-011 · Denim Dust Studio · `/?shop=MCH-011#owner` | Doanh số 21.090.000 đ, đã về 16.239.675 đ, trong hạn 3.614.346 đ. Thẻ phải hoàn đến ngày chốt còn 1.854.000 đ trên hai đơn. | Shopee · `/?shop=MCH-011#owner-prevention/SHOPEE/plan` giữ, 1/11 đơn cần kiểm tra. TikTok giữ. EcomPay chỉ có thể phục vụ thanh toán riêng, không thay ký quỹ của sàn. Website giữ kênh, thử kiểm phiên bản biểu phí MoMo theo ngày hiệu lực (2/7 đơn, lệch sổ 4.264 đ). |
-| MCH-018 · Organic Góc Bếp · `/?shop=MCH-018#owner` | Doanh số 3.326.000 đ, đã về 1.802.268 đ, trong hạn 1.511.869 đ. Bảy đơn còn thiếu cần kiểm tra đến ngày chốt, tổng 1.853.890 đ. | Website · `/?shop=MCH-018#owner-prevention/WEB/plan` giữ kênh, thử so phí vận chuyển khách trả với dòng bán hàng. Nhóm OnePay lệch 70.000 đ trên 2/8 đơn. So EcomPay cho thanh toán web. Tại quầy, nhóm đang xem là 9 đơn tiền mặt, giữ cách thu, kiểm đếm cuối ca. |
+| MCH-011 · Denim Dust Studio · `/?shop=MCH-011#owner` | Doanh số 21.090.000 đ, đã về 16.239.675 đ, trong hạn 3.614.346 đ. Thẻ phải hoàn đến ngày chốt còn 1.854.000 đ trên hai đơn. | Website · MoMo dùng sai biểu phí ở 2/7 đơn thuộc hai lô, lệch chi phí 4.264 đ. Đề xuất tính theo ngày hiệu lực. Sự cố đơn lẻ ở Shopee và TikTok vẫn nằm ở phần tài chính. |
+| MCH-018 · Organic Góc Bếp · `/?shop=MCH-018#owner` | Doanh số 3.326.000 đ, đã về 1.802.268 đ, trong hạn 1.511.869 đ. Bảy đơn còn thiếu cần kiểm tra đến ngày chốt, tổng 1.853.890 đ. | Website · `/?shop=MCH-018#owner-prevention/WEB/plan` có 2/8 đơn OnePay thiếu 70.000 đ ở hai lô. Đề xuất tách phí giao hàng trên bảng kê. Kịch bản riêng về phí thẻ cho thấy mức giảm 17.653 đ nếu cả tám giao dịch đều dùng ghi nợ Napas tại Việt Nam, trước thuế, phí định kỳ và chuyển đổi. |
 
 Kỳ tổng hợp của kênh MCH-011 là 02/09–02/12, MCH-018 là 01/09–01/12. Chỉ so các nhóm tương đồng. `process_change` là đổi quy trình, có thể vẫn giữ kênh. Với cả hai website, chỉ cân nhắc EcomPay khi thử trên cùng nhóm khách cho thấy tổng phí sau tích hợp thấp hơn hoặc tiền về sớm hơn, vẫn khớp được từng đơn. Chưa có báo giá hay SLA VPBank. Không gán phí của nhà cung cấp hiện tại cho VPBank. Tiền mặt không phải dịch vụ xử lý thanh toán bên thứ ba.
 
