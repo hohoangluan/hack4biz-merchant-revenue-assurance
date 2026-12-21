@@ -1,0 +1,312 @@
+"""Build a local, auditable judge bundle without staging, publishing or reading .env.
+
+Requires markdown-it-py (3 or 4). Video verification additionally needs ffprobe.
+Example: python -B scripts/package_submission.py --commit <sha> --video film.mp4 --subtitles film.srt
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import html
+import json
+import posixpath as path
+import re
+import subprocess
+import tempfile
+from io import BytesIO
+from pathlib import Path, PurePosixPath
+from urllib.parse import quote, unquote, urlsplit
+from xml.etree import ElementTree as ET
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
+
+from markdown_it import MarkdownIt
+
+ROOT = Path(__file__).resolve().parents[1]
+SUB = "docs/submission/"
+ENTRY = SUB + "index.html"
+OFFICE = ("finora-project-overview.pptx", "finora-brd.docx", "financial-model.xlsx")
+CORE = {"README.md", "docs/brd/brd.md", "docs/quality/role-gap-closure.md",
+        *(SUB + f for f in ("README.md", "ui/README.md", "prompt-engineering.md",
+                           "api-spec.md", "evaluation.md"))}
+# Do not include live video or build artefacts in the Git archive.
+BLOCK = re.compile(r"(?i)(?:^|/)(?:\.env(?!\.example$)[^/]*|\.git|\.venv|\.cache|var|__pycache__|"
+                   r"node_modules|\.claude|\.codex|H4B S1_Round 2_Topic 2_dataset)(?:/|$)|"
+                   r"\.(?:log|sqlite.*|db|pem|pfx|key|pyc|mp4|srt|webm|mov)$|"
+                   r"^docs/submission/(?:archive|deck-v2|deck/shots|video/frames|slides-preview|pitch)/|"
+                   r"^docs/submission/(?:ui/[^/]+\.png|evaluation/(?:outputs\.csv|run\.json))$")
+SECRET = re.compile(rb"(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{55,}|"
+                    rb"AIza[A-Za-z0-9_-]{32,}|sk-[A-Za-z0-9_-]{32,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|"
+                    rb"(?i:[a-z]:[\\/]Users[\\/][^\\/\s]+[\\/]|file:/{3}home/[^/]+/))")
+REF = re.compile(r'(?P<start>(?:href|src)="|url\()(?P<url>[^")]+)(?P<end>["\)])')
+DIAGRAMS = ("business-flow-as-is", "business-flow-to-be", "sequence-investigation",
+            "sequence-owner", "sequence-recovery")
+
+
+def require(check, message):
+    if not check:
+        raise ValueError(message)
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT)
+
+
+def snapshot(commit):
+    require(re.fullmatch("[0-9a-fA-F]{7,40}", commit), "Pass a Git commit hash")
+    sha = git("rev-parse", "--verify", commit + "^{commit}").decode().strip()
+    entries = {}
+    for line in git("ls-tree", "-rz", sha).split(b"\0"):
+        if not line:
+            continue
+        fields, name = line.split(b"\t", 1)
+        mode, kind, blob = fields.split()
+        name = name.decode()
+        require(kind == b"blob" and mode in (b"100644", b"100755"), f"Not a file: {name}")
+        require(not BLOCK.search(name), f"Excluded path in Git snapshot: {name}")
+        entries[name] = (mode, blob)
+    require(len({n.casefold() for n in entries}) == len(entries), "Case-insensitive name collision")
+    # Read the unmodified Git blobs. Windows Git archive can apply core.autocrlf.
+    request = b"".join(blob + b"\n" for _, blob in entries.values())
+    stream = BytesIO(subprocess.check_output(["git", "cat-file", "--batch"], cwd=ROOT, input=request))
+    files = {}
+    for name, (_, expected) in entries.items():
+        oid, kind, size = stream.readline().split()
+        require(oid == expected and kind == b"blob", f"Missing blob: {name}")
+        data = stream.read(int(size))
+        require(len(data) == int(size) and stream.read(1) == b"\n", f"Incomplete blob: {name}")
+        files[name] = data
+    return sha, files, {n for n, (mode, _) in entries.items() if mode == b"100755"}
+
+
+def validate(files):
+    required = CORE | {ENTRY, SUB + "diagrams/index.html", SUB + "finora-deck.html",
+                       "scripts/run_services.py", "pyproject.toml", ".env.example"}
+    require(not required.difference(files), f"Missing: {sorted(required.difference(files))}")
+    for name, data in files.items():
+        require(not BLOCK.search(name) and not SECRET.search(data), f"Check sensitive material: {name}")
+    env = files[".env.example"].decode("utf-8-sig")
+    require(not re.search(r"(?im)^\w*(?:KEY|TOKEN|PASSWORD|SECRET)\w*\s*=[ \t]*[^\s#]", env),
+            "Non-empty credential in .env.example")
+    for file in OFFICE:
+        with ZipFile(BytesIO(files[SUB + file])) as z:
+            require(z.testzip() is None, f"Corrupt Office file: {file}")
+            props = ET.fromstring(z.read("docProps/core.xml"))
+            for tag in ("creator", "lastModifiedBy"):
+                require(props.findtext("{*}" + tag) in (None, "", "Finora"), f"Metadata: {file}/{tag}")
+            for n in z.namelist():
+                if n.endswith((".xml", ".rels")):
+                    require(not SECRET.search(z.read(n)), f"Check paths in {file}/{n}")
+            if file.endswith("pptx"):
+                slides = ET.fromstring(z.read("ppt/presentation.xml")).findall(".//{*}sldId")
+                require(len(slides) == 10, "Expected 10 slides")
+                for i in range(1, 11):
+                    require(f"ppt/slides/slide{i}.xml" in z.namelist(), f"Missing slide {i}")
+            if file.endswith("docx"):
+                text = "".join(ET.fromstring(z.read("word/document.xml")).itertext())
+                require(all(x in text for x in ("UC-A", "UC-B", "UC-C", "UC-D", "Không hành động",
+                                               "20%", "50%", "NPV")), "BRD coverage")
+    for name in DIAGRAMS:
+        base = SUB + "diagrams/" + name
+        root = ET.fromstring(files[base + ".svg"])
+        require(root.tag.endswith("svg") and root.get("viewBox"), f"Invalid SVG: {name}")
+        require(files[base + ".png"].startswith(b"\x89PNG") and files[base + ".mmd"], f"Missing diagram: {name}")
+    for order in ("ORD-00047", "ORD-00373", "ORD-02186", "ORD-00655"):
+        for file in ("README.md", "docs/brd/brd.md", ENTRY, SUB + "prompt-engineering.md"):
+            require(order in files[file].decode(), f"{order} missing from {file}")
+
+
+STYLE = """
+body{max-width:1120px;margin:auto;padding:22px 4%;font:16px/1.62 Segoe UI,sans-serif;color:#29221c;
+background:#fffdfa;overflow-wrap:anywhere}a{color:#075e53;text-underline-offset:3px}
+h1,h2,h3{line-height:1.28}h1{font-size:clamp(26px,3.2vw,38px)}h2{margin:38px 0 16px;padding-top:20px;
+border-top:1px solid #d8ccbe}h3{margin-top:28px}h2:target,h3:target,:target{background:#fff0cd}
+nav{border-bottom:1px solid #d8ccbe;padding:0 0 14px}nav a{display:inline-block;margin-right:26px}
+code,pre{font:14px/1.55 Consolas,monospace;background:#f3efe8}pre,blockquote{padding:12px;overflow:auto}
+blockquote{border-left:3px solid #bf5a29;background:#f9f4ee}img{max-width:100%}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:10px 12px;vertical-align:top;text-align:left;border-bottom:1px solid #e4dbcf;min-width:115px}
+th{background:#23483d;color:white}tr:nth-child(even){background:#f7f4ee}
+details{background:#f4efe7;padding:12px 20px}summary{cursor:pointer;font-weight:bold}
+pre span:target{display:inline-block;width:100%}pre span a{display:inline-block;min-width:4ch;margin-right:16px}
+@media print{nav,summary{display:none}table{font-size:10pt}tr{break-inside:avoid}.scroll{overflow:visible}}
+"""
+
+
+def frame(title, content, location, original):
+    start = path.relpath("index.html", path.dirname(location)) + "#documents"
+    source = quote(path.relpath("source/" + original, path.dirname(location)))
+    return (f'<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" '
+            f'content="width=device-width,initial-scale=1"><title>{html.escape(title)} · Finora</title>'
+            f'<style>{STYLE}</style><nav><a href="{start}">← Hồ sơ Finora</a>'
+            f'<a href="{source}">Tệp gốc</a></nav><main>{content}</main></html>').encode()
+
+
+def render_markdown(raw):
+    md = MarkdownIt("commonmark", {"html": False}).enable("table")
+    opts = {}
+    tokens = md.parse(raw, opts)
+    seen, toc = set(), []
+    for i, token in enumerate(tokens):
+        if token.type == "heading_open":
+            label = tokens[i + 1].content
+            key = re.sub(r"[^\w -]", "", label.lower()).replace(" ", "-")
+            target, n = key, 1
+            while target in seen:
+                target, n = f"{key}-{n}", n + 1
+            seen.add(target)
+            token.attrSet("id", target)
+            if token.tag == "h2":
+                toc.append(f'<li><a href="#{target}">{html.escape(label)}</a></li>')
+    body = md.renderer.render(tokens, md.options, opts)
+    body = re.sub(r'&lt;a id=&quot;([\w-]+)&quot;&gt;&lt;/a&gt;', r'<a id="\1"></a>', body)
+    body = body.replace("<table>", '<div class="scroll" tabindex="0"><table>').replace("</table>", "</table></div>")
+    if len(toc) > 3:
+        body = body.replace("</h1>", '</h1><details><summary>Mục lục</summary><ol>' +
+                            "".join(toc) + "</ol></details>", 1)
+    return body
+
+
+def reader(files, sha, media):
+    extra, source_pages = {}, set()
+    markdown = CORE | {n for n in files if n.endswith(".md") and n.startswith("docs/quality/")}
+    markdown |= {n for n in ("docs/architecture/judges.md", "docs/architecture/implementation-map.md",
+                            "docs/examples/merchant-import/README.md", "docs/examples/policy/README.md")
+                 if n in files}
+    directories = {p.as_posix() for n in files for p in PurePosixPath(n).parents}
+    refs, errors = [], []
+
+    def rewrite(original, location, body):
+        def replace(m):
+            url = urlsplit(html.unescape(m["url"]))
+            if url.scheme or url.netloc or m["url"] == "#":
+                return m[0]
+            target = (path.normpath(path.join(path.dirname(original), unquote(url.path)))
+                      if url.path else original)
+            if target.startswith("../") or (target not in files and target not in directories):
+                errors.append(f"{original} -> {target}")
+                return m[0]
+            if target in markdown or target in (SUB + "diagrams/index.html", ENTRY):
+                destination = "index.html" if target == ENTRY else "reader/" + target + ".html"
+            elif target.endswith((".py", ".js", ".mjs", ".mmd", ".md")):
+                source_pages.add(target)
+                destination = "reader/" + target + ".html"
+            else:
+                destination = "source/" + target
+            suffix = ("?" + url.query if url.query else "") + ("#" + url.fragment if url.fragment else "")
+            if url.fragment and destination.endswith(".html"):
+                refs.append((original, destination, unquote(url.fragment)))
+            link = quote(path.relpath(destination, path.dirname(location))) + suffix
+            return m["start"] + link + m["end"]
+        return REF.sub(replace, body)
+
+    for original in sorted(markdown):
+        text = files[original].decode("utf-8-sig")
+        location = "reader/" + original + ".html"
+        title = text.splitlines()[0].strip("# ")
+        body = rewrite(original, location, render_markdown(text))
+        extra[location] = frame(title, body, location, original)
+    original = SUB + "diagrams/index.html"
+    location = "reader/" + original + ".html"
+    extra[location] = rewrite(original, location, files[original].decode()).encode()
+    index = rewrite(ENTRY, "index.html", files[ENTRY].decode())
+    index = index.replace("<!--COMMIT-->", f'<code>Git · {sha[:12]}</code>')
+    index = index.replace("<!--RELEASE-->", f'<div>Commit ứng dụng · <code>{sha}</code><br>'
+                          '<a href="SHA256SUMS.txt">Mã kiểm tra SHA-256</a></div>')
+    if media:
+        index = index.replace("<!--VIDEO_BUTTON-->", '<a href="#video">Xem phim demo</a>')
+        index = index.replace("<!--VIDEO_PLAYER-->", '<section id="video"><h2>Phim chạy trên bản nộp</h2>'
+                              '<video controls playsinline preload="metadata" src="video/finora-demo.mp4">'
+                              'Mở tệp MP4 bằng trình phát trên máy.</video>'
+                              '<a href="video/finora-demo.srt">Phụ đề tiếng Việt · SRT</a></section>')
+        index = re.sub("<!--VIDEO_LINK-->.*?<!--/VIDEO_LINK-->", '<a href="#video">Xem phim</a>'
+                       '<a href="video/finora-demo.mp4">MP4</a><a href="video/finora-demo.srt">SRT</a>', index)
+    else:
+        index = index.replace("Phim và phụ đề đi kèm gói nộp riêng.", "Bản kiểm tra tài liệu chưa kèm phim.")
+    extra["index.html"] = index.encode()
+    for source in sorted(source_pages):
+        location = "reader/" + source + ".html"
+        lines = []
+        for i, line in enumerate(files[source].decode("utf-8-sig").splitlines(), 1):
+            if source.endswith(".md") and re.fullmatch(r'<a id="[\w-]+"></a>', line.strip()):
+                lines.append(line.strip())
+            lines.append(f'<span id="L{i}"><a href="#L{i}">{i}</a>{html.escape(line)}</span>')
+        extra[location] = frame(source, f'<h2>{html.escape(source)}</h2><pre>' + "\n".join(lines) + "</pre>",
+                                location, source)
+    for original, dest, anchor in refs:
+        if f'id="{anchor}"'.encode() not in extra.get(dest, files.get(dest.removeprefix("source/"), b"")):
+            errors.append(f"{original} -> {dest}#{anchor}")
+    require(not errors, "Unresolved judge links:\n" + "\n".join(errors))
+    return extra
+
+
+def inspect_media(video, subtitles, sha):
+    if video is None and subtitles is None:
+        return {}
+    require(video and subtitles, "Provide both MP4 and SRT")
+    meta = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries",
+                      "stream=codec_type:format=duration,format_name", "-of", "json", str(video.resolve())]))
+    seconds = float(meta["format"]["duration"])
+    require("mp4" in meta["format"]["format_name"] and any(s["codec_type"] == "video" for s in meta["streams"]),
+            "Expected MP4 with a video stream")
+    require(180 <= seconds <= 300, f"Expected 180–300 s, got {seconds:.2f} s")
+    sub = subtitles.read_bytes()
+    text = sub.decode("utf-8-sig")
+    require(not SECRET.search(sub) and not re.search(r"\bH(?:12|40)\b|5be31de", text), "Check SRT")
+    require(sha[:12] in text.lower(), "SRT must identify this application build (first 12 characters or more)")
+    times = re.findall(r"(?m)^(\d\d:\d\d:\d\d,\d{3}) --> (\d\d:\d\d:\d\d,\d{3})\s*$", text)
+
+    def to_seconds(value):
+        h, m, s, ms = map(int, re.split("[:,]", value))
+        require(m < 60 and s < 60, "Invalid SRT timestamp")
+        return 3600 * h + 60 * m + s + ms / 1000
+
+    require(times and len(times) == text.count("-->"), "Invalid SRT timing")
+    last = 0
+    for start, end in times:
+        require(last <= to_seconds(start) < to_seconds(end) <= seconds + 0.1, f"SRT timing near {start}")
+        last = to_seconds(end)
+    print(f"Video {seconds:.2f}s, {len(times)} cues")
+    return {"video/finora-demo.mp4": video.read_bytes(), "video/finora-demo.srt": sub}
+
+
+def write_bundle(sha, files, executable, media, output):
+    validate(files)
+    pages = reader(files, sha, bool(media))
+    payload = {"source/" + name: data for name, data in files.items()}
+    payload.update(pages)
+    payload.update(media)
+    payload["COMMIT.txt"] = (sha + "\n").encode("ascii")
+    payload["SHA256SUMS.txt"] = "".join(
+        f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(payload.items())).encode()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as private:
+        draft = Path(private) / output.name
+        with ZipFile(draft, "w") as bundle:
+            for name, data in sorted(payload.items()):
+                info = ZipInfo(name)
+                info.compress_type = ZIP_STORED if name.endswith(".mp4") else ZIP_DEFLATED
+                info.external_attr = (0o100755 if name.removeprefix("source/") in executable else 0o100644) << 16
+                bundle.writestr(info, data)
+        with ZipFile(draft) as bundle:
+            require(bundle.testzip() is None and set(bundle.namelist()) == set(payload), "ZIP verification")
+        draft.replace(output)
+    print(f"{len(files)} source files, {len(pages)} reader pages, {output}")
+    print(f"Git {sha}\nSHA-256 {hashlib.sha256(output.read_bytes()).hexdigest()}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--commit", required=True)
+    parser.add_argument("--video", type=Path)
+    parser.add_argument("--subtitles", type=Path)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    sha, files, executable = snapshot(args.commit)
+    media = inspect_media(args.video, args.subtitles, sha)
+    output = args.output or ROOT / "var/submission" / ("Finora-Hack4Biz.zip" if media else "Finora-Preview.zip")
+    require(output.suffix.lower() == ".zip", "Output must be a ZIP")
+    write_bundle(sha, files, executable, media, output)
+
+
+if __name__ == "__main__":
+    main()
