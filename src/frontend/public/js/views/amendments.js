@@ -32,6 +32,7 @@ export function financialTerms(row) {
       ${facts.cod_fee_bps != null ? `<dt>Phí COD</dt><dd>${rate(facts.cod_fee_bps)}</dd>` : ''}
       ${facts.waiver_vnd != null ? `<dt>Ngưỡng miễn phí</dt><dd>${strict ? 'Trên' : 'Từ'} ${amount(facts.waiver_vnd)} (${strict ? 'không gồm' : 'gồm'} mức này)</dd>` : ''}
       ${facts.payout_days != null ? `<dt>Kỳ chuyển tiền</dt><dd>T+${esc(facts.payout_days)} ${day}</dd>` : ''}
+      ${facts.return_flat_vnd != null ? `<dt>Phí hoàn</dt><dd>${amount(facts.return_flat_vnd)}</dd>` : ''}
       ${facts.return_fee_by_region ? '<dt>Phí hoàn</dt><dd>Cần bảng giá theo vùng</dd>' : ''}
       ${Object.entries(facts.return_fee_vnd || {}).map(([key, n]) => `<dt>Phí hoàn · ${esc(key)}</dt><dd>${amount(n)}</dd>`).join('')}
     </dl></div>`;
@@ -92,10 +93,13 @@ export function amendment(row, actions = '', statusText = '') {
     </div></details>`;
 }
 
+export const amendmentCodes = answer => (answer?.resolution_paths || [])
+  .filter(path => path.deadline_status !== 'not_applicable').map(path => path.code);
+
 export function amendmentForm(answer) {
-  const contract = answer.contracts[0], code = answer.resolution_paths[0]?.code || 'Điều khoản';
+  const contract = answer.contracts[0], codes = amendmentCodes(answer);
   return `<div class="pc-form">
-    <p><strong>${esc(contract.contract_id)} · ${channel(contract)}</strong><br>${esc(cause(code))} · Giao dịch ${date(contract.transaction_date)}<br>${validity(contract)}</p>
+    <p><strong>${esc(contract.contract_id)} · ${channel(contract)}</strong><br>${codes.length === 1 ? esc(cause(codes[0])) + ' · ' : ''}Giao dịch ${date(contract.transaction_date)}<br>${validity(contract)}</p>
     <details class="pc-import" open>
       <summary>Đọc PDF, Excel hoặc văn bản</summary>
       <p>Finora trích điều khoản tại máy chủ nội bộ. Tệp gốc không được lưu hay gửi tới AI. Bỏ thông tin cá nhân trước khi nhập.</p>
@@ -108,6 +112,9 @@ export function amendmentForm(answer) {
     </details>
     <fieldset data-workflow ${answer.can_propose_amendment ? '' : 'hidden disabled'}>
     <h3>Đối chiếu với hợp đồng riêng</h3>
+    ${codes.length > 1 ? `<label>Áp dụng cho vấn đề<select name="path_code" required>
+      <option value="">Chọn một vấn đề</option>${codes.map(code => `<option value="${esc(code)}">${esc(cause(code))}</option>`).join('')}
+    </select></label>` : ''}
     <p>Chọn một trích đoạn hoặc chép đúng điều khoản của hợp đồng này.</p>
     <div data-proof hidden>
       <label class="ac-check"><input type="checkbox" name="source_verified">Đã so trích đoạn, ngày và điều kiện với bản gốc</label>
@@ -128,7 +135,7 @@ export function amendmentForm(answer) {
     </div>
     <h3>Điều kiện áp dụng</h3>
     <p>Điền ít nhất một mục có trong trích đoạn. Chủ cửa hàng duyệt trước khi áp dụng cho các giao dịch cùng hợp đồng, loại vấn đề và thời gian hiệu lực. Biểu phí và số tiền giữ nguyên.</p>
-    ${code === 'PAYOUT_NETTING' ? `<label>Mốc tính phạt<select name="penalty_basis"><option value="">Chưa nêu</option>
+    ${codes.includes('PAYOUT_NETTING') ? `<label>Mốc tính phạt<select name="penalty_basis"><option value="">Chưa nêu</option>
       <option value="delivery">Giờ giao khách</option><option value="handover">Giờ bàn giao cho hãng</option></select></label>` : ''}
     <label>Hạn phản hồi hoặc khiếu nại<select name="deadline_event">
       <option value="">Chưa nêu</option>${Object.entries(events).map(([key, label]) => `<option value="${key}">Từ ${label}</option>`).join('')}
@@ -149,6 +156,10 @@ export function amendmentForm(answer) {
 
 export function amendmentBody(answer, values) {
   const invalid = policyMessage => { throw Object.assign(new Error(), { policyMessage }); };
+  const codes = amendmentCodes(answer);
+  if (codes.length > 1 && !codes.includes(values.path_code)) invalid('Chọn đúng vấn đề áp dụng cho phụ lục.');
+  if (values.penalty_basis && (codes.length === 1 ? codes[0] : values.path_code) !== 'PAYOUT_NETTING')
+    invalid('Mốc tính phạt chỉ áp dụng cho khoản phạt của sàn.');
   if (!values.document.trim() || !values.reference.trim() || !values.excerpt.trim())
     invalid('Nhập tên tài liệu, vị trí điều khoản và trích đoạn.');
   const evidence = values.evidence.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
@@ -160,6 +171,7 @@ export function amendmentBody(answer, values) {
     invalid('Ngày hiệu lực trước ngày ký. Cần ghi rõ điều khoản cho phép hồi tố.');
   return {
     release_id: answer.release_id, contract_id: answer.contracts[0].contract_id,
+    ...(codes.length > 1 ? {path_code:values.path_code} : {}),
     document: values.document.trim(), reference: values.reference.trim(), excerpt: values.excerpt.trim(),
     effective_from: values.effective_from, effective_to: values.effective_to || null,
     signed_on: values.signed_on || null, retroactive_reference: values.retroactive_reference?.trim() || '',

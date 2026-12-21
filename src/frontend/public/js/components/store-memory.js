@@ -63,10 +63,16 @@
     return `<article class="wm-note">
       <b>${esc(scope || item.about_vi || 'Cửa hàng')}</b>
       <p>${esc(item.statement_vi || item.statement)}</p>
+      ${item.review_reason === 'contract_amended' ? '<p class="wm-help">Phụ lục đã thay đổi. Ghi nhớ này tạm ngừng dùng cho đến khi bạn đối chiếu lại điều khoản.</p>' : ''}
       <small>${esc(categories[group])} · Người ghi ${esc(item.created_by)}${item.confirmed_by ? ' · Xác nhận bởi ' + esc(item.confirmed_by) : ''}
         · ${esc(date(item.valid_from))} → ${esc(date(item.valid_to))}</small>
       <details><summary>Nguồn và phiên bản ${Number(item.version)}</summary><small>${(item.source_refs || []).map(esc).join(' · ')}</small>${link}</details>
       ${buttons ? `<form data-form="review" data-index="${index}" class="wm-controls">${buttons}</form>` : ''}
+      ${allowed && item.status === 'active' && item.tier === 'verified' ? `<details><summary>Đính chính ghi nhớ</summary>
+        <form data-form="review" data-index="${index}" class="wm-controls">
+          <label>Nội dung đã đối chiếu<textarea name="statement" required maxlength="4000" rows="3">${esc(item.statement)}</textarea></label>
+          <button class="btn" name="command" value="revise">Xác nhận bản mới</button>
+        </form></details>` : ''}
     </article>`;
   }
   async function mount(root, record, owner) {
@@ -140,7 +146,9 @@
             message = filter === 'pending' ? 'Đã ghi nhận. Kiểm tra lại nội dung rồi xác nhận để dùng.' : 'Ghi nhớ này đã tồn tại.';
           } else if (type === 'review' && !notes.degraded?.length) {
             const item = items[Number(form.dataset.index)], command = event.submitter.value;
-            const result = await request(requestPath + '/' + encodeURIComponent(item.item_id) + '/' + command, { version: item.version });
+            const body = { version: item.version };
+            if (command === 'revise') body.edits = { statement: fields.statement.trim() };
+            const result = await request(requestPath + '/' + encodeURIComponent(item.item_id) + '/' + command, body);
             filter = result.item.status === 'active' ? 'active' : 'archived';
             message = filter === 'active' ? 'Đã xác nhận phạm vi sử dụng.' : 'Ghi nhớ sẽ không được dùng lại.';
           }

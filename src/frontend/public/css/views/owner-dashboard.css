@@ -176,9 +176,6 @@
 .ow-shop small { display:block; color:var(--muted); font-size:11px; font-weight:400; }
 .ow-spark { width:56px; height:24px; vertical-align:middle; color:var(--green); }
 .ow-comparison:not(.expanded) :is(.ow-table tr > :nth-child(n+7), .ow-accounting) { display:none; }
-.op-report { padding-top:8px; }
-.op-report > .ow-section { margin-bottom:14px; }
-.op-report > .ow-section h2 { font-size:21px; }
 .op-report-grid > section { align-self:stretch; }
 .op-reconcile .ow-line:first-of-type { margin-top:10px; }
 
@@ -258,22 +255,6 @@
 .ow-distribution [data-sector="4"] { --sector:#deaba4; }
 .ow-distribution [data-sector="6"] { --sector:#acceb0; }
 .ow-distribution [data-sector="7"] { --sector:#9783b6; }
-.ow-discrepancies { margin: 4px 0 0; padding: 0; list-style: none; }
-.ow-discrepancy { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 0; font-size: 13px; overflow-wrap: anywhere; }
-.ow-discrepancy + li { border-top: 1px solid var(--line); }
-.ow-discrepancy .tone-icon { border-radius: 50%; width: 34px; height: 34px; }
-.ow-discrepancy .tone-icon .i { width: 16px; }
-.ow-card .ow-discrepancy p { line-height: 1.5; margin: 1px 0; font-size: 13px; }
-.ow-discrepancy-amount { display: flex; flex-direction: column-reverse; text-align: right; }
-.ow-discrepancy small { color: var(--muted); font-size: 12px; }
-.ow-discrepancy strong { font-weight: 600; font-size: 14px; }
-.ow-discrepancy-more { color: var(--accent-ink); font-size: 13px; font-weight: 500; }
-.ow-discrepancy-more ul { color: var(--ink); margin: 0; font-weight: 400; }
-.ow-discrepancy-more summary { padding: 8px 0; }
-.ow-customer { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 10px; background: var(--red-bg); color: var(--red); margin-top: 12px; font-size: 13px; }
-.ow-customer strong { margin-left: auto; white-space: nowrap; }
-.ow-customer .i { width: 16px; }
-.ow-issues .ow-section { min-height: 32px; }
 .ow-reports-toggle, .ow-recovery summary {
   display: flex; gap: 6px; align-items: center; color: var(--accent-ink); background: none;
   font-size: 13px; font-weight: 500; border: none; border-radius: 8px; padding: 0; min-height: 34px;
@@ -412,6 +393,29 @@
 .op-case-actions [data-ow=related] .i { width:15px; }
 .op-follow,.op-calendar { scroll-margin-top:12px; }
 .op-cases .op-due { color:#87500d; }
+.ow-page .ow-statement { padding:0 18px; background:var(--paper); border-radius:var(--radius); font-size:14px; }
+.ow-statement summary,.ow-statement summary span { display:flex; align-items:center; gap:8px; }
+.ow-statement summary { gap:6px 14px; padding:12px 0; flex-wrap:wrap; cursor:pointer; }
+.ow-statement summary span { color:var(--pine); font-weight:600; }
+.ow-statement summary > :is(b,small) { margin-left:auto; font-size:13px; }
+.ow-statement summary b { color:var(--amber); }
+.ow-statement small { display:block; font-size:12px; color:var(--muted); }
+.ow-statement ul { list-style:none; margin:10px 0; padding:0; max-height:min(420px,50vh); overflow:auto; }
+.ow-statement li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 12px; padding:10px 4px; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+.ow-statement li button { grid-column:1/-1; justify-self:start; min-height:40px; padding:0; }
+.ow-portion-total { display:block; background:var(--paper); color:var(--pine); font-weight:600; margin-top:10px; }
+.ow-portions { grid-column:1/-1; display:flex; align-items:center; flex-wrap:wrap; gap:4px 14px; }
+.ow-portions label { display:flex; gap:6px; align-items:center; font-size:13px; min-height:36px; cursor:pointer; }
+.ow-portions input { width:17px; height:17px; accent-color:var(--green); flex:none; margin:0; }
+.ow-portions label:has(:checked) { color:var(--pine); font-weight:600; }
+@media (max-width:620px) {
+  .ow-page .ow-statement { padding:0 12px; font-size:13px; }
+  .ow-statement summary { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px; }
+  .ow-statement summary span>.i { display:none; }
+  .ow-statement summary > :is(b,small) { margin:0; grid-column:1/-1; grid-row:2; }
+  .ow-statement summary>.i { grid-column:2; grid-row:2; justify-self:end; }
+  .ow-statement li { grid-template-columns:1fr; }
+}
 .op-cases [role=status]:empty { display:none; }
 .op-cases textarea { display:block; width:100%; margin:4px 0; background:var(--paper); padding:8px; border:1px solid var(--line); border-radius:8px; }
 .ow-decision .ow-evidence-note { padding:10px 12px; border-left:3px solid var(--mint); background:var(--surface); margin:12px 0; }
@@ -420,4 +424,51 @@
   .ow-head .ow-btn,.ow-page .ow-head .ow-control { padding-inline:7px; }
   .ow-head .ow-btn .i:first-child,.ow-head .ow-control .i { display:none; }
   .ow-head .ow-btn .ow-pending-long { display:none; }
+}
+
+/* Accountant progress: store list on the left (same shape as store analytics), its orders on the right. */
+.ow-work .os-rank.ow-work-store { grid-template-columns:minmax(0,1fr); gap:5px; padding:11px 12px; }
+.ow-work-store .os-value { grid-column:1; }
+.ow-work-store > small { font-size:12px; color:var(--muted); line-height:1.45; }
+.ow-work-store[hidden] { display:none; }
+.ow-work .os-ranks { align-content:start; max-height:min(720px,78vh); }
+.ow-work .os-search { margin-bottom:10px; }
+.ow-work-main { min-width:0; }
+.ow-work.os-explorer .ow-work-main { padding:20px 18px 16px; }
+@media (min-width:761px) { .ow-card.os-explorer.ow-work { grid-template-columns:250px minmax(0,1fr); } }
+.ow-work-bar { display:flex; gap:2px; height:6px; overflow:hidden; border-radius:6px; background:var(--surface); }
+.ow-work-bar .untouched { background:var(--red); }
+.ow-work-bar .waiting_owner { background:#c98a2b; }
+.ow-work-bar .working { background:var(--mint); }
+.ow-work-bar .done { background:var(--pine); }
+.ow-work { min-width:0; }
+.ow-card > .ow-recovery:only-child { margin:0; padding:0; border:0; }
+.ow-work-counts { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; padding:0; list-style:none; font-size:13px; }
+.ow-work-filters { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
+.ow-work-filters label { display:grid; gap:3px; font-size:12px; color:var(--muted); }
+.ow-work-filters :is(select,input) { min-height:40px; padding:0 10px; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink); font:inherit; font-size:13px; }
+.ow-work-wrap { max-height:min(640px,70vh); overflow:auto; }
+.ow-work .ow-table th,.ow-work .ow-table td { text-align:left; vertical-align:top; }
+.ow-work .ow-table th.num,.ow-work .ow-table td.num { text-align:right; white-space:nowrap; }
+.ow-work .ow-table thead th { position:sticky; top:0; z-index:1; vertical-align:middle; }
+.ow-work .ow-table small { display:block; color:var(--muted); font-size:12px; font-weight:400; }
+@media (min-width:761px) {
+  .ow-work .ow-table :is(th,td) { white-space:nowrap; padding-inline:9px; }
+  .ow-work .ow-table td.ow-work-issue { min-width:190px; white-space:normal; }
+  .ow-work .ow-table tr > :first-child { position:sticky; left:0; z-index:1; background:var(--paper); }
+  .ow-work .ow-table thead th:first-child { z-index:2; background:var(--surface); }
+}
+.ow-state { display:inline-block; padding:3px 9px; border-radius:20px; background:var(--surface); font-size:12px; font-weight:600; white-space:nowrap; }
+.ow-state.untouched { background:var(--red-bg); color:var(--red); }
+.ow-state.waiting_owner { background:#f6ead7; color:#7a4a04; }
+.ow-state.working,.ow-state.done { background:var(--green-bg); color:var(--green); }
+@media (max-width:760px) {
+  .ow-work-filters label { flex:1 1 140px; }
+  .ow-work.os-explorer .ow-work-main { padding:14px; }
+  .ow-work .ow-table thead { display:none; }
+  .ow-work .ow-table :is(tbody,tr,td) { display:block; }
+  .ow-work .ow-table tr[hidden] { display:none; }
+  .ow-work .ow-table td { display:flex; justify-content:space-between; gap:12px; padding-block:4px; border-top:0; text-align:right; }
+  .ow-work .ow-table td::before { content:attr(data-label); color:var(--muted); font-weight:400; text-align:left; }
+  .ow-work .ow-table tr { padding-block:8px; }
 }

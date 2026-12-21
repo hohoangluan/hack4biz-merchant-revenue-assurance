@@ -4,6 +4,7 @@
 
 const { esc, money, fraction } = Finora.lib.format;
 const { head, pill, btn, ic } = Finora.components.ui;
+const channelNames = {WEB:'Website', POS:'Tại quầy', SHOPEE:'Shopee', TIKTOK:'TikTok Shop', GRAB:'GrabFood', SFOOD:'ShopeeFood', LAZADA:'Lazada'};
 const valid = n => Number.isSafeInteger(n) && n >= 0;
 const amount = n => valid(n) ? money(n) : 'Chưa rõ';
 const iso = day => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) &&
@@ -11,8 +12,6 @@ const iso = day => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) &&
 const date = day => iso(day) ? day.split('-').reverse().join('/') : 'chưa có ngày';
 const sum = (rows, key) => rows.every(r => valid(r[key])) ? rows.reduce((s, r) => s + r[key], 0) : null;
 const change = delta => delta === 0 ? 'Phí không đổi' : `Phí ${delta > 0 ? 'giảm' : 'tăng'} ${money(Math.abs(delta))}`;
-const plans = { keep: 'Giữ nguyên', remind: 'Nhắc theo hạn', qr: 'Cho khách chọn QR' };
-const reminder = 'Với đơn mới, kế toán đối chiếu bảng kê với sao kê ngay sau ngày hết ân hạn. Chỉ liên hệ hãng khi vẫn thiếu tiền.';
 const limits = 'Phí QR lấy từ giao dịch qua cổng của cửa hàng. Cần báo giá riêng cho VPBank. Chưa tính đơn hủy, hoàn hàng hay thay đổi tỷ lệ mua thành công.';
 
 function summarize(shop, day, closed = []) {
@@ -125,39 +124,20 @@ function evidence(model) {
 }
 
 function repeatPanel(groups) {
-  const review = {
-    SHIPPING_OMITTED: 'Đối chiếu phí giao hàng khách đã trả với từng dòng trên bảng kê. Ghi riêng mã đơn và khoản thiếu cho đối tác kiểm tra.',
-    COD_NOT_REMITTED: 'Đối chiếu từng vận đơn với lịch chuyển tiền và mã giao dịch ngân hàng trước khi gom yêu cầu cho cùng hãng.',
-    SETTLEMENT_LATE: 'Kiểm tra mã lô và ngày ghi có để phát hiện khoản đối tác đã chuyển gộp.',
-    FEE_OVERCHARGE: 'So sánh dòng phí với biểu phí có hiệu lực tại ngày giao dịch.',
-  };
   return `<section><h2>Vấn đề lặp lại theo đối tác</h2>
     ${groups.map(group => {
       const row = group[0], total = sum(group, 'amount_at_stake_vnd');
       return `<details><summary><span>${esc(row.partner_name || row.partner)} · ${esc(row.title || row.primary_code)}
         <small>${group.length} hồ sơ cùng loại · ${row.customer_money ? 'Tiền khách' : 'Giá trị liên quan'} ${amount(total)}</small></span></summary>
-        ${Object.hasOwn(review, row.primary_code) ? `<p>${review[row.primary_code]}</p>` : ''}
         ${group.map(r => `<button type="button" class="ip-line" data-action="case:${esc(r.case_key)}"><span>${esc(r.case_key)}</span><b>${amount(r.amount_at_stake_vnd)}</b>${ic('chev')}</button>`).join('')}</details>`;
     }).join('') || '<p>Chưa thấy từ hai hồ sơ đang mở cùng loại ở một đối tác.</p>'}
     ${groups.length ? '<p>Rà chứng từ từng hồ sơ để xác nhận nguyên nhân chung. Đã loại hồ sơ kết thúc và khoản trong hạn.</p>' : ''}
   </section>`;
 }
 
-function options(model) {
-  return `<section><h2>Ba lựa chọn cho đơn mới</h2>
-    <div class="ip-options">
-      <div><span>Phương án</span><span>Lợi ích</span><span>Đánh đổi</span></div>
-      <div><b>Giữ nguyên</b><span>Khách giữ cách trả quen thuộc</span><span>Có thể sót hạn</span></div>
-      <div><b class="ip-accent">Nhắc theo hạn</b><span>Biết khi nào cần rà từng đơn</span><span>Kiểm tra mỗi ca</span></div>
-      <div><b>Cho chọn QR</b><span>Giảm phụ thuộc thu hộ</span><span>${model.qrReady ? 'Cần báo giá giao hàng trả trước' : 'Thiếu căn cứ tính phí'}</span></div>
-    </div>
-  </section>`;
-}
-
 function scenarioPanel(model) {
   const ready = model.qrReady, fixed = valid(model.fixed);
-  return `<section>
-    <div class="ip-title"><h2>Nếu khách chọn QR thì sao?</h2>${pill('Mô phỏng', 'warn')}</div>
+  return `<section><details class="ip-simulation"><summary>Tự mô phỏng phí COD và QR</summary>
     ${ready ? `<p>Giả sử doanh số giữ nguyên và khách tự chọn QR.</p>
       <label class="ip-share">Giá trị COD chuyển sang QR
         <select id="ip-share">${[10, 20, 30, 40, 50].map(n => `<option value="${n}" ${n === 20 ? 'selected' : ''}>${n}%</option>`).join('')}</select>
@@ -173,9 +153,13 @@ function scenarioPanel(model) {
         <input type="number" inputmode="numeric" id="ip-custom" min="0" step="1" placeholder="Nhập số tiền theo báo giá">
       </label>
       <div id="ip-result" aria-live="polite"></div>
-      <details><summary>Kiểm tra cách tính và giới hạn</summary><div id="ip-formula"></div><p>${limits}</p></details>` :
-      `<p>${model.reconciled ? 'Chưa đủ doanh số và phí giao dịch qua cổng QR để tính mức tham chiếu.' : 'Cần khớp lại thông tin thu hộ và phí hãng.'} Hãy xin giá QR và cước giao hàng khi khách trả trước.</p>`}
-  </section>`;
+      <details><summary>Kiểm tra cách tính và giới hạn</summary><div id="ip-formula"></div><p>${limits}</p></details>
+      <label class="ip-share">Kèm mô phỏng vào tờ trình
+        <select id="ip-include"><option value="no">Không</option><option value="yes">Có</option></select>
+      </label>
+      <button class="btn" type="button" data-ip="reset">Đặt lại giả định</button>` :
+      `<p>${model.reconciled ? 'Chưa đủ doanh số và phí giao dịch qua cổng QR để tính mức tham chiếu.' : 'Cần khớp lại thông tin thu hộ và phí hãng.'}</p>`}
+  </details></section>`;
 }
 
 function resultText(s) {
@@ -209,14 +193,11 @@ function feeChart(s) {
   </div>`;
 }
 
-function planPanel(model) {
+function planPanel() {
   return `<section>
-    <label>Phương án trình chủ cửa hàng
-      <select id="ip-plan">${Object.entries(plans).map(([key, label]) =>
-        `<option value="${key}" ${key === (model.overdue.length ? 'remind' : 'keep') ? 'selected' : ''} ${key === 'qr' && !model.qrReady ? 'disabled' : ''}>${label}</option>`).join('')}</select>
-    </label>
+    <div id="ip-plan" tabindex="-1" role="status">Đang tải đề xuất cho thu hộ COD…</div>
     <p>Xem lại rồi tải bản nháp để chuyển cho chủ cửa hàng. Finora chưa gửi hay áp dụng thay đổi.</p>
-    <div class="ip-buttons">${model.qrReady ? '<button class="btn" type="button" data-ip="reset">Đặt lại giả định</button>' : ''}
+    <div class="ip-buttons">
       <button type="button" class="btn primary" data-ip="preview">Xem tờ trình ${ic('arrow')}</button></div>
   </section>`;
 }
@@ -241,29 +222,41 @@ function tracking(history, current) {
     <span role="status"></span>`;
 }
 
-function draft(shop, model, plan, s, history) {
-  const action = {
-    keep: 'Giữ cách thu hộ hiện tại. Rà soát lại ở kỳ kế tiếp.',
-    remind: reminder + ' Thử trong hai kỳ sau khi được duyệt.',
-    qr: s?.delta > 0 ?
-      `Thử mời khách tự chọn QR cho khoảng ${s.share}% giá trị COD trong hai kỳ. Chỉ triển khai sau khi xác minh cả hai loại phí và được duyệt.` :
-      'Xin báo giá và rà soát điều kiện áp dụng QR. Chưa có căn cứ để triển khai nhằm giảm phí.',
-  };
+function currentRows(data, current) {
+  return (data.recommendations || []).filter(r => r.merchant_id === data.merchant_id &&
+    r.release_id === current && !r.stale && r.freshness !== 'needs_recheck');
+}
+
+function codProposals(data, current) {
+  const boards = Finora.components.boards;
+  return currentRows(data, current).flatMap(row => boards?.issueRows(row) || []).flatMap(row => {
+    const plan = boards.verifiedPlan(row);
+    return plan?.method === 'COD' && plan.code ?
+      [{plan, figure:boards.trialFigure(row.process_trial,plan.current_title),
+        entry:boards.suggestionFor?.(data.suggestions,plan,row.decision)}] : [];
+  });
+}
+
+function draft(shop, model, proposals, s, history) {
+  const plans = Array.isArray(proposals) ? proposals : [];
   return [
     'TỜ TRÌNH CẢI THIỆN THU HỘ COD',
     `${shop.name} · Chốt ${date(model.day)}`,
     'Bản nháp của kế toán · Chưa gửi, chờ chủ cửa hàng xem xét.',
-    '', 'Phương án đề nghị · ' + plans[plan], action[plan],
+    ...plans.flatMap(({plan,figure}) => ['', `Đề xuất AI · ${plan.channel} · ${plan.partner}`, plan.current_title,
+      ...(figure ? [figure] : []), 'Vấn đề · ' + plan.current,
+      'Ảnh hưởng · ' + plan.current_effect, plan.title, 'Giải pháp · ' + plan.owner,
+      ...(plan.accountant ? ['Kế toán · ' + plan.accountant] : []), 'Lợi ích · ' + plan.impact,
+      'So với hiện tại · ' + plan.comparison, 'Rủi ro · ' + plan.tradeoff, Finora.components.boards.planFees(plan),
+      'Cách đo · ' + plan.measure, ...(plan.vpbank ? ['Phương án VPBank · ' + plan.vpbank] : [])]),
+    ...(plans.length ? [] : ['', 'Chưa có đề xuất đã duyệt cho thu hộ COD.']),
     '', 'Căn cứ đối soát',
     `${model.rows.length} đơn COD · Đã chuyển ${money(model.received)} · Trong hạn ${money(model.pending)} · Còn quá hạn ${money(model.late)}.`,
     ...model.overdue.map(r => `• ${r.id} · ${r.partner_name || r.carrier || 'Chưa rõ hãng'} · Hết ân hạn ${date(r.due_with_grace)} · ${money(r.amount_at_stake_vnd)}${model.ended.has(r.case_key) ? ' · Hồ sơ đã kết thúc' : ''}`),
     ...(model.unknown.length ? [`Còn ${model.unknown.length} đơn cần xác minh riêng.`] : []),
     ...(s ? ['', `Mô phỏng khi chuyển ${s.share}% giá trị COD (${money(s.moved)}) sang QR`,
-      ...resultText(s), calculation(s, model), threshold(s), limits] : ['', 'Thiếu dữ liệu để so sánh phí COD và QR.']),
-    '', 'Cần xác nhận với đối tác',
-    'Hãng còn thu bao nhiêu tiền giao hàng mỗi đơn trả trước? Phí QR áp dụng cho cửa hàng, thời gian chuyển tiền và phí hoàn là bao nhiêu?',
-    '', 'Kiểm tra sau hai kỳ',
-    'Kế toán so sánh tỷ lệ đơn còn quá hạn trên số đã hết ân hạn, tiền còn thiếu, phí mỗi đơn và tỷ lệ khách hoàn tất mua hàng. Chỉ đối chiếu các nhóm tương đương.',
+      ...resultText(s), calculation(s, model), threshold(s), limits] : []),
+    ...(history.length ? ['', 'Các mốc đã lưu'] : []),
     ...history.map(r => `• ${date(r.day)} · ${r.overdue}/${r.matured} đơn quá hạn · ${money(r.late)} còn thiếu · ${money(r.perOrder)}/đơn COD`),
   ].join('\n');
 }
@@ -278,18 +271,18 @@ function content(model, groups) {
     model.measurable ? 'Chưa ghi nhận khoản COD còn quá hạn.' :
       'Chưa đủ dữ liệu bảng kê, cước hợp đồng hoặc sao kê tiền về để tính chênh lệch.';
   return `<div class="ip-grid">
-    <div class="card ip-source">${evidence(model)}${model.rows.length ? options(model) : ''}
+    <div class="card ip-source">${evidence(model)}
       ${repeatPanel(groups)}${model.rows.length ? '<section id="ip-tracking"></section>' : ''}</div>
     <div class="card ip-plan">
-      <section class="ip-advice"><span>${ic('target')}${first ? 'Việc cần làm' : 'Số liệu đối soát'}</span>
-        <h2>${first ? 'Đối chiếu khoản thu hộ quá hạn' : title}</h2><p>${note}</p>
+      <section class="ip-advice"><span>${ic('target')}Số liệu đối soát</span>
+        <h2>${title}</h2><p>${note}</p>
         ${first ? `<button type="button" class="ip-line" data-action="case:${esc(first.case_key)}">
           <span>${esc(first.id)} · ${esc(first.carrier || first.partner_name || 'Thu hộ COD')}
           <small>Hết ân hạn ${date(first.due_with_grace)}</small></span>
           <b>${money(first.amount_at_stake_vnd)}</b>${ic('chev')}</button>` : ''}
         ${model.rows.length ? `<button type="button" class="btn primary" data-ip="prepare">Soạn tờ trình cho chủ ${ic('arrow')}</button>` : ''}
       </section>
-      ${model.rows.length ? scenarioPanel(model) + planPanel(model) : '<section>' + btn('Mở Đối soát', 'go:workspace', 'inbox') + '</section>'}
+      ${model.rows.length ? planPanel() + scenarioPanel(model) : '<section>' + btn('Mở Đối soát', 'go:workspace', 'inbox') + '</section>'}
     </div>
   </div>
   <dialog aria-labelledby="ip-dialog-title">
@@ -301,58 +294,55 @@ function content(model, groups) {
 }
 
 function channels(data, current) {
-  const channelNames = {WEB:'Website', POS:'Tại quầy', SHOPEE:'Shopee', TIKTOK:'TikTok Shop', GRAB:'GrabFood', SFOOD:'ShopeeFood', LAZADA:'Lazada'};
   const methods = {CARD:'Thẻ', ESCROW:'Sàn giữ tiền', CASH:'Tiền mặt', COD:'Thu hộ COD', VIETQR:'VietQR', QR_GATEWAY:'QR qua cổng', TRANSFER:'Chuyển khoản'};
-  const rows = (data.recommendations || []).filter(r => r.merchant_id === data.merchant_id &&
-    r.release_id === current && r.freshness !== 'needs_recheck');
+  const rows = currentRows(data, current);
   if (!rows.length) return `<section class="card ip-empty"><h2>Chưa có đề xuất theo kênh trong kỳ này</h2>
-    <p>Kiểm tra tiền thu hộ và các vấn đề lặp lại theo đối tác trong phần COD.</p>
-    <button type="button" class="btn primary" data-ip="show-cod">Xem đối soát COD ${ic('arrow')}</button></section>`;
+    <p>Phân tích các kênh để tìm sai lệch lặp lại và cách phòng ngừa cho kỳ tới.</p>
+    <button type="button" class="btn primary" data-ip="analyse">Phân tích theo kênh ${ic('arrow')}</button>
+    <button type="button" class="btn" data-ip="show-cod">Xem đối soát COD</button></section>`;
   const boards = Finora.components.boards;
   const excess = row => row.metrics?.open_excess_vnd?.value || 0;
-  const html = rows.sort((a,b) => excess(b) - excess(a) || Number(a.decision === 'keep') - Number(b.decision === 'keep')).map(row => {
+  const hasPlan = row => boards?.issueRows(row).some(r => boards.verifiedPlan(r));
+  const html = rows.sort((a,b) => Number(hasPlan(b)) - Number(hasPlan(a)) ||
+    excess(b) - excess(a) || Number(a.decision === 'keep') - Number(b.decision === 'keep')).map(row => {
     const m = row.metrics || {}, rate = m.exception_rate;
     const { method, partner } = row.focus_segment || {};
     const segment = [methods[method] || method, partner !== method && partner].filter(s => s && s !== 'unknown').join(' · ');
     const trace = row.trace?.narrative || {};
-    const ai = row.source === 'ai';
+    const plan = boards?.verifiedPlan(row) || {};
+    const ai = (plan.title || row.decision === 'keep') && boards?.reviewedResponse(row, 'improvement');
     const comparable = valid(rate?.numerator) && valid(rate.denominator) && rate.denominator > 0 && rate.numerator <= rate.denominator;
     const ratio = comparable ?
       `${rate.numerator}/${rate.denominator} đơn có vấn đề` : 'Chưa có tỷ lệ';
-    const plan = Object.fromEntries(Object.entries(row.plan_vi || {}).filter(([key,value]) =>
-      ai && trace['plan_vi.' + key]?.source === 'ai' && typeof value === 'string'));
-    const narrative = ai && trace.rationale_vi?.source === 'ai' ? row.rationale : null;
+    const narrative = boards?.approvedRationale(row);
     const checked = (items,key) => (items || []).filter((_,idx) => ai && trace[key+'.'+idx]?.source === 'ai');
     const tradeoffs = checked(row.tradeoffs_vi, 'tradeoffs_vi');
     const questions = checked(row.unknowns_for_owner, 'questions_for_owner_vi');
-    const entries = (title, items) => items?.length ? `<div><b>${title}</b>${items.map(s => `<p>${esc(s)}</p>`).join('')}</div>` : '';
-    const board = boards?.channelBoard(row, channelNames[row.channel] || row.channel);
+    const entries = (title, items) => items?.length ? `<div><b>${title}</b>${boards.agentList(items)}</div>` : '';
+    const board = boards?.channelBoard(row, channelNames[row.channel] || row.channel, '', data.suggestions);
     const detail = `<article class="card ip-channel">
       <section><div class="ip-title"><h2>${esc(channelNames[row.channel] || row.channel)}</h2>
-        ${pill(ai ? 'Đề xuất AI' : 'Theo quy tắc', ai ? 'good' : 'neutral')}</div>
+        ${pill(plan.title ? 'Đề xuất AI' : 'Số liệu đối soát', plan.title ? 'good' : 'neutral')}</div>
         <small>${date(row.window?.start)} – ${date(row.window?.end)} ${segment ? '· ' + esc(segment) : ''}</small>
         <p>${ratio}</p>
         ${comparable ? `<div class="ip-ratio" aria-hidden="true"><i style="width:${100*rate.numerator/rate.denominator}%"></i></div>` : ''}
         <div class="ip-line"><span>Còn thiếu</span><b>${amount(m.open_shortfall_vnd?.value)}</b></div>
         <div class="ip-line"><span>Thu thừa sau phí</span><b>${amount(m.open_excess_vnd?.value)}</b></div>
         ${m.open_excess_vnd?.value > 0 ? '<small>Đối chiếu số khách đã trả trước khi tính tiền hoàn.</small>' : ''}</section>
-      <section><h3>${esc(plan.title || (narrative ? 'Căn cứ đề xuất' : 'Chưa có đề xuất AI đã kiểm chứng'))}</h3>
-        ${narrative ? `<p class="os-pre">${esc(narrative)}</p>` : ''}
-        ${entries('Kế toán', plan.accountant && [plan.accountant])}
-        ${entries('Chủ cửa hàng', plan.owner && [plan.owner])}
-        ${entries('Cách đánh giá', plan.measure && [plan.measure])}
-        <details><summary>Điều kiện và cách đánh giá</summary>${entries('Điều kiện', row.conditions)}
+      <section><h3>${narrative ? 'Căn cứ đề xuất' : 'Chứng từ và điều kiện'}</h3>
+        ${narrative && plan.title ? `<p class="os-pre">${boards.agentText(narrative)}</p>` : ''}
+        <details><summary>Điều kiện và cách đánh giá</summary>${entries('Điều kiện', ai && row.conditions)}
           ${entries('Trao đổi với chủ cửa hàng', questions)}
-          ${entries('Đánh đổi', tradeoffs)}
-          ${ai && trace.vpbank_note_vi?.source === 'ai' && row.vpbank_note_vi ? entries('Cần xác minh với VPBank', [row.vpbank_note_vi]) : ''}</details>
+          ${entries('Rủi ro', tradeoffs)}</details>
       </section></article>`;
-    return board ? board + boards.channelAge(row,channelNames[row.channel] || row.channel) + `<details class="rb-details"><summary>Kế hoạch, chứng từ và điều kiện áp dụng</summary>${detail}</details>` : detail;
+    return board ? board + boards.channelAge(row,channelNames[row.channel] || row.channel) + `<details class="rb-details"><summary>Chứng từ và điều kiện áp dụng</summary>${detail}</details>` : detail;
   }).join('');
-  return `${boards?.portfolio(rows, data.recommendations.length) || ''}${html}`;
+  const portfolio = boards?.portfolio(rows, data.recommendations.length);
+  return `${html}${portfolio || ''}`;
 }
 
 function render() {
-  return head('Đề xuất cải thiện', 'Đối chiếu số liệu, so sánh phí và soạn tờ trình cho chủ cửa hàng.') +
+  return head('Cải tiến vận hành', 'Đối chiếu các đơn sai lệch, phòng ngừa ở kỳ tới và gửi chủ cửa hàng những thay đổi cần xem xét.') +
     '<div class="ip-page"><p role="status">Đang kiểm tra vận đơn và hồ sơ…</p></div>';
 }
 
@@ -386,9 +376,17 @@ async function mount(root) {
       <button type="button" aria-pressed="true" data-ip-view="channels">${ic('channels')} Theo kênh bán</button>
       <button type="button" aria-pressed="false" data-ip-view="cod">${ic('truck')} Thu hộ COD</button>
       ${!Finora.config.extendedTools || Finora.accountantApi.explicit ? '' : '<button type="button" aria-pressed="false" data-ip-view="trials">Kết quả thực tế</button>'}
-    </div><span>${ic('calendar')} Chốt ${date(model.day)}</span></div><div id="ip-cod" hidden>${content(model, repeats(snapshot.queue))}</div><div id="ip-channels"></div><div id="ip-trials" hidden></div>`;
+    </div><span>${ic('calendar')} Chốt ${date(model.day)}</span></div>
+    <div id="ip-message" role="status"></div>
+    <div id="ip-cod" hidden>${content(model, repeats(snapshot.queue))}</div><div id="ip-channels"></div><div id="ip-trials" hidden></div>
+    <dialog data-suggest-dialog aria-labelledby="is-title"></dialog>`;
   const panel = find('#ip-channels');
-  let loading = false, selected = false;
+  let loading = false, proposals = [];
+  const endpoint = `/api/merchants/${encodeURIComponent(mid)}/recommendations`;
+  const { request } = Finora.accountantApi;
+  const updateSuggestions = Finora.components.boards.mountSuggestions(page,{
+    mid,release:snapshot.release_id,shop:store.name,channelNames,active,request,reload:loadChannels,
+  });
   function select(view) {
     for (const button of page.querySelectorAll('[data-ip-view]')) button.setAttribute('aria-pressed', String(button.dataset.ipView === view));
     panel.hidden = view !== 'channels';
@@ -396,10 +394,12 @@ async function mount(root) {
     find('#ip-trials').hidden = view !== 'trials';
   }
   page.addEventListener('click', async event => {
+    if (!active()) return;
+    if (event.target.closest('[data-ip="analyse"]')) return loadChannels('',true);
+    if (event.target.closest('[data-ip="reload"]')) return loadChannels();
     const openCod = event.target.closest('[data-ip="show-cod"]');
     const choice = openCod ? find('[data-ip-view="cod"]') : event.target.closest('[data-ip-view]');
-    if (!choice || !active()) return;
-    selected = true;
+    if (!choice) return;
     select(choice.dataset.ipView);
     if (openCod) choice.focus();
     if (Finora.config.extendedTools && choice.dataset.ipView === 'trials') {
@@ -413,19 +413,46 @@ async function mount(root) {
     }
     if (!panel.hidden) await loadChannels();
   });
-  async function loadChannels() {
+  async function loadChannels(message = '', analyse = false) {
     if (loading) return;
     loading = true;
-    panel.innerHTML = '<p role="status">Đang đối chiếu đề xuất theo kênh…</p>';
+    proposals = [];
+    find('#ip-message').textContent = message;
+    const cod = find('#ip-plan');
+    if (cod) cod.textContent = 'Đang tải đề xuất cho thu hộ COD…';
+    panel.innerHTML = analyse ? '<p role="status">Đang phân tích các kênh và kiểm tra đề xuất…</p>' :
+      '<p role="status">Đang đối chiếu đề xuất theo kênh…</p>';
     try {
-      const response = await Finora.accountantApi.request(`/api/merchants/${encodeURIComponent(mid)}/recommendations`);
+      if (analyse) await request(endpoint+'/run',{});
+      if (!active()) return;
+      const response = await request(endpoint);
       if (!active()) return;
       if (response.merchant_id !== mid || response.release_id !== snapshot.release_id)
         throw new Error('release_changed');
+      updateSuggestions(currentRows(response,snapshot.release_id), response.suggestions);
       panel.innerHTML = channels(response, snapshot.release_id);
-      if (!selected && model.rows.length && panel.querySelector('.ip-empty')) select('cod');
+      if (analyse && panel.querySelector('.ip-empty')) find('#ip-message').textContent =
+        'Chưa có kết quả cho kỳ này. Bạn có thể kiểm tra dữ liệu nguồn hoặc xem phần Thu hộ COD.';
+      if (cod) {
+        proposals = codProposals(response, snapshot.release_id);
+        const {agentText, planText, planFees} = Finora.components.boards;
+        cod.innerHTML = proposals.map(({plan,figure,entry}) => `<div data-verified-plan>
+          <small>Đề xuất AI · ${esc(plan.channel)} · ${esc(plan.partner)}</small>
+          <h3>${planText(plan,'current_title')}</h3>${figure ? `<p data-plan-evidence>${agentText(figure)}</p>` : ''}
+          <p>Vấn đề · ${planText(plan,'current')}</p><p>Ảnh hưởng · ${planText(plan,'current_effect')}</p>
+          <h3>${planText(plan,'title')}</h3><p>Giải pháp · ${planText(plan,'owner')}</p>
+          ${plan.accountant ? `<p>Kế toán · ${planText(plan,'accountant')}</p>` : ''}
+          <p>Lợi ích · ${planText(plan,'impact')}</p><p>So với hiện tại · ${planText(plan,'comparison')}</p>
+          <p>Rủi ro · ${planText(plan,'tradeoff')}</p>
+          ${planFees(plan) ? `<p>${agentText(planFees(plan))}</p>` : ''}
+          <p>Cách đo · ${planText(plan,'measure')}</p>
+          ${plan.vpbank ? `<p>Phương án VPBank · ${planText(plan,'vpbank')}</p>` : ''}
+          ${Finora.components.boards.sendControl(entry)}</div>`).join('') ||
+          'Chưa có đề xuất đã duyệt cho thu hộ COD.';
+      }
     } catch {
-      if (active()) panel.innerHTML = '<p role="alert">Chưa có đề xuất đồng bộ với kỳ này. Chọn lại Theo kênh bán để thử lại.</p>';
+      if (cod && active()) cod.textContent = 'Chưa tải được đề xuất cho thu hộ COD.';
+      if (active()) panel.innerHTML = '<p role="alert">Chưa tải được đề xuất cùng kỳ chốt.</p><button class="btn" type="button" data-ip="reload">Tải lại</button>';
     } finally {
       loading = false;
     }
@@ -434,7 +461,7 @@ async function mount(root) {
   if (!model.rows.length) return;
 
   const key = 'finora.cod.v1.' + JSON.stringify([user, mid, !!Finora.accountantApi.explicit]);
-  const current = period(model), dialog = find('dialog');
+  const current = period(model), dialog = find('#ip-cod dialog');
   let history = historyFor(key), result;
   const refresh = () => { find('#ip-tracking').innerHTML = tracking(history, current); };
   function update() {
@@ -444,7 +471,7 @@ async function mount(root) {
     result = simulate(model, Number(find('#ip-share').value), mode, custom.valueAsNumber);
     const invalid = mode === 'custom' && result.retained === null;
     custom.setAttribute('aria-invalid', String(invalid));
-    find('[data-ip="preview"]').disabled = invalid;
+    find('[data-ip="preview"]').disabled = invalid && find('#ip-include').value === 'yes';
     const [title, detail] = invalid ? ['Cần nhập cước giao hàng', 'Nhập số đồng nguyên, từ 0 trở lên.'] : resultText(result);
     find('#ip-result').innerHTML = `<div class="ip-estimate ${result.delta > 0 ? 'ip-positive' : result.delta < 0 ? 'ip-negative' : ''}">
       <small>${money(result.moved)} chuyển sang QR · Khoảng ${fraction(result.orders)} đơn</small>
@@ -466,6 +493,7 @@ async function mount(root) {
     if (op === 'reset') {
       find('#ip-share').value = '20';
       find('#ip-cost').value = 'unknown';
+      find('#ip-include').value = 'no';
       find('#ip-custom').value = '';
       update();
     }
@@ -485,7 +513,8 @@ async function mount(root) {
     }
     if (op === 'close') dialog.close();
     if (op === 'preview') {
-      find('pre').textContent = draft(store, model, find('#ip-plan').value, result, history);
+      const scenario = find('#ip-include')?.value === 'yes' ? result : null;
+      find('pre').textContent = draft(store, model, proposals, scenario, history);
       dialog.showModal();
     }
     if (op === 'download') {
@@ -498,5 +527,5 @@ async function mount(root) {
   });
 }
 
-Finora.views.improvements = { render, mount, summarize, simulate, repeats, period, canRecord, draft, channels };
+Finora.views.improvements = { render, mount, summarize, simulate, repeats, period, canRecord, draft, channels, codProposals };
 })(window.Finora);

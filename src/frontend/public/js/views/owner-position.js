@@ -16,15 +16,15 @@ export function change(now, before) {
 export function balance({ position, totals, previous, start, end }) {
   const period = start === end ? date(end) : `${shortDate(start)} – ${shortDate(end)}`;
   const tiles = [
-    ['transit', 'clock', 'Đang trong hạn'],
+    ['transit', 'clock', 'Tiền chưa đến ngày về'],
     ['short', 'warn', 'Thiếu cần kiểm tra'],
     ['refund', 'refund', 'Phải hoàn khách'],
   ];
   return `<section class="op-balance" aria-label="Tiền vào trong kỳ và các khoản đang theo dõi">
     <div class="op-received">
-      <h2>${icon('wallet')}Tiền đã về <button type="button" class="ow-method-toggle" aria-controls="ow-method" aria-expanded="false" aria-label="Cách tính dòng tiền">${icon('info')}</button></h2>
+      <h2>${icon('wallet')}Tiền bán đã về <button type="button" class="ow-method-toggle" aria-controls="ow-method" aria-expanded="false" aria-label="Cách tính dòng tiền">${icon('info')}</button></h2>
       <strong>${money(totals.received_vnd)}</strong>
-      <small>Ghi có ${period}</small>
+      <small>Tính cho đơn bán · ${period}</small>
     </div>
     ${tiles.map(([key, sym, title]) => `<button type="button" class="op-amount op-${key}${position?.[key + '_vnd'] > 0 ? ' has-value' : ''}" data-jump="${key}" aria-controls="${key === 'transit' ? 'op-calendar' : 'op-follow'}" ${position ? '' : 'disabled'}>
       <span>${icon(sym)}${title}${icon('arrow')}</span>
@@ -33,8 +33,8 @@ export function balance({ position, totals, previous, start, end }) {
     </button>`).join('')}
   </section>
   <div id="ow-method" class="ow-method" hidden>
-    <p><strong>Tiền đã về</strong> tính theo ngày ghi có, kể cả tiền của đơn cũ. ${change(totals.received_vnd,previous?.received_vnd)}</p>
-    <p><strong>Đang trong hạn, thiếu cần kiểm tra và phải hoàn khách</strong> gồm cả kỳ trước, tính đến ${date(end)}. Tiền thiếu gồm cả khoản bị trừ sai hoặc chưa khớp. Tiền hoàn tính đủ số khách đã trả.</p>
+    <p><strong>Tiền bán đã về</strong> tính theo ngày ghi có, kể cả tiền của đơn cũ, sau khi phân bổ và trừ khoản ghi nợ liên quan. Số này gồm cả phần đối tác giữ lại để cấn trừ khoản khác, nên có thể khác tổng ghi có trên sao kê. ${change(totals.received_vnd,previous?.received_vnd)}</p>
+    <p><strong>Tiền trong hạn, thiếu cần kiểm tra và phải hoàn khách</strong> gồm cả kỳ trước, tính đến ${date(end)}. Tiền trong hạn gồm cả khoản còn trong thời gian ân hạn. Tiền thiếu gồm cả khoản bị trừ sai hoặc chưa khớp. Tiền hoàn tính đủ số khách đã trả.</p>
     <p><strong>Phải nhận sau phí</strong> trong báo cáo tính theo đơn đặt trong kỳ. Do khác mốc ngày, các số ở trên không cộng thành số phải nhận.</p>
   </div>`;
 }
@@ -145,7 +145,8 @@ function caseDetail(store, directory, title, cause, cut, preview) {
   const step = review ? 'Chờ bạn ký' : stages[store.status] || 'Chưa có tiến độ';
   const due = store.payout_due && store.payout_due < cut ?
     'Hết hạn chờ ' + date(store.payout_due) + ' · Trễ ' + Math.floor((Date.parse(cut) - Date.parse(store.payout_due)) / 86400000) + ' ngày' : null;
-  const assigned = [store.assignee,store.deadline ? 'Hạn xử lý ' + date(store.deadline) : null].filter(Boolean);
+  const assigned = [store.assignee || 'Chưa giao người xử lý',store.deadline ? 'Hạn xử lý ' + date(store.deadline) : null,
+    store.recheck_on ? 'Hẹn rà ' + date(store.recheck_on) : due ? 'Cần đối chiếu ngay' : null].filter(Boolean);
   const request = [
     shop, method, title, count(store.order_count), money(store.amount_vnd), due,
     'Dữ liệu đến ' + date(cut) + '. Nhờ kế toán đối chiếu, xác nhận người phụ trách và báo lại thời điểm có kết quả.',
@@ -154,7 +155,7 @@ function caseDetail(store, directory, title, cause, cut, preview) {
     ? `<button class="ow-link" type="button" data-ow="review" data-shop="${esc(store.merchant_id)}" data-proposal="${esc(store.proposal_id)}" data-version="${store.proposal_version}">Mở hồ sơ cần ký ${icon('arrow')}</button>`
     : `<button class="ow-link" type="button" data-copy-request="${esc(request)}">Sao chép yêu cầu đối soát</button>`;
   return `<div><span>${esc(shop)}</span><b>${money(store.amount_vnd)}</b>
-    <small>${esc([count(store.order_count),method,step].filter(Boolean).join(' · '))}</small>
+    <small>${esc([count(store.order_count),store.ordered_on && 'Ngày đặt ' + date(store.ordered_on),method,step].filter(Boolean).join(' · '))}</small>
     ${due ? `<small class="op-due">${esc(due)}</small>` : ''}
     ${assigned.length ? `<small>${esc(assigned.join(' · '))}</small>` : ''}
     <div class="op-case-actions">

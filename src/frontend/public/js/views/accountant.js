@@ -23,6 +23,7 @@
     if (['resolved', 'no_action'].includes(row.status)) return 'closed';
     if (row.refund_balance?.pending_vnd || row.money_state === 'in_transit' || ['watching', 'handed_off', 'sent_simulated', 'awaiting_response'].includes(row.status))
       return 'follow';
+    if (row.review_blocked || row.policy_stale) return 'todo';
     if (row.status === 'awaiting_approval' && row.approvers_required !== 1)
       return row.approvalPhase || 'unknown';
     return ['open', 'reopened', 'proposed', 'rejected', 'approved', 'awaiting_approval'].includes(row.status) ? 'todo' : 'unknown';
@@ -37,8 +38,8 @@
     review: ['Cần kiểm tra', (row) => row.money_state !== 'in_transit'],
     owed: ['Đang thiếu', (row) => ['short','realized_loss'].includes(row.money_state) && !row.customer_money && phase(row) !== 'closed'],
     books: ['Lệch sổ', (row) => row.money_state === 'books_only' && phase(row) !== 'closed'],
-    customer: ['Tiền khách', (row) => row.customer_money && phase(row) !== 'closed'],
-    awaiting: ['Chờ duyệt', (row) => row.status === 'awaiting_approval'],
+    customer: ['Tiền khách', (row) => (row.customer_money || row.unlinked_refunds?.length) && phase(row) !== 'closed'],
+    awaiting: ['Chờ duyệt', (row) => row.status === 'awaiting_approval' && !row.review_blocked && !row.policy_stale],
     pending: ['Trong hạn', (row) => row.money_state === 'in_transit' && phase(row) !== 'closed'],
   };
   function filtered(queue, needle, filter) {
@@ -51,13 +52,14 @@
   // Tổng quan và Đối soát dùng chung cách phân loại, không suy ra người duyệt từ số tiền.
   async function classify(queue, read) {
     const all = await Promise.all(queue.map(async (row) => {
-      if (row.status !== 'awaiting_approval' || row.approvers_required === 1) return row;
+      if (row.status !== 'awaiting_approval' || row.approvers_required === 1 || row.review_blocked || row.policy_stale) return row;
       try {
         const data = await (read ? read(row.case_key) :
           api.request(`/api/merchants/${encode(row.merchant_id)}/cases/${encode(row.case_key)}/workspace`));
         if (data.status === row.status && data.case.release_id === row.release_id &&
             data.case.case_key === row.case_key && data.case.merchant_id === row.merchant_id && Array.isArray(data.approvals))
-          return { ...row, approvalPhase: pieces.waitsForOwner(data) ? 'owner' : 'todo' };
+          return { ...row, review_blocked: !!data.proposal?.decision_review?.blocking,
+            policy_stale: !!data.proposal?.policy_stale, approvalPhase: pieces.waitsForOwner(data) ? 'owner' : 'todo' };
       } catch {
         // Giữ hồ sơ ở nhóm chưa xác minh cho đến khi đọc được người đã ký.
       }
@@ -70,6 +72,8 @@
     if (phase(row) === 'closed') return row.status === 'resolved' ? 'Đã đóng' : 'Không cần xử lý';
     if (row.refund_balance?.pending_vnd) return 'Chờ hoàn';
     if (phase(row) === 'follow') return row.money_state === 'in_transit' ? 'Trong hạn' : 'Theo dõi';
+    if (row.policy_stale) return 'Đổi điều khoản';
+    if (row.review_blocked) return 'Đang kiểm tra';
     if (row.status === 'awaiting_approval') return phase(row) === 'todo' ? 'Chờ bạn duyệt' : 'Chờ duyệt';
     if (row.status === 'approved') return 'Bàn giao';
     if (row.status === 'rejected') return 'Cần sửa';
@@ -91,7 +95,12 @@
       status.unavailable ? 'AI không phản hồi' :
       status.pending ? status.slow ? 'AI vẫn đang xử lý, lâu hơn dự kiến' : 'AI đang xử lý…' : '';
     const count = (n, title) => Number.isSafeInteger(n) && n > 0 ? n.toLocaleString('vi-VN') + ' ' + title : '';
-    return [label, count(status.ai, 'kết quả AI'), count(status.rules, 'chỉ dùng quy tắc')].filter(Boolean).join(' · ');
+    return [status.published === false && 'Đang chờ bản chốt', label,
+      status.pending && count(status.pending_seconds, 'giây chờ'),
+      count(status.ai, 'kết quả AI'), count(status.rules, 'chỉ dùng quy tắc'),
+      count(status.review?.passed, 'đề xuất đã qua kiểm duyệt'),
+      count(status.review?.held, 'đề xuất đang giữ ký'),
+      count(status.projection_pending_count, 'bản chốt cần đồng bộ kết quả')].filter(Boolean).join(' · ');
   }
   function mount(root) {
     const state = Finora.state.store.state,
@@ -226,7 +235,8 @@
     const sideFoot = (body) => `<footer class="rv-side-foot">${body}</footer>`;
     function priorityCase(row) {
       if (!row) return '';
-      const reason = row.status === 'approved' ? 'Đã đủ chữ ký. Kiểm tra nội dung trước khi bàn giao.' :
+      const reason = row.review_blocked || row.policy_stale ? 'Tạm dừng ký. Kiểm tra chứng từ và lập lại đề xuất.' :
+        row.status === 'approved' ? 'Đã đủ chữ ký. Kiểm tra nội dung trước khi bàn giao.' :
         row.status === 'awaiting_approval' ? 'Kiểm tra số tiền và chứng từ trước khi ký.' :
         row.customer_money ? 'Ưu tiên tiền khách. Đối chiếu từng lần thu với yêu cầu hoàn tại cổng.' :
         row.deadline ? `Hạn xử lý ${date(row.deadline)}. Kiểm tra mốc thời gian và điều khoản áp dụng.` :
@@ -275,7 +285,7 @@
       const orders = `<section class="rv-sec"><h4>Đơn trong cụm · ${list.length}</h4><div class="rv-orderlist">${list.map((row) => rowHtml(row, 'rv-order')).join('')}</div></section>`;
       const body = (middle) => `<div class="rv-side-body ac-scroll" tabindex="0">${header}${middle}</div>`;
       if (key === 'follow')
-        return body(`<p class="rv-text">Tiền các đơn này chưa tới hạn. Chưa cần yêu cầu đối tác thanh toán.</p>${orders}`);
+        return body(`<p class="rv-text">Đối chiếu từng hồ sơ theo lịch hẹn hoặc khi có chứng từ mới. Chưa lập yêu cầu thanh toán thêm.</p>${orders}`);
       if (!loaded) return body(`${orders}<p class="ac-empty" role="status">Đang soạn biểu mẫu chung…</p>`);
       const todo = loaded.filter(actionable),
         reviewed = loaded.filter(data => data.proposal?.decision_review && !pieces.isFollow(data)),
@@ -370,7 +380,9 @@
       }
       const cards = ['pending', 'review', 'confirmed'].flatMap(status => (note[status] || []).map(item => card(item, status)));
       const warning = note.degraded?.length ? '<p class="ac-muted" role="status">Chưa tải được đầy đủ kinh nghiệm của cửa hàng.</p>' : '';
-      const summary = note.note ? `<p class="ac-note">${text(note.note)}</p>` : '';
+      const checked = note.source === 'ai' && note.decision_review?.verdict === 'pass' && !note.decision_review.blocking;
+      const summary = note.note ? `<p class="ac-note">${checked
+        ? `<em class="ai-note">${Finora.components.boards.agentText(note.note)}</em>` : text(note.note)}</p>` : '';
       return warning + cards.join('') + summary || '<p class="ac-muted">Chưa có ghi chú phù hợp với hồ sơ này.</p>';
     }
     async function loadNote(key, seq) {
@@ -404,6 +416,42 @@
         return;
       }
       Finora.views.mountPolicy(slot, { path: casePath() + '/policy', request: api.request, row: detail.case, modal });
+    }
+    async function deferDraft(button) {
+      const key = selected, data = detail, actor = Finora.identity.id;
+      if (!key || data?.proposal?.action_kind !== 'request_data' || button.disabled) return;
+      const current = () => active() && detail === data && selected === key && actor === Finora.identity.id;
+      pinned = true;
+      button.disabled = true;
+      try {
+        const board = await api.request(readPath + '?work=1');
+        if (!current()) return;
+        const latest = await api.request(casePath(key) + '/workspace');
+        if (!current()) return;
+        if (board.merchant_id !== mid || board.release_id !== snapshot.release_id ||
+            !Number.isInteger(board.work?.cases?.[key]) || latest.case.release_id !== board.release_id ||
+            latest.status !== data.status || latest.proposal?.version !== data.proposal.version ||
+            latest.proposal?.proposal_id !== data.proposal.proposal_id) return toast(err({status:409}));
+        const daily = Finora.views.dailyWork.create(board, {today:board.as_of, open:[]}, {date});
+        if (!daily.canSave) return toast('Cần tài khoản kế toán và dữ liệu đồng bộ để phân công.');
+        const dialog = document.createElement('dialog');
+        dialog.className = 'ac-dialog ac-defer';
+        dialog.setAttribute('aria-labelledby','ac-defer-title');
+        dialog.innerHTML = `<div class="ac-rowhead"><h2 id="ac-defer-title">Để theo dõi</h2>
+          <button type="button" class="ac-close" aria-label="Đóng">×</button></div>
+          <p><b>${text(key)} · Bản ${text(data.proposal.version)}</b></p>
+          <p>Giữ bản nháp và hẹn kiểm tra nội bộ. Chưa ký, chưa gửi cho đối tác. Hạn hợp đồng giữ nguyên.</p>
+          ${daily.editor(key,true)}`;
+        root.append(dialog);
+        dialog.onclose = () => dialog.remove();
+        dialog.querySelector('.ac-close').onclick = () => dialog.close();
+        daily.bind(dialog,{shift:{}}, () => current() && dialog.open, () => {
+          data.assignment = board.work.assignments[key];
+          dialog.close();
+          showCase(key);
+        });
+        dialog.showModal();
+      } finally { button.disabled = false; }
     }
     async function showCase(key) {
       const seq = ++ticket;
@@ -500,11 +548,11 @@
       strip.hidden = !text && !changed && !snapshot.ai_progress.pending;
       slot.textContent = text || 'Đã kiểm tra xong';
       strip.classList.toggle('is-live', Boolean(snapshot.ai_progress.pending));
-      strip.querySelector('button').hidden = !changed;
+      strip.querySelector('button').hidden = !changed && !status.projection_pending_count;
       // Never replace the open dossier, unsaved fields or a focused queue row under the user.
       if (changed && !selected && !group && !busy && !drafts.size &&
           !find(':focus, dialog[open]') && !document.querySelector('dialog[open]')) return refresh();
-      if (status.pending) progressTimer = setTimeout(async () => {
+      if (status.pending || (status.published === undefined && !Finora.accountantApi.isMock())) progressTimer = setTimeout(async () => {
         if (!active() || slot !== find('[data-ai-progress]')) return;
         const next = await api.request(base + '/ai-progress').catch(() => null);
         if (!active() || slot !== find('[data-ai-progress]')) return;
@@ -662,7 +710,7 @@
         return `<li><span><b>${pieces.caseName(data.case.case_key)}${version ? ' · Bản ' + text(version) : ''}</b>
           <small>${action}</small>${letter && !preparing && !saveOnly ?
             `<details class="ac-sources"><summary>Xem nội dung</summary><p class="os-pre">${text(letter)}</p></details>` : ''}
-          </span><b>${money(data.case.amount_at_stake_vnd)}</b></li>`;
+          </span><b>${pieces.decisionAmount(data)}</b></li>`;
       }).join('');
       const description = preparing || saveOnly ? 'Chưa ký hoặc bàn giao. Bạn sẽ xem lại từng bản trước khi ký.' :
         'Xác nhận chỉ áp dụng cho các bản dưới đây. Bàn giao là mô phỏng, không gửi ra ngoài hay chuyển tiền.';
@@ -683,7 +731,8 @@
       const mode = refund ? find('[name="refund-status"]:checked')?.value || 'unknown' : null;
       if (mode === 'clear' && !advice.refundable(order, detail).length)
         return toast('Chưa khớp giao dịch hoàn. Tải lại hồ sơ và kiểm tra chứng từ.');
-      const title = mode ? advice.decisions[mode][1] : 'Kiểm tra trước khi duyệt';
+      const requestEvidence = detail.proposal?.action_kind === 'request_data';
+      const title = mode ? advice.decisions[mode][1] : requestEvidence ? 'Yêu cầu bổ sung chứng từ' : 'Kiểm tra trước khi duyệt';
       const instructions = mode ? advice.preview(order, mode) : '';
       if (mode && mode !== 'clear') {
         const dialog = modal(title, instructions, 'Tải phiếu đối chiếu', values => {
@@ -708,7 +757,7 @@
       const approved = detail.status === 'approved' && !changed;
       const key = selected;
       const body = field?.value || pieces.draftText(detail);
-      const amount = detail.case.amount_at_stake_vnd;
+      const amount = pieces.decisionAmount(detail);
       if (detail.proposal?.decision_review && pieces.needsRevision(detail, body)) {
         return modal('Kiểm tra lại nội dung trước khi ký',
           `<p class="os-pre">${text(body)}</p><p>Nội dung này sẽ tạo phiên bản mới. Hãy xem kết quả kiểm tra trên bản mới trước khi ký.</p>`,
@@ -717,7 +766,8 @@
             return act([key], true);
           }, 'Đang kiểm tra bản mới. Chưa ký hay bàn giao.');
       }
-      const submit = approved ? 'Bàn giao mô phỏng' : pieces.required(detail) > 1 ? 'Ký và gửi chủ duyệt' : 'Ký và bàn giao mô phỏng';
+      const submit = approved ? 'Bàn giao mô phỏng' : pieces.required(detail) > 1 ? 'Ký và gửi chủ duyệt' :
+        requestEvidence ? 'Ký yêu cầu chứng từ' : 'Ký và bàn giao mô phỏng';
       const first = !approved && pieces.required(detail) > 1;
       const effect = first ? 'Bạn ký bước 1. Hồ sơ sẽ vào Hộp duyệt của chủ cửa hàng để ký bước 2.'
         : approved ? 'Bạn xác nhận bàn giao mô phỏng bản đã đủ chữ ký.' : 'Bạn ký và xác nhận bàn giao mô phỏng cho bộ phận phụ trách.';
@@ -725,10 +775,11 @@
       const current = detail;
       const actor = Finora.identity.id;
       modal(title, `<div class="ac-sign-review">
-        <div class="ac-sign-step"><b>${pieces.caseName(key)} · Bản ${text(detail.proposal.version)}${amount != null ? ' · ' + money(amount) : ''}</b>
+        <div class="ac-sign-step"><b>${pieces.caseName(key)} · Bản ${text(detail.proposal.version)}${amount ? ' · ' + amount : ''}</b>
         <p>${effect} Finora không gửi yêu cầu ra ngoài hay chuyển tiền.</p></div>
         ${instructions}
         ${Finora.components.decisionReview(detail.proposal?.decision_review, text)}
+        ${Finora.components.boards?.narrativeSources?.(detail.proposal, detail.report) || ''}
         <div class="os-review">
         ${changed ? `<details><summary>Xem nội dung trước khi sửa</summary><p class="os-pre">${text(field.defaultValue)}</p></details>
           <p>Lưu bản sửa sẽ tạo phiên bản mới và yêu cầu duyệt lại.</p>` : ''}
@@ -802,6 +853,7 @@
       if (!cmd) return;
       clearTimeout(hoverTimer);
       try {
+        if (cmd === 'defer') return await deferDraft(button);
         if (cmd === 'receipts') return Finora.views.receipts.open(mid, snapshot.release_id, err);
         if (cmd === 'export') {
           pinned = true;
@@ -879,7 +931,7 @@
             }
           };
           return modal('Lập đề xuất cho ' + pieces.caseName(key),
-            `<p>Finora sẽ lưu bản nháp từ chứng từ và kết quả điều tra. Bộ kiểm tra độc lập chỉ kiểm tra nội dung.</p>
+            `<p>Finora sẽ lưu bản nháp từ chứng từ và kết quả điều tra. Recovery Quality Gate chỉ kiểm tra nội dung.</p>
              <p>${pieces.required(detail) > 1 ? 'Trên web, kế toán ký trước, chủ cửa hàng duyệt sau.' : 'Kế toán cần kiểm tra và ký.'} Lập nháp không ký, gửi yêu cầu hay chuyển tiền.</p>
              ${detail.proposal || drafts.has(draftKey()) ? '<p>Bản mới thay nội dung hiện tại và cần được duyệt lại. Hãy lưu riêng phần chỉnh sửa cần giữ.</p>' : ''}`,
             'Lập đề xuất', propose, 'Đang đối chiếu chứng từ và lập đề xuất. Chưa có thao tác ký hoặc bàn giao.');
@@ -1024,11 +1076,23 @@
           return;
         }
         if (cmd === 'progress') {
+          const sources = detail.progress_sources, handoff = detail.handoff, target = casePath();
+          const credits = (sources?.groups || []).flatMap(group => group.credits.map(credit =>
+            `<option value="${text(credit.ref)}">${text(credit.ref.slice('bank_statement:'.length))} · ${date(credit.booking_date)} · ${money(credit.amount_vnd)}${group.batch_ref ? ' · Lô ' + text(group.batch_ref.slice('settlements:'.length)) : ''}</option>`));
           modal(
             'Ghi phản hồi · MÔ PHỎNG',
-            `<label>Phản hồi<select name="status">${['submitted', 'partner_acknowledged', 'partner_requested_evidence', 'partner_declined', 'partner_reported_paid', 'no_response'].map((key) => `<option value="${key}">${label(key)}</option>`).join('')}</select></label>${noteInput(false)}`,
+            `<label>Phản hồi<select name="status">${['submitted', 'partner_acknowledged', 'partner_requested_evidence', 'partner_declined', 'partner_reported_paid', 'no_response'].map((key) => `<option value="${key}">${label(key)}</option>`).join('')}</select></label>
+              <label>Mã tiếp nhận của đối tác (nếu có)<input name="partner_reference" maxlength="64" placeholder="Ví dụ JNT-12345" pattern="(?=.*[0-9])(?!.*[0-9]{9})[A-Za-z][A-Za-z0-9_\\-]{2,63}"></label>
+              <small>Để trống khi chưa có mã. Kiểm tra lần gửi trước khi liên hệ lại.</small>
+              ${credits.length ? `<label>Ghi Có đối tác nhắc đến (nếu xác minh được)<select name="credit_ref"><option value="">Chưa xác định dòng cụ thể</option>${credits.join('')}</select></label>
+                <small>Chỉ gắn chứng từ để tra cứu. Ghi Có cả lô có thể gồm nhiều đơn.</small>` : ''}${noteInput(false)}`,
             'Ghi nhận',
-            (values) => write(casePath() + '/progress', values, 'Đã ghi phản hồi, chưa ghi nhận tiền về.'),
+            (values) => {
+              if (!values.partner_reference) delete values.partner_reference;
+              if (!values.credit_ref) delete values.credit_ref;
+              if (sources) Object.assign(values, {handoff_id:handoff.handoff_id, release_id:sources.release_id});
+              return write(target + '/progress', values, 'Đã lưu phản hồi. Số dư chỉ thay đổi theo chứng từ đã đối soát.');
+            },
           );
         }
       } catch (error) {

@@ -41,7 +41,7 @@ export function mountOwnerToolbar({ container, api, actor, getDirectory, merchan
   let scope;
 
   function render(stores, route, routes, preview) {
-    scope = ['owner', 'owner-approvals'].includes(route) ? new URLSearchParams(location.search).get('shop') : merchant();
+    scope = ['owner', 'owner-approvals', 'owner-progress'].includes(route) ? new URLSearchParams(location.search).get('shop') : merchant();
     components.chrome.renderShell({
       routes, current: route, stores, owner: true, preview, disabled: !getDirectory().length, ...person,
     });

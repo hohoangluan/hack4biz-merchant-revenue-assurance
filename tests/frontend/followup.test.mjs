@@ -24,7 +24,7 @@ async function screen(orders, workspace = {}, patch = {}) {
   const app = {
     lib: {}, views: {}, components: {}, config: {}, state: { store: { state, shop: () => shop } },
     accountantApi: { request: async path => {
-      assert.equal(path, '/api/merchants/MCH-01/workspace');
+      assert.equal(path, '/api/merchants/MCH-01/workspace?work=1');
       return { merchant_id: 'MCH-01', release_id: 'rel', as_of: day, queue: [], ...workspace };
     } },
   };
@@ -49,6 +49,19 @@ async function screen(orders, workspace = {}, patch = {}) {
     download: () => click({ fuExport: '' }),
   };
 }
+
+test('shows the assigned improvement and warns on a stale snapshot without extended tools', async () => {
+  const task = { channel: 'WEB', method: 'CARD', partner: '<Pay>', batch_ids: ['STL-00421'],
+    amount_vnd: 35000, action: 'Đối chiếu <phí>' };
+  const { page } = await screen([base], { work: { improvements: [
+    { task, author_name: 'Hà', due: '2026-12-01', stale: true },
+  ] } });
+  assert.match(page.innerHTML, /Hà · WEB · CARD · &lt;Pay&gt; · STL-00421/);
+  assert.match(page.innerHTML, /Quá hạn 01\/12/);
+  assert.match(page.innerHTML, /Đối chiếu &lt;phí&gt; 35\.000 ₫/);
+  assert.match(page.innerHTML, /Xác nhận lại với chủ/);
+  assert.doesNotMatch((await screen([base])).page.innerHTML, /data-dw-improvements/);
+});
 
 test('refuses mixed releases, dates, merchants, incomplete order lists and nested cross-merchant cases', async () => {
   for (const workspace of [

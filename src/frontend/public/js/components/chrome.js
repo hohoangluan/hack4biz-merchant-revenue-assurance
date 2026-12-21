@@ -4,41 +4,10 @@
 const { $, ic, toast } = Finora.components.ui;
 const { avatar } = Finora.components.identity;
 const { esc } = Finora.lib.format;
-const shell = $('.shell');
-const collapse = $('.nav-toggle');
 const nav = $('#nav');
 const guide = $('#guide');
 const tools = $('#top-actions');
 const shortcut = navigator.platform.startsWith('Mac') ? '⌘ K' : 'Ctrl K';
-
-function setCompact(compact) {
-  shell.classList.toggle('compact', compact);
-  collapse.setAttribute('aria-expanded', String(!compact));
-  const title = compact ? 'Mở rộng menu' : 'Thu gọn menu';
-  collapse.dataset.tip = title;
-  collapse.setAttribute('aria-label', title);
-}
-let compact = false;
-try { compact = localStorage.getItem('finora.compact') === '1'; } catch {}
-setCompact(compact);
-collapse.addEventListener('click', () => {
-  const content = $('#content');
-  const start = content.getBoundingClientRect().x;
-  compact = !shell.classList.contains('compact');
-  setCompact(compact);
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const delta = start - content.getBoundingClientRect().x;
-    for (const panel of [content, $('.workspace-label')]) {
-      if (!panel) continue;
-      for (const animation of panel.getAnimations()) {
-        if (animation.id === 'rail-shift') animation.cancel();
-      }
-      panel.animate([{ translate: `${delta}px` }, { translate: '0px' }],
-        { id: 'rail-shift', duration: 235, easing: 'cubic-bezier(.2,.78,.22,1)' });
-    }
-  }
-  try { localStorage.setItem('finora.compact', compact ? '1' : '0'); } catch {}
-});
 
 // The indicator stays mounted. A second navigation redirects an in-flight transition.
 function positionIndicator() {
@@ -67,15 +36,16 @@ function quickLinks(owner) {
 const guidance = {
   owner: 'Xem khoản đã ghi có, tiền đang về và khoản cần kiểm tra. Trong Hồ sơ cửa hàng, đặt ngưỡng báo chênh lệch theo cửa hàng.',
   'owner-approvals': 'Đọc căn cứ và chữ ký của kế toán trước khi duyệt hoặc trả lại hồ sơ.',
+  'owner-progress': 'Xem kế toán xử lý đến đâu ở từng cửa hàng, kế toán nào phụ trách.',
   'owner-stores': 'Xếp hạng các cửa hàng, xem doanh thu, tiền đã về và các đơn cần kiểm tra hoặc hoàn khách.',
-  'owner-prevention': 'Xem tiền về đúng hạn, khoản còn treo và phương án cho từng kênh.',
+  'owner-prevention': 'Xem đề xuất của kế toán, rủi ro dòng tiền và những thay đổi cần bạn quyết định.',
   'owner-consent': 'Chọn một cửa hàng để xem, cấp hoặc thu hồi quyền theo từng mục đích.',
   'owner-sources': 'Lưu hợp đồng, tải bảng tính và kiểm tra từng đơn của cửa hàng.',
   'policy-sources': 'Lưu hợp đồng, tải bảng tính và kiểm tra từng đơn của cửa hàng.',
   overview: 'Mở Nguồn dữ liệu để kiểm tra kỳ đối soát. Chọn một khoản cần kiểm tra để mở hồ sơ liên quan.',
   workspace: 'Nhấn / để tìm, Alt + ↑ hoặc ↓ để chuyển dòng. Xem chứng từ, hợp đồng và xuất hồ sơ. Lưu bản sửa trước khi rời màn hình.',
   followup: 'Theo dõi lịch tiền về, hoàn khách và đối soát theo lô.',
-  improvements: 'Đối chiếu chi phí, thử phương án và theo dõi các đề xuất của cửa hàng.',
+  improvements: 'Kiểm tra sai lệch lặp lại, phòng ngừa ở kỳ tới và gửi đề xuất cho chủ cửa hàng.',
   profile: 'Xem thông tin liên hệ, tài khoản ngân hàng và hợp đồng phí.',
 };
 
@@ -133,18 +103,18 @@ function renderShell({ routes, current, stores, name, role, initials, owner = fa
   if (!nav.childElementCount) {
     const link = ([id, [label, symbol]]) => {
       const title = id === 'owner-consent' ? 'Cài đặt quyền dữ liệu' : label;
-      const short = { followup: 'Theo dõi', improvements: 'Đề xuất', profile: 'Hồ sơ',
+      const short = { followup: 'Theo dõi', improvements: 'Cải tiến', profile: 'Hồ sơ',
         'policy-sources': 'Dữ liệu', 'owner-sources': 'Nguồn',
-        'owner-stores': 'Cửa hàng', 'owner-prevention': 'Cải tiến', 'owner-consent': 'Chia sẻ' }[id];
+        'owner-stores': 'Cửa hàng', 'owner-progress': 'Tiến độ', 'owner-prevention': 'Cải tiến', 'owner-consent': 'Chia sẻ' }[id];
       return `<a class="nav-link tool" href="#${id}" aria-label="${title}" data-tip="${label}">${ic(symbol)}<span${short ? ` data-short="${short}"` : ''}>${label}</span></a>`;
     };
     const settings = owner ? ['owner-consent', routes['owner-consent']] : ['profile', ['Hồ sơ cửa hàng', 'settings']];
     const primary = Object.entries(routes).filter(([id]) => id !== settings[0]);
     const analysis = ([id]) => id === 'owner-stores' || id === 'owner-prevention' || id === 'owner-sources';
-    nav.innerHTML = `<div class="nav-group" role="group" aria-label="Công việc">${primary.filter(entry => !analysis(entry)).map(link).join('')}</div>
+    nav.innerHTML = `<div class="nav-main"><div class="nav-group" role="group" aria-label="Công việc">${primary.filter(entry => !analysis(entry)).map(link).join('')}</div>
       <div class="nav-group ${owner ? 'nav-business' : 'nav-quick'}" role="group" aria-label="${owner ? 'Kinh doanh' : 'Lối tắt'}">
         ${primary.filter(analysis).map(link).join('')}${quickLinks(owner)}
-      </div>
+      </div></div>
       <div class="nav-group nav-preferences" role="group" aria-label="Thiết lập và hỗ trợ">
         ${owner && !preview ? `<button type="button" class="tool nav-link" data-owner-tool="access" aria-label="Phân quyền" data-tip="Phân quyền kế toán" aria-haspopup="dialog">${ic('person')}<span data-short="Quyền">Phân quyền</span></button>` : ''}
         ${link(settings)}
@@ -183,7 +153,7 @@ function renderShell({ routes, current, stores, name, role, initials, owner = fa
   }
 }
 function guidanceTitle(current) {
-  return { improvements: 'Đề xuất cải thiện', profile: 'Hồ sơ cửa hàng', prevention: 'Cải tiến vận hành', recovery: 'Xử lý hồ sơ' }[current] || 'Tổng quan';
+  return { improvements: 'Cải tiến vận hành', profile: 'Hồ sơ cửa hàng', prevention: 'Cải tiến vận hành', recovery: 'Xử lý hồ sơ' }[current] || 'Tổng quan';
 }
 
 function renderChrome() {

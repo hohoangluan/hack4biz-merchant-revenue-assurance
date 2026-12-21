@@ -57,7 +57,7 @@ def run():
         page.locator(".rv-side-foot [data-cmd=propose]").click()
         dialog.locator("[type=submit]").click()
         expect(dialog).to_have_count(0, timeout=150000)
-        expect(page.locator("#ac-panel-summary .decision-review").first).to_contain_text("Bộ kiểm tra độc lập")
+        expect(page.locator("#ac-panel-summary .decision-review").first).to_contain_text("Recovery Quality Gate")
         case = state()
         review = case["proposal"]["decision_review"]
         print("Draft", case["proposal"]["source"], review["verdict"], "writes", writes, flush=True)

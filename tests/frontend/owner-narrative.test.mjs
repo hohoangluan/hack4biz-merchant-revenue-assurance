@@ -5,7 +5,7 @@ import { narrative } from '../../src/frontend/public/js/views/owner-narrative.js
 test('plain Vietnamese text keeps line breaks and paragraphs, including CRLF', () => {
   for (const value of [undefined, null, ' \n ', {}, []]) assert.equal(narrative(value), '');
   const html = narrative('Đã nhận **215.000 ₫**.\r\nCòn chờ **J&T**.\r\n\r\nXem lại ngày mai.');
-  assert.equal(html, '<div class="on-prose"><p class="on-text">Đã nhận <strong>215.000 ₫</strong>.' +
+  assert.equal(html, '<div class="on-prose"><p class="on-text">Đã nhận <strong><span class="rb-sum">215.000 ₫</span></strong>.' +
     '<br>Còn chờ <strong>J&amp;T</strong>.</p><p class="on-text">Xem lại ngày mai.</p></div>');
 });
 

@@ -435,7 +435,7 @@
     };
     let workspace;
     try {
-      const query = daily && !Finora.accountantApi.explicit ? '?work=1' : '';
+      const query = !Finora.accountantApi.explicit ? '?work=1' : '';
       workspace = await Finora.accountantApi.request(`/api/merchants/${encodeURIComponent(mid)}/workspace` + query);
     } catch {
       if (active()) error('Chưa tải được hồ sơ. Kiểm tra kết nối và thử lại.');
@@ -458,6 +458,7 @@
       return;
     }
     const data = model(store, workspace), { today } = data;
+    const improvements = workspace.work?.improvements || [];
     const filters = {
       work: { group: 'all', assignee: 'all', query: '' },
       calendar: { period: 'all' }, refund: { group: 'all', query: '' }, batch: { group: 'all', query: '' },
@@ -478,6 +479,15 @@
         ${Object.entries(tabs).map(([key, [icon, name]]) =>
           `<button type="button" data-fu-tab="${key}" aria-pressed="${key === 'calendar'}">${ic(icon)}${name}</button>`).join('')}</div>
       </div>
+        ${improvements.length ? `<section class="card dw-shift" data-dw-improvements>
+          <strong>Việc cải tiến chủ cửa hàng giao cho tôi · ${improvements.length}</strong>
+          ${improvements.map(({task,author_name,due,stale}) => `<div class="dw-record">
+            <small>${esc([author_name,task.channel,task.method,task.partner,...(task.batch_ids || [])].filter(Boolean).join(' · '))}
+              · ${due < today ? 'Quá hạn' : 'Hạn nội bộ'} ${date(due)}</small>
+            <p>${esc(task.action)} ${Number.isFinite(task.amount_vnd) ? amount(task.amount_vnd) : ''}</p>
+            ${stale ? '<small>Đã đổi dữ liệu hoặc khuyến nghị. Xác nhận lại với chủ trước khi làm.</small>' : ''}
+          </div>`).join('')}
+        </section>` : ''}
       <div class="fu-controls"></div><div class="fu-results"></div>`;
     const bar = page.querySelector('.fu-controls'), results = page.querySelector('.fu-results');
     let current = 'calendar', exported = [];

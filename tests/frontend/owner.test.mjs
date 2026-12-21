@@ -5,7 +5,8 @@ import { createOwnerFixture } from '../../src/frontend/public/js/data/mock-api/o
 import { dashboard } from '../../src/frontend/public/js/views/owner-dashboard.js';
 import { priority, schedule } from '../../src/frontend/public/js/views/owner-position.js';
 import { storeDetail, rankedStores, storeMix, shortfallMix } from '../../src/frontend/public/js/views/owner-stores.js';
-import { actionSteps, agentPlan } from '../../src/frontend/public/js/views/owner-ui.js';
+import { actionSteps } from '../../src/frontend/public/js/views/owner-ui.js';
+import { verifiedPlan, reviewedResponse } from '../../src/frontend/public/js/components/verified-plan.js';
 import { approvals } from '../../src/frontend/public/js/views/owner-approvals.js';
 import { prevention } from '../../src/frontend/public/js/views/owner-channels.js';
 import { consent } from '../../src/frontend/public/js/views/owner-consent.js';
@@ -132,13 +133,26 @@ test('source breakdown combines method and provider without counting a payment t
 });
 
 test('only checked AI steps are eligible for the plan and rendered as text', () => {
-  const item = {source:'ai', plan_vi:{owner:'<img>',accountant:'Unverified'},
-    narrative:{'plan_vi.owner':{source:'ai'},'plan_vi.accountant':{source:'fallback'}}};
-  assert.deepEqual(agentPlan({...item, stale:true}), {});
-  assert.deepEqual(agentPlan({...item, source:'fallback'}), {});
-  const {html,copy} = actionSteps(agentPlan(item));
+  const focus = {method:'CARD',partner:'ONEPAY'};
+  const item = {source:'ai', channel:'WEB', focus_segment:focus, decision:'add',
+    plan_vi:{owner:'Unverified',accountant:'Unverified'},
+    verified_plan:{...focus, channel:'WEB', code:null, current_title:'Now',current:'Fact',
+      current_effect:'Effect',comparison:'Change',tradeoff:'Cost',title:'Title', owner:'<img>', impact:'Impact',measure:'Measure'}};
+  assert.equal(verifiedPlan({...item, stale:true}), null);
+  assert.equal(verifiedPlan({...item, source:'fallback'}), null);
+  assert.equal(verifiedPlan({...item, verified_plan:null}), null);
+  const {html,copy} = actionSteps(verifiedPlan(item));
   assert.match(html, /&lt;img&gt;/);
   assert.doesNotMatch(html + copy, /Unverified/);
+});
+
+test('an owner advice reply requires a passing review for that agent', () => {
+  const receipt = {agent:'advice', mode:'enforce', verdict:'pass', blocking:false};
+  const check = patch => reviewedResponse({source:'ai',trace:{decision_review:{...receipt,...patch}}},'advice');
+  assert.ok(check({}));
+  for (const patch of [{agent:'improvement'},{mode:'audit'},{error:'timeout'},{blocking:true},{verdict:'block'}])
+    assert.equal(check(patch),false);
+  assert.equal(reviewedResponse({source:'ai'},'advice'),false);
 });
 
 test('dashboard period and merchant scope change actual totals, cohorts and decisions', async () => {
@@ -186,11 +200,9 @@ test('dashboard period and merchant scope change actual totals, cohorts and deci
   assert.ok(one.position.groups.every(group => group.stores.every(row => row.merchant_id === mid)));
   assert.match(dashboard(all, ''), /Khoản cần theo dõi/);
   assert.match(dashboard(one, mid), /Lịch tiền về/);
-  assert.match(dashboard(today, ''), /Chênh lệch phát sinh trong kỳ/);
-  assert.match(dashboard(all, ''), /Shopee chậm thanh toán 3 đơn/);
+  assert.doesNotMatch(dashboard(today, ''), /Báo cáo trong kỳ|Chênh lệch phát sinh trong kỳ/);
   assert.doesNotMatch(dashboard(all, ''), /Doanh thu và tiền về theo tuần|Vấn đề kế toán báo chủ|Tiền về có bằng chứng/);
   assert.match(dashboard(today, ''), /value="1d" selected/);
-  assert.match(dashboard(today, ''), /Thu thừa/);
   await assert.rejects(api.dashboard('28d', 'no-scope'), status(403));
   await assert.rejects(api.dashboard('365d'), status(400));
 });
@@ -253,10 +265,9 @@ test('channel context updates the recommendation and invalidates stale or disall
     recs = await api.recommendations(mid);
   const view = prevention(metrics, recs, 'store', 'Test', 'plan');
   for (const label of [
-    'Phương án VPBank',
+    'Biểu phí VPBank tham khảo',
     'Điều Finora không biết',
-    'Chưa có kế hoạch AI đã kiểm chứng',
-    'Quy tắc',
+    'Chưa có cải tiến đủ căn cứ',
     'Chưa có báo giá',
   ])
     assert.ok(view.includes(label));
@@ -265,7 +276,8 @@ test('channel context updates the recommendation and invalidates stale or disall
     answers: { store: { allow_process_changes: false } },
   });
   const next = await api.recommendations(mid);
-  assert.equal(next.items[0].decision, 'keep');
+  assert.equal(next.items[0].decision, null);
+  assert.deepEqual(next.items[0].options, ['keep']);
   assert.equal(next.items[0].questions[0].answer, false);
   for (const [expected_version, decision] of [
     [recs.version, 'keep'],
@@ -349,8 +361,8 @@ test('owner recommendations compatibility preserves read-only state', () => {
 });
 test('templates escape untrusted copy and do not represent unknown money as zero', () => {
   const data = createOwnerFixture()('/api/owner/dashboard?period=28d');
-  data.discrepancies[0].partner = '<img src=x onerror=run()>';
-  data.totals.due_vnd = null;
+  data.stores[0].name = '<img src=x onerror=run()>';
+  data.totals.received_vnd = null;
   const html = dashboard(data, '');
   assert.ok(html.includes('&lt;img'));
   assert.ok(!html.includes('<img src=x'));

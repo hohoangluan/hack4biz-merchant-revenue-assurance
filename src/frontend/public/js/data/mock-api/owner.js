@@ -18,7 +18,7 @@ const rails = [
 const purposes = ['financing_share', 'bank_service_offer'];
 const sum = (values) => values.reduce((total, value) => total + value, 0);
 const times = ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30'];
-const periods = { '28d': 28, '7d': 7, '3d': 3, '1d': 1 };
+const periods = { '90d': 90, '28d': 28, '7d': 7, '3d': 3, '1d': 1 };
 const cutoff = '2026-12-02';
 const discrepancyRows = [
   ['MCH-018', '2026-11-25', 'SHOPEE', 'Shopee', 'SETTLEMENT_LATE', 'Đối tác trả tiền trễ hạn', 3, 803300],
@@ -258,30 +258,20 @@ export function createOwnerFixture(memory = {}, now = () => new Date().toISOStri
       items: rails.map(([channel], idx) => {
         const allowed = strategy.answers[channel]?.allow_process_changes ?? null;
         const goal = strategy.answers[channel]?.goal ?? null;
-        const change = allowed !== false && goal !== 'continuity',
-          decision = change ? 'process_change' : 'keep';
+        const change = allowed !== false && goal !== 'continuity';
         const product = ['VPBank MerchantQR', 'VPBank EcomPay', 'VPBank MerchantQR'][idx];
+        const recurring = idx === 1 && change && discrepancyRows.find(row =>
+          row.merchant === mid && ['PAYOUT_NETTING','FEE_OVERCHARGE'].includes(row.cause));
         return {
           channel,
-          decision,
+          decision: null,
+          verified_plan: null,
+          approved_rationale: null,
           demo: true,
+          process_trial: recurring ? { method:'ESCROW', partner:recurring.channel, code:recurring.cause,
+            affected:recurring.order_count, total:23, events:2, event_unit:'lô đối soát',
+            dimension:'merchant_cash_shortfall', amount_vnd:recurring.amount_vnd, recommended:false } : null,
           source: 'fallback',
-          rationale: change
-            ? [
-                'Gắn mã tham chiếu riêng để dễ ghép tiền vào với từng lượt bán tại quầy.',
-                'Chuẩn hóa mã kỳ chi trả trước khi so sánh phí sàn.',
-                'Gắn nội dung chuyển khoản riêng cho từng đơn trực tuyến.',
-              ][idx]
-            : goal === 'continuity'
-              ? 'Ưu tiên không gián đoạn cách khách đang thanh toán.'
-              : 'Giữ cách thu hiện tại vì cửa hàng chưa thể đổi quy trình.',
-          benefit: change
-            ? 'Có thể giảm thời gian dò lại giao dịch.'
-            : 'Không làm gián đoạn cách khách đang trả tiền.',
-          drawback: change
-            ? 'Nhân viên cần làm quen với thao tác mới.'
-            : 'Việc đối chiếu thủ công vẫn còn.',
-          condition: 'Thử trên một nhóm giao dịch và đo lại tỷ lệ khớp.',
           vpbank: {
             product,
             comparison:

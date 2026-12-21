@@ -79,6 +79,8 @@ test('Clause details distinguish OCR, explicit model result, warnings and financ
     assert.ok(html.includes(label),label);
   }
   assert.doesNotMatch(html, /<biên nhận>|<gốc>|<Kiểm tra>|data-open-amendment/);
+  const checked = {...clause,decision:{...clause.decision,gate_name:'Contract Procedure Quality Gate'}};
+  assert.match(sourceDetail({...record,clauses:[checked]},0,context), /Contract Procedure Quality Gate/);
   const rules = {...clause,decision:{source:'rules',verdict:'unavailable'}};
   assert.match(sourceDetail({...record,clauses:[rules]},0,context), /Chưa thể kiểm tra tự động/);
 });

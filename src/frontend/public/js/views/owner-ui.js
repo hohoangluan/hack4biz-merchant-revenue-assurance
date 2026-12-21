@@ -94,18 +94,12 @@ export function paymentLabel(code, field = 'method') {
   return Object.hasOwn(names,code) ? names[code] : code;
 }
 
-export function agentPlan(item) {
-  if (item?.source !== 'ai' || item.stale) return {};
-  return Object.fromEntries(Object.entries(item.plan_vi || {}).filter(([key,value]) =>
-    typeof value === 'string' && item.narrative?.['plan_vi.' + key]?.source === 'ai'));
-}
-
-export function actionSteps(steps) {
+export function actionSteps(steps,render = esc) {
   const labels = { owner:'Chủ cửa hàng', accountant:'Kế toán', measure:'Cách đánh giá', stop:'Khi nào dừng hoặc báo chủ' };
   const rows = Object.entries(labels).filter(([key]) => typeof steps?.[key] === 'string' && steps[key].trim());
   return {
     html: rows.length ? `<dl class="oa-steps">${rows.map(([k,label]) =>
-      `<div><dt>${label}</dt><dd>${esc(steps[k])}</dd></div>`).join('')}</dl>` : '',
+      `<div><dt>${label}</dt><dd>${render(steps[k])}</dd></div>`).join('')}</dl>` : '',
     copy: rows.map(([k,label]) => label + ' · ' + steps[k]).join('\n'),
   };
 }

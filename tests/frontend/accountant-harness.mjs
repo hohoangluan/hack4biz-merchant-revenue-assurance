@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
+import * as boards from '../../src/frontend/public/js/components/recommendation-board.js';
 import { decisionReview } from '../../src/frontend/public/js/components/decision-review.js';
 const root = new URL('../../src/frontend/public/js/', import.meta.url);
 export function accountantFixture({ search = '?mock=1', apiFetch } = {}) {
@@ -41,6 +42,7 @@ export function accountantFixture({ search = '?mock=1', apiFetch } = {}) {
     'views/accountant-proposal',
     'views/accountant-case',
     'views/accountant',
+    'views/daily-work',
   ])
     vm.runInContext(readFileSync(new URL(name + '.js', root), 'utf8'), context, { filename: name });
   const app = context.window.Finora;
@@ -51,5 +53,6 @@ export function accountantFixture({ search = '?mock=1', apiFetch } = {}) {
     app.accountantApi.isMock = () => true;
   }
   context.window.Finora.components.decisionReview = decisionReview;
+  context.window.Finora.components.boards = boards;
   return { finora: context.window.Finora, requests };
 }

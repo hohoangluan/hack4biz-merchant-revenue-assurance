@@ -1,9 +1,11 @@
 import { actionSteps, badge, esc, icon, money } from './owner-ui.js';
 import { segmentName } from './owner-impact.js';
 import { narrative } from './owner-narrative.js';
+import { reviewedResponse } from '../components/verified-plan.js';
+import { agentText } from '../components/agent-text.js';
 
 const failures = {
-  disabled: 'AI đang tắt. Bạn vẫn có thể xem các đề xuất theo số liệu bên dưới.',
+  disabled: 'AI đang tắt. Bạn vẫn có thể xem số liệu đã đối chiếu.',
   model_or_tool_unavailable: 'Chưa kết nối được AI. Hãy thử lại sau khi dịch vụ hoạt động.',
   model_unavailable: 'Chưa kết nối được mô hình tư vấn. Các phương án theo số liệu vẫn có sẵn.',
   no_observations: 'Chưa đủ dữ liệu của cửa hàng để phân tích.',
@@ -14,11 +16,11 @@ const failures = {
 
 function planBody(plan, index) {
   const title = plan.title || `Phương án ${index + 1}`;
-  const steps = actionSteps(plan.actions);
+  const steps = actionSteps(plan.actions,agentText);
   const copy = [title, plan.summary, plan.body, steps.copy].filter(Boolean).join('\n\n');
   return `<article class="oa-article" id="oa-plan-${index}" tabindex="-1">
-    <h2>${esc(title)}</h2>
-    ${plan.summary && plan.summary !== plan.body ? `<p class="oa-summary">${esc(plan.summary)}</p>` : ''}
+    <h2>${agentText(title)}</h2>
+    ${plan.summary && plan.summary !== plan.body ? `<p class="oa-summary">${agentText(plan.summary)}</p>` : ''}
     ${narrative(plan.body)}${steps.html}
     <button class="ow-link" type="button" data-copy-request="${esc(copy)}" data-copy-label="Đã sao chép phương án.">${icon('doc')} Sao chép phương án</button>
     <div class="oc-copy" role="status"></div>
@@ -87,7 +89,7 @@ export function mountAdviser(root, api) {
       </div>
       ${ready ? `<div class="oa-results">
         ${pendingCheck(recs, metrics)}
-        ${state.filtered ? '<p class="oa-status">Đã lược bỏ phần chưa qua kiểm tra. Hãy đối chiếu các điều kiện trước khi thực hiện.</p>' : ''}
+        ${state.filtered ? '<p class="oa-status">Đã lược bỏ phần chưa qua Owner Advice Quality Gate. Hãy đối chiếu các điều kiện trước khi thực hiện.</p>' : ''}
         ${adviceResult(state.plans,demo,state.selected)}</div>
         <button type="button" class="ow-link oa-more" aria-expanded="${!!state.expanded}" aria-controls="oo-base">Phương án thu tiền và công cụ tính thử ${icon('down')}</button>` : ''}`;
       const area = host.querySelector('textarea');
@@ -122,20 +124,19 @@ export function mountAdviser(root, api) {
       e.preventDefault();
       if (state.busy) return;
       const brief = host.querySelector('textarea').value.trim();
-      Object.assign(state, { brief, busy:true, error:'' });
+      // A different request must not inherit the answer to the previous brief.
+      Object.assign(state, { brief, busy:true, error:'', plans:[], selected:0, expanded:false });
       refresh();
       try {
         const reply = await api.advice(mid, {brief, release_id:recs.release_id, expected_version:recs.version});
         if (reply.release_id !== recs.release_id || reply.version !== recs.version) state.error = failures.stale;
-        else if (!reply.plans?.length || (!demo && reply.source !== 'ai'))
+        else if (!reply.plans?.length || (!demo && !reviewedResponse(reply, 'advice')))
           state.error = failures[reply.reason] || 'Chưa nhận được phương án phù hợp. Bạn có thể thử lại.';
         else Object.assign(state, { plans:reply.plans, filtered:reply.filtered, selected:0, expanded:false });
       } catch (error) {
         state.error = error.status === 409 ? failures.stale : 'Không thể tải tư vấn cho cửa hàng này. Thử lại sau.';
       } finally {
         state.busy = false;
-        if (state.error === failures.stale) state.plans = [];
-        if (state.plans.length && state.error) state.error += ' Đang giữ kết quả trước đó.';
         state.paint(!state.error);
       }
     });
