@@ -1,0 +1,74 @@
+{
+  "form": "B",
+  "rows": [
+    {
+      "order": "ORD-80011",
+      "action": "wait",
+      "amount": 0,
+      "proof": "REF-800005",
+      "seconds": 5.8169394,
+      "opened": {
+        "REF-800005": 2.4507888
+      },
+      "requests": 1
+    },
+    {
+      "order": "ORD-80007",
+      "action": "refund",
+      "amount": 931000,
+      "proof": "PAY-800016",
+      "seconds": 8.6193947,
+      "opened": {
+        "PAY-800016": 2.7741572,
+        "PAY-800015": 5.4840937
+      },
+      "requests": 2
+    },
+    {
+      "order": "ORD-80037",
+      "action": "claim",
+      "amount": 530750,
+      "proof": "SHP-80037",
+      "seconds": 6.5254715,
+      "opened": {
+        "SHP-80037": 3.0761374
+      },
+      "requests": 1
+    },
+    {
+      "order": "ORD-80016",
+      "action": "wait",
+      "amount": 0,
+      "proof": "REF-800012",
+      "seconds": 7.291805,
+      "opened": {
+        "REF-800012": 3.7866395
+      },
+      "requests": 1
+    },
+    {
+      "order": "ORD-80006",
+      "action": "refund",
+      "amount": 500000,
+      "proof": "PAY-800014",
+      "seconds": 14.2864777,
+      "opened": {
+        "PAY-800014": 3.0690805,
+        "PAY-800012": 5.9989151,
+        "PAY-800013": 11.1340034
+      },
+      "requests": 3
+    },
+    {
+      "order": "ORD-80039",
+      "action": "claim",
+      "amount": 550450,
+      "proof": "SHP-80039",
+      "seconds": 5.9166103,
+      "opened": {
+        "SHP-80039": 3.1007529
+      },
+      "requests": 1
+    }
+  ]
+}

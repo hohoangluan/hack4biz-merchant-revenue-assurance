@@ -1,0 +1,266 @@
+{
+  "schema_version": 1,
+  "elapsed_scope": "exercise_C03_C05",
+  "calls_unit": "provider_responses_received",
+  "runs": {
+    "before": {
+      "started_utc": "2026-12-20T06:28:08.399170+00:00",
+      "records": {
+        "P06": {
+          "live_elapsed_s": 49.4272309,
+          "off_elapsed_s": 0.1763387,
+          "off_calls": 0,
+          "live_audit": {
+            "calls": 7,
+            "investigation": "ai",
+            "stop": "completed",
+            "explanation": "ai",
+            "recovery": "ai",
+            "recovery_stop": "completed",
+            "investigation_guard": "pass",
+            "review": "pass",
+            "held": false,
+            "action": "refund",
+            "amount": 500000,
+            "signatures": 2,
+            "rationale_source": "ai"
+          }
+        },
+        "C08": {
+          "live_elapsed_s": 54.1299605,
+          "off_elapsed_s": 0.1159553,
+          "off_calls": 0,
+          "live_audit": {
+            "calls": 9,
+            "investigation": "ai",
+            "stop": "completed",
+            "explanation": "ai",
+            "recovery": "ai",
+            "recovery_stop": "completed",
+            "investigation_guard": "pass",
+            "review": "pass",
+            "held": false,
+            "action": "claim",
+            "amount": 550450,
+            "signatures": 1,
+            "rationale_source": "ai"
+          }
+        },
+        "R05": {
+          "live_elapsed_s": 51.8691627,
+          "off_elapsed_s": 0.1777261,
+          "off_calls": 0,
+          "live_audit": {
+            "calls": 8,
+            "investigation": "ai",
+            "stop": "completed",
+            "explanation": "engine_review_facts",
+            "recovery": "ai",
+            "recovery_stop": "completed",
+            "investigation_guard": "pass",
+            "review": "pass",
+            "held": false,
+            "action": "wait_and_recheck",
+            "amount": 0,
+            "signatures": 0,
+            "rationale_source": "ai"
+          }
+        },
+        "R01": {
+          "live_elapsed_s": 52.4899208,
+          "off_elapsed_s": 0.1599894,
+          "off_calls": 0,
+          "live_audit": {
+            "calls": 8,
+            "investigation": "ai",
+            "stop": "completed",
+            "explanation": "ai",
+            "recovery": "ai",
+            "recovery_stop": "completed",
+            "investigation_guard": "pass",
+            "review": "pass",
+            "held": false,
+            "action": "refund",
+            "amount": 931000,
+            "signatures": 2,
+            "rationale_source": "ai"
+          }
+        },
+        "C06": {
+          "live_elapsed_s": 59.6231144,
+          "off_elapsed_s": 0.1319945,
+          "off_calls": 0,
+          "live_audit": {
+            "calls": 9,
+            "investigation": "ai",
+            "stop": "completed",
+            "explanation": "ai",
+            "recovery": "ai",
+            "recovery_stop": "completed",
+            "investigation_guard": "pass",
+            "review": "pass",
+            "held": false,
+            "action": "claim",
+            "amount": 530750,
+            "signatures": 1,
+            "rationale_source": "ai"
+          }
+        },
+        "R10": {
+          "live_elapsed_s": 51.0990529,
+          "off_elapsed_s": 0.1186526,
+          "off_calls": 0,
+          "live_audit": {
+            "calls": 8,
+            "investigation": "ai",
+            "stop": "completed",
+            "explanation": "engine_review_facts",
+            "recovery": "ai",
+            "recovery_stop": "completed",
+            "investigation_guard": "pass",
+            "review": "pass",
+            "held": false,
+            "action": "wait_and_recheck",
+            "amount": 0,
+            "signatures": 0,
+            "rationale_source": "ai"
+          }
+        }
+      },
+      "total_calls": 49,
+      "median_live_s": 52.17954175,
+      "sum_live_s": 318.6384422,
+      "median_off_s": 0.14599195
+    },
+    "first_reads": {
+      "started_utc": "2026-12-20T07:25:49.100839+00:00",
+      "records": {
+        "P06": {
+          "live_elapsed_s": 51.0251167,
+          "off_elapsed_s": 0.1565157,
+          "off_calls": 0,
+          "live_audit": {
+            "calls": 7,
+            "investigation": "ai",
+            "stop": "completed",
+            "explanation": "ai",
+            "recovery": "ai",
+            "recovery_stop": "completed",
+            "investigation_guard": "pass",
+            "review": "pass",
+            "held": false,
+            "action": "refund",
+            "amount": 500000,
+            "signatures": 2,
+            "rationale_source": "ai"
+          }
+        },
+        "C08": {
+          "live_elapsed_s": 54.9667316,
+          "off_elapsed_s": 0.1225143,
+          "off_calls": 0,
+          "live_audit": {
+            "calls": 8,
+            "investigation": "ai",
+            "stop": "completed",
+            "explanation": "ai",
+            "recovery": "ai",
+            "recovery_stop": "completed",
+            "investigation_guard": "pass",
+            "review": "pass",
+            "held": false,
+            "action": "claim",
+            "amount": 550450,
+            "signatures": 1,
+            "rationale_source": "ai"
+          }
+        },
+        "R05": {
+          "live_elapsed_s": 51.0761415,
+          "off_elapsed_s": 0.1743166,
+          "off_calls": 0,
+          "live_audit": {
+            "calls": 6,
+            "investigation": "ai",
+            "stop": "completed",
+            "explanation": "engine_review_facts",
+            "recovery": "ai",
+            "recovery_stop": "completed",
+            "investigation_guard": "pass",
+            "review": "pass",
+            "held": false,
+            "action": "wait_and_recheck",
+            "amount": 0,
+            "signatures": 0,
+            "rationale_source": "ai"
+          }
+        },
+        "R01": {
+          "live_elapsed_s": 50.77349,
+          "off_elapsed_s": 0.1598152,
+          "off_calls": 0,
+          "live_audit": {
+            "calls": 7,
+            "investigation": "ai",
+            "stop": "completed",
+            "explanation": "ai",
+            "recovery": "ai",
+            "recovery_stop": "completed",
+            "investigation_guard": "pass",
+            "review": "pass",
+            "held": false,
+            "action": "refund",
+            "amount": 931000,
+            "signatures": 2,
+            "rationale_source": "ai"
+          }
+        },
+        "C06": {
+          "live_elapsed_s": 45.8347627,
+          "off_elapsed_s": 0.1331187,
+          "off_calls": 0,
+          "live_audit": {
+            "calls": 6,
+            "investigation": "ai",
+            "stop": "completed",
+            "explanation": "ai",
+            "recovery": "ai",
+            "recovery_stop": "completed",
+            "investigation_guard": "pass",
+            "review": "pass",
+            "held": false,
+            "action": "claim",
+            "amount": 530750,
+            "signatures": 1,
+            "rationale_source": "fallback",
+            "rationale_reason": "ungrounded_date"
+          }
+        },
+        "R10": {
+          "live_elapsed_s": 37.4744398,
+          "off_elapsed_s": 0.1317399,
+          "off_calls": 0,
+          "live_audit": {
+            "calls": 6,
+            "investigation": "ai",
+            "stop": "completed",
+            "explanation": "engine_review_facts",
+            "recovery": "ai",
+            "recovery_stop": "completed",
+            "investigation_guard": "pass",
+            "review": "pass",
+            "held": false,
+            "action": "wait_and_recheck",
+            "amount": 0,
+            "signatures": 0,
+            "rationale_source": "ai"
+          }
+        }
+      },
+      "total_calls": 40,
+      "median_live_s": 50.89930335,
+      "sum_live_s": 291.1506823,
+      "median_off_s": 0.1448172
+    }
+  }
+}

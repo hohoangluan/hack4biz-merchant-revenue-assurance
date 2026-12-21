@@ -1,0 +1,328 @@
+{
+  "off": {
+    "pairs": {
+      "P06": {
+        "live": {
+          "reader": "A",
+          "active_s": 4.8795013,
+          "system_s": 49.4272309,
+          "combined_s": 54.3067322,
+          "requests": 1,
+          "exact": true,
+          "found_s": 2.5516506
+        },
+        "off": {
+          "reader": "B",
+          "active_s": 14.2864777,
+          "system_s": 0.1763387,
+          "combined_s": 14.462816400000001,
+          "requests": 3,
+          "exact": true,
+          "found_s": 3.0690805
+        }
+      },
+      "C08": {
+        "off": {
+          "reader": "A",
+          "active_s": 5.5223209,
+          "system_s": 0.1159553,
+          "combined_s": 5.638276200000001,
+          "requests": 1,
+          "exact": true,
+          "found_s": 2.4307768
+        },
+        "live": {
+          "reader": "B",
+          "active_s": 5.9166103,
+          "system_s": 54.1299605,
+          "combined_s": 60.046570800000005,
+          "requests": 1,
+          "exact": true,
+          "found_s": 3.1007529
+        }
+      },
+      "R05": {
+        "live": {
+          "reader": "A",
+          "active_s": 5.2422899,
+          "system_s": 51.8691627,
+          "combined_s": 57.1114526,
+          "requests": 1,
+          "exact": true,
+          "found_s": 2.6290452
+        },
+        "off": {
+          "reader": "B",
+          "active_s": 5.8169394,
+          "system_s": 0.1777261,
+          "combined_s": 5.9946655,
+          "requests": 1,
+          "exact": true,
+          "found_s": 2.4507888
+        }
+      },
+      "R01": {
+        "off": {
+          "reader": "A",
+          "active_s": 6.6858116,
+          "system_s": 0.1599894,
+          "combined_s": 6.845801,
+          "requests": 1,
+          "exact": true,
+          "found_s": 3.5508583
+        },
+        "live": {
+          "reader": "B",
+          "active_s": 8.6193947,
+          "system_s": 52.4899208,
+          "combined_s": 61.1093155,
+          "requests": 2,
+          "exact": true,
+          "found_s": 2.7741572
+        }
+      },
+      "C06": {
+        "live": {
+          "reader": "A",
+          "active_s": 6.5918428,
+          "system_s": 59.6231144,
+          "combined_s": 66.2149572,
+          "requests": 1,
+          "exact": true,
+          "found_s": 3.8900039
+        },
+        "off": {
+          "reader": "B",
+          "active_s": 6.5254715,
+          "system_s": 0.1319945,
+          "combined_s": 6.657466,
+          "requests": 1,
+          "exact": true,
+          "found_s": 3.0761374
+        }
+      },
+      "R10": {
+        "off": {
+          "reader": "A",
+          "active_s": 6.2974967,
+          "system_s": 0.1186526,
+          "combined_s": 6.4161493,
+          "requests": 1,
+          "exact": true,
+          "found_s": 3.070473
+        },
+        "live": {
+          "reader": "B",
+          "active_s": 7.291805,
+          "system_s": 51.0990529,
+          "combined_s": 58.3908579,
+          "requests": 1,
+          "exact": true,
+          "found_s": 3.7866395
+        }
+      }
+    },
+    "summary": {
+      "off": {
+        "n": 6,
+        "exact": 6,
+        "requests": 8,
+        "found": 6,
+        "median_find_s": 3.06977675,
+        "active_s": 45.1345178,
+        "system_s": 0.8806566,
+        "combined_s": 46.0151744
+      },
+      "live": {
+        "n": 6,
+        "exact": 6,
+        "requests": 7,
+        "found": 6,
+        "median_find_s": 2.9374550499999996,
+        "active_s": 38.541444,
+        "system_s": 318.6384422,
+        "combined_s": 357.1798862
+      }
+    },
+    "comparison": {
+      "active_saved_s": 6.5930738,
+      "active_saved_pct": 14.60760881331494,
+      "median_paired_saved_s": -0.23033035000000002,
+      "faster_cases": 2,
+      "leave_one_out_saved_pct": {
+        "P06": -9.121819703547395,
+        "C08": 17.63942357865034,
+        "R05": 15.307210018814386,
+        "R01": 22.17670694989472,
+        "C06": 17.248406107353137,
+        "R10": 19.536467744175155
+      },
+      "combined_saved_s": -311.1647118,
+      "requests_saved": 1,
+      "exact_delta_pp": 0.0
+    }
+  },
+  "manual": {
+    "pairs": {
+      "P06": {
+        "live": {
+          "reader": "C",
+          "active_s": 4.9274948,
+          "system_s": 49.4272309,
+          "combined_s": 54.354725699999996,
+          "requests": 1,
+          "exact": true,
+          "found_s": 2.3764248
+        },
+        "manual": {
+          "reader": "D",
+          "active_s": 11.0988956,
+          "system_s": 0,
+          "combined_s": 11.0988956,
+          "requests": 3,
+          "exact": true,
+          "found_s": 3.1431288
+        }
+      },
+      "C08": {
+        "manual": {
+          "reader": "C",
+          "active_s": 5.2068997,
+          "system_s": 0,
+          "combined_s": 5.2068997,
+          "requests": 1,
+          "exact": true,
+          "found_s": 2.4751631
+        },
+        "live": {
+          "reader": "D",
+          "active_s": 4.8496074,
+          "system_s": 54.1299605,
+          "combined_s": 58.979567900000006,
+          "requests": 1,
+          "exact": true,
+          "found_s": 2.4036395
+        }
+      },
+      "R05": {
+        "live": {
+          "reader": "C",
+          "active_s": 5.3616493,
+          "system_s": 51.8691627,
+          "combined_s": 57.230812,
+          "requests": 1,
+          "exact": true,
+          "found_s": 2.688046
+        },
+        "manual": {
+          "reader": "D",
+          "active_s": 5.365656,
+          "system_s": 0,
+          "combined_s": 5.365656,
+          "requests": 1,
+          "exact": true,
+          "found_s": 2.6788543
+        }
+      },
+      "R01": {
+        "manual": {
+          "reader": "C",
+          "active_s": 8.6584838,
+          "system_s": 0,
+          "combined_s": 8.6584838,
+          "requests": 2,
+          "exact": true,
+          "found_s": 5.5742365
+        },
+        "live": {
+          "reader": "D",
+          "active_s": 5.2574465,
+          "system_s": 52.4899208,
+          "combined_s": 57.7473673,
+          "requests": 1,
+          "exact": true,
+          "found_s": 2.6190649
+        }
+      },
+      "C06": {
+        "live": {
+          "reader": "C",
+          "active_s": 4.8374683,
+          "system_s": 59.6231144,
+          "combined_s": 64.4605827,
+          "requests": 1,
+          "exact": true,
+          "found_s": 2.2621134
+        },
+        "manual": {
+          "reader": "D",
+          "active_s": 6.4327519,
+          "system_s": 0,
+          "combined_s": 6.4327519,
+          "requests": 1,
+          "exact": true,
+          "found_s": 3.9495699
+        }
+      },
+      "R10": {
+        "manual": {
+          "reader": "C",
+          "active_s": 5.9220966,
+          "system_s": 0,
+          "combined_s": 5.9220966,
+          "requests": 1,
+          "exact": true,
+          "found_s": 2.9360475
+        },
+        "live": {
+          "reader": "D",
+          "active_s": 5.3826016,
+          "system_s": 51.0990529,
+          "combined_s": 56.4816545,
+          "requests": 1,
+          "exact": true,
+          "found_s": 2.5921122
+        }
+      }
+    },
+    "summary": {
+      "manual": {
+        "n": 6,
+        "exact": 6,
+        "requests": 9,
+        "found": 6,
+        "median_find_s": 3.03958815,
+        "active_s": 42.6847836,
+        "system_s": 0,
+        "combined_s": 42.6847836
+      },
+      "live": {
+        "n": 6,
+        "exact": 6,
+        "requests": 6,
+        "found": 6,
+        "median_find_s": 2.49787585,
+        "active_s": 30.6162679,
+        "system_s": 318.6384422,
+        "combined_s": 349.2547101
+      }
+    },
+    "comparison": {
+      "active_saved_s": 12.068515700000003,
+      "active_saved_pct": 28.273578268767427,
+      "median_paired_saved_s": 1.0673892999999999,
+      "faster_cases": 6,
+      "leave_one_out_saved_pct": {
+        "P06": 18.670093745662623,
+        "C08": 31.248358181716874,
+        "R05": 32.32795023857953,
+        "R01": 25.472879657634714,
+        "C06": 28.89005556066531,
+        "R10": 31.360658430652805
+      },
+      "combined_saved_s": -306.5699265,
+      "requests_saved": 3,
+      "exact_delta_pp": 0.0
+    }
+  }
+}
