@@ -41,6 +41,10 @@ def render(context: RecoveryContext, option: Option, known_pii: Iterable[str]) -
     if action.code == 'dispute_penalty':
         subject = 'Đề nghị đối chiếu khoản phạt trên bảng kê'
         amount = f'Khoản phạt cần đối chiếu là {option.amount_vnd:,} đ.'.replace(',', '.')
+    if action.code == 'claim_payout' and 'excess_verified' in option.preconditions:
+        subject = 'Đề nghị tra soát phí thu vượt hợp đồng'
+        amount = f'Chênh lệch phí cần đối chiếu là {option.amount_vnd:,} đ.'.replace(',', '.')
+        request = 'Vui lòng xác nhận biểu phí tại ngày giao dịch và cách xử lý phần chênh lệch.'
     identifiers = '; '.join(f'{field}: {value}' for field, value in option.identifiers)
     party = 'Bộ phận thanh toán' if action.kind == 'refund' else option.responsible_party
     body = '\n'.join(item for item in [subject, f'Mã hồ sơ: {context.ref.case_key}.', amount, identifiers,

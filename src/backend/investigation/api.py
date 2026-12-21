@@ -9,6 +9,7 @@ from backend.agents.cache import cache_key
 from backend.agents.llm import AiMode, LLM, OpenAICompatibleLLM, ai_mode
 from backend.agents.prompts import load_prompt
 from backend.common.canonical import digest, to_plain
+from backend.contracts.cases import BOOKS_CODES, case_order_ids, case_refs
 from backend.contracts.models import InvestigationReport
 from backend.financial_intelligence.context import EvaluationContext
 from backend.financial_intelligence.model import FinancialStateRelease
@@ -19,13 +20,36 @@ from backend.shared_state.zones import ZoneStore
 
 from backend.policy_agent import service as policy_agent
 from backend.policy_agent.projections import investigation_view, investigation_playbook as _playbook
-from .agent import investigate
+from .agent import EVIDENCE_PROFILE, investigate
 from .scope import CaseScope
 from .tools import InvestigationTools, KnowledgeReads, snapshot_pii
 
 
 REPORT_KIND = 'InvestigationReport'
 AsOf = date | datetime | str
+
+
+def prevention_cases(ctx, release, subjects):
+    """Resolve C02 order groups to C03's order or shared-books cases without splitting a report."""
+    if ctx.merchant_id != release.merchant_id or ctx.policy.merchant_id != release.merchant_id:
+        raise PermissionError('investigations outside merchant scope')
+    cases = {c.case_key: c for c in case_refs(release, ctx) if c.merchant_id == release.merchant_id}
+    result = {}
+    for scope, refs in subjects.items():
+        code = scope[-1]
+        keys = [f'BOOKS-{code}'] if code in BOOKS_CODES else sorted(refs)
+        result[scope] = {k: (cases.get(k), k in cases and set(case_order_ids(cases[k], release)) <= refs)
+                         for k in keys}
+    return result
+
+
+def prevention_policy(store, ctx, release, case_key):
+    """Recheck C12 for C07 without exposing agreement IDs, deadlines, passages or private contacts."""
+    answer = policy_agent.test_hypothesis(store, ctx, release, case_key)
+    return dict(review_paths={code: {k: path[k] for k in ('agreement_status', 'deadline_state', 'penalty_basis')
+                                     if k in path} for code, path in answer['review_paths'].items()},
+                hypothesis_tests=[{k: test[k] for k in ('code', 'hypothesis', 'applicability')}
+                                  for test in answer['hypothesis_tests']])
 
 
 def get_report(store: ZoneStore, merchant_id: str, case_key: str) -> InvestigationReport | None:
@@ -60,7 +84,8 @@ def _knowledge_reads(store: ZoneStore, scope: CaseScope, as_of: AsOf,
 def _knowledge_version(store: ZoneStore, merchant_id: str) -> str:
     entries = [entry for kind in ('item', 'release_view', 'negative_transfer')
                for entry in store.list('Z11', kind, merchant_id)]
-    return digest(['scoped-context-v2', sorted((item['kind'], item['key'], item['version'], item['digest'])
+    entries.extend(store.list('Z9', 'contract_amendment', merchant_id))
+    return digest(['scoped-context-v3', sorted((item['kind'], item['key'], item['version'], item['digest'])
                                                for item in entries)])
 
 
@@ -69,7 +94,7 @@ def run_investigation(store: ZoneStore, ctx: EvaluationContext, release: Financi
                       force: bool = False, use_knowledge: bool = True) -> InvestigationReport:
     """Publish one C03 report for a trusted, pinned C02 release."""
     scope = CaseScope(ctx, release, case_key)
-    prompt = load_prompt('investigation', 4)
+    prompt = load_prompt('investigation', 6)
     mid = scope.case.merchant_id
     policy = policy_agent.test_hypothesis(store, ctx, release, case_key)
     scope.review_binding = dict(policy['binding'],
@@ -94,9 +119,11 @@ def run_investigation(store: ZoneStore, ctx: EvaluationContext, release: Financi
     case_version = digest([mid, case_key, release.release_id, sorted((item.finding_key, item.version)
                            for item in scope.findings), to_plain(as_of)])
     policy_version = digest([ctx.policy.policy_id, [_playbook(code) for code in scope.codes],
-                             guard_version(), 'counterevidence-v2', scope.review_binding])
+                             guard_version(), 'counterevidence-v2', 'amount-roles-v2', scope.review_binding])
     if scope.hypothesis_tests:
         policy_version = digest([policy_version, scope.hypothesis_tests])
+    if model == 'cx/gpt-6.1-terra':
+        policy_version = digest([policy_version, EVIDENCE_PROFILE])
     key = cache_key(prompt.agent, case_version, knowledge_version, policy_version, prompt.prompt_version, model)
     artifact_key = case_key if not ablation else f'{case_key}/fallback'
     current = store.get_entry('Z4a', REPORT_KIND, mid, artifact_key)

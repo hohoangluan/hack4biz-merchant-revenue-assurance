@@ -1,7 +1,7 @@
 """Optional suggestions, isolated from the deterministic ingestion adapter."""
 import json
 
-from backend.data_integration.merchant_files import ALIASES, folded, schema
+from backend.data_integration.merchant_files import ALIASES, folded, matches, schema
 
 
 def propose_columns(source, headers, mapping):
@@ -12,8 +12,13 @@ def propose_columns(source, headers, mapping):
     vocabulary = {folded(text): text for field in fields
                   for text in (field['key'], field['label'], *ALIASES.get(field['key'], ()))}
     # Emit constants from the schema, never the imported string, even after a match.
+    ambiguous = set()
+    for field in fields:
+        indices = matches(field['key'],field['label'],headers)
+        if len(indices) > 1:
+            ambiguous.update(indices)
     safe = {str(i): vocabulary[folded(h)] for i, h in enumerate(headers)
-            if i not in mapping.values() and folded(h) in vocabulary}
+            if i not in ambiguous and i not in mapping.values() and folded(h) in vocabulary}
     keys = [f['key'] for f in fields if f['key'] not in mapping]
     llm = OpenAICompatibleLLM.from_env() if ai_mode() != 'off' else None
     if not safe or not keys or not llm:

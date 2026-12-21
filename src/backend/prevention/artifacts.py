@@ -16,15 +16,18 @@ def latest_run(store: ZoneStore, merchant_id: str) -> dict | None:
 
 
 def publish(store: ZoneStore, merchant_id: str, zone: str, kind: str, key: str,
-            payload: dict, same_input: str = "input_key") -> dict:
+            payload: dict, same_input: str = "input_key", *, context_guard=None,
+            replace_version: int | None = None) -> dict:
     """Reuse same-input results, or append with optimistic concurrency."""
     for _attempt in range(3):
         entry = store.get_entry(zone, kind, merchant_id, key)
-        if entry and entry["payload"].get(same_input) == payload[same_input]:
+        if (entry and entry["payload"].get(same_input) == payload[same_input]
+                and entry["version"] != replace_version):
             return entry
         try:
             receipt = store.put(zone, kind, merchant_id, key, payload, "prevention",
-                                expected_version=entry["version"] if entry else 0)
+                                expected_version=entry["version"] if entry else 0,
+                                active_guard=context_guard, expected_release_id=payload.get('release_id'))
         except VersionConflict:
             continue
         saved = store.get_entry(zone, kind, merchant_id, key, receipt["version"])

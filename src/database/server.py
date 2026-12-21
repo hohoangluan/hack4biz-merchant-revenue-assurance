@@ -81,7 +81,8 @@ def _routes(store: Store):
         ("GET", rf"/active/{ID}", lambda m, q, b: found(store.active_release(m[0]))),
         ("POST", rf"/publications/{ID}", lambda m, q, b: store.publish(
             m[0], need(b, "expected", "snapshot", "release", "view"))),
-        ("GET", rf"/snapshots/{ID}", lambda m, q, b: found(store.get_snapshot(m[0], q.get("payload") == ["1"]))),
+        ("GET", rf"/snapshots/{ID}", lambda m, q, b: found(store.get_snapshot(
+            m[0], q.get("payload") == ["1"], int(required(q, 'version')) if 'version' in q else None))),
         ("PUT", rf"/snapshots/{ID}", lambda m, q, b: store.put_snapshot(
             m[0], *(need(b, "snapshot_digest", "semantic_digest", "payload")[k]
                     for k in ("snapshot_digest", "semantic_digest", "payload")))),

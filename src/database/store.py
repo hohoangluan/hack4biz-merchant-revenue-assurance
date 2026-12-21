@@ -68,7 +68,7 @@ class Store:
                 raise PermissionError('artifact guard outside merchant scope')
             if guard is not None:
                 current = connection.execute(select, (mid, guard['zone'], guard['kind'], guard['key'])).fetchone()
-                if current is None or current[0] != guard['version']:
+                if type(guard['version']) is not int or (current[0] if current else 0) != guard['version']:
                     raise Conflict('referenced artifact is no longer active')
             for name, actual in (('expected_version', version), ('expected_revision', revision)):
                 expected = body.get(name)
@@ -132,10 +132,25 @@ class Store:
     def append_outbox(self, body: dict) -> dict:
         record = {'event_id': uuid4().hex, **{key: body[key] for key in
                   ('event', 'merchant_id', 'subject_refs', 'attributes')}, 'committed_at': _now()}
-        self._tx(lambda connection: connection.execute('INSERT INTO outbox VALUES (?, ?, ?, ?, ?, ?)',
-                 (record['event_id'], record['event'], record['merchant_id'], json.dumps(record['subject_refs']),
-                  json.dumps(record['attributes']), record['committed_at'])))
-        return record
+
+        def write(connection):
+            # Recovery may race another backend or follow a lost response. The
+            # financial outcome belongs to exactly one merchant, case and cut.
+            release = record['attributes'].get('release_id')
+            if record['event'] == 'CaseOutcomeRecorded' and release:
+                for prior in self.list_outbox(record['merchant_id'], record['event']):
+                    if (prior['subject_refs'] == record['subject_refs']
+                            and prior['attributes'].get('release_id') == release):
+                        if prior['attributes'] != record['attributes']:
+                            raise Conflict('contradictory outcome for the same case and release')
+                        return prior
+            connection.execute('INSERT INTO outbox VALUES (?, ?, ?, ?, ?, ?)',
+                               (record['event_id'], record['event'], record['merchant_id'],
+                                json.dumps(record['subject_refs']), json.dumps(record['attributes']),
+                                record['committed_at']))
+            return record
+
+        return self._tx(write)
 
     def list_outbox(self, mid: str, event: str | None = None) -> list[dict]:
         rows = self._rows('SELECT * FROM outbox WHERE merchant_id=? AND (? IS NULL OR event=?) '
@@ -200,6 +215,10 @@ class Store:
             head = self.active_release(mid)
             if body['expected'] != head:
                 raise Conflict('source or release changed')
+            if head and head['release_id'] != rid:
+                pending = self.get_artifact(mid, 'Z6', 'ReceiptProjection', head['release_id'])
+                if pending and pending['payload']['pending']:
+                    raise Conflict('finish the committed receipt projection before publishing a new release')
             receipt = body.get('receipt')
             if receipt is not None:
                 if not head or head['release_id'] != receipt['base_release_id']:
@@ -218,6 +237,14 @@ class Store:
                     raise ValueError('receipt does not match snapshot')
                 self.put_artifact(mid, 'Z1', kind, sha, dict(
                     author='data_integration', payload=receipt, expected_version=0))
+                # Persist the work item in the same transaction as the source.
+                # A crash cannot leave the release visible without a retry key.
+                projection = {key: receipt[key] for key in (
+                    'receipt_id', 'actor', 'base_release_id', 'base_snapshot_digest', 'release_id', 'snapshot_version')}
+                projection.update(pending=True, settled_orders=[] if bundle else [
+                    row['order_id'] for row in receipt['changes'] if row['after']['remaining_vnd'] == 0])
+                self.put_artifact(mid, 'Z6', 'ReceiptProjection', rid, dict(
+                    author='resolution', payload=projection, expected_version=0))
                 if bundle:
                     for mapping in receipt['mappings']:
                         self.put_artifact(mid, 'Z1', 'column_mapping', mapping['key'], dict(
@@ -231,6 +258,14 @@ class Store:
                                        subject_ref=receipt['receipt_id'], detail=detail))
                 self.append_outbox(dict(merchant_id=mid, event='DataSnapshotReady',
                                         subject_refs=[receipt['receipt_id']], attributes=detail))
+                # Bind the trial versions that were actually active at the source commit.
+                # A later start must not retroactively consume this notification.
+                trials = {row['key']: row['version'] for row in self.list_artifacts(mid, 'Z7c', 'StrategyTrial')
+                          if row['payload'].get('action') in ('start', 'continue')}
+                if trials:
+                    self.append_outbox(dict(merchant_id=mid, event='NewMonitoringData',
+                                            subject_refs=[receipt['receipt_id']], attributes=dict(
+                                                trial_versions=trials, release_id=rid, snapshot_digest=digest)))
             if head and head['has_receipts']:
                 artifacts = {item['sha256'] for item in source['payload']['artifacts']}
                 if any(sha not in artifacts for sha, in connection.execute(
@@ -261,10 +296,11 @@ class Store:
             return {"merchant_id": mid, "snapshot_version": version, "created": True}
         return self._tx(run)
 
-    def get_snapshot(self, mid: str, with_payload: bool = False) -> dict | None:
+    def get_snapshot(self, mid: str, with_payload: bool = False, version: int | None = None) -> dict | None:
         row = self._row(
             "SELECT snapshot_version, snapshot_digest, semantic_digest, base_version, created_at, payload_json "
-            "FROM source_snapshots WHERE merchant_id=? ORDER BY snapshot_version DESC LIMIT 1", (mid,))
+            "FROM source_snapshots WHERE merchant_id=? AND (? IS NULL OR snapshot_version=?) "
+            "ORDER BY snapshot_version DESC LIMIT 1", (mid, version, version))
         if row is None:
             return None
         out = {"merchant_id": mid, "snapshot_version": row[0], "snapshot_digest": row[1], "semantic_digest": row[2],
@@ -430,7 +466,12 @@ class Store:
 
     def list_views(self) -> list[dict]:
         rows = self._rows(
-            "SELECT v.merchant_id, v.release_id, v.snapshot_digest, v.engine_version, v.created_at FROM ui_views v "
-            "JOIN active_release a ON a.merchant_id=v.merchant_id AND a.release_id=v.release_id ORDER BY v.merchant_id")
+            "SELECT v.merchant_id, v.release_id, v.snapshot_digest, v.engine_version, v.created_at, "
+            "json_extract(m.payload_json, '$.pending') FROM ui_views v "
+            "JOIN active_release a ON a.merchant_id=v.merchant_id AND a.release_id=v.release_id "
+            "LEFT JOIN active_pointers p ON p.merchant_id=v.merchant_id AND p.zone='Z6' "
+            "AND p.kind='ReceiptProjection' AND p.artifact_key=v.release_id "
+            "LEFT JOIN artifacts m ON m.merchant_id=p.merchant_id AND m.zone=p.zone AND m.kind=p.kind "
+            "AND m.artifact_key=p.artifact_key AND m.version=p.version ORDER BY v.merchant_id")
         return [{"merchant_id": r[0], "release_id": r[1], "snapshot_digest": r[2], "engine_version": r[3],
-                 "created_at": r[4]} for r in rows]
+                 "created_at": r[4], "projection_pending": bool(r[5])} for r in rows]

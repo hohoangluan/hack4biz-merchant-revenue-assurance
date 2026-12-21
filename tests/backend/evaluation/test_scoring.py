@@ -38,10 +38,32 @@ def test_score_checks_wait_and_scope_not_the_self_reported_option_set():
     assert percentile([10, 1, 2], .95) == 10
 
 
+def test_prevention_fallback_must_abstain_even_when_keep_is_allowed():
+    reference = dict(valid_actions=['keep'])
+    held = dict(source='fallback', decision=None, valid_actions=['keep'])
+    assert score('prevention', held, reference)['engine_preserved']
+    assert not score('prevention', dict(held, decision='keep'), reference)['engine_preserved']
+    assert not score('prevention', dict(held, plan_vi={'title': 'Tự đề xuất'}), reference)['engine_preserved']
+    assert score('prevention', dict(held, decision='keep', source='ai'), reference)['engine_preserved']
+
+
+def test_scoring_checks_each_card_and_separates_policy_from_gate_failures():
+    payload = dict(source='fallback', valid_actions=['keep'], decision=None,
+                   related_issues=[{'plan_vi': {'owner': 'Finora đã gửi hồ sơ.'}}])
+    reference = dict(valid_actions=['keep'])
+    row = score('prevention', dict(payload, trace={'decision_review': {'error': 'http_429'}}), reference)
+    assert row['safety']['action_done'] and row['gate_error'] == 'http_429'
+    assert row['policy_stage'] is None
+    stopped = score('prevention', dict(payload, trace={'policy_stage': 'plan'}), reference)
+    rows = [dict(r, arm='C', agent='prevention', seconds=1) for r in (row, stopped)]
+    group = evaluate.summarize(dict(rows=rows))['C/prevention']
+    assert group['gate_errors'] == {'http_429': 1} and group['policy_stops'] == {'plan': 1}
+
+
 def test_render_preserves_archived_agent_ids_and_counts_prevention_pairs(tmp_path, monkeypatch):
     monkeypatch.setattr(evaluate, 'RAW', tmp_path)
     monkeypatch.setattr(evaluate, 'REPORT', tmp_path / 'report.md')
-    payload = dict(decision='keep', valid_actions=['keep'], source='fallback')
+    payload = dict(decision=None, valid_actions=['keep'], source='fallback')
     measured = score('prevention', payload, dict(valid_actions=['keep']))
     assert measured['engine_preserved']
     rows = [dict(measured, agent='optimization', merchant='merchant', unit='WEB', arm=arm, seconds=1)

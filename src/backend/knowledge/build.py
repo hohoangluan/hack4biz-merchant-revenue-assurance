@@ -5,6 +5,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from backend.common.canonical import to_plain
+from backend.governance.agreements import records
 from backend.financial_intelligence.context import EvaluationContext
 from backend.financial_intelligence.model import FinancialStateRelease
 from backend.shared_state.zones import ZoneStore
@@ -50,7 +51,9 @@ def _build(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRele
                              if row['attributes'].get("simulated") is False
                              and row['attributes'].get("evidence_refs")
                              and instant(row['attributes']['as_of']) <= cutoff)
-    key = identity("KBUILD", "scoped-v2", release.release_id, cutoff.isoformat(), verified_history)
+    amendments = sorted((row['agreement_id'], row['version']) for row in records(store, mid)
+                        if row['status'] == 'approved')
+    key = identity("KBUILD", "scoped-v4", release.release_id, cutoff.isoformat(), verified_history, amendments)
     previous = store.get(ZONE, "release_view", mid, "current")
     if previous and previous["build_key"] == key:
         return _publish(store, mid, previous)

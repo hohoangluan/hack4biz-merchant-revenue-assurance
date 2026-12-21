@@ -26,7 +26,7 @@ def routes(api):
                     return dict(merchant_id=mid, release_id=release.release_id,
                                 metrics=trials.preview(release, facts, body))
                 if operation in ('record', 'time'):
-                    if mid in api.workflow.degraded:
+                    if api.workflow.degraded.get(mid):
                         raise VersionConflict('read-only')
                     write = trials.record_time if operation == 'time' else trials.record
                     result = write(store, principal, release, facts, body)

@@ -199,7 +199,7 @@ class CaseLifecycle(JsonContract):
 class ChannelRecommendation(JsonContract):
     merchant_id: str
     channel: str
-    decision: Literal['keep', 'change_provider', 'add', 'drop', 'process_change']
+    decision: Literal['keep', 'change_provider', 'add', 'drop', 'process_change'] | None
     rationale: str
     metrics: dict[str, dict]
     conditions: list[str]

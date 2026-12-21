@@ -15,6 +15,7 @@ from backend.policy_catalog import documents
 
 
 _MAX_BYTES = 2_000_000  # Same decoded limit as library.prepare.
+_MAX_TEXT_BYTES = 5_000_000  # Includes up to 50 × 600 regions as well as the PDF text.
 _WEB = REPO / 'src' / 'frontend' / 'public'
 
 
@@ -67,6 +68,10 @@ def save(mid, row, body):
                                         content=body.get('content')))
     _check(raw, row)
     path = _path(mid, row, create=True)
+    _atomic(path, raw)
+
+
+def _atomic(path, raw):
     try:
         _regular(path.lstat())
     except FileNotFoundError:
@@ -84,6 +89,12 @@ def save(mid, row, body):
 
 def _read(mid, row):
     path = _path(mid, row)
+    raw = _read_bytes(path, _MAX_BYTES)
+    _check(raw, row)
+    return raw
+
+
+def _read_bytes(path, limit):
     before = path.lstat()
     _regular(before)
     flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
@@ -92,9 +103,32 @@ def _read(mid, row):
         _regular(opened)
         if not os.path.samestat(before, opened):
             raise IntegrityError()
-        raw = stream.read(_MAX_BYTES + 1)
-    _check(raw, row)
+        raw = stream.read(limit + 1)
+    if len(raw) > limit:
+        raise IntegrityError()
     return raw
+
+
+def save_text(mid, row, pages):
+    """Keep full text beside the private PDF, outside public previews and prompt inputs."""
+    raw = json.dumps(pages, ensure_ascii=False, separators=(',',':')).encode()
+    if len(raw) > _MAX_TEXT_BYTES:
+        raise ValueError('layout too large')
+    digest = sha256(raw).hexdigest()
+    _atomic(_path(mid, row, create=True).with_name(digest+'.json'), raw)
+    return digest
+
+
+def read_text(mid, row, digest):
+    if not re.fullmatch(r'[a-f0-9]{64}', digest):
+        raise IntegrityError()
+    path = _path(mid,row).with_name(digest+'.json')
+    if not path.exists():
+        path = _path(mid,row).with_suffix('.'+digest+'.json')
+    raw = _read_bytes(path, _MAX_TEXT_BYTES)
+    if sha256(raw).hexdigest() != digest:
+        raise IntegrityError()
+    return json.loads(raw)
 
 
 def available(mid, row):

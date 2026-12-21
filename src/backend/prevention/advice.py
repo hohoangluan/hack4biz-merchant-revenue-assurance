@@ -1,8 +1,14 @@
 """Read-only C07 advice across one merchant's observed business."""
+from collections import OrderedDict
+from concurrent.futures import Future
+import json
 import re
+from threading import Condition
+from time import monotonic
+from weakref import ref
 
 from backend.agents.cache import AgentCache
-from backend.agents.llm import LLM, ai_mode
+from backend.agents.llm import LLM, OpenAICompatibleLLM, ai_mode
 from backend.agents.pii import mask_pii, pii_values
 from backend.agents.prompts import load_prompt
 from backend.agents.runner import run_agent
@@ -141,7 +147,63 @@ def _brief_topics(brief):
     return ', '.join(topic for topic in topics if topic in brief.casefold())
 
 
-def advise(store: ZoneStore, ctx, release, llm: LLM | None, brief: str = '') -> dict:
+class _RecentAnswers:
+    """Short, process-local reuse of final reviewed answers, never prompts or raw model output."""
+    MAX_BYTES = 64 * 1024
+
+    def __init__(self, *, limit=64, ttl=90):
+        self.limit, self.ttl = limit, ttl
+        self.ready = OrderedDict()
+        self.pending = {}
+        self.condition = Condition()
+
+    def resolve(self, key, generate):
+        with self.condition:
+            while True:
+                now = monotonic()
+                # Fixed expiry from completion. A hit never waits for unrelated generations.
+                while self.ready and next(iter(self.ready.values()))[0] <= now:
+                    self.ready.popitem(last=False)
+                if key in self.ready:
+                    return json.loads(self.ready[key][1])
+                if key in self.pending:
+                    flight, leader = self.pending[key], False
+                    break
+                if len(self.pending) < self.limit:
+                    flight = self.pending[key] = Future()
+                    leader = True
+                    break
+                self.condition.wait()
+        if not leader:
+            return json.loads(flight.result())
+
+        try:
+            answer = generate()
+            receipt = answer.get('trace', {}).get('decision_review', {})
+            packed = json.dumps(answer, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+            if (answer['source'] == 'ai' and answer['plans'] and receipt.get('verdict') == 'pass'
+                    and receipt.get('blocking') is False and not receipt.get('error') and len(packed) <= self.MAX_BYTES):
+                with self.condition:
+                    self.ready[key] = monotonic() + self.ttl, packed
+                    if len(self.ready) > self.limit:
+                        self.ready.popitem(last=False)
+            # Joiners see the same attempt even if it failed. A later call retries immediately.
+            flight.set_result(packed)
+            return answer
+        except BaseException as exc:
+            flight.set_exception(exc)
+            raise
+        finally:
+            with self.condition:
+                del self.pending[key]
+                self.condition.notify_all()
+
+
+_RECENT = _RecentAnswers()
+
+
+def advise(store: ZoneStore, ctx, release, llm: LLM | None, brief: str = '', *,
+           expected_version: int | None = None) -> dict:
     """Offer optional plans. Neither the brief nor a response changes owner decisions."""
     baseline = channel_metrics(ctx, release)
     if not release.may_activate or release.integrity.get('status') != 'passed':
@@ -170,13 +232,37 @@ def advise(store: ZoneStore, ctx, release, llm: LLM | None, brief: str = '') -> 
     context = dict(observed=observed, confirmed_owner_context=owner_context(store, mid),
                    business_type=profile.get('business_type') if profile.get('merchant_id') == mid else None,
                    unverified_owner_brief=_brief_topics(brief))
-    result = run_agent(load_prompt('owner_advice', version=2), merchant_id=mid, context=context,
-                       schema={'type': 'object'}, fallback=lambda _: {'plans': []}, llm=llm, mode=mode,
-                       known_pii=sensitive, policy_version=ctx.policy.policy_id,
-                       cache=None if brief else AgentCache(store), case_version=digest([guard_version(), release.release_id, context]))
+    prompt = load_prompt('owner_advice', version=3)
+    case_version = digest([guard_version(), release.release_id, context])
+
+    def generate():
+        result = run_agent(prompt, merchant_id=mid, context=context,
+                           schema={'type': 'object'}, fallback=lambda _: {'plans': []}, llm=llm, mode=mode,
+                           known_pii=sensitive, policy_version=ctx.policy.policy_id,
+                           cache=None if brief else AgentCache(store), case_version=case_version)
+        return _reviewed_answer(result, context, sensitive, release.release_id, fallback)
+
+    if mode != 'live' or not brief:
+        return generate()
+    if llm is None:
+        try:
+            llm = OpenAICompatibleLLM.from_env()
+        except (OSError, ValueError):
+            return fallback('invalid_model_config')
+        if llm is None:
+            return fallback('model_unavailable')
+    # A weak store identity separates databases without retaining the store. The
+    # context digest covers signals, owner constraints and only allowlisted topics.
+    key = (ref(store), digest([mid, release.input_versions, release.as_of, expected_version,
+                               case_version, ctx.policy.policy_id, prompt, llm.model]))
+    return _RECENT.resolve(key, generate)
+
+
+def _reviewed_answer(result, context, sensitive, release_id, fallback):
     if result.source != 'ai':
         return fallback(result.trace['stop_reason'])
     # Never ground a model claim in the free-form brief, even if it contains numbers.
+    observed = context['observed']
     review = _Review(observed)
     items = result.payload.get('plans', result.payload.get('recommendations', result.payload))
     plans = [plan for item in (items if isinstance(items, list) else [items]) if (plan := _plan(item, review))]
@@ -188,7 +274,7 @@ def advise(store: ZoneStore, ctx, release, llm: LLM | None, brief: str = '') -> 
                                 metrics={k: m.get('value') for k, m in row['metrics'].items()})
                            for row in observed['segments']])
     receipt = review_output('advice', facts=facts, output={'plans': plans}, known=sensitive)
-    response = dict(source='ai', reason='', plans=plans, filtered=review.filtered, release_id=release.release_id)
+    response = dict(source='ai', reason='', plans=plans, filtered=review.filtered, release_id=release_id)
     if receipt:
         if receipt['blocking']:
             response = fallback('decision_review_' + receipt['verdict'])

@@ -120,7 +120,7 @@ def test_reasoning_adds_checked_draft_gap_and_rejects_unrelated_citation(monkeyp
     options = [claim, idle]
     selected, result = select(store, current, options, ScriptedLLM({'recovery': [payload]}), 'policy', report,
                               knowledge, [], ())
-    assert result.source == 'ai' and result.prompt_version == 'v5'
+    assert result.source == 'ai' and result.prompt_version == 'v6'
     assert result.payload['advisory_sections'] == []
     assert result.payload['rationale_vi'] == rationale
     assert result.payload['rejected_vi'][0]['reason_vi'] == alternative

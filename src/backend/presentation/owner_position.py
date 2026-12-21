@@ -12,7 +12,7 @@ from .plain import cause_name, partner_name
 
 KINDS = {Dim.SHORTFALL: 'short', Dim.CUSTOMER_REFUND: 'refund', Dim.TRANSIT: 'transit'}
 DETAIL = ('merchant_id', 'partner', 'channel', 'status', 'deadline', 'assignee', 'proposal_id', 'proposal_version',
-          'payout_due')
+          'payout_due', 'ordered_on', 'recheck_on')
 
 
 def previous_period(bindings, start, cut):
@@ -117,6 +117,8 @@ def cash_position(bindings, queues, outcomes, reviews=None):
                  and row['release_id'] == release.release_id}
         totals = {kind: defaultdict(int) for kind in KINDS.values()}
         rails = _shortfall_rails(ctx, release)
+        ordered = {record.key: day.date().isoformat() for record in ctx.snapshot.records('sales_orders')
+                   if record.merchant_id == mid and (day := record.get('order_time'))}
         short_mix = defaultdict(lambda: defaultdict(int))
         for order, finding, obligation, kind, amount in _open_impacts(release, outcomes):
             oid = order.order_id
@@ -136,7 +138,7 @@ def cash_position(bindings, queues, outcomes, reviews=None):
             if status == 'resolved' and (row.get('outcome') or {}).get('simulated'):
                 status = 'resolved_simulated'
             detail = (mid, party, order.channel_code, status, row.get('deadline'), row.get('assignee'),
-                      *review, due.isoformat() if due else None)
+                      *review, due.isoformat() if due else None, ordered.get(oid), row.get('recheck_on'))
             titles[finding.code] = cause_name(finding.code, ctx.policy.root_causes)
             groups[kind, finding.code][detail][oid] += amount
         breakdown = [dict(method=method, partner=partner, cause=code, title=titles[code],

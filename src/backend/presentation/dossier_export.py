@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 from backend.agents.pii import mask_narrative, mask_pii, pii_values
+from backend.financial_intelligence.fee_evidence import fee_evidence
 from backend.governance import agreements
 from backend.policy_agent.service import resolve_policy
 from backend.resolution import daily_work
@@ -118,6 +119,96 @@ def _source_records(book, release, data):
         evidence = evidence_for(book, ref)
         rows.append((ref, record.ref.locator, evidence['label'], evidence['detail']))
     return rows
+
+
+def partner_sections(ctx, release, data, stored):
+    """Project a signed, current request into a minimal, read-only counterpart package."""
+    case = data['case']
+    key, mid = case['case_key'], release.merchant_id
+    # Never copy a free-text message, ledger, signature, note, internal history or full settlement.
+    codes = {f.code for f in release.findings if f.scope_id == key}
+    book = OrderBook(ctx, release)
+    fee_refs = set()
+    amount = case['amount_at_stake_vnd']
+    if 'PAYOUT_NETTING' in codes and stored['action_kind'] == 'request_data' and not stored['recoverable_vnd']:
+        title = 'Xác minh căn cứ khoản phạt'
+        amount = case.get('penalty_vnd', amount)
+        question = ('Xin cung cấp điều khoản hiệu lực, giờ hẹn và biên bản bàn giao cho hãng. '
+                    'Vui lòng xác nhận cách tính phạt và hạn tiếp nhận khiếu nại.')
+        if 'check_late_exception' in stored.get('preconditions', ()):
+            question += ' Xin xác nhận điều kiện tiếp nhận ngoại lệ sau hạn.'
+        allowed = {'settlement_lines', 'payments', 'sales_orders'}
+        missing = 'Điều khoản và thời điểm dùng để tính phạt. Xác nhận hạn khiếu nại.'
+    elif ('FEE_OVERCHARGE' in codes and stored['action_code'] == 'claim_payout'
+          and stored['action_kind'] == 'claim' and 'excess_verified' in stored['preconditions']):
+        amount = stored['recoverable_vnd']
+        proof = fee_evidence(book.states.get(key), release.findings, stored['obligation_ids'], book.records, amount)
+        fee_refs = {ref for row in proof for ref in row['line_refs']}
+        if not fee_refs or not fee_refs.issubset(stored['evidence_refs']) or any(
+                book.records[ref].merchant_id != mid or
+                book.records[ref].get('provider_code') != stored['responsible_party'] for ref in fee_refs):
+            raise ValueError('Cần đối chiếu lại từng dòng phí với bản đã ký.')
+        title = 'Tra soát phí thu vượt hợp đồng'
+        question = '\n'.join(
+            f"{row['title']} thực trừ {vnd(row['actual_vnd'])}, theo {row['contract_id']} "
+            f"là {vnd(row['expected_vnd'])}, chênh lệch {vnd(row['difference_vnd'])}." for row in proof)
+        question += '\nXin xác nhận cách tính phí và hoàn phần chênh lệch nếu thu vượt.'
+        if 'PAYOUT_NETTING' in codes:
+            question += ' Khoản phạt được xem xét riêng, không thuộc yêu cầu này.'
+        missing = 'Biểu phí tại ngày giao dịch, cách tính và mã điều chỉnh nếu có.'
+        allowed = {'settlement_lines'}
+    elif 'COD_NOT_REMITTED' in codes and stored['action_kind'] == 'claim':
+        title = 'Tra soát khoản thu hộ chưa khớp'
+        question = ('Xin cung cấp mã lô, ngày chuyển và bảng phân bổ theo vận đơn. '
+                    'Vui lòng xác nhận số tiền ròng còn phải chuyển và mã giao dịch ghi Có.')
+        allowed = {'cod_shipments', 'payments', 'bank_statement'}
+        missing = 'Bảng kê theo vận đơn và xác nhận chuyển tiền. Chỉ gửi trích sao kê đã che khi có dòng khớp.'
+    else:
+        raise ValueError('Chỉ hỗ trợ tra soát thu hộ, phí thu vượt và xác minh khoản phạt.')
+    refs = {ref for f in release.findings if f.scope_id == key for ref in f.evidence}
+    refs.update(ref for step in book.traces.get(key, ()) for ref in step.source_refs)
+    evidence, lookups = [], set()
+    for ref in sorted(refs):
+        record = book.records.get(ref)
+        if not record or record.merchant_id != mid or record.collection not in allowed:
+            continue
+        if record.collection == 'settlement_lines' and (
+                ref not in fee_refs if fee_refs else record.get('line_type') != 'penalty'):
+            continue
+        if record.collection == 'bank_statement' and not any(
+            allocation.source.key == record.key and allocation.target and allocation.target.key == key
+            for allocation in release.allocations
+        ):
+            continue
+        detail = evidence_for(book, ref)
+        if record.collection == 'settlement_lines':
+            batch = book.settlements.get(record.get('settlement_id'))
+            if batch and batch.merchant_id == mid and batch.get('settlement_date'):
+                lookups.add(f"Lô {batch.key} ngày {_day(str(batch.get('settlement_date')))}")
+        for field in ('provider_txn_id', 'tracking_no'):
+            if record.get(field):
+                lookups.add(record.get(field))
+        # Omit bank line references to the entire payout. They can concern other orders.
+        excerpt = '\n'.join(line for line in detail['detail'].splitlines()
+                            if not line.startswith(('Dòng sao kê cả lô', 'Dòng sao kê ·')))
+        evidence.append((record.key, detail['label'], excerpt))
+    private = {v for rows in ctx.snapshot.collections.values() for r in rows if r.merchant_id == mid
+               for v in pii_values(r.fields)}
+    summary = [
+        ('Trạng thái bản xuất', 'ĐÃ DUYỆT · Bản ' + str(stored['version'])),
+        ('Vấn đề', title), ('Cửa hàng', book.shop), ('Hồ sơ', key),
+        ('Nơi nhận dự kiến', data['form']['party']), ('Nội dung biểu mẫu', question),
+        ('Giá trị cần xác minh', amount),
+        ('Số tiền yêu cầu thanh toán', stored['recoverable_vnd']),
+        ('Mã tra cứu', ', '.join(sorted(lookups))),
+        ('Trích đoạn trong mục Chứng từ', ', '.join(row[0] for row in evidence)),
+        ('Cần bổ sung', missing),
+        ('Nơi nhận phản hồi', 'Bộ phận đối soát của cửa hàng, theo kênh liên hệ đã thỏa thuận.'),
+        ('Ngày chốt', _day(release.as_of)), ('Phạm vi', 'Bản trích đối soát. Chưa gửi đối tác.'),
+    ]
+    return mask_pii([('Hồ sơ', ['Thông tin', 'Nội dung'], [32, 96], summary),
+                     ('Chứng từ', ['Mã nguồn', 'Loại', 'Trích dữ liệu đã lọc'], [30, 30, 70], evidence)],
+                    known_values=private)
 
 
 def sections(store, ctx, release, data):

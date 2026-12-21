@@ -3,23 +3,49 @@ from dataclasses import replace
 
 from backend.agents.pii import mask_pii
 from backend.agents.runner import AgentResult
-from backend.governance.validation import NarrativeReview, grounded_facts, text_facts
+from backend.financial_intelligence.fee_evidence import fee_evidence
+from backend.governance.validation import NarrativeReview, case_wording_issue, grounded_facts, text_facts
 
 from .actions import Disposition, Option
 from .advisory import review_sections
 from .checks import RATIONALES, reasons_for
 from .context import RecoveryContext
 from .draft import render, verification_message
+from .prevention import wording_issue
+
+
+def _fee_explanation(context, option, records):
+    """Show only a fully reconciled component and its actual source lines."""
+    if option.action.kind != 'claim' or len(context.orders) != 1:
+        return None
+    rows = fee_evidence(context.orders[0], context.findings, [o.obligation_id for o in option.obligations],
+                        records, option.amount_vnd)
+    if not rows:
+        return None
+    fmt = lambda v: f'{v:,}'.replace(',', '.') + ' đ'
+    parts = []
+    for row in rows:
+        lines = ', '.join(ref.split(':')[-1] for ref in row['line_refs'])
+        parts.append(f"{row['title']} thực trừ {fmt(row['actual_vnd'])} ({lines}), "
+                     f"theo {row['contract_id']} là {fmt(row['expected_vnd'])}.")
+    return ' '.join(parts) + f' Đề nghị đối chiếu {fmt(option.amount_vnd)}.'
 
 def reviewed(context: RecoveryContext, option: Option, by_id: dict[str, Option], result: AgentResult,
              input_context: dict, known_pii: tuple[str, ...]) -> AgentResult:
     safe = mask_pii(input_context, known_values=known_pii, authored='guard')
     numbers, dates = grounded_facts(safe['case'], safe['as_of'], safe['trace'], safe['options'],
                                     safe['investigation'].get('claims', []))
+    records = safe.get('source_records', {})
+    refs = [*records, *option.evidence_refs, *context.order_ids, *(value for _, value in option.identifiers)]
+    refs.extend(getattr(order.expected, 'contract_id', None) for order in context.orders)
+    refs.extend(value for row in records.values() for key, value in row.items() if key.endswith('_id'))
     review = NarrativeReview(numbers, dates, context.ref.money_state == 'in_transit',
                              context.ref.money_state == 'received',
                              result.trace['stop_reason'] if result.source == 'fallback' else None,
-                             penalty_review=context.ref.primary_code == 'PAYOUT_NETTING' or
+                             case_check=lambda text: wording_issue(text) or case_wording_issue(
+                                 text, context.trace, refs, overdue_cod=context.ref.primary_code == 'COD_NOT_REMITTED'
+                                 and any(row.expected.due_with_grace for row in context.orders)),
+                             penalty_review=any(f.code == 'PAYOUT_NETTING' for f in context.findings) or
                              option.action.code == 'dispute_penalty')
     payload = dict(result.payload)
     # A verified contradiction limits all generated text, including optional
@@ -49,7 +75,19 @@ def reviewed(context: RecoveryContext, option: Option, by_id: dict[str, Option],
         reason = (f"Cần trả khách {money(balance['original_vnd'])}, đã hoàn {money(balance['settled_vnd'])}, "
                   f"đang chờ {money(balance['pending_vnd'])}. Kiểm tra lần thu gốc và trạng thái hoàn mới nhất "
                   f"trước khi trình duyệt phần còn lại {money(option.amount_vnd)}.")
-    payload['rationale_vi'] = review.text('rationale_vi', payload.get('rationale_vi'), reason, 700)
+    fee = _fee_explanation(context, option, records)
+    # A second deduction in the same payout is not part of a verified fee claim.
+    split = None
+    if fee and any(f.code == 'PAYOUT_NETTING' for f in context.findings):
+        split = 'separate_fee_and_penalty'
+        penalties = [(ref.split(':')[-1], -row['amount_vnd']) for ref, row in records.items()
+                     if ref.startswith('settlement_lines:') and row.get('line_type') == 'penalty'
+                     and type(row.get('amount_vnd')) is int and row['amount_vnd'] < 0]
+        for line, amount in penalties:
+            value = f'{amount:,}'.replace(',', '.')
+            fee += f' Khoản phạt {value} đ ({line}) cần kiểm tra riêng, chưa tính vào yêu cầu này.'
+    payload['rationale_vi'] = review.text('rationale_vi', payload.get('rationale_vi'), fee or reason, 700,
+                                          extra_issue=split)
     rows = payload.get('rejected_vi')
     alternatives = {key: [row.get('reason_vi') for row in rows if isinstance(row, dict)
                           and row.get('option_id') == key] for key in by_id} if isinstance(rows, list) else {}
@@ -85,7 +123,8 @@ def reviewed(context: RecoveryContext, option: Option, by_id: dict[str, Option],
                         term in wording for term in ('hạn khiếu nại', 'hạn phản hồi', 'hạn tra soát', 'hạn tiếp nhận')))
                     or ('hoàn' in wording and 'nếu' not in wording)):
                 issue = 'missing_penalty_basis_or_condition'
-        draft['body'] = review.text('draft_message_vi', message, draft['body'], 1200, extra_issue=issue)
+        fallback = (fee + '\n' if fee else '') + draft['body']
+        draft['body'] = review.text('draft_message_vi', message, fallback, 1200, extra_issue=split or issue)
     sections, checks = review_sections(payload.get('advisory_sections'), safe, option, review)
     payload.update(draft_package=draft, valid_actions=[other.action.code for other in by_id.values()],
                    advisory_sections=sections)

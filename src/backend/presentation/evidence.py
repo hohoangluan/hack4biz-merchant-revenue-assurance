@@ -147,7 +147,7 @@ def evidence_for(book: OrderBook, ref: str) -> dict[str, str]:
         if record.collection != 'settlements':
             lines.append(f'Mã lô chi trả · {batch_id}')
         if record.collection == 'bank_statement':
-            lines.append('Số tiền trên dòng sao kê là tổng cả lô.')
+            lines.append('Đối chiếu với tổng cả lô. Một lô có thể nhận nhiều lần ghi Có.')
             continue
         if record.collection != 'settlements' and batch.get('paid_out_at'):
             lines.append(f"Thời điểm chi trả · {_format('paid_out_at', batch.get('paid_out_at'))}")

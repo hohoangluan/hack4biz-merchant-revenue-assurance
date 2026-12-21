@@ -136,7 +136,8 @@ def _outcomes(ctx: EvaluationContext, baseline: FinancialStateRelease, release: 
                        and event.get('amount_vnd') == row.amount_vnd and set(event.get('obligation_ids', ())) == ids
                        and event.get('evidence_refs') and horizon < datetime.fromisoformat(event['as_of']).date() <= as_of]
             if row.code in {'SETTLEMENT_LATE', 'COD_NOT_REMITTED', 'PROVIDER_HOLD'} and state.money_state == 'received':
-                amount, dates, refs = incremental_receipts(ctx, release, {order_id}, horizon, as_of, row.partner)
+                amount, dates, refs = incremental_receipts(
+                    ctx, release, {order_id}, horizon, as_of, row.partner, historical=True)
             else:
                 amount, dates, refs = 0, set(), ()
             if history:

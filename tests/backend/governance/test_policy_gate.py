@@ -44,6 +44,7 @@ def test_only_procedure_is_shared_and_pass_grants_no_authority(check):
     result = review(row)
     assert row == original and result['status'] == 'auto_verified'
     decision = result['decision']
+    assert decision['gate_name'] == 'Contract Procedure Quality Gate'
     assert (decision['source'], decision['model'], decision['verdict']) == ('gemini', 'gemini-decision-2', 'pass')
     check.assert_called_once()
     raw, questions = check.call_args.args
@@ -52,9 +53,23 @@ def test_only_procedure_is_shared_and_pass_grants_no_authority(check):
                                    extracted=dict(evidence=['mã đơn hàng', 'biên bản bàn giao'],
                                                   contact='bộ phận đối soát'))
     assert all('untrusted' in question for question in questions.values())
+    assert all('checklist reuse only' in q and 'cannot approve a contract' in q for q in questions.values())
+    assert 'contact separately' in questions['mismatch']
     for private in ('CTR-0128', 'MCH-123', 'Nguyễn Bảo', 'bao@example.test', '2026-09-01', row['sha256']):
         assert private not in raw + str(result) + str(questions)
     assert set(result) == {'status', 'decision', 'reasons'}
+
+
+def test_gemini_procedure_pass_is_bound_to_the_exact_quote_and_all_risk_scores(check):
+    row = clause()
+    checked = {**row, **review(row)}
+    assert gate.is_procedure(checked)
+    altered = clause(TEXT.replace('biên bản bàn giao', 'hóa đơn'))
+    assert not gate.is_procedure({**checked, **altered})
+    for change in [dict(rubric='policy-clause.v1'), dict(checks=[]), dict(model='another-model'),
+                   dict(verdict='review')]:
+        assert not gate.is_procedure(dict(checked, decision={**checked['decision'], **change}))
+    check.assert_called_once()
 
 
 def test_imported_native_page_and_digest_support_a_general_checklist(check):

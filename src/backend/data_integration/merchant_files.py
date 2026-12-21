@@ -50,17 +50,32 @@ EXTRA = {
 }
 ALIASES = {
     'merchant_id':['shop id','store id','merchant code','shop code','mã shop','mã doanh nghiệp','mã đơn vị','mã merchant'],
-    'order_id':['mã đơn hàng','order number'],
+    'order_id':['mã đơn hàng','order number','số hiệu đơn hàng','order no'],
     'credit_vnd':['credit','credit amount','phát sinh có','tiền vào','số tiền ghi có'],
     'debit_vnd':['debit','debit amount','phát sinh nợ','tiền ra','số tiền ghi nợ'],
     'amount_vnd':['amount','số tiền giao dịch','số tiền vnd','giá trị giao dịch'],
-    'booking_date':['ngày giao dịch','ngày ghi sổ','posting date','transaction date'],
+    'booking_date':['ngày giao dịch','ngày ghi sổ','posting date','transaction date','ngày vào sổ'],
     'description':['nội dung giao dịch','diễn giải','chi tiết giao dịch'],
     'statement_line_id':['mã bút toán','transaction id','mã giao dịch','số bút toán'],
-    'bank_ref':['số tham chiếu','reference','ref no'], 'balance_after_vnd':['số dư sau giao dịch'],
-    'cod_amount_vnd':['tiền cod','cod','giá trị thu hộ'], 'carrier':['hãng vận chuyển'],
-    'tracking_no':['vận đơn','mã vận chuyển'], 'provider_txn_id':['transaction id','mã giao dịch'],
-    'net_vnd':['số tiền thực nhận','sau phí'], 'settlement_id':['mã đợt trả tiền','mã đối soát'],
+    'bank_ref':['số tham chiếu','reference','ref no','số tham chiếu ngân hàng'],
+    'balance_after_vnd':['số dư sau giao dịch','số dư sau bút toán'],
+    'cod_amount_vnd':['tiền cod','cod','giá trị thu hộ','số tiền thu hộ','tiền thu hộ cod'],
+    'carrier':['hãng vận chuyển','đơn vị giao nhận'], 'carrier_fee_vnd':['phí thu hộ cod','cước thu hộ'],
+    'tracking_no':['vận đơn','mã vận chuyển','số vận đơn','tracking number'],
+    'provider_txn_id':['transaction id','mã giao dịch','mã giao dịch cổng','provider transaction id'],
+    'net_vnd':['số tiền thực nhận','sau phí','số tiền ròng','giá trị sau phí'],
+    'settlement_id':['mã đợt trả tiền','mã đối soát','mã lô đối soát','mã kỳ quyết toán','settlement batch id'],
+    'settlement_date':['ngày lập bảng kê quyết toán','ngày chốt đối soát'],
+    'bank_reference':['số tham chiếu ngân hàng'],
+    'gross_credit_vnd':['tổng phát sinh có'], 'gross_debit_vnd':['tổng phát sinh nợ'],
+    'line_id':['mã dòng bảng kê'], 'line_type':['loại dòng đối soát'],
+    'channel_order_ref':['số đơn trên sàn'], 'customer_payable_vnd':['số tiền khách phải trả'],
+    'order_time':['thời điểm đặt hàng'], 'fulfillment_status':['tình trạng giao hàng'],
+    'payment_id':['mã phiếu thanh toán'], 'method_code':['hình thức thanh toán'],
+    'fee_vnd':['phí giao dịch','phí thanh toán'], 'completed_at':['thời gian hoàn tất'],
+    'open_ar_vnd':['công nợ còn phải thu'], 'fee_booked_vnd':['phí đã hạch toán'],
+    'bank_booked_vnd':['đã ghi sổ ngân hàng'], 'counted_cash_vnd':['tiền mặt kiểm đếm'],
+    'expected_cash_vnd':['tiền mặt theo sổ'], 'business_date':['ngày bán hàng'],
 }
 VIETNAM = timezone(timedelta(hours=7))
 
@@ -233,3 +248,39 @@ def build_row(spec, fields, mid, sha, locator, old):
     tokens = [token for field in spec.fields if field.tokens for token in extract_tokens(values.get(field.name))]
     return Record(spec.name, key, mid, values, SourceRef('merchant_files',spec.name,key,mid,sha,locator,
                   'merchant@1'), tokens=tuple(dict.fromkeys(tokens)), revision=old.revision + 1 if old else 1)
+
+
+class PaymentNotifications:
+    """Distinguish replayed provider captures from distinct charges in one merchant import."""
+
+    def __init__(self, records, merchant_id):
+        self._by_transaction = {}
+        for record in records:
+            if record.merchant_id == merchant_id:
+                self._remember(record)
+
+    def _remember(self, record):
+        if txn := record.get('provider_txn_id'):
+            self._by_transaction.setdefault((record.get('provider_code'), txn), {})[record.key] = record
+
+    def check(self, record):
+        """Return the canonical notification for a replay. Pending -> terminal events still reach C02."""
+        txn = record.get('provider_txn_id')
+        related = self._by_transaction.get((record.get('provider_code'), txn), {})
+        original = None
+        for old in related.values():
+            if old.key == record.key:
+                continue
+            same_status = old.get('status') == record.get('status')
+            fields = ('order_id', 'method_code', 'channel_code', 'amount_vnd', 'provider_order_ref')
+            if same_status:
+                fields += ('fee_vnd', 'net_vnd', 'completed_at')
+            if (any(old.get(k) is not None and record.get(k) is not None and old.get(k) != record.get(k)
+                    for k in fields) or not same_status and
+                    not {old.get('status'), record.get('status')}.intersection({'held', 'pending'})):
+                raise ValueError('Trùng mã giao dịch đối tác nhưng khác thông tin. Xác minh trên cổng trước khi nhập.')
+            if same_status:
+                original = old
+        if not original:
+            self._remember(record)
+        return original

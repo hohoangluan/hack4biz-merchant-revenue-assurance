@@ -36,6 +36,25 @@ def contracts(ctx):
     return {c.contract_id: c for c in ctx.policy.contracts if c.merchant_id == ctx.merchant_id}
 
 
+def _current_status(clause):
+    if (clause.get('decision') or {}).get('source') == 'terra':
+        # Preserve the historical reader result without displaying it as an independent pass.
+        reader = clause['decision']
+        result = {'pass': 'matched', 'review': 'mismatch'}.get(reader.get('verdict'), 'unavailable')
+        clause = dict(clause, reader=dict(source='terra', model=reader.get('model'),
+                                         rubric=reader.get('rubric'), result=result),
+                      decision=dict(source='rules', model=None, gate_name=policy_gate.GATE_NAME,
+                                    rubric=policy_gate.RUBRIC, verdict='not_run', checks=[]))
+    if not policy_gate.requires_recheck(clause):
+        return clause
+    return dict(clause, status='reference_only', retryable=True,
+                reasons=['Cần đối chiếu lại thủ tục trước khi dùng cho hồ sơ mới.'])
+
+
+def _current_source(row):
+    return dict(row, clauses=[_current_status(c) for c in row['clauses']])
+
+
 def catalogue(store, ctx, release, principal):
     mid = ctx.merchant_id
     choices = list(contracts(ctx).values())
@@ -44,7 +63,7 @@ def catalogue(store, ctx, release, principal):
                 contracts=[dict(contract_id=c.contract_id, provider_code=c.provider_code, method_code=c.method_code,
                                 effective_from=c.effective_from.isoformat(),
                                 effective_to=c.effective_to.isoformat() if c.effective_to else None) for c in choices],
-                sources=[ledger.view(r, principal, release.release_id)
+                sources=[ledger.view(_current_source(r), principal, release.release_id)
                          for r in sorted(rows, key=lambda r: r['added_at'], reverse=True)],
                 external_sources=[s for s in external.SITES if s['provider_code'] in {c.provider_code for c in choices}],
                 can_review=principal.roles.get(mid) == 'owner', remote_available=available())
@@ -146,7 +165,11 @@ def _clauses(doc, contract, previous, scope_ok, as_of, remote, retained=None, au
         cid = 'CL-' + ledger.fingerprint([doc['sha256'], page['page'], ref, quote])[:20]
         if any(c['id'] == cid for c in clauses):
             continue
-        clauses.append(dict(id=cid, page=page['page'], reference=ref, excerpt=quote, terms=fields,
+        boxes = [box for line, box in page.get('lines', ()) if len(line) >= 5 and
+                 documents._normalize(line) in quote and documents._normalize(page['text']).count(line) == 1]
+        region = ([min(b[0] for b in boxes), min(b[1] for b in boxes),
+                   max(b[2] for b in boxes), max(b[3] for b in boxes)] if boxes else None)
+        clauses.append(dict(id=cid, page=page['page'], reference=ref, excerpt=quote, terms=fields, region=region,
                             method=page['method'], confidence=page['confidence'], code=code,
                             financial_terms=finance, warnings=warnings, period_verified=valid))
     usable = []
@@ -170,13 +193,20 @@ def _clauses(doc, contract, previous, scope_ok, as_of, remote, retained=None, au
         if check['status'] == 'rejected':
             skipped += 1
             continue
-        if not contract:
+        if private and c['method'] == 'ocr':
+            from .transcription import suggestion
+            proposed = suggestion(c['excerpt'])
+            if proposed != c['excerpt']:
+                c['suggestion'] = proposed
+            check.update(status='needs_review', retryable=False,
+                         reasons=['So từng trường với ảnh gốc. Chỉ người khác người nhập mới được xác nhận.'])
+        elif not contract:
             check.update(status='reference_only', reasons=['Chưa gắn với hợp đồng của cửa hàng.'])
         if check['decision']['verdict'] != 'not_run':
             calls += 1
         c.update(check)
         usable.append(c)
-    if automatic and remote and scope_ok:
+    if automatic and remote and scope_ok and private:
         _verify_procedures(usable)
     if skipped:
         doc['warnings'].append(f'Bỏ qua {skipped} đoạn quá dài, nhạy cảm, không an toàn hoặc vượt giới hạn.')
@@ -186,9 +216,10 @@ def _clauses(doc, contract, previous, scope_ok, as_of, remote, retained=None, au
 
 
 def _verify_procedures(clauses):
-    """Batch only complete, locally checked procedural labels. The PDFs stay private."""
+    """The PDF reader can withhold a label. Only the independent gate can approve reuse."""
     from . import contract_reader
-    pending = [c for c in clauses if c.get('retryable') and policy_gate.is_procedure(c)]
+    pending = [c for c in clauses if c.get('retryable') and c.get('period_verified')
+               and not c.get('conflicts') and policy_gate.is_procedure(c)]
     pending = pending[:contract_reader.MAX_PROCEDURES]
     if not pending:
         return
@@ -196,15 +227,21 @@ def _verify_procedures(clauses):
     results = contract_reader.verify(procedures)
     if not isinstance(results, list) or len(results) != len(pending) or any(type(x) is not bool for x in results):
         results = [None] * len(pending)
-    for c, result in zip(pending, results):
+    matches = []
+    for c, procedure, result in zip(pending, procedures, results):
+        c['reader'] = dict(model=contract_reader.MODEL, source='terra', rubric='contract-procedure.v1',
+                           result='unavailable' if result is None else 'matched' if result else 'mismatch')
         if result is None:
             c['reasons'] = ['Đã lưu bản gốc. Chưa đủ căn cứ để dùng thủ tục này.']
-        else:
+        elif not result:
             c.pop('retryable', None)
-            c['status'] = 'auto_verified' if result else 'needs_review'
-            c['reasons'] = ['Thủ tục khớp với trích dẫn.' if result else 'Cần đối chiếu lại trích dẫn và thủ tục.']
-        c['decision'] = dict(model=contract_reader.MODEL, source='terra', rubric='contract-procedure.v1',
-                             verdict='unavailable' if result is None else 'pass' if result else 'review', checks=[])
+            c.update(status='needs_review', reasons=['Cần đối chiếu lại trích dẫn và thủ tục.'])
+        else:
+            matches.append((c, procedure))
+    if matches and available():
+        for (clause, _), checked in zip(matches, policy_gate._review_batch(matches)):
+            clause.pop('retryable', None)
+            clause.update(checked)
 
 
 def prepare(store, ctx, release, principal, body):
@@ -252,7 +289,17 @@ def prepare(store, ctx, release, principal, body):
     # The archive keeps distinct PDFs, including two unrelated files both named "scan.pdf".
     source_id = 'SRC-' + ledger.fingerprint([mid, contract_id, kind, doc['sha256'] if automatic
                                              else url or title.casefold()])[:24]
-    rows = [r for r in ledger.records(store, mid) if r['contract_id'] == contract_id]
+    archive = ledger.records(store, mid)
+    if automatic:
+        # Carry a verified manual binding across imports. A release change still
+        # invalidates approval and never overwrites the existing transcription.
+        corrected = next((r for r in archive if r.get('transcript') and r['sha256'] == doc['sha256']), None)
+        if corrected:
+            contract_id = corrected['contract_id']
+            contract = choices.get(contract_id)
+            if not contract or contract.provider_code != corrected['provider_code']:
+                raise VersionConflict('contract binding changed')
+    rows = [r for r in archive if r['contract_id'] == contract_id]
     observed = ledger.state(rows, contract_id)
     previous = next((r for r in rows if r['id'] == source_id), None)
     raw = documents._decode(content)[2]
@@ -263,12 +310,38 @@ def prepare(store, ctx, release, principal, body):
     retained = {}
     if same:
         previous, source_id, title = same, same['id'], same['title']
+    if same and same.get('transcript'):
+        if same['release_id'] == release.release_id:
+            return _current_source(same), observed, True
+        if not contract or contract.provider_code != same['provider_code'] or same['superseded']:
+            raise VersionConflict('contract binding changed')
+        rebound = dict(same, version=same['version']+1, release_id=release.release_id,
+                       previous_sha256=sha, added_by=principal.account_id, added_at=ledger.utcnow(),
+                       authors=sorted({*same['authors'],principal.account_id}), scope_verified=False,
+                       transcription_status='returned', return_note='Nguồn dữ liệu đã đổi. Đối chiếu lại toàn văn.')
+        for key in ('checked_by','checked_at'):
+            rebound.pop(key,None)
+        rebound['clauses'] = []
+        for item in same['clauses']:
+            clause = dict(item)
+            if clause['status'] != 'rejected':
+                clause.update(status='needs_review',period_verified=False,reasons=[rebound['return_note']])
+                for key in ('reviewed_by','reviewed_at'):
+                    clause.pop(key,None)
+            rebound['clauses'].append(clause)
+        return rebound, observed, False
     if same and same['release_id'] == release.release_id:
+        pending = {c['id'] for c in same['clauses'] if c.get('retryable') or policy_gate.requires_recheck(c)}
+        if automatic and remote and pending and not available():
+            # Re-uploading a PDF cannot improve a completed read while the independent gate is disabled.
+            pending.difference_update(c['id'] for c in same['clauses']
+                                      if c.get('reader', {}).get('result') == 'matched')
         retry = (remote and same['added_by'] == principal.account_id and same['scope_verified']
-                 and any(c.get('retryable') for c in same['clauses']))
+                 and not any(c.get('edited_by') for c in same['clauses'])
+                 and pending)
         if not retry:
-            return same, observed, True
-        retained = {c['id']: c for c in same['clauses'] if not c.get('retryable')}
+            return _current_source(same), observed, True
+        retained = {c['id']: c for c in same['clauses'] if c['id'] not in pending}
     elif same:
         # Rebind a new release without resurrecting a previously rejected clause.
         retained = {c['id']: c for c in same['clauses'] if c['status'] == 'rejected'}
@@ -313,10 +386,16 @@ def prepare(store, ctx, release, principal, body):
                release_id=release.release_id, pages=len(doc['pages']), scope_verified=scope_ok,
                ocr_pages=sum(p['method'] == 'ocr' for p in doc['pages']), warnings=doc['warnings'],
                clauses=clauses, superseded=False, previous_sha256=previous['sha256'] if previous else None)
+    if kind == 'private_contract' and doc['format'] == 'pdf':
+        row['_pages'] = [dict(page=p['page'],text=p['text'],method=p['method'],confidence=p['confidence'],
+                              layout=p.get('layout',[]), incomplete=bool(p.get('incomplete')))
+                         for p in doc['pages']]
+        from .document_review import enrich
+        enrich(row['_pages'],raw)
     if match:
         row.update(match_basis=match['match_basis'], match_reason=match['reason'])
         for clause in clauses:
-            if clause.get('retryable') and clause['decision']['verdict'] == 'not_run':
+            if clause.get('retryable') and clause['decision']['verdict'] == 'not_run' and not clause.get('reader'):
                 clause['reasons'] = ['Đã lưu để tham khảo. Chưa tự xác minh thủ tục.']
     return row, observed, False
 
@@ -325,6 +404,6 @@ def citations(rows, scope):
     if not scope:
         return []
     return [dict(source_id=r['id'], clause_id=c['id'], version=r['version'], title=r['title'],
-                 reference=c['reference'], code=c['code'], status=c['status'], source_kind=r['source_kind'],
+                 reference=c['reference'], code=c['code'], status=_current_status(c)['status'], source_kind=r['source_kind'],
                  page=c['page'], sha256=r['sha256']) for r in rows for c in r['clauses']
             if c['status'] != 'rejected' and ledger.eligible(r, c, scope)]

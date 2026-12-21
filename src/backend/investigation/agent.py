@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 from dataclasses import replace
+import json
 
 from backend.agents.llm import AiMode, LLM
 from backend.agents.prompts import Prompt
-from backend.agents.runner import run_agent
+from backend.agents.runner import _tool_response, run_agent
 from backend.contracts.models import InvestigationReport
 from backend.governance.output_guard import review_output
 
@@ -14,12 +15,47 @@ from .tools import RECORD_FIELDS, InvestigationTools
 from .validate import SCHEMA, checked_report
 
 
+EVIDENCE_PROFILE = 'single-order-v1'
+_FIELDS = ('fulfillment_status', 'customer_payable_vnd', 'oms_paid_amount_vnd', 'cancelled_at',
+           'method_code', 'initiated_at', 'completed_at', 'requested_at', 'status', 'amount_vnd',
+           'delivered_at', 'cod_amount_vnd', 'expected_remit_date', 'remittance_status', 'remitted_at')
+
+
+def _first_reads(tools):
+    """Bundle two bounded reads. Discard the entire gateway if they cannot be sent."""
+    scope = tools.scope
+    if len(scope.orders) != 1 or len(scope.trace) > 12:
+        return tools, {}
+    refs = sorted(ref for ref, row in scope.records.items()
+                  if row.collection in ('payments', 'refunds', 'cod_shipments', 'sales_orders'))
+    if not 1 <= len(refs) <= 16:
+        return tools, {}
+    candidate = replace(tools)
+    gateway = {tool.name: tool for tool in candidate.definitions()}
+    try:
+        mid = scope.case.merchant_id
+        reads = dict(read_trace=_tool_response(gateway['read_trace'], {'case_key': scope.case.case_key}, mid),
+                     read_records=_tool_response(gateway['read_records'], dict(ref_list=refs, fields=list(_FIELDS)), mid))
+        if len(json.dumps(reads, ensure_ascii=False).encode()) > 12000:
+            return tools, {}
+    except (PermissionError, ValueError, TypeError):
+        return tools, {}
+    for call in candidate.calls:
+        call['prefetched'] = True
+    return candidate, {'tool_results': reads, 'remaining_tool_calls': 4,
+                       'instructions': 'These are completed, masked tool reads. Use these refs directly. '
+                           'Check counterevidence. Only call tools for additional evidence if needed.'}
+
+
 def investigate(tools: InvestigationTools, prompt: Prompt, report_id: str, key: str, llm: LLM | None,
                 mode: AiMode, *, force_fallback: bool = False, retry: dict | None = None) -> InvestigationReport:
     """Run a candidate through C11 before constructing the report."""
     scope = tools.scope
+    initial = {}
+    if mode != 'off' and llm and llm.model == 'cx/gpt-6.1-terra' and not force_fallback:
+        tools, initial = _first_reads(tools)
     result = run_agent(prompt, merchant_id=scope.case.merchant_id, llm=llm, mode=mode,
-                       context={'case': scope.case.to_dict(), 'cause_codes': scope.codes,
+                       context={**initial, 'case': scope.case.to_dict(), 'cause_codes': scope.codes,
                                 'review_feedback': retry['reasons'] if retry else [],
                                 'allowed_source_fields': RECORD_FIELDS,
                                 'contract_ids': sorted({order.expected.contract_id for order in scope.orders
@@ -27,7 +63,8 @@ def investigate(tools: InvestigationTools, prompt: Prompt, report_id: str, key: 
                                 'task_kinds': sorted({task.kind for task in scope.tasks})},
                        schema=SCHEMA, fallback=lambda reason: {}, tools=tools.definitions(),
                        known_pii=tools.sensitive)
-    trace = {**result.trace, 'tools': [*tools.calls, *result.trace['tools'][len(tools.calls):]]}
+    actual_calls = sum(not call.get('prefetched') for call in tools.calls)
+    trace = {**result.trace, 'tools': [*tools.calls, *result.trace['tools'][actual_calls:]]}
     if retry:
         trace['previous_review'] = retry
     if tools.calls and tools.calls[-1]['status'] == 'tool_limit':

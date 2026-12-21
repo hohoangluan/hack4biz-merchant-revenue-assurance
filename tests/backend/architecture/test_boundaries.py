@@ -49,7 +49,7 @@ L2_ZONE_OWNERS = {
     'Z1': ('C01', 'data_integration'), 'Z2': ('C12', 'policy_catalog'),
     'Z3': ('C02', 'financial_intelligence'), 'Z4a': ('C03', 'investigation'),
     'Z4b': ('C04', 'investigation'), 'Z5': ('C05', 'recovery'), 'Z6': ('C06', 'resolution'),
-    'Z7a': ('C07', 'prevention'), 'Z7b': ('C08', 'prevention'), 'Z7c': ('C10', 'orchestrator'),
+    'Z7a': ('C07', 'prevention'), 'Z7b': ('C07', 'prevention'), 'Z7c': ('C10', 'orchestrator'),
     'Z8': ('C13', 'orchestrator'), 'Z9': ('C11', 'governance'), 'Z10': ('C10', 'orchestrator'),
     'Z11': ('C14', 'knowledge'),
 }
@@ -88,6 +88,11 @@ def test_package_dependencies_follow_l2():
                 if not name or not name.startswith('backend.'):
                     continue
                 target = name.split('.')[1]
+                # C10 mediates only the read-only C07 question batch. No C12 writers or other internals.
+                if (source == 'orchestrator' and relative.name == 'prevention_evidence.py'
+                        and name == 'backend.policy_agent.improvement' and isinstance(node, ast.ImportFrom)
+                        and [entry.name for entry in node.names] == ['answer']):
+                    continue
                 if (target not in ALLOWED[source] | {source} or
                         source == 'recovery' and target == 'resolution' and name != 'backend.resolution.queries'):
                     violations.append(f'{relative}:{node.lineno} -> {name}')

@@ -28,6 +28,52 @@ def source():
     return EvaluationContext(snapshot, build_policy(snapshot), AS_OF)
 
 
+def test_split_tender_excess_survives_permuted_rows_and_renamed_references(source):
+    # Reverse identifier order too. Only the third capture exceeds the invoice.
+    changes = {f'{prefix}-8000{n}': f'{prefix}-99{99-n}' for prefix in ('PAY', 'TXN') for n in (12, 13, 14)}
+
+    def remap(row):
+        key = changes.get(row.key, row.key)
+        fields = {k: changes.get(v, v) if isinstance(v, str) else v for k, v in row.fields.items()}
+        return replace(row, key=key, fields=fields, ref=replace(row.ref, key=key))
+
+    snapshot = replace(source.snapshot, collections={
+        name: tuple(remap(r) for r in reversed(rows)) for name, rows in source.snapshot.collections.items()})
+    ix = build_index(snapshot, frozenset(c.provider_code for c in source.policy.contracts), source.engine_config)
+    result = customer_balance(replace(source, snapshot=snapshot), ix, 'ORD-80006')
+    assert result.original_vnd == result.remaining_vnd == 500_000
+    charge, = result.allocations
+    assert (charge['payment_id'], charge['provider_txn_id']) == ('PAY-9985', 'TXN-9985')
+
+
+def test_excess_capture_repriced_at_its_own_date_never_reduces_customer_gross(source):
+    from backend.financial_intelligence.forecast import charge_terms
+
+    rows = source.snapshot.collections
+    first, second = [p for p in rows['payments'] if p.get('order_id') == ORDER]
+    change = first.get('completed_at').date() + timedelta(days=1)
+    prior = next(c for c in source.policy.contracts if c.provider_code == 'VNPAY')
+    policy = replace(source.policy, contracts=tuple(c for c in source.policy.contracts if c != prior) + (
+        replace(prior, effective_to=change - timedelta(days=1)),
+        replace(prior, contract_id='TEST-NEW', percent_bps=100, effective_from=change)))
+    shifted = replace(second, fields=dict(second.fields, completed_at=second.get('completed_at') + timedelta(days=1),
+                                           initiated_at=second.get('initiated_at') + timedelta(days=1),
+                                           fee_vnd=9310, net_vnd=921690))
+    refunds = tuple(replace(r, fields={k: v + timedelta(days=1) if k in ('requested_at', 'completed_at') else v
+                                        for k, v in r.fields.items()}) if r.get('order_id') == ORDER else r
+                    for r in rows['refunds'])
+    payments = tuple(shifted if p.key == second.key else p for p in reversed(rows['payments']))
+    snap = replace(source.snapshot, collections=dict(rows, payments=payments, refunds=refunds))
+    ix = build_index(snap, frozenset(c.provider_code for c in policy.contracts), source.engine_config)
+    prices = charge_terms(ix, policy, ix.orders[ORDER])
+    assert [prices[k]['contractual_fee_vnd'] for k in (first.key, second.key)] == [8193, 9310]
+    assert [prices[k]['contract_id'] for k in (first.key, second.key)] == [prior.contract_id, 'TEST-NEW']
+    balance = customer_balance(replace(source, snapshot=snap, policy=policy), ix, ORDER)
+    assert (balance.original_vnd, balance.settled_vnd, balance.remaining_vnd) == (931000, 300000, 631000)
+    assert balance.allocations[0]['payment_id'] == second.key
+    assert source.policy.resolve(MID, prior.provider_code, prior.method_code, change).candidates == (prior,)
+
+
 # Explicit per-charge entitlements, independent of the engine's chronological allocation algorithm.
 # Each tuple gives the captured gross, the fee withheld by the provider and the refundable portion.
 LAYOUTS = {

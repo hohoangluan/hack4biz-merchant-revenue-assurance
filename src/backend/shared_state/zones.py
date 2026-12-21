@@ -37,6 +37,7 @@ def validate_artifact_write(merchant_id: str, zone: str, author: str, payload: d
 
 
 class ActiveGuard(TypedDict):
+    """Require an exact active version. Zero requires that the key is still absent."""
     zone: str
     kind: str
     key: str
@@ -126,7 +127,7 @@ class _MemoryDatabase:
             guard = body['active_guard']
             if guard is not None:
                 current = self.get_artifact(mid, guard['zone'], guard['kind'], guard['key'])
-                if current is None or current['version'] != guard['version']:
+                if type(guard['version']) is not int or (current['version'] if current else 0) != guard['version']:
                     raise VersionConflict('referenced artifact is no longer active')
             identity = (mid, zone, kind, key)
             versions = self.entries.get(identity, [])

@@ -121,9 +121,14 @@ class OpenAICompatibleLLM:
         return cls(values['AGENT_API_URL'], values['AGENT_API_KEY'], values['AGENT_MODEL'])
 
     def complete(self, agent: str, messages: list[dict], tools: list[dict], *, timeout: float = MAX_CALL_TIMEOUT) -> dict:
-        body = dict(model=self.model, messages=messages, temperature=0.2, response_format={'type': 'json_object'})
+        body = dict(model=self.model, messages=messages, temperature=0.2)
         if tools:
             body['tools'] = tools
+        output = {'prevention': 'submit_improvement', 'prevention_policy': 'ask_policy'}.get(agent)
+        if output and any(t.get('function', {}).get('name') == output for t in tools):
+            body['tool_choice'] = {'type': 'function', 'function': {'name': output}}
+        else:
+            body['response_format'] = {'type': 'json_object'}
         deadline = time.monotonic() + min(timeout, MAX_CALL_TIMEOUT)
         return provider_request(self._send, body, deadline=deadline)
 

@@ -26,6 +26,29 @@ def test_artifacts_version_history_and_scope(tmp_path):
         store.close()
 
 
+def test_document_write_checks_absent_and_concurrent_drafts_atomically(tmp_path):
+    store = Store(tmp_path / 'state.sqlite')
+    try:
+        key = ('merchant', 'Z9', 'policy_source', 'contract')
+        draft_key = ('merchant', 'Z9', 'policy_transcript_draft', 'contract-1')
+        write = dict(author='governance', payload={})
+        store.put_artifact(*key, write)
+        guard = dict(zone='Z9', kind=draft_key[2], key=draft_key[3], version=0)
+        draft = dict(write, active_guard=dict(zone='Z9', kind=key[2], key=key[3], version=1))
+        store.put_artifact(*draft_key, draft)
+        store.put_artifact(*draft_key, draft)
+        for expected in (0, 1):
+            with pytest.raises(Conflict):
+                store.put_artifact(*key, dict(write, active_guard=dict(guard, version=expected)))
+        store.put_artifact(*key, dict(write, active_guard=dict(guard, version=2)))
+        with pytest.raises(Conflict):
+            store.put_artifact(*draft_key, draft)
+        assert store.get_artifact(*key)['version'] == 2
+        assert store.get_artifact(*draft_key)['version'] == 2
+    finally:
+        store.close()
+
+
 def test_artifact_financial_release_pin_is_atomic_with_the_write(tmp_path):
     store = Store(tmp_path / 'pin.sqlite')
     key = ('shop', 'Z9', 'contract_amendment', 'clause')

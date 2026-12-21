@@ -117,8 +117,8 @@ class CaseScope(ReleasedCase):
                 if (finding.code == 'COD_NOT_REMITTED' and row.collection == 'cod_shipments'
                         and not self.cod_checks[finding.scope_id]['blocked']):
                     field, holder = 'remitted_at', 'carrier'
-                    question = f'Chứng từ của hãng ghi ngày chuyển tiền nào cho vận đơn {row.key}?'
-                    missing = f'Ngày chuyển tiền trên chứng từ của hãng cho vận đơn {row.key}.'
+                    question = f'Hãng đã chuyển tiền thực tế ngày nào cho vận đơn {row.key}?'
+                    missing = f'Ngày chuyển tiền thực tế trên chứng từ của hãng cho vận đơn {row.key}.'
                     impact = 'Nếu có, đối chiếu sao kê trước khi yêu cầu hãng chuyển tiền.'
                 elif (finding.code in {'DUPLICATE_CAPTURE', 'CANCEL_NOT_REFUNDED'} and finding.details.get('pending_vnd')
                       and row.collection == 'refunds' and row.get('status') == 'pending'):

@@ -1,9 +1,20 @@
+import pytest
+
 from backend.agents.fake import ScriptedLLM
 from backend.agents.prompts import load_prompt
 from backend.prevention.agent import choose
+from backend.prevention.api import PROMPT_VERSION
 from backend.prevention.recommend import Candidate
 from backend.prevention.vpbank import comparison
 from backend.shared_state.zones import InMemoryZoneStore
+from submission import KEEP, SHIPPING, submit
+
+
+FOCUS = dict(method='CARD', partner='ONEPAY')
+SCOPE = dict(channel='WEB', release_id='release', focus_by_decision=dict(keep=FOCUS, process_change=FOCUS),
+             summary=dict(order_count=11, sales_revenue_vnd=500000, exception_orders=3,
+                          partners=[dict(FOCUS, order_count=11, sales_revenue_vnd=500000, exception_orders=3)]))
+BASELINE = dict(channel='WEB', **FOCUS, signal={'code': 'SHIPPING_OMITTED', 'affected': 2, 'total': 8, 'amount_vnd': 70000}, metrics={})
 
 
 def test_identifiable_rail_keeps_vpbank_candidate_with_unknown_incumbent():
@@ -15,16 +26,16 @@ def test_identifiable_rail_keeps_vpbank_candidate_with_unknown_incumbent():
 
 
 def test_prevention_uses_checked_tradeoffs_and_prioritizes_owner_unknowns():
-    prompt = load_prompt('prevention', 3)
-    options = [Candidate('keep', 'Giữ cách thu.', 'Sai lệch có thể lặp lại.', 'Theo dõi.'),
-               Candidate('process_change', 'Cải thiện đối chiếu.', 'Cần thêm công sức.', 'Kiểm tra bảng kê.')]
-    baseline = {'metrics': {'match_rate': {'numerator': 8, 'denominator': 11, 'unit': 'fraction', 'value': 0.7273},
+    prompt = load_prompt('prevention', PROMPT_VERSION)
+    options = [Candidate('keep'), Candidate('process_change')]
+    baseline = {**BASELINE, 'metrics': {'match_rate': {'numerator': 8, 'denominator': 11, 'unit': 'fraction', 'value': 0.7273},
                             'effective_fee_bps': {'value': 150, 'unit': 'bps'}}}
-    evidence = dict(confirmed={'goal': 'reconciliation'}, alerts=[{'type': 'recurring'}],
-                    comparisons=[{'product': 'EcomPay', 'sources': [{'observed_on': '2026-12-07'}]}])
+    evidence = dict(**SCOPE, confirmed={'goal': 'reconciliation'}, alerts=[{'type': 'recurring'}],
+                    comparisons=[{**FOCUS, 'channel': 'WEB', 'product': 'EcomPay',
+                                  'sources': [{'observed_on': '2026-12-07'}]}])
     explanation = 'Có 8/11 đơn khớp và phí hiện tại là 1,5%; kiểm tra bảng kê trước khi đổi cách thu.'
     question = 'Cửa hàng có thể xuất bảng kê kèm mã đơn không?'
-    llm = ScriptedLLM({'prevention': [dict(decision='process_change', rationale_vi=explanation,
+    llm = ScriptedLLM({'prevention': [submit(decision='process_change', rationale_vi=explanation, plan_vi=SHIPPING['plan_vi'],
         tradeoffs_vi=['Ghi nhận ngày 07/12/2026.', 'Tốn thêm 25.000 VND.', 'Sẽ kiểm tra ngày 09/12/2026.',
                       'Finora đã đổi nhà cung cấp.'], questions_for_owner_vi=[question],
         vpbank_note_vi='EcomPay có phí 150 bps và là lựa chọn tốt nhất.')]})
@@ -33,36 +44,69 @@ def test_prevention_uses_checked_tradeoffs_and_prioritizes_owner_unknowns():
                                          'input', 'policy', llm, 'live', **evidence)
     assert selected.decision == 'process_change' and result.source == 'ai'
     assert rationale == explanation and result.payload['questions_for_owner_vi'] == [question]
-    assert result.payload['tradeoffs_vi'][0] == 'Ghi nhận ngày 07/12/2026.'
-    assert result.payload['tradeoffs_vi'][1:] == ['Cần thêm công sức.'] * 3
+    assert result.payload['tradeoffs_vi'] == ['Ghi nhận ngày 07/12/2026.']
     trace = result.trace['narrative']
-    assert [trace[f'tradeoffs_vi.{index}'].get('reason') for index in range(4)] == [
-        None, 'ungrounded_number', 'ungrounded_date', 'asserts_action_taken']
+    assert trace['tradeoffs_vi.0']['source'] == 'ai'
+    assert [result.trace['omitted'][f'tradeoffs_vi.{index}']['reason'] for index in range(1, 4)] == [
+        'ungrounded_number', 'ungrounded_date', 'asserts_action_taken']
     assert trace['vpbank_note_vi']['source'] == 'fallback'
-    assert 'Chưa có báo giá VPBank' in result.payload['vpbank_note_vi']
+    assert result.payload['vpbank_note_vi'] is None
     default, _, fallback = choose(store, 'shop', prompt, options, [baseline], 'reconciliation',
                                    'input', 'policy', None, 'off', **evidence)
-    assert default.decision == 'keep' and fallback.payload['questions_for_owner_vi']
-    assert fallback.trace['narrative']['rationale_vi']['reason'] == 'disabled'
+    assert default is None and fallback.payload == {}
+    assert fallback.trace['stop_reason'] == 'disabled'
+
 
 def test_action_plan_is_scoped_and_each_step_requires_independent_review():
-    options = [Candidate('keep', 'Giữ cách thu.', 'Kiểm tra tiếp.', 'Theo dõi.')]
-    plan = dict(title='Ghép mã vận đơn với bảng kê', owner='Đổi sau 9 ngày.', accountant='Đối chiếu từng mã vận đơn.',
-                measure='Xem https://example.com', other='Không xuất trường lạ.')
-    llm = ScriptedLLM({'prevention': [dict(decision='keep', rationale_vi='Kiểm tra bảng kê.', plan_vi=plan)]})
-    _, _, result = choose(InMemoryZoneStore(), 'shop', load_prompt('prevention', 6), options, [{'metrics': {}}],
-                          None, 'input', 'policy', llm, 'live')
-    assert result.payload['plan_vi'] == {key: plan[key] for key in ('title', 'accountant')}
+    options = [Candidate('keep'), Candidate('process_change')]
+    plan = dict(SHIPPING['plan_vi'], owner='Đổi sau 9 ngày.', measure='Xem https://example.com')
+    llm = ScriptedLLM({'prevention': [submit(**dict(SHIPPING, plan_vi=plan))] * 2})
+    selected, rationale, result = choose(InMemoryZoneStore(), 'shop', load_prompt('prevention', PROMPT_VERSION),
+                                         options, [BASELINE], None, 'input', 'policy', llm, 'live', **SCOPE)
+    assert selected is None and not rationale and result.payload == {}
+    assert result.trace['attempts'][0]['stop_reason'] == 'incomplete_plan'
+    assert result.trace['stop_reason'] == 'repeated_submission'
     trace = result.trace['narrative']
     assert trace['plan_vi.owner']['source'] == trace['plan_vi.measure']['source'] == 'fallback'
     assert trace['plan_vi.accountant']['source'] == 'ai'
 
 
+def test_keep_never_carries_an_unrelated_change():
+    llm = ScriptedLLM({'prevention': [submit(**KEEP, plan_vi=SHIPPING['plan_vi'])]})
+    selected, _, result = choose(InMemoryZoneStore(), 'shop', load_prompt('prevention', PROMPT_VERSION),
+                                 [Candidate('keep')], [BASELINE], None, 'input', 'policy', llm, 'live', **SCOPE)
+    assert selected.decision == 'keep' and not result.payload.get('plan_vi')
+    assert result.trace['decision_review']['rationale_hash']
+    assert not result.trace['decision_review'].get('plan_hash')
+
+
+@pytest.mark.parametrize('field,text', [
+    ('rationale_vi', 'Quy trình hiện tại: kiểm tra dữ liệu và đưa ra đề xuất.'),
+    ('title', 'Financial Intelligence xác định vấn đề'),
+    ('owner', 'AI Prevention đọc bằng chứng và đề xuất giải pháp.'),
+    ('impact', 'Gemini kiểm tra giải pháp.'),
+    ('measure', 'Giao diện hiển thị trực tiếp đề xuất AI đã duyệt.'),
+])
+def test_internal_workflow_description_is_not_a_merchant_recommendation(field, text):
+    body = dict(SHIPPING, plan_vi=dict(SHIPPING['plan_vi']))
+    section = body if field == 'rationale_vi' else body['plan_vi']
+    section[field] = text
+    llm = ScriptedLLM({'prevention': [submit(**body)]})
+    selected, rationale, result = choose(InMemoryZoneStore(), 'shop', load_prompt('prevention', PROMPT_VERSION),
+                                         [Candidate('process_change')], [BASELINE], None, 'input', 'policy',
+                                         llm, 'live', **SCOPE)
+    assert selected is None and not rationale and result.source == 'fallback'
+    assert result.payload == {} and 'decision_review' not in result.trace
+    slot = field if field == 'rationale_vi' else f'plan_vi.{field}'
+    reason = 'internal_workflow'
+    assert result.trace['narrative'][slot]['reason'] == reason
+
+
 def test_invented_ratio_is_not_treated_as_a_grounded_count():
-    options = [Candidate('keep', 'Giữ cách thu.', 'Kiểm tra tiếp.', 'Theo dõi.')]
-    baseline = {'metrics': {'match_rate': {'numerator': 8, 'denominator': 11, 'unit': 'fraction'}}}
-    llm = ScriptedLLM({'prevention': [{'decision': 'keep', 'rationale_vi': 'Có 9/11 đơn khớp.'}]})
-    _, rationale, result = choose(InMemoryZoneStore(), 'shop', load_prompt('prevention', 3), options, [baseline],
-                                  None, 'input', 'policy', llm, 'live')
-    assert rationale == 'Giữ cách thu. Kiểm tra tiếp.'
+    options = [Candidate('keep')]
+    baseline = {**BASELINE, 'metrics': {'match_rate': {'numerator': 8, 'denominator': 11, 'unit': 'fraction'}}}
+    llm = ScriptedLLM({'prevention': [submit(decision='keep', rationale_vi='Có 9/11 đơn khớp.')]})
+    selected, rationale, result = choose(InMemoryZoneStore(), 'shop', load_prompt('prevention', PROMPT_VERSION),
+                                         options, [baseline], None, 'input', 'policy', llm, 'live', **SCOPE)
+    assert selected is None and not rationale and result.source == 'fallback'
     assert result.trace['narrative']['rationale_vi']['reason'] == 'ungrounded_number'

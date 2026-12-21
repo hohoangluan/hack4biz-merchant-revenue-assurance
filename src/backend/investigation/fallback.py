@@ -146,6 +146,11 @@ def fallback_report(scope: CaseScope, report_id: str, prompt_version: str, cache
     elif case.primary_code == 'COD_NOT_REMITTED':
         summary = (f"Đã quá hạn chuyển COD. Chưa đối chiếu được khoản {_money(case.amount_at_stake_vnd)} "
                    'với tiền về ngân hàng.')
+        if len(scope.orders) == 1:
+            expected = scope.orders[0].expected
+            if expected.expected_payout_date and expected.due_with_grace:
+                summary += (f' Hẹn chuyển {expected.expected_payout_date:%d/%m/%Y}, '
+                            f'hết ân hạn {expected.due_with_grace:%d/%m/%Y}.')
         basis = ' '.join(f"{gap['what']} {gap['impact']}" for gap in questions) or basis
     elif case.money_state == 'in_transit' and len(scope.orders) == 1 and scope.orders[0].recheck_on:
         summary += f" Kiểm tra lại khoản {_money(case.amount_at_stake_vnd)} vào {scope.orders[0].recheck_on:%d/%m/%Y}."
