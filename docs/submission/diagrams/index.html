@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quy trình và sơ đồ tuần tự · Finora</title>
+<style>
+*{box-sizing:border-box} body{font:16px/1.55 Segoe UI,sans-serif;color:#32271e;background:#fffcf7;margin:0 auto;max-width:1310px;padding:24px}
+a{color:#075e53;text-underline-offset:4px}a:hover{color:#92380f}h1,h2{line-height:1.2;margin:12px 0}p{margin:10px 0;max-width:82ch}small{font-weight:bold;color:#92380f}
+section{margin:24px 0 46px;padding-top:14px;border-top:1px solid #cbbcad}nav{display:flex;gap:8px 18px;flex-wrap:wrap}
+figure{overflow:auto;background:white;border:1px solid #ddd5cc;margin:12px 0 0;max-height:80vh}
+img{display:block;margin:auto;width:100%;max-width:var(--normal)} input:checked ~ figure img{width:var(--normal)}
+label{cursor:pointer;margin-right:22px}input{accent-color:#075e53}code{overflow-wrap:anywhere}
+@media(max-width:600px){body{padding:14px}h1{font-size:27px}h2{font-size:22px}}
+@media print{section{break-before:page}nav,a,input,label{display:none}figure{overflow:visible;max-height:none}img,input:checked ~ figure img{width:auto;max-height:75vh;max-width:100%}}
+</style></head><body>
+<a href="../index.html#documents">← Finora · Hồ sơ dự thi</a>
+<h1>Quy trình và sơ đồ tuần tự</h1>
+<p>Mục 3 và 6 · Từ góc nhìn của kế toán đến quyết định của chủ doanh nghiệp.</p>
+<nav><a href="#business-flow-as-is">Quy trình hiện tại</a>
+<a href="#business-flow-to-be">Quy trình với Finora</a>
+<a href="#sequence-investigation">Điều tra</a>
+<a href="#sequence-recovery">Duyệt và bàn giao</a>
+<a href="#sequence-owner">Chủ cửa hàng</a>
+</nav>
+<p>Trong các lời gọi API, <code>M</code> là <code>/api/merchants/{merchant_id}</code>, <code>K</code> là <code>M/cases/{case_key}</code> và <code>P</code> là <code>M/proposals/{proposal_id}</code>. <a href="../api-spec.md">Đặc tả API</a></p>
+<section id="business-flow-as-is" style="--normal:566px"><small>01 · Quy trình hiện tại</small><h2>Kế toán gom tệp và ghép thủ công</h2>
+<p>Chênh lệch chỉ xuất hiện sau khi gom đủ bảng kê. Nếu thiếu chi tiết, kế toán phải hỏi đối tác rồi làm lại bước ghép. Người có thẩm quyền duyệt trước khi cửa hàng xử lý.</p>
+<input type="checkbox" id="zoom1"><label for="zoom1">Cỡ gốc</label>
+<a href="business-flow-as-is.svg">Mở SVG</a> · <a href="business-flow-as-is.png">Ảnh PNG</a> · <a href="business-flow-as-is.mmd">Nguồn Mermaid</a>
+<figure tabindex="0" aria-label="Quy trình hiện tại"><img src="business-flow-as-is.svg" alt="Kế toán gom tệp và ghép thủ công"></figure>
+<a href="#">Về đầu trang ↑</a></section>
+<section id="business-flow-to-be" style="--normal:1072px"><small>02 · Quy trình với Finora</small><h2>Hạn trả và bằng chứng quyết định bước tiếp theo</h2>
+<p>Màu xanh nhạt đánh dấu nơi AI hỗ trợ. Với ORD-02186, lựa chọn là chờ. Với ORD-00655, kế toán xin chứng từ và giữ số đòi bằng 0 đ. Hành động thực thi phải qua kiểm tra và có người duyệt.</p>
+<input type="checkbox" id="zoom2"><label for="zoom2">Cỡ gốc</label>
+<a href="business-flow-to-be.svg">Mở SVG</a> · <a href="business-flow-to-be.png">Ảnh PNG</a> · <a href="business-flow-to-be.mmd">Nguồn Mermaid</a>
+<figure tabindex="0" aria-label="Quy trình với Finora"><img src="business-flow-to-be.svg" alt="Hạn trả và bằng chứng quyết định bước tiếp theo"></figure>
+<a href="#">Về đầu trang ↑</a></section>
+<section id="sequence-investigation" style="--normal:1388px"><small>03 · Điều tra</small><h2>Đọc đúng cửa hàng và kiểm từng nhận định</h2>
+<p>Web lấy phiên đăng nhập trước khi mở hồ sơ. API giới hạn chứng từ theo cửa hàng. Khi mô hình trả lời, API kiểm lại từng thông tin với dữ liệu nguồn và lưu rõ phần dự phòng.</p>
+<input type="checkbox" id="zoom3"><label for="zoom3">Cỡ gốc</label>
+<a href="sequence-investigation.svg">Mở SVG</a> · <a href="sequence-investigation.png">Ảnh PNG</a> · <a href="sequence-investigation.mmd">Nguồn Mermaid</a>
+<figure tabindex="0" aria-label="Điều tra"><img src="sequence-investigation.svg" alt="Đọc đúng cửa hàng và kiểm từng nhận định"></figure>
+<a href="#">Về đầu trang ↑</a></section>
+<section id="sequence-recovery" style="--normal:1924px"><small>04 · Duyệt và bàn giao</small><h2>Hai lần thu, hai người ký, một biên nhận</h2>
+<p>Với ORD-00373, hoàn 931.000 đ làm thay đổi sổ. Kế toán kiểm giao dịch và phiếu tra soát trước chữ ký đầu. Người duyệt thứ hai phải khác người ký đầu. Biên nhận mô phỏng không chứng minh khách đã nhận tiền.</p>
+<input type="checkbox" id="zoom4"><label for="zoom4">Cỡ gốc</label>
+<a href="sequence-recovery.svg">Mở SVG</a> · <a href="sequence-recovery.png">Ảnh PNG</a> · <a href="sequence-recovery.mmd">Nguồn Mermaid</a>
+<figure tabindex="0" aria-label="Duyệt và bàn giao"><img src="sequence-recovery.svg" alt="Hai lần thu, hai người ký, một biên nhận"></figure>
+<a href="#">Về đầu trang ↑</a></section>
+<section id="sequence-owner" style="--normal:1223px"><small>05 · Chủ cửa hàng</small><h2>Từ so sánh kênh đến quyền sử dụng dữ liệu</h2>
+<p>Chủ xem chỉ số và phương án cho từng kênh trước khi quyết định. Khi xem trước phạm vi chia sẻ, API chỉ liệt kê tên trường. Sau thu hồi, gọi lại cùng yêu cầu trả về 403.</p>
+<input type="checkbox" id="zoom5"><label for="zoom5">Cỡ gốc</label>
+<a href="sequence-owner.svg">Mở SVG</a> · <a href="sequence-owner.png">Ảnh PNG</a> · <a href="sequence-owner.mmd">Nguồn Mermaid</a>
+<figure tabindex="0" aria-label="Chủ cửa hàng"><img src="sequence-owner.svg" alt="Từ so sánh kênh đến quyền sử dụng dữ liệu"></figure>
+<a href="#">Về đầu trang ↑</a></section>
+</body></html>

@@ -2,7 +2,9 @@ flowchart TD
  A["Kế toán · Đăng nhập và chọn cửa hàng"] --> B["Engine · Ghép thu, hoàn, lô, ngân hàng và sổ"]
  B --> C{"Ưu tiên tiền khách · Đã đủ căn cứ hành động?"}
  C -->|Còn hạn| W["Kế toán · Hẹn kiểm lại, không đòi"]
- C -->|Thiếu chứng từ| I["Kế toán · Yêu cầu bổ sung"]
+ C -->|Thiếu chứng từ| I{"Kế toán · Tìm chứng từ ở đâu?"}
+ I -->|Nội bộ · bổ sung và ghép lại| B
+ I -->|Đối tác · chỉ xin căn cứ, đòi 0 đ| D
  C -->|Có| D["AI · Đọc chứng từ, chọn phương án hợp lệ"]
  D --> G{"Luật và kiểm tra độc lập đạt?"}
  G -->|Không| Y["Giữ ký · Kiểm lại hoặc lập bản mới"]

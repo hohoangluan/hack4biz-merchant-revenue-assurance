@@ -16,6 +16,9 @@ sequenceDiagram
  break Còn trong kỳ chi trả
  W-->>K: Hẹn kiểm, không đòi, không ký
  end
+ opt Xin căn cứ từ đối tác
+ W-->>K: Chỉ yêu cầu chứng từ, số tiền đòi 0 đ
+ end
  K->>W: Xác minh giao dịch nếu hoàn khách
  W->>A: POST P/approve
  break Bản sai hoặc kiểm độc lập chưa đạt
@@ -24,10 +27,14 @@ sequenceDiagram
  A->>DB: Ghi người ký và nguồn của đúng bản
  opt Trên 1 triệu đồng hoặc đổi sổ
  Note over W,A: Ký trùng khi đang chờ người thứ hai trả 403
+ alt Chủ doanh nghiệp ký
  O->>W: Đăng nhập độc lập, kiểm đúng bản
  W->>A: POST K/approvals/step-2
+ else Kế toán thứ hai có quyền ký
+ K->>W: Đăng nhập tài khoản khác, kiểm đúng bản
+ W->>A: POST P/approve
+ end
  A->>DB: Kiểm khác người và lưu quyết định
- Note over W,A: Kế toán khác có quyền dùng POST P/approve
  end
  W->>A: POST K/handoff
  A->>A: Kiểm chứng cứ, phiên bản và số chữ ký
@@ -36,7 +43,10 @@ sequenceDiagram
  else Đủ điều kiện
  A->>S: Bàn giao mô phỏng
  S-->>A: Biên nhận
- A-->>W: Theo dõi chứng từ tiền về
+ A-->>W: Biên nhận để theo dõi thu hoặc hoàn
+ Note over W,A: Gửi lại cùng phiên trả cùng biên nhận
+ opt Tra nhật ký qua API sau bàn giao
+ K->>A: GET K/audit?version={proposal_version}
+ A-->>K: Nguồn, người ký và biên nhận của phiên đã chọn
  end
- W->>A: GET K/audit?version=1
- A-->>W: Nguồn và người duyệt bản 1
+ end

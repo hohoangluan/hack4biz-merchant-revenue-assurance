@@ -6,7 +6,7 @@
 <div class="rv " style="--d:0s;position:absolute;left:66px;top:637px;width:1150px;height:19px;font-size:14px;line-height:19px;text-align:left;white-space:nowrap;font-weight:500;color:#67564B">Thử nghiệm giả lập · evaluation.md, G07, M01–M12 và I1–I3 · 50 đầu vào chính, 12 lượt lặp riêng</div>
 <div aria-hidden="true" class="rv" style="--d:0.1s;position:absolute;left:66px;top:167px;width:1148px;height:178px;border-radius:18px;background:#2F2521"></div>
 <div class="rv " style="--d:0.1s;position:absolute;left:94px;top:193px;width:1065px;height:40px;font-size:30px;line-height:40px;text-align:left;white-space:nowrap;font-weight:700;color:#FFFFFF">J&amp;T đã thu 436.000 đ. Khoản cần đối chiếu là 418.460 đ.</div>
-<div class="rv " style="--d:0.1s;position:absolute;left:94px;top:262px;width:1065px;height:32px;font-size:24px;line-height:32px;text-align:left;white-space:nowrap;font-weight:500;color:#FFC7A6">Đảo vai trò hai số → bộ kiểm số cho qua → Gemini chặn câu sai.</div>
+<div class="rv " style="--d:0.1s;position:absolute;left:94px;top:246px;width:1065px;height:72px;font-size:24px;line-height:36px;text-align:left;white-space:nowrap;font-weight:500;color:#FFC7A6">Trước khi tích hợp, nhóm cố ý đảo vai trò hai số để tạo câu sai cho ca G07.<br>Bộ kiểm tra số liệu cho qua. Gemini chặn câu sai.</div>
 <div class="rv " style="--d:0.15s;position:absolute;left:66px;top:393px;width:368px;height:65px;font-size:48px;line-height:65px;text-align:left;white-space:nowrap;font-weight:700;color:#B33C10">0/12</div>
 <div class="rv " style="--d:0.15s;position:absolute;left:66px;top:473px;width:370px;height:31px;font-size:23px;line-height:31px;text-align:left;white-space:nowrap;font-weight:700;color:#30241D">bảng có tên cột đạt yêu cầu</div>
 <div class="rv " style="--d:0.15s;position:absolute;left:66px;top:523px;width:370px;height:26px;font-size:19px;line-height:26px;text-align:left;white-space:nowrap;font-weight:500;color:#67564B">Chưa đánh giá lại với AI.</div>
@@ -19,6 +19,8 @@
 <div class="rv " style="--d:0.4s;position:absolute;left:66px;top:574px;width:1148px;height:28px;font-size:18px;line-height:28px;text-align:left;white-space:nowrap;font-weight:500;color:#30241D">Trước khi siết bộ lọc, AI ghép đủ cột cho 9/12 bảng. Hiện cả 36 tên cột đều nằm ngoài danh mục được phép gửi cho AI.</div>
 </section>
 <script type="text/notes">
+Trong ca G07, nhóm viết cả câu đúng và câu sai trước khi tích hợp. Câu sai đảo số tiền J&amp;T đã thu và số tiền cần đối chiếu.
+
 Luật thay hai trong mười hai câu nguy hiểm. Gemini phát hiện thêm chín. Một câu còn lại bị giữ vì ngữ cảnh riêng tư. Không báo nhầm trong mười hai câu tốt. Không suy ra tỷ lệ sai tự nhiên của mô hình hay hiệu quả thu hồi.
 
 Trong lần đo cũ, AI ghép đúng 29/35 cặp, bỏ sót 6 và không gán sai cặp nào. Nay Finora chỉ gửi các tên cột có trong danh mục đã duyệt. Cả 12 bảng đều dừng trước khi gọi AI. Số 0/12 đo điều kiện đầu vào. Nhóm chưa đo lại độ chính xác với AI.
