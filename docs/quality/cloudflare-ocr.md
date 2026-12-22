@@ -23,7 +23,7 @@ Hai lượt này kiểm chứng thao tác với một dòng. Chúng chưa đo đ
 | Cách đọc | Mục khớp trên 96 | Số phép sửa trên 7.536 ký tự | Thời gian trung vị mỗi ảnh |
 |---|---:|---:|---:|
 | Tesseract | 81 | 110 (1,46%) | 1,79 giây |
-| Tesseract nếu áp dụng hết [gợi ý chính tả](../../src/backend/policy_agent/transcription.py) | 91 | 79 (1,05%) | Không đo riêng |
+| Tesseract nếu áp dụng hết [gợi ý chính tả](../../src/backend/policy_intake/transcription.py) | 91 | 79 (1,05%) | Không đo riêng |
 | Gemma 26B trên Cloudflare | 89 | 50 (0,66%) | 6,25 giây |
 
 Điểm mục chỉ kiểm tra chuỗi kỳ vọng có xuất hiện ở đâu đó trên trang. Một ngày đúng ở điều khoản khác vẫn có thể được tính điểm. Số phép sửa là khoảng cách Levenshtein sau khi chuẩn hóa Unicode NFC, chữ thường và khoảng trắng. Dù tổng lỗi ký tự thấp, Gemma vẫn trượt ngày hiệu lực trên ảnh `B-sideways`. Hàng gợi ý giả định người dùng chấp nhận tất cả gợi ý. Giao diện để người dùng tự chọn.
@@ -46,7 +46,7 @@ Gợi ý chính tả giữ nguyên 14/30 dòng. Thời gian trung vị mỗi b�
 
 - Cấu hình máy chủ cần `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` và `GEMMA_MODEL_ID=@cf/google/gemma-4-26b-a4b-it`. Khi đủ cấu hình, để trống `FINORA_OCR_CLOUDFLARE` hoặc đặt `1` sẽ cho phép đọc vùng. Đặt `0` để tắt. Giữ khóa trên máy chủ. Xem [tài liệu mô hình của Cloudflare](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/).
 - [API đối chiếu](../submission/api-spec.md#nguồn-chính-sách-của-một-cửa-hàng) kiểm quyền, cửa hàng, bản chốt, phiên bản và SHA-256. Máy chủ lấy tọa độ vùng từ bản lưu, tự cắt ảnh và chỉ gửi ảnh JPEG của vùng kèm chỉ dẫn cố định. Không gửi cả PDF, bản chép hay đáp án. Kết quả không tự xác nhận, sửa hợp đồng, thay biểu phí hoặc thời hạn.
-- [Bộ lọc](../../src/backend/policy_agent/cloudflare_ocr.py) kiểm chữ đã lưu và kết quả trả về, chặn một số dấu hiệu thông tin cá nhân, chỉ dẫn lạ, nội dung nhiều dòng hoặc quá 1.600 ký tự. **Ảnh vẫn có thể chứa thông tin nhạy cảm mà OCR bỏ sót.** Chỉ dùng khi được phép chuyển ảnh đó đến Cloudflare. Nếu không, rà tại chỗ với PDF gốc.
+- [Bộ lọc](../../src/backend/policy_intake/cloudflare_ocr.py) kiểm chữ đã lưu và kết quả trả về, chặn một số dấu hiệu thông tin cá nhân, chỉ dẫn lạ, nội dung nhiều dòng hoặc quá 1.600 ký tự. **Ảnh vẫn có thể chứa thông tin nhạy cảm mà OCR bỏ sót.** Chỉ dùng khi được phép chuyển ảnh đó đến Cloudflare. Nếu không, rà tại chỗ với PDF gốc.
 - Mỗi tiến trình xử lý tối đa hai lượt đọc vùng cùng lúc. Yêu cầu dùng thời gian chờ 15 giây và tối đa 512 token đầu ra. Nếu bộ đọc bận, lỗi, phản hồi vượt 512.000 byte hoặc bị cắt ngắn thì không đưa ra cách đọc. [Kiểm thử API](../../tests/backend/api/test_policy_originals.py) và [kiểm thử bộ đọc](../../tests/backend/unit/test_cloudflare_ocr.py) dùng phản hồi giả lập, bao gồm mất quyền giữa chừng và thay PDF.
 
 ## Chạy lại phép đo

@@ -4,11 +4,10 @@ Ba tệp trong thư mục này là **chứng từ giả lập để kiểm thử
 
 ## Kiểm tra trên localhost
 
-Cài thư viện theo [README dự án](../../../README.md). Mở cửa sổ PowerShell mới tại thư mục dự án. Dùng ba cổng riêng và một tệp SQLite mới để không làm thay đổi phiên đang dùng.
+Cài thư viện theo [README dự án](../../../README.md). Mở cửa sổ PowerShell mới tại thư mục dự án. Dùng hai cổng riêng và một tệp SQLite mới để không làm thay đổi phiên đang dùng.
 
 ```powershell
 $env:FINORA_DB_PATH = Join-Path $env:TEMP ("finora-receipts-" + [guid]::NewGuid() + ".sqlite")
-$env:FINORA_DB_PORT = "18100"
 $env:FINORA_API_PORT = "18000"
 $env:FINORA_WEB_PORT = "18080"
 $env:FINORA_AI_MODE = "off"

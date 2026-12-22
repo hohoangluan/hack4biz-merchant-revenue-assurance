@@ -1,0 +1,63 @@
+{
+ "at": "2026-12-22T18:20:47",
+ "cpu": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+ "cores_used": 1,
+ "machine_threads": 16,
+ "python": "3.13.12",
+ "orders": [
+  {
+   "shops": 40,
+   "orders": 2400,
+   "cases": 550,
+   "ingest_seconds": 1.72,
+   "engine_seconds": 0.7,
+   "save_seconds": 3.08,
+   "total_seconds": 5.5,
+   "orders_per_second": 436,
+   "shop_median_seconds": 0.017,
+   "shop_slowest_seconds": 0.025,
+   "copies": 1,
+   "shops_with_a_different_answer": 0
+  },
+  {
+   "shops": 200,
+   "orders": 12000,
+   "cases": 2750,
+   "ingest_seconds": 12.47,
+   "engine_seconds": 4.62,
+   "save_seconds": 34.39,
+   "total_seconds": 51.48,
+   "orders_per_second": 233,
+   "shop_median_seconds": 0.02,
+   "shop_slowest_seconds": 0.095,
+   "copies": 5,
+   "shops_with_a_different_answer": 0
+  }
+ ],
+ "users": [
+  {
+   "people": 5,
+   "requests": 749,
+   "failed": 0,
+   "requests_per_second": 125,
+   "workspace_p95_seconds": 0.129,
+   "ai-progress_p95_seconds": 0.1
+  },
+  {
+   "people": 20,
+   "requests": 1004,
+   "failed": 0,
+   "requests_per_second": 167,
+   "workspace_p95_seconds": 0.433,
+   "ai-progress_p95_seconds": 0.26
+  },
+  {
+   "people": 50,
+   "requests": 2624,
+   "failed": 0,
+   "requests_per_second": 437,
+   "workspace_p95_seconds": 0.249,
+   "ai-progress_p95_seconds": 0.219
+  }
+ ]
+}

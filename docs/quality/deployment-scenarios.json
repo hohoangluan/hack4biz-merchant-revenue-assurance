@@ -1,0 +1,925 @@
+{
+ "clouds": {
+  "greennode": {
+   "country": "vn",
+   "small": 567600,
+   "large": 1905600,
+   "db_small": 1096000,
+   "db_large": 3464000,
+   "pair_small": 2192000,
+   "pair_large": 6928000,
+   "log_small": 716940,
+   "log_large": 2244280
+  },
+  "aws": {
+   "country": "sg",
+   "small": 812490.0,
+   "large": 3909149.9999999995,
+   "db_small": 1954574.9999999998,
+   "db_large": 8968050.000000002,
+   "pair_small": 3889987.5,
+   "pair_large": 17955262.5,
+   "log_small": 812490.0,
+   "log_large": 3909149.9999999995
+  },
+  "azure": {
+   "country": "sg",
+   "small": 1011779.9999999999,
+   "large": 4139100.0,
+   "db_small": 1992900.0,
+   "db_large": 9351300.0,
+   "pair_small": 9351300.0,
+   "pair_large": 18702600.0,
+   "log_small": 1011779.9999999999,
+   "log_large": 4139100.0
+  },
+  "oracle": {
+   "country": "sg",
+   "small": 728175.0,
+   "large": 1762950.0,
+   "db_small": 2031224.9999999998,
+   "db_large": 4369050.0,
+   "pair_small": 4062449.9999999995,
+   "pair_large": 8738100.0,
+   "log_small": 728175.0,
+   "log_large": 1762950.0
+  }
+ },
+ "options": {
+  "bank_platform": {
+   "infra": 6000000,
+   "security": 0,
+   "hardware": 0
+  },
+  "own_servers": {
+   "infra": 34500000,
+   "security": 2,
+   "hardware": 846200000.0
+  },
+  "greennode_lean_shared": {
+   "infra": 7365028.000000001,
+   "hardware": 0,
+   "security": 1
+  },
+  "greennode_lean_alone": {
+   "infra": 15056925.400000002,
+   "hardware": 0,
+   "security": 2
+  },
+  "greennode_full_shared": {
+   "infra": 21504604.000000004,
+   "hardware": 0,
+   "security": 1
+  },
+  "greennode_full_alone": {
+   "infra": 43445340.400000006,
+   "hardware": 0,
+   "security": 2
+  },
+  "aws_lean_shared": {
+   "infra": 12386295.075000001,
+   "hardware": 0,
+   "security": 3
+  },
+  "aws_lean_alone": {
+   "infra": 20193807.975,
+   "hardware": 0,
+   "security": 4
+  },
+  "aws_full_shared": {
+   "infra": 50115571.275000006,
+   "hardware": 0,
+   "security": 3
+  },
+  "aws_full_alone": {
+   "infra": 78099785.775,
+   "hardware": 0,
+   "security": 4
+  },
+  "azure_lean_shared": {
+   "infra": 19810652.400000002,
+   "hardware": 0,
+   "security": 3
+  },
+  "azure_lean_alone": {
+   "infra": 27859306.200000003,
+   "hardware": 0,
+   "security": 4
+  },
+  "azure_full_shared": {
+   "infra": 52605814.800000004,
+   "hardware": 0,
+   "security": 3
+  },
+  "azure_full_alone": {
+   "infra": 81424747.80000001,
+   "hardware": 0,
+   "security": 4
+  },
+  "oracle_lean_shared": {
+   "infra": 12474404.250000002,
+   "hardware": 0,
+   "security": 3
+  },
+  "oracle_lean_alone": {
+   "infra": 20179896.000000004,
+   "hardware": 0,
+   "security": 4
+  },
+  "oracle_full_shared": {
+   "infra": 25598034.000000004,
+   "hardware": 0,
+   "security": 3
+  },
+  "oracle_full_alone": {
+   "infra": 45791542.50000001,
+   "hardware": 0,
+   "security": 4
+  }
+ },
+ "table": {
+  "bank_platform": {
+   "low": {
+    "npv": -1918024605.9129007,
+    "roi": -0.9232404240139159,
+    "payback": null,
+    "capex": 744000000,
+    "opex": 1637214300.0,
+    "gains": 182781000.0,
+    "cost_to_income": 5.771004234575804,
+    "active": 920.0,
+    "paying": 18.400000000000002,
+    "shop_gain": 1043280000.0
+   },
+   "base": {
+    "npv": 189545700.16399348,
+    "roi": 0.171422366131333,
+    "payback": 29.6,
+    "capex": 744000000,
+    "opex": 2584953000.0,
+    "gains": 3899609999.9999995,
+    "cost_to_income": 0.4854387361813105,
+    "active": 4400.0,
+    "paying": 264.0,
+    "shop_gain": 7669728000.0
+   },
+   "high": {
+    "npv": 14261159119.897957,
+    "roi": 3.813273323900413,
+    "payback": 4.2,
+    "capex": 744000000,
+    "opex": 4238550000.0,
+    "gains": 23982375000.0,
+    "cost_to_income": 0.14008568792707143,
+    "active": 10000.0,
+    "paying": 1200.0,
+    "shop_gain": 26568000000.0
+   }
+  },
+  "own_servers": {
+   "low": {
+    "npv": -3695650899.644679,
+    "roi": -0.9581105557636368,
+    "payback": null,
+    "capex": 1700200000.0,
+    "opex": 2663214300.0,
+    "gains": 182781000.0,
+    "cost_to_income": 9.2793010487961,
+    "active": 920.0,
+    "paying": 18.400000000000002,
+    "shop_gain": 1043280000.0
+   },
+   "base": {
+    "npv": -1588080593.5677848,
+    "roi": -0.2657695984280627,
+    "payback": null,
+    "capex": 1700200000.0,
+    "opex": 3610953000.0,
+    "gains": 3899609999.9999995,
+    "cost_to_income": 0.649878257056475,
+    "active": 4400.0,
+    "paying": 264.0,
+    "shop_gain": 7669728000.0
+   },
+   "high": {
+    "npv": 12483532826.166178,
+    "roi": 2.4433935173552532,
+    "payback": 11.0,
+    "capex": 1700200000.0,
+    "opex": 5264550000.0,
+    "gains": 23982375000.0,
+    "cost_to_income": 0.16682407392929183,
+    "active": 10000.0,
+    "paying": 1200.0,
+    "shop_gain": 26568000000.0
+   }
+  },
+  "greennode_lean_shared": {
+   "low": {
+    "npv": -2012367409.1016762,
+    "roi": -0.9264567929536456,
+    "payback": null,
+    "capex": 799000000,
+    "opex": 1686355308.0,
+    "gains": 182781000.0,
+    "cost_to_income": 5.939036634004628,
+    "active": 920.0,
+    "paying": 18.400000000000002,
+    "shop_gain": 1043280000.0
+   },
+   "base": {
+    "npv": 95202896.97521806,
+    "roi": 0.1358879165303648,
+    "payback": 30.7,
+    "capex": 799000000,
+    "opex": 2634094008.0,
+    "gains": 3899609999.9999995,
+    "cost_to_income": 0.49331468531468536,
+    "active": 4400.0,
+    "paying": 264.0,
+    "shop_gain": 7669728000.0
+   },
+   "high": {
+    "npv": 14166816316.709179,
+    "roi": 3.7147300597347392,
+    "payback": 4.6,
+    "capex": 799000000,
+    "opex": 4287691008.0,
+    "gains": 23982375000.0,
+    "cost_to_income": 0.14136634215752192,
+    "active": 10000.0,
+    "paying": 1200.0,
+    "shop_gain": 26568000000.0
+   }
+  },
+  "greennode_lean_alone": {
+   "low": {
+    "npv": -2289063085.348943,
+    "roi": -0.935121087332494,
+    "payback": null,
+    "capex": 854000000,
+    "opex": 1963263614.4000006,
+    "gains": 182781000.0,
+    "cost_to_income": 6.885894849574081,
+    "active": 920.0,
+    "paying": 18.400000000000002,
+    "shop_gain": 1043280000.0
+   },
+   "base": {
+    "npv": -181492779.272049,
+    "roi": 0.03575235135584509,
+    "payback": 34.3,
+    "capex": 854000000,
+    "opex": 2911002314.4000006,
+    "gains": 3899609999.9999995,
+    "cost_to_income": 0.5376954545454548,
+    "active": 4400.0,
+    "paying": 264.0,
+    "shop_gain": 7669728000.0
+   },
+   "high": {
+    "npv": 13890120640.461914,
+    "roi": 3.4259362260402826,
+    "payback": 5.1,
+    "capex": 854000000,
+    "opex": 4564599314.400001,
+    "gains": 23982375000.0,
+    "cost_to_income": 0.14858279555298423,
+    "active": 10000.0,
+    "paying": 1200.0,
+    "shop_gain": 26568000000.0
+   }
+  },
+  "greennode_full_shared": {
+   "low": {
+    "npv": -2419897918.17602,
+    "roi": -0.9389586500997934,
+    "payback": null,
+    "capex": 799000000,
+    "opex": 2195380044.0,
+    "gains": 182781000.0,
+    "cost_to_income": 7.679592052784479,
+    "active": 920.0,
+    "paying": 18.400000000000002,
+    "shop_gain": 1043280000.0
+   },
+   "base": {
+    "npv": -312327612.0991259,
+    "roi": -0.010783222617202992,
+    "payback": null,
+    "capex": 799000000,
+    "opex": 3143118744.0,
+    "gains": 3899609999.9999995,
+    "cost_to_income": 0.574897320501281,
+    "active": 4400.0,
+    "paying": 264.0,
+    "shop_gain": 7669728000.0
+   },
+   "high": {
+    "npv": 13759285807.634836,
+    "roi": 3.285845832271783,
+    "payback": 4.9,
+    "capex": 799000000,
+    "opex": 4796715744.0,
+    "gains": 23982375000.0,
+    "cost_to_income": 0.15463193657842478,
+    "active": 10000.0,
+    "paying": 1200.0,
+    "shop_gain": 26568000000.0
+   }
+  },
+  "greennode_full_alone": {
+   "low": {
+    "npv": -3107273278.9759474,
+    "roi": -0.9523914399843578,
+    "payback": null,
+    "capex": 854000000,
+    "opex": 2985246554.4000006,
+    "gains": 182781000.0,
+    "cost_to_income": 10.380455758530701,
+    "active": 920.0,
+    "paying": 18.400000000000002,
+    "shop_gain": 1043280000.0
+   },
+   "base": {
+    "npv": -999702972.8990531,
+    "roi": -0.18537246455571643,
+    "payback": null,
+    "capex": 854000000,
+    "opex": 3932985254.4000006,
+    "gains": 3899609999.9999995,
+    "cost_to_income": 0.7014911514228348,
+    "active": 4400.0,
+    "paying": 264.0,
+    "shop_gain": 7669728000.0
+   },
+   "high": {
+    "npv": 13071910446.83491,
+    "roi": 2.7236346113918515,
+    "payback": 6.0,
+    "capex": 854000000,
+    "opex": 5586582254.400001,
+    "gains": 23982375000.0,
+    "cost_to_income": 0.17521649373758855,
+    "active": 10000.0,
+    "paying": 1200.0,
+    "shop_gain": 26568000000.0
+   }
+  },
+  "aws_lean_shared": {
+   "low": {
+    "npv": -2267090244.303594,
+    "roi": -0.9341595683007098,
+    "payback": null,
+    "capex": 909000000,
+    "opex": 1867120922.7000003,
+    "gains": 182781000.0,
+    "cost_to_income": 6.557145240410656,
+    "active": 920.0,
+    "paying": 18.400000000000002,
+    "shop_gain": 1043280000.0
+   },
+   "base": {
+    "npv": -159519938.2267,
+    "roi": 0.04719575792509878,
+    "payback": 33.9,
+    "capex": 909000000,
+    "opex": 2814859622.7000003,
+    "gains": 3899609999.9999995,
+    "cost_to_income": 0.5222864309988692,
+    "active": 4400.0,
+    "paying": 264.0,
+    "shop_gain": 7669728000.0
+   },
+   "high": {
+    "npv": 13912093481.507263,
+    "roi": 3.459798875692007,
+    "payback": 5.3,
+    "capex": 909000000,
+    "opex": 4468456622.700001,
+    "gains": 23982375000.0,
+    "cost_to_income": 0.14607723960564792,
+    "active": 10000.0,
+    "paying": 1200.0,
+    "shop_gain": 26568000000.0
+   }
+  },
+  "aws_lean_alone": {
+   "low": {
+    "npv": -2547118187.626754,
+    "roi": -0.941269357418819,
+    "payback": null,
+    "capex": 964000000,
+    "opex": 2148191387.1000004,
+    "gains": 182781000.0,
+    "cost_to_income": 7.518235508272195,
+    "active": 920.0,
+    "paying": 18.400000000000002,
+    "shop_gain": 1043280000.0
+   },
+   "base": {
+    "npv": -439547881.5498595,
+    "roi": -0.039488386169358236,
+    "payback": null,
+    "capex": 964000000,
+    "opex": 3095930087.1000004,
+    "gains": 3899609999.9999995,
+    "cost_to_income": 0.5673342794375592,
+    "active": 4400.0,
+    "paying": 264.0,
+    "shop_gain": 7669728000.0
+   },
+   "high": {
+    "npv": 13632065538.184103,
+    "roi": 3.197472880481725,
+    "payback": 5.9,
+    "capex": 964000000,
+    "opex": 4749527087.1,
+    "gains": 23982375000.0,
+    "cost_to_income": 0.15340216218942035,
+    "active": 10000.0,
+    "paying": 1200.0,
+    "shop_gain": 26568000000.0
+   }
+  },
+  "aws_full_shared": {
+   "low": {
+    "npv": -3354522507.9579306,
+    "roi": -0.955789930538819,
+    "payback": null,
+    "capex": 909000000,
+    "opex": 3225374865.9000006,
+    "gains": 182781000.0,
+    "cost_to_income": 11.201548731473732,
+    "active": 920.0,
+    "paying": 18.400000000000002,
+    "shop_gain": 1043280000.0
+   },
+   "base": {
+    "npv": -1246952201.8810368,
+    "roi": -0.23267948473925715,
+    "payback": null,
+    "capex": 909000000,
+    "opex": 4173113565.9000006,
+    "gains": 3899609999.9999995,
+    "cost_to_income": 0.7399771012197376,
+    "active": 4400.0,
+    "paying": 264.0,
+    "shop_gain": 7669728000.0
+   },
+   "high": {
+    "npv": 12824661217.852926,
+    "roi": 2.560481817822225,
+    "payback": 6.7,
+    "capex": 909000000,
+    "opex": 5826710565.900001,
+    "gains": 23982375000.0,
+    "cost_to_income": 0.181474430855472,
+    "active": 10000.0,
+    "paying": 1200.0,
+    "shop_gain": 26568000000.0
+   }
+  },
+  "aws_full_alone": {
+   "low": {
+    "npv": -4216082844.7905655,
+    "roi": -0.9648282080719381,
+    "payback": null,
+    "capex": 964000000,
+    "opex": 4232806587.9000006,
+    "gains": 182781000.0,
+    "cost_to_income": 14.646353313186275,
+    "active": 920.0,
+    "paying": 18.400000000000002,
+    "shop_gain": 1043280000.0
+   },
+   "base": {
+    "npv": -2108512538.7136714,
+    "roi": -0.3653541771953063,
+    "payback": null,
+    "capex": 964000000,
+    "opex": 5180545287.900001,
+    "gains": 3899609999.9999995,
+    "cost_to_income": 0.9014406389196614,
+    "active": 4400.0,
+    "paying": 264.0,
+    "shop_gain": 7669728000.0
+   },
+   "high": {
+    "npv": 11963100881.020292,
+    "roi": 2.075395923104954,
+    "payback": 8.8,
+    "capex": 964000000,
+    "opex": 6834142287.900001,
+    "gains": 23982375000.0,
+    "cost_to_income": 0.20772891258424156,
+    "active": 10000.0,
+    "paying": 1200.0,
+    "shop_gain": 26568000000.0
+   }
+  },
+  "azure_lean_shared": {
+   "low": {
+    "npv": -2481074887.1392126,
+    "roi": -0.9399417976786368,
+    "payback": null,
+    "capex": 909000000,
+    "opex": 2134397786.4000006,
+    "gains": 182781000.0,
+    "cost_to_income": 7.471069772022257,
+    "active": 920.0,
+    "paying": 18.400000000000002,
+    "shop_gain": 1043280000.0
+   },
+   "base": {
+    "npv": -373504581.0623186,
+    "roi": -0.02293243709201176,
+    "payback": null,
+    "capex": 909000000,
+    "opex": 3082136486.4000006,
+    "gains": 3899609999.9999995,
+    "cost_to_income": 0.5651235454314664,
+    "active": 4400.0,
+    "paying": 264.0,
+    "shop_gain": 7669728000.0
+   },
+   "high": {
+    "npv": 13698108838.671644,
+    "roi": 3.2486283998671226,
+    "payback": 5.5,
+    "capex": 909000000,
+    "opex": 4735733486.400001,
+    "gains": 23982375000.0,
+    "cost_to_income": 0.15304268985035888,
+    "active": 10000.0,
+    "paying": 1200.0,
+    "shop_gain": 26568000000.0
+   }
+  },
+  "azure_lean_alone": {
+   "low": {
+    "npv": -2768052987.5063777,
+    "roi": -0.9460528499294804,
+    "payback": null,
+    "capex": 964000000,
+    "opex": 2424149323.2000003,
+    "gains": 182781000.0,
+    "cost_to_income": 8.461844034664436,
+    "active": 920.0,
+    "paying": 18.400000000000002,
+    "shop_gain": 1043280000.0
+   },
+   "base": {
+    "npv": -660482681.4294833,
+    "roi": -0.10062022378475,
+    "payback": null,
+    "capex": 964000000,
+    "opex": 3371888023.200001,
+    "gains": 3899609999.9999995,
+    "cost_to_income": 0.6115627305038197,
+    "active": 4400.0,
+    "paying": 264.0,
+    "shop_gain": 7669728000.0
+   },
+   "high": {
+    "npv": 13411130738.30448,
+    "roi": 3.0040796340762768,
+    "payback": 6.1,
+    "capex": 964000000,
+    "opex": 5025485023.200001,
+    "gains": 23982375000.0,
+    "cost_to_income": 0.16059384816974967,
+    "active": 10000.0,
+    "paying": 1200.0,
+    "shop_gain": 26568000000.0
+   }
+  },
+  "azure_full_shared": {
+   "low": {
+    "npv": -3426296245.1239066,
+    "roi": -0.956728225055209,
+    "payback": null,
+    "capex": 909000000,
+    "opex": 3315023632.8,
+    "gains": 182781000.0,
+    "cost_to_income": 11.508093062189179,
+    "active": 920.0,
+    "paying": 18.400000000000002,
+    "shop_gain": 1043280000.0
+   },
+   "base": {
+    "npv": -1318725939.0470123,
+    "roi": -0.24598043199546182,
+    "payback": null,
+    "capex": 909000000,
+    "opex": 4262762332.800001,
+    "gains": 3899609999.9999995,
+    "cost_to_income": 0.7543453276096842,
+    "active": 4400.0,
+    "paying": 264.0,
+    "shop_gain": 7669728000.0
+   },
+   "high": {
+    "npv": 12752887480.686949,
+    "roi": 2.5137161035244118,
+    "payback": 6.8,
+    "capex": 909000000,
+    "opex": 5916359332.800001,
+    "gains": 23982375000.0,
+    "cost_to_income": 0.18381074989445376,
+    "active": 10000.0,
+    "paying": 1200.0,
+    "shop_gain": 26568000000.0
+   }
+  },
+  "azure_full_alone": {
+   "low": {
+    "npv": -4311914817.878098,
+    "roi": -0.9656200845463486,
+    "payback": null,
+    "capex": 964000000,
+    "opex": 4352505220.800001,
+    "gains": 182781000.0,
+    "cost_to_income": 15.05564993352701,
+    "active": 920.0,
+    "paying": 18.400000000000002,
+    "shop_gain": 1043280000.0
+   },
+   "base": {
+    "npv": -2204344511.8012033,
+    "roi": -0.3774811374998336,
+    "payback": null,
+    "capex": 964000000,
+    "opex": 5300243920.800001,
+    "gains": 3899609999.9999995,
+    "cost_to_income": 0.9206250305799812,
+    "active": 4400.0,
+    "paying": 264.0,
+    "shop_gain": 7669728000.0
+   },
+   "high": {
+    "npv": 11867268907.932758,
+    "roi": 2.028903363920688,
+    "payback": 9.1,
+    "capex": 964000000,
+    "opex": 6953840920.800001,
+    "gains": 23982375000.0,
+    "cost_to_income": 0.21084835532344068,
+    "active": 10000.0,
+    "paying": 1200.0,
+    "shop_gain": 26568000000.0
+   }
+  },
+  "oracle_lean_shared": {
+   "low": {
+    "npv": -2269629724.7619805,
+    "roi": -0.9342347101699974,
+    "payback": null,
+    "capex": 909000000,
+    "opex": 1870292853.0,
+    "gains": 182781000.0,
+    "cost_to_income": 6.567991315426658,
+    "active": 920.0,
+    "paying": 18.400000000000002,
+    "shop_gain": 1043280000.0
+   },
+   "base": {
+    "npv": -162059418.68508628,
+    "roi": 0.04630453070918761,
+    "payback": 33.9,
+    "capex": 909000000,
+    "opex": 2818031553.0,
+    "gains": 3899609999.9999995,
+    "cost_to_income": 0.5227948039996307,
+    "active": 4400.0,
+    "paying": 264.0,
+    "shop_gain": 7669728000.0
+   },
+   "high": {
+    "npv": 13909554001.048878,
+    "roi": 3.457169783003975,
+    "payback": 5.3,
+    "capex": 909000000,
+    "opex": 4471628553.0,
+    "gains": 23982375000.0,
+    "cost_to_income": 0.14615990266289305,
+    "active": 10000.0,
+    "paying": 1200.0,
+    "shop_gain": 26568000000.0
+   }
+  },
+  "oracle_lean_alone": {
+   "low": {
+    "npv": -2546717217.028061,
+    "roi": -0.9412599046368672,
+    "payback": null,
+    "capex": 964000000,
+    "opex": 2147690556.0,
+    "gains": 182781000.0,
+    "cost_to_income": 7.516522970111773,
+    "active": 920.0,
+    "paying": 18.400000000000002,
+    "shop_gain": 1043280000.0
+   },
+   "base": {
+    "npv": -439146910.9511668,
+    "roi": -0.039369883281937024,
+    "payback": null,
+    "capex": 964000000,
+    "opex": 3095429256.0,
+    "gains": 3899609999.9999995,
+    "cost_to_income": 0.5672540100163863,
+    "active": 4400.0,
+    "paying": 264.0,
+    "shop_gain": 7669728000.0
+   },
+   "high": {
+    "npv": 13632466508.782795,
+    "roi": 3.197840850952322,
+    "payback": 5.9,
+    "capex": 964000000,
+    "opex": 4749026256.0,
+    "gains": 23982375000.0,
+    "cost_to_income": 0.15338911012775006,
+    "active": 10000.0,
+    "paying": 1200.0,
+    "shop_gain": 26568000000.0
+   }
+  },
+  "oracle_full_shared": {
+   "low": {
+    "npv": -2647878656.195335,
+    "roi": -0.943789847307773,
+    "payback": null,
+    "capex": 909000000,
+    "opex": 2342743524.0,
+    "gains": 182781000.0,
+    "cost_to_income": 8.183485646757594,
+    "active": 920.0,
+    "paying": 18.400000000000002,
+    "shop_gain": 1043280000.0
+   },
+   "base": {
+    "npv": -540308350.1184409,
+    "roi": -0.07140695162042443,
+    "payback": null,
+    "capex": 909000000,
+    "opex": 3290482224.0,
+    "gains": 3899609999.9999995,
+    "cost_to_income": 0.5985156246393871,
+    "active": 4400.0,
+    "paying": 264.0,
+    "shop_gain": 7669728000.0
+   },
+   "high": {
+    "npv": 13531305069.61552,
+    "roi": 3.097394564840765,
+    "payback": 5.7,
+    "capex": 909000000,
+    "opex": 4944079224.0,
+    "gains": 23982375000.0,
+    "cost_to_income": 0.15847234750519912,
+    "active": 10000.0,
+    "paying": 1200.0,
+    "shop_gain": 26568000000.0
+   }
+  },
+  "oracle_full_alone": {
+   "low": {
+    "npv": -3284895457.760113,
+    "roi": -0.9546866265291076,
+    "payback": null,
+    "capex": 964000000,
+    "opex": 3069709830.0,
+    "gains": 182781000.0,
+    "cost_to_income": 10.669268858634103,
+    "active": 920.0,
+    "paying": 18.400000000000002,
+    "shop_gain": 1043280000.0
+   },
+   "base": {
+    "npv": -1177325151.6832185,
+    "roi": -0.21717348347268794,
+    "payback": null,
+    "capex": 964000000,
+    "opex": 4017448530.0,
+    "gains": 3899609999.9999995,
+    "cost_to_income": 0.7150282864824945,
+    "active": 4400.0,
+    "paying": 264.0,
+    "shop_gain": 7669728000.0
+   },
+   "high": {
+    "npv": 12894288268.050745,
+    "roi": 2.6145004418681057,
+    "payback": 6.9,
+    "capex": 964000000,
+    "opex": 5671045530.0,
+    "gains": 23982375000.0,
+    "cost_to_income": 0.17741767469860678,
+    "active": 10000.0,
+    "paying": 1200.0,
+    "shop_gain": 26568000000.0
+   }
+  }
+ },
+ "plans": 864,
+ "runs": 7776,
+ "safe_plans": 87,
+ "safe_by_option": {
+  "bank_platform": 23,
+  "greennode_lean_shared": 19,
+  "greennode_lean_alone": 11,
+  "greennode_full_shared": 6,
+  "aws_lean_shared": 12,
+  "aws_lean_alone": 1,
+  "azure_lean_shared": 2,
+  "oracle_lean_shared": 12,
+  "oracle_lean_alone": 1
+ },
+ "chosen": {
+  "profit": {
+   "option": "bank_platform",
+   "price": 49000,
+   "partners": 1.5,
+   "case_cost": 500,
+   "base_npv": 676245315.4057784,
+   "base_worst_npv": 490883329.7499612,
+   "low_npv": -1924641144.7730417,
+   "high_npv": 18333559729.324703,
+   "paying": 753.4803792319041,
+   "active": 5400.0,
+   "shop_gain": 9973165283.105583,
+   "positive_futures": 6
+  },
+  "customers": {
+   "option": "bank_platform",
+   "price": 49000,
+   "partners": 1.5,
+   "case_cost": 500,
+   "base_npv": 676245315.4057784,
+   "base_worst_npv": 490883329.7499612,
+   "low_npv": -1924641144.7730417,
+   "high_npv": 18333559729.324703,
+   "paying": 753.4803792319041,
+   "active": 5400.0,
+   "shop_gain": 9973165283.105583,
+   "positive_futures": 6
+  },
+  "robust": {
+   "option": "bank_platform",
+   "price": 99000,
+   "partners": 1.5,
+   "case_cost": 500,
+   "base_npv": 634023596.2554655,
+   "base_worst_npv": 634023596.2554655,
+   "low_npv": -1927299549.3121352,
+   "high_npv": 18139652574.70845,
+   "paying": 324.0,
+   "active": 5400.0,
+   "shop_gain": 9412848000.0,
+   "positive_futures": 6
+  },
+  "outside_bank": {
+   "option": "greennode_lean_shared",
+   "price": 49000,
+   "partners": 1.5,
+   "case_cost": 500,
+   "base_npv": 581902512.217003,
+   "base_worst_npv": 396540526.5611857,
+   "low_npv": -2018983947.961817,
+   "high_npv": 18239216926.13593,
+   "paying": 753.4803792319041,
+   "active": 5400.0,
+   "shop_gain": 9973165283.105583,
+   "positive_futures": 6
+  }
+ },
+ "infrastructure_limit": {
+  "base": 12576101,
+  "high": 499999046
+ },
+ "offer": {
+  "500": {
+   "moved_now": 0.35,
+   "moved_needed": 0.4059885246679187,
+   "extra_points": 5.59885246679187,
+   "shop_gain_per_year": 3168000.0,
+   "ai_cost_per_shop_year": 60000
+  },
+  "1000": {
+   "moved_now": 0.35,
+   "moved_needed": 0.43781376723200083,
+   "extra_points": 8.781376723200085,
+   "shop_gain_per_year": 3168000.0,
+   "ai_cost_per_shop_year": 120000
+  },
+  "2000": {
+   "moved_now": 0.35,
+   "moved_needed": 0.5192159349098802,
+   "extra_points": 16.92159349098802,
+   "shop_gain_per_year": 3168000.0,
+   "ai_cost_per_shop_year": 240000
+  }
+ }
+}
