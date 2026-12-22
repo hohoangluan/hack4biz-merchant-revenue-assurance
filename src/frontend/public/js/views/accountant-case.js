@@ -6,7 +6,9 @@
   const text = (value) => esc(value ?? '—');
   const money = (value) =>
     Number.isSafeInteger(value) ? new Intl.NumberFormat('vi-VN').format(value) + 'đ' : 'Chưa rõ';
-  const date = (value) => (value ? text(value.slice(0, 10).split('-').reverse().join('/')) : 'Chưa có hạn');
+  // A moment saved in UTC belongs to the Vietnamese day: signed at 04:00 here is still yesterday there.
+  const local = (value) => (/T.*(Z|[+-]\d\d:\d\d)$/.test(value) ? new Date(Date.parse(value) + 7 * 3600000).toISOString() : value);
+  const date = (value) => (value ? text(local(value).slice(0, 10).split('-').reverse().join('/')) : 'Chưa có hạn');
   const shortDate = (value) => (value ? text(value.slice(5, 10).split('-').reverse().join('/')) : '');
   const names = {
     claim_cod: 'Tra soát thu hộ',
@@ -290,7 +292,7 @@
       text(assignment.author_name) + ' phân công' : 'Phân công nội bộ';
     return `<section class="ac-transfer"><b>${assignment ? 'Phụ trách · ' + text(assignment.recipient_name) : 'Bàn giao và theo dõi'}</b>
       ${assignment ? `<p>${author}${assignment.as_of ? ' · Kỳ chốt ' + date(assignment.as_of) : ''} · Hẹn nội bộ ${date(assignment.due)}</p><p>${text(assignment.note)}</p>` : ''}
-      ${handoff ? `<p>Đã bàn giao mô phỏng · ${person(handoff.actor)} · ${date(handoff.at)}</p>` : ''}
+      ${handoff ? `<p>Đã bàn giao mô phỏng · ${person(handoff.actor)} · ${stamp(new Date(handoff.at))}</p>` : ''}
       ${c.reminder_due_on ? `<p><b>Đến hạn nhắc đối tác từ ${date(c.reminder_due_on)}.</b> Chưa có phản hồi sau lần bàn giao. ${c.escalate_to ? `Người nhận chuyển cấp: ${text(c.escalate_to)}.` : ''}</p>` : ''}
       ${updates.map(item => `<article><p>${date(item.at)} · ${person(item.actor)} · ${label(item.status)}${item.partner_reference ? ' · Mã tiếp nhận ' + text(item.partner_reference) : ''}${item.note ? ' · ' + text(item.note) : ''}</p>
         ${progressEvidence(item, data.progress_sources)}</article>`).join('')}

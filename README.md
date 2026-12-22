@@ -23,7 +23,7 @@ Một đơn 931.000 đ bị thu hai lần. Lô quyết toán vẫn khớp sao k�
 | 6 | [Slide 6](docs/submission/deck-v2/finora-deck-v2.html#6) · [Điều tra](docs/submission/diagrams/sequence-investigation.svg) · [Duyệt và bàn giao](docs/submission/diagrams/sequence-recovery.svg) · [Chủ doanh nghiệp](docs/submission/diagrams/sequence-owner.svg) |
 | 7 | [Đặc tả API](docs/submission/api-spec.md) · [OpenAPI 3.1](docs/submission/openapi.yaml) · 95 thao tác HTTP khi bật demo, gồm 4 thao tác phiên |
 | 8 | [Prompt Engineering](docs/submission/prompt-engineering.md) · [Đánh giá AI](docs/submission/evaluation.md) |
-| 9 | [Mã nguồn](src/) · [Kiến trúc, 6 trang](docs/architecture/finora-system-architecture.pdf) · [An toàn thông tin](docs/quality/security.md). Commit nộp ghi trong form, trong `COMMIT.txt` và ở trang đầu của gói ZIP. Khung đầu của phim hiện mã cây `src/` là `54dc8d5c84`. Kiểm bằng `git rev-parse <commit>:src` |
+| 9 | [Mã nguồn](src/) · [Kiến trúc, 6 trang](docs/architecture/finora-system-architecture.pdf) · [An toàn thông tin](docs/quality/security.md). Commit nộp ghi trong form, trong `COMMIT.txt` và ở trang đầu của gói ZIP. Khung đầu của phim hiện mã cây `src/` là `daff97069d`. Kiểm bằng `git rev-parse <commit>:src` |
 | 10 | README này · [Testing](#testing) |
 | 11 | [Phim demo](docs/submission/video/finora-demo.mp4) · [Phụ đề](docs/submission/video/finora-demo.srt) · [Lời đọc từng cảnh](docs/submission/video/script.md) |
 
@@ -150,7 +150,7 @@ FINORA_AI_MODE=live FINORA_DATASET=datasets/hard-cases/package FINORA_DB_PATH="$
 FINORA_AI_MODE=live FINORA_DATASET=datasets/sourced-cases/package FINORA_DB_PATH="$(mktemp -d)/sourced.sqlite" FINORA_DEMO=1 FINORA_ACCOUNT_STORES=MCH-638:owner,MCH-639:owner python -B scripts/run_services.py
 ```
 
-**Hai bill cùng số tiền, khách không ghi gì.** Mở MCH-905, đơn ORD-70033, mục Chứng từ, bấm Điều tra. Bill này in 3 phút trước khi tiền về. Bill kia đã chờ 47 phút, trong khi 24 lần trước khách ở đây trả chậm nhất sau 9 phút. Agent đề xuất bill này. Cách còn lại vẫn hiện, kèm nút **Chọn cách này thay**.
+**Hai bill cùng số tiền, khách chỉ ghi “CK”.** Mở MCH-905, đơn ORD-70033, mục Chứng từ, bấm Điều tra. Bill này in 3 phút trước khi tiền về. Bill kia đã chờ 47 phút, trong khi 24 lần trước khách ở đây trả chậm nhất sau 9 phút. Agent đề xuất bill này. Cách còn lại vẫn hiện, kèm nút **Chọn cách này thay**.
 
 ```bash
 # Bash

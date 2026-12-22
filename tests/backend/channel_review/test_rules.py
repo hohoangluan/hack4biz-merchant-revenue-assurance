@@ -158,6 +158,7 @@ def test_shortfall_action_goes_to_whoever_holds_the_evidence(method, partner, pa
     ([switch(5000)], dict(rejected_decisions=['change_provider']), {}, 'Bạn đã chọn chưa đổi'),
     ([switch(-5)], CHANGE, {}, 'chưa có đối tác nào lợi hơn'),
     ([switch(5000)], CHANGE, {}, 'giữ lại thêm 5.000 đ. Chỉ đáng đổi khi chi phí chuyển đổi thấp hơn'),
+    ([switch(5000)], CHANGE, {}, 'xin thêm báo giá VPBank trên chính'),
     ([switch(5000)], CHANGE, dict(switching_cost_vnd=9000), 'không bù được 9.000 đ'),
     ([switch(5000)], CHANGE, dict(switching_cost_vnd=10), 'chưa xác nhận đủ điều kiện'),
 ])

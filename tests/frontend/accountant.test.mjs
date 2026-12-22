@@ -128,6 +128,8 @@ test('P3a: active proposal, distinct signers, simulated handoff and progress are
   assert.equal(after.outcome, null);
   assert.equal(after.approvals[1].actor, 'ACC-KHOA');
   assert.equal(after.status, 'awaiting_response');
+  after.handoff.at = '2026-12-22T21:26:40+00:00';   // 04:26 on the 23rd in Vietnam
+  assert.match(finora.views.accountantCase.render(after), /Đã bàn giao mô phỏng · [^·]*· [^<]*23\/12/);
   assert.match(finora.views.accountantCase.render(after), /Đây là mô phỏng, Finora không gửi thật/);
 });
 test('Live accountant routes never fall back to fixtures', async () => {

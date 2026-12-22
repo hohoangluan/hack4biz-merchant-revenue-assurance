@@ -97,7 +97,7 @@ def spoken(text: str) -> str:
         units = ["", " nghìn", " triệu", " tỷ"][: len(groups)][::-1]
         return " ".join(_triple(part, index > 0) + unit for index, (part, unit) in enumerate(zip(groups, units)) if part)
 
-    return re.sub(r"\d{1,3}(?:\.\d{3})+", amount, text).replace("J&T", "Giây en Ti").replace("ZaloPay", "Za lo Pay")
+    return re.sub(r"\d{1,3}(?:\.\d{3})+", amount, text).replace("J&T", "Giây en Ti").replace("ZaloPay", "Za lo Pay").replace(" CK", " xê ca")
 
 
 def seconds_of(path: Path) -> float:
@@ -462,7 +462,7 @@ def hard_cases(d: Director, desk: Desk, sources: list[str]) -> None:
     d.click(proof)
     d.app.locator(".ac-match").first.wait_for()
     d.shot("Đọc thời gian", "ORD-70033 · Hai bill cùng 85.000 đ · Bill này 3 phút, bill kia 47 phút",
-           "Tại quầy, hai bill cùng 85.000 đồng, khách không ghi gì. Agent so giờ in bill với giờ tiền về. "
+           "Tại quầy, hai bill cùng 85.000 đồng, khách chỉ ghi chữ CK. Agent so giờ in bill với giờ tiền về. "
            "Bill này chờ ba phút. Bill kia đã chờ bốn mươi bảy phút, trong khi hai mươi bốn lần trước, lâu nhất là chín phút.",
            (0.35, lambda: d.mark(".ac-match")))
     d.shot("Kế toán chọn", "Cách còn lại vẫn hiện, kèm nút “Chọn cách này thay”",

@@ -99,137 +99,193 @@ Lê Hà, chủ doanh nghiệp, xem lại chứng từ và chữ ký của Mai r�
 Finora ghi biên nhận bàn giao, không tự chuyển tiền.
 
 26
-00:01:40,530 --> 00:01:45,990
-Đơn Shopee này bị trừ 15.000 đồng vì giao trễ, trong khi khách nhận sớm hai mươi phút.
+00:01:40,530 --> 00:01:41,646
+Đủ hai chữ ký.
 
 27
-00:01:45,990 --> 00:01:51,070
-Nhưng còn thiếu giờ bàn giao cho hãng, nên Finora chỉ xin căn cứ, chưa đòi tiền.
+00:01:41,646 --> 00:01:46,110
+Hồ sơ vẫn mở đến khi có chứng từ đã hoàn tiền cho khách.
 
 28
-00:01:51,770 --> 00:01:54,378
-Giờ là phần quy tắc không giải được.
+00:01:46,810 --> 00:01:51,230
+Shopee ghi phạt giao trễ 15.000 đồng, nhưng khách nhận sớm hai mươi phút.
 
 29
-00:01:54,378 --> 00:01:58,000
-Khách chuyển 675.000 đồng, đúng bằng một đơn khác.
+00:01:51,230 --> 00:01:55,710
+Còn thiếu giờ bàn giao cho hãng, nên Finora chỉ xin căn cứ, chưa đòi tiền.
 
 30
-00:01:58,000 --> 00:02:00,535
-Nhưng khách ghi thanh toán hai đơn.
+00:01:56,410 --> 00:01:59,935
+Giờ đến phần chúng tôi dồn sức nhất: ca mơ hồ.
 
 31
-00:02:00,535 --> 00:02:04,230
-Ghép theo số tiền là ghép nhầm, nên quy tắc để ngỏ.
+00:01:59,935 --> 00:02:03,921
+Hãng gộp nhiều đơn, trừ phí, trừ luôn cước hàng trả.
 
 32
-00:02:04,930 --> 00:02:12,767
-Agent Điều tra đọc lời khách ghi, tìm ra hai đơn có đuôi 07 và 09, cộng lại bằng nhau từng đồng, rồi dẫn chứng từ.
+00:02:03,921 --> 00:02:05,990
+Tiền về không bằng đơn nào.
 
 33
-00:02:12,767 --> 00:02:15,310
-Đây vẫn là đề xuất, chờ Mai xác nhận.
+00:02:06,690 --> 00:02:08,997
+Mỗi cách ghép chỉ là giả thuyết.
 
 34
-00:02:16,010 --> 00:02:18,636
-Có cách ghi chỉ cửa hàng mới hiểu.
+00:02:08,997 --> 00:02:15,052
+Finora đặt từng cách vào một bản sao, đối soát lại cả cửa hàng, không ghi gì vào sổ.
 
 35
-00:02:18,636 --> 00:02:23,194
-Khách ghi gói vàng, trong khi có hai đơn cùng 260.000 đồng.
+00:02:15,052 --> 00:02:17,070
+Ở đây cả bốn cách cùng khép.
 
 36
-00:02:23,194 --> 00:02:26,670
-AI không đoán, nó để ngỏ và nói còn thiếu gì.
+00:02:17,770 --> 00:02:19,612
+Vì vậy Agent không đoán.
 
 37
-00:02:27,370 --> 00:02:33,950
-Mai chỉ ra khoản tiền, rồi giải thích bằng lời của mình: gói vàng là giao nhanh trong ngày, gói xanh là giao thường.
+00:02:19,612 --> 00:02:23,910
+Mai thấy đủ bốn cách, và biết đúng một chứng từ cần xin.
 
 38
-00:02:34,650 --> 00:02:39,225
-Finora viết lại thành một ghi nhớ chung, rồi thử lại trên chính đơn này.
+00:02:24,610 --> 00:02:28,581
+Vẫn số tiền đó, nhưng nội dung chuyển khoản nhắc hai mã đơn.
 
 39
-00:02:39,225 --> 00:02:43,990
-Ra đúng kết quả của Mai thì mới cho lưu, và Mai xác nhận thì mới được dùng.
+00:02:28,581 --> 00:02:32,750
+Agent đọc ra đơn được trả và đơn bị trừ cước, trích nguyên văn.
 
 40
-00:02:44,690 --> 00:02:49,352
-Đơn sau, khách lại ghi gói vàng, và lại có hai đơn cùng 300.000 đồng.
+00:02:33,450 --> 00:02:37,007
+Tại quầy, hai bill cùng 85.000 đồng, khách không ghi gì.
 
 41
-00:02:49,352 --> 00:02:55,230
-Lần này AI nhận ra đơn giao nhanh, dẫn chứng từ của chính đơn này, và chờ Mai xác nhận.
+00:02:37,007 --> 00:02:39,357
+Agent so giờ in bill với giờ tiền về.
 
 42
-00:02:55,930 --> 00:02:59,267
-Đo với AI thật trên ca mô phỏng đội tự viết.
+00:02:39,357 --> 00:02:40,690
+Bill này chờ ba phút.
 
 43
-00:02:59,267 --> 00:03:04,274
-Mười lăm ca khó, quy tắc không giải được ca nào, AI giải mười bốn.
+00:02:40,690 --> 00:02:46,470
+Bill kia đã chờ bốn mươi bảy phút, trong khi hai mươi bốn lần trước, lâu nhất là chín phút.
 
 44
-00:03:04,274 --> 00:03:08,142
-Được dạy một đơn, AI giải đúng cả mười hai đơn sau.
+00:02:47,170 --> 00:02:49,045
+Cách còn lại vẫn nằm đó.
 
 45
-00:03:08,142 --> 00:03:10,190
-Thiếu căn cứ thì AI để ngỏ.
+00:02:49,045 --> 00:02:51,310
+Thấy sai, Mai chọn cách khác.
 
 46
-00:03:10,890 --> 00:03:13,200
-Chủ doanh nghiệp có màn riêng.
+00:02:52,010 --> 00:02:54,982
+Có điều chỉ người trong cửa hàng mới biết.
 
 47
-00:03:13,200 --> 00:03:17,821
-Trong hai mươi tám ngày, Denim Dust đã nhận 16.239.675 đồng.
+00:02:54,982 --> 00:02:58,590
+Khách ghi chốt live, còn đơn chỉ ghi mã LV hoặc IB.
 
 48
-00:03:17,821 --> 00:03:22,750
-Tiền phải hoàn khách được tách ra, không tính là tiền dùng được.
+00:02:58,590 --> 00:02:59,510
+Agent để ngỏ.
 
 49
-00:03:23,450 --> 00:03:27,105
-Khuyến nghị kênh do quy tắc tính, không gọi AI.
+00:03:00,210 --> 00:03:06,350
+Mai chỉ ra khoản tiền, rồi giải thích một lần: chốt live là đơn mua lúc livestream, mã LV.
 
 50
-00:03:27,105 --> 00:03:36,670
-Với Denim Dust: giữ kênh, hỏi J&T khoản thu hộ 1.723.585 đồng đã quá hạn, và sửa biểu phí MoMo ghi sai ở hai trong bảy đơn.
+00:03:07,050 --> 00:03:11,875
+Agent viết lại thành một ghi nhớ, rồi giải lại đơn này khi không thấy đáp án.
 
 51
-00:03:37,370 --> 00:03:41,526
-Với Góc Bếp, OnePay bỏ sót phí giao hàng ở hai trong tám đơn.
+00:03:11,875 --> 00:03:15,510
+Ra cùng kết quả, và Mai xác nhận, ghi nhớ mới có hiệu lực.
 
 52
-00:03:41,526 --> 00:03:43,092
-Lỗi nhỏ, nhưng lặp lại.
+00:03:16,210 --> 00:03:21,842
+Ba tuần sau, khách lại ghi chốt live, và lại có hai đơn cùng 270.000 đồng.
 
 53
-00:03:43,092 --> 00:03:48,270
-Chủ được đề nghị sửa quy trình đối soát trước khi nghĩ đến đổi nhà cung cấp.
+00:03:21,842 --> 00:03:25,190
+Lần này Agent chỉ ra đúng đơn, kèm chứng từ.
 
 54
-00:03:48,970 --> 00:03:51,611
-VPBank EcomPay được đặt cạnh để so.
+00:03:25,890 --> 00:03:29,518
+Trên 80 ca mơ hồ mô phỏng, Agent ghép sai 0 ca.
 
 55
-00:03:51,611 --> 00:03:58,630
-Khi chưa có báo giá, Finora nêu mức phí cần vượt và câu cần hỏi, không tự nói bên nào rẻ hơn.
+00:03:29,518 --> 00:03:35,153
+Cứ chọn cách gần ngày nhất thì sai 23 ca. 38 ca đủ căn cứ, Agent giải 35.
 
 56
-00:03:59,330 --> 00:04:02,923
-Doanh thu đã xác minh chỉ được dùng cho mục đích chủ cửa hàng đồng ý.
+00:03:35,153 --> 00:03:39,630
+Đơn cùng kiểu, từ 0 lên 12 trên 12 sau một lần giải thích.
 
 57
-00:04:02,923 --> 00:04:05,110
-Không đồng ý thì vẫn đối soát bình thường.
+00:03:40,330 --> 00:03:42,640
+Chủ doanh nghiệp có màn riêng.
 
 58
-00:04:05,810 --> 00:04:10,298
-Quy tắc tính tiền, AI đọc và giải thích, con người quyết định.
+00:03:42,640 --> 00:03:47,261
+Trong hai mươi tám ngày, Denim Dust đã nhận 16.239.675 đồng.
 
 59
-00:04:10,298 --> 00:04:13,990
-Mọi ca trong phim đều có bước thử lại trong README.
+00:03:47,261 --> 00:03:52,190
+Tiền phải hoàn khách được tách ra, không tính là tiền dùng được.
+
+60
+00:03:52,890 --> 00:03:55,511
+Khuyến nghị kênh do quy tắc tính.
+
+61
+00:03:55,511 --> 00:04:00,673
+Denim Dust nên giữ kênh, và hỏi J&T khoản 1.723.585 đồng quá hạn.
+
+62
+00:04:00,673 --> 00:04:06,630
+Chỉ xét EcomPay của VPBank khi tổng phí thấp hơn và tiền về không chậm hơn.
+
+63
+00:04:07,330 --> 00:04:12,070
+Góc Bếp cũng có màn này: doanh thu ba triệu ba, đã về một triệu tám.
+
+64
+00:04:12,770 --> 00:04:16,926
+Với Góc Bếp, OnePay bỏ sót phí giao hàng ở hai trong tám đơn.
+
+65
+00:04:16,926 --> 00:04:18,492
+Lỗi nhỏ, nhưng lặp lại.
+
+66
+00:04:18,492 --> 00:04:23,670
+Chủ được đề nghị sửa quy trình đối soát trước khi nghĩ đến đổi nhà cung cấp.
+
+67
+00:04:24,370 --> 00:04:27,011
+VPBank EcomPay được đặt cạnh để so.
+
+68
+00:04:27,011 --> 00:04:34,030
+Khi chưa có báo giá, Finora nêu mức phí cần vượt và câu cần hỏi, không tự nói bên nào rẻ hơn.
+
+69
+00:04:34,730 --> 00:04:37,965
+Doanh thu đã xác minh chỉ được dùng khi chủ cửa hàng đồng ý.
+
+70
+00:04:37,965 --> 00:04:40,230
+Không đồng ý thì vẫn đối soát bình thường.
+
+71
+00:04:40,930 --> 00:04:44,033
+Bốn cách cùng khớp tiền, Finora không đoán.
+
+72
+00:04:44,033 --> 00:04:47,209
+Mai chỉ một lần, Finora thử lại rồi mới nhớ.
+
+73
+00:04:47,209 --> 00:04:49,230
+Người quyết định vẫn là Mai.
