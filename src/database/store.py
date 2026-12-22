@@ -1,25 +1,38 @@
-"""SQLite access for the database service. Payloads are opaque JSON: this tier stores, versions and serves them."""
+"""Embedded SQLite store. The application opens it in-process; nothing else reads or writes the file.
+
+Payloads are opaque JSON: this tier stores, versions and serves them. ``transaction`` groups several
+writes so that a case change, its audit row and its event are committed together or not at all.
+"""
 from __future__ import annotations
 
 import json
 import hashlib
 import sqlite3
 import threading
+from contextlib import contextmanager
 from uuid import uuid4
 from datetime import datetime, timezone
 from pathlib import Path
 
+from backend.shared_state.errors import DatabaseUnavailable, VersionConflict
 from backend.shared_state.zones import validate_artifact_write
 
 SCHEMA = Path(__file__).with_name("schema.sql")
+DEFAULT_PATH = Path(__file__).resolve().parents[2] / "var" / "finora.sqlite"
 
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-class Conflict(Exception):
-    """A write disagrees with what is already stored under the same identity."""
+def _plain(value):
+    """Detach a caller's object: keys become text and tuples lists, exactly as they are stored."""
+    return json.loads(json.dumps(value, ensure_ascii=False))
+
+
+# Outputs computed from one financial release. The insert re-checks that the release is still active.
+_RELEASE_BOUND = frozenset({'Z4a', 'Z5', 'Z7a', 'Z7b'})
+_ACCESS = ('owner', 'manager', 'accountant')
 
 
 class Store:
@@ -32,6 +45,7 @@ class Store:
         self._conn.executescript(SCHEMA.read_text(encoding="utf-8"))
         self._lock = threading.RLock()
         self._tx(self._migrate_memberships)
+        self._tx(self._start_audit_chain)
 
     @staticmethod
     def _migrate_memberships(connection: sqlite3.Connection) -> None:
@@ -49,7 +63,11 @@ class Store:
     def put_artifact(self, mid: str, zone: str, kind: str, key: str, body: dict) -> dict:
         validate_artifact_write(mid, zone, body['author'], body['payload'])
         identity = (mid, zone, kind, key)
-        payload = json.dumps(body['payload'], ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False)
+        content = _plain(body['payload'])
+        pinned = body.get('expected_release_id')
+        if pinned is None and zone in _RELEASE_BOUND:
+            pinned = content.get('release_id') or None
+        payload = json.dumps(content, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False)
         digest = hashlib.sha256(payload.encode()).hexdigest()
 
         def write(connection: sqlite3.Connection) -> dict:
@@ -57,26 +75,26 @@ class Store:
                       'WHERE merchant_id=? AND zone=? AND kind=? AND artifact_key=?')
             version, revision = connection.execute(select, identity).fetchone() or (0, 0)
             # Check the financial pin inside the same transaction as the artifact
-            # insert, including when another backend publishes a release.
-            if body.get('expected_release_id') is not None:
+            # insert, including when an import publishes a release meanwhile.
+            if pinned is not None:
                 active = connection.execute('SELECT release_id FROM active_release WHERE merchant_id=?',
                                             (mid,)).fetchone()
-                if not active or active[0] != body['expected_release_id']:
-                    raise Conflict('financial evidence changed, reload the case')
+                if not active or active[0] != pinned:
+                    raise VersionConflict('financial evidence changed, reload the case')
             guard = body.get('active_guard')
             if guard and guard.get('merchant_id', mid) != mid:
                 raise PermissionError('artifact guard outside merchant scope')
             if guard is not None:
                 current = connection.execute(select, (mid, guard['zone'], guard['kind'], guard['key'])).fetchone()
                 if type(guard['version']) is not int or (current[0] if current else 0) != guard['version']:
-                    raise Conflict('referenced artifact is no longer active')
+                    raise VersionConflict('referenced artifact is no longer active')
             for name, actual in (('expected_version', version), ('expected_revision', revision)):
                 expected = body.get(name)
                 if expected is not None:
                     if type(expected) is not int or expected < 0:
                         raise ValueError(f'{name} must be a nonnegative integer')
                     if expected != actual:
-                        raise Conflict(f'{name} does not match active pointer')
+                        raise VersionConflict(f'{name} does not match active pointer')
             connection.execute('INSERT INTO artifacts VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                                (*identity, version + 1, digest, body['author'], payload, _now(), version or None))
             connection.execute('INSERT INTO active_pointers VALUES (?, ?, ?, ?, ?, ?) '
@@ -105,7 +123,9 @@ class Store:
                             'AND artifact_key=? AND version=?', (mid, zone, kind, key, version))
         return self._artifact(row) if row else None
 
-    def list_artifacts(self, mid: str, zone: str, kind: str, prefix: str = '') -> list[dict]:
+    def list_artifacts(self, mid: str, zone: str, kind: str, prefix: str = '', *, key: str | None = None) -> list[dict]:
+        if key is not None:
+            return self.artifact_history(mid, zone, kind, key)
         return [self._artifact(row) for row in self._rows(
             'SELECT a.*, p.revision FROM artifacts a JOIN active_pointers p '
             'USING (merchant_id, zone, kind, artifact_key, version) WHERE a.merchant_id=? AND a.zone=? AND a.kind=? '
@@ -117,11 +137,47 @@ class Store:
             'ORDER BY version', (mid, zone, kind, key))]
 
     def append_audit(self, body: dict) -> dict:
-        record = {'audit_id': uuid4().hex, **{key: body[key] for key in
+        record = {'audit_id': uuid4().hex, **{key: _plain(body[key]) for key in
                   ('merchant_id', 'actor', 'action', 'subject_ref', 'detail')}, 'at': _now()}
-        self._tx(lambda connection: connection.execute('INSERT INTO audit_log VALUES (?, ?, ?, ?, ?, ?, ?)',
-                 (*tuple(record.values())[:5], json.dumps(record['detail']), record['at'])))
+        row = (*tuple(record.values())[:5], json.dumps(record['detail']), record['at'])
+
+        def write(connection: sqlite3.Connection) -> None:
+            connection.execute('INSERT INTO audit_log VALUES (?, ?, ?, ?, ?, ?, ?)', row)
+            self._seal(connection, row)
+
+        self._tx(write)
         return record
+
+    @staticmethod
+    def _digest(previous: str, row: tuple) -> str:
+        return hashlib.sha256(json.dumps([previous, *row], ensure_ascii=False).encode()).hexdigest()
+
+    @classmethod
+    def _seal(cls, connection: sqlite3.Connection, row: tuple) -> None:
+        seq, previous = connection.execute(
+            'SELECT seq, digest FROM audit_chain ORDER BY seq DESC LIMIT 1').fetchone() or (0, '')
+        connection.execute('INSERT INTO audit_chain VALUES (?, ?, ?)', (seq + 1, row[0], cls._digest(previous, row)))
+
+    @classmethod
+    def _start_audit_chain(cls, connection: sqlite3.Connection) -> None:
+        """Seal the rows of a store written before the chain existed. Later gaps are never repaired."""
+        if connection.execute('SELECT 1 FROM audit_chain LIMIT 1').fetchone() is None:
+            for row in connection.execute('SELECT * FROM audit_log ORDER BY rowid').fetchall():
+                cls._seal(connection, row)
+
+    def verify_audit(self) -> dict:
+        """Recompute every seal. `head` is worth keeping outside this file: a rewritten chain gives another head."""
+        with self._lock:
+            sealed = self._rows('SELECT c.seq, c.digest, l.* FROM audit_chain c LEFT JOIN audit_log l '
+                                'USING (audit_id) ORDER BY c.seq')
+            total = self._row('SELECT count(*) FROM audit_log')[0]
+        previous = ''
+        for expected, (seq, digest, *row) in enumerate(sealed, 1):
+            if seq != expected or digest != self._digest(previous, tuple(row)):
+                return dict(ok=False, entries=total, broken_at=expected, head=None)
+            previous = digest
+        return dict(ok=total == len(sealed), entries=total, broken_at=None if total == len(sealed) else len(sealed) + 1,
+                    head=previous)
 
     def list_audit(self, mid: str, subject_ref: str | None = None) -> list[dict]:
         rows = self._rows('SELECT * FROM audit_log WHERE merchant_id=? AND (? IS NULL OR subject_ref=?) '
@@ -130,11 +186,11 @@ class Store:
                      detail=json.loads(detail), at=at) for aid, mid, actor, action, ref, detail, at in rows]
 
     def append_outbox(self, body: dict) -> dict:
-        record = {'event_id': uuid4().hex, **{key: body[key] for key in
+        record = {'event_id': uuid4().hex, **{key: _plain(body[key]) for key in
                   ('event', 'merchant_id', 'subject_refs', 'attributes')}, 'committed_at': _now()}
 
         def write(connection):
-            # Recovery may race another backend or follow a lost response. The
+            # Recovery may run again after an interrupted projection. The
             # financial outcome belongs to exactly one merchant, case and cut.
             release = record['attributes'].get('release_id')
             if record['event'] == 'CaseOutcomeRecorded' and release:
@@ -142,7 +198,7 @@ class Store:
                     if (prior['subject_refs'] == record['subject_refs']
                             and prior['attributes'].get('release_id') == release):
                         if prior['attributes'] != record['attributes']:
-                            raise Conflict('contradictory outcome for the same case and release')
+                            raise VersionConflict('contradictory outcome for the same case and release')
                         return prior
             connection.execute('INSERT INTO outbox VALUES (?, ?, ?, ?, ?, ?)',
                                (record['event_id'], record['event'], record['merchant_id'],
@@ -161,25 +217,53 @@ class Store:
     def close(self) -> None:
         self._conn.close()
 
-    def _tx(self, fn):
+    def health(self) -> dict:
+        self._row('SELECT 1')
+        return {'status': 'ok'}
+
+    @contextmanager
+    def transaction(self):
+        """Commit every write made inside the block together. Any exception rolls all of them back.
+
+        Keep the block short: it holds the only connection. Never call a model or a provider inside it.
+        """
         with self._lock:
-            # A publication composes the normal writes on this same connection.
-            # Only the outer caller can commit, and a failing inner write propagates.
-            if self._conn.in_transaction:
-                return fn(self._conn)
-            self._conn.execute("BEGIN IMMEDIATE")
+            # Writes compose on this same connection. Only the outermost block commits.
+            if self._open_transaction():
+                yield self
+                return
+            self._execute('BEGIN IMMEDIATE')
             try:
-                out = fn(self._conn)
-                self._conn.execute("COMMIT")
-                return out
+                yield self
+                self._execute('COMMIT')
             except BaseException:
-                self._conn.execute("ROLLBACK")
+                if self._open_transaction():
+                    self._conn.execute('ROLLBACK')
                 raise
+
+    def _open_transaction(self) -> bool:
+        try:
+            return self._conn.in_transaction
+        except sqlite3.Error as exc:
+            raise DatabaseUnavailable(f'storage failure: {type(exc).__name__}') from exc
+
+    def _execute(self, sql: str, args: tuple = ()):
+        try:
+            return self._conn.execute(sql, args)
+        except sqlite3.Error as exc:
+            raise DatabaseUnavailable(f'storage failure: {type(exc).__name__}') from exc
+
+    def _tx(self, fn):
+        with self.transaction():
+            try:
+                return fn(self._conn)
+            except sqlite3.Error as exc:
+                raise DatabaseUnavailable(f'storage failure: {type(exc).__name__}') from exc
 
     def _rows(self, sql: str, args: tuple = ()) -> list:
         # Request threads share one connection and its statement cache: an unlocked read can be reset mid-fetch.
         with self._lock:
-            return self._conn.execute(sql, args).fetchall()
+            return self._execute(sql, args).fetchall()
 
     def _row(self, sql: str, args: tuple = ()):
         rows = self._rows(sql, args)
@@ -214,15 +298,15 @@ class Store:
         def commit(connection):
             head = self.active_release(mid)
             if body['expected'] != head:
-                raise Conflict('source or release changed')
+                raise VersionConflict('source or release changed')
             if head and head['release_id'] != rid:
                 pending = self.get_artifact(mid, 'Z6', 'ReceiptProjection', head['release_id'])
                 if pending and pending['payload']['pending']:
-                    raise Conflict('finish the committed receipt projection before publishing a new release')
+                    raise VersionConflict('finish the committed receipt projection before publishing a new release')
             receipt = body.get('receipt')
             if receipt is not None:
                 if not head or head['release_id'] != receipt['base_release_id']:
-                    raise Conflict('receipt bound to another release')
+                    raise VersionConflict('receipt bound to another release')
                 role = connection.execute('SELECT access FROM account_merchants WHERE account_id=? AND merchant_id=?',
                                           (receipt['actor'], mid)).fetchone()
                 if not role or role[0] not in ('owner', 'accountant'):
@@ -271,10 +355,10 @@ class Store:
                 if any(sha not in artifacts for sha, in connection.execute(
                         "SELECT artifact_key FROM active_pointers WHERE merchant_id=? "
                         "AND zone='Z1' AND kind IN ('refund_csv','source_bundle')", (mid,))):
-                    raise Conflict('publication drops committed receipts')
-            result = self.put_snapshot(mid, digest, source['semantic_digest'], source['payload'])
+                    raise VersionConflict('publication drops committed receipts')
+            result = self.put_snapshot(mid, source)
             if receipt is not None and (not result['created'] or result['snapshot_version'] != receipt['snapshot_version']):
-                raise Conflict('receipt did not produce the expected snapshot')
+                raise VersionConflict('receipt did not produce the expected snapshot')
             self.put_release(rid, release)
             self.put_view(mid, view)
             return result
@@ -282,7 +366,9 @@ class Store:
         return self._tx(commit)
 
     # ---------------------------------------------------------------------------------------------- snapshots
-    def put_snapshot(self, mid: str, snapshot_digest: str, semantic_digest: str, payload) -> dict:
+    def put_snapshot(self, mid: str, body: dict) -> dict:
+        snapshot_digest, semantic_digest, payload = (body[k] for k in ('snapshot_digest', 'semantic_digest', 'payload'))
+
         def run(c):
             head = c.execute("SELECT snapshot_version, snapshot_digest FROM source_snapshots WHERE merchant_id=? "
                              "ORDER BY snapshot_version DESC LIMIT 1", (mid,)).fetchone()
@@ -296,28 +382,25 @@ class Store:
             return {"merchant_id": mid, "snapshot_version": version, "created": True}
         return self._tx(run)
 
-    def get_snapshot(self, mid: str, with_payload: bool = False, version: int | None = None) -> dict | None:
+    def get_snapshot(self, mid: str, version: int | None = None) -> dict | None:
         row = self._row(
             "SELECT snapshot_version, snapshot_digest, semantic_digest, base_version, created_at, payload_json "
             "FROM source_snapshots WHERE merchant_id=? AND (? IS NULL OR snapshot_version=?) "
             "ORDER BY snapshot_version DESC LIMIT 1", (mid, version, version))
         if row is None:
             return None
-        out = {"merchant_id": mid, "snapshot_version": row[0], "snapshot_digest": row[1], "semantic_digest": row[2],
-               "base_version": row[3], "created_at": row[4]}
-        if with_payload:
-            out["payload"] = json.loads(row[5])
-        return out
+        return {"merchant_id": mid, "snapshot_version": row[0], "snapshot_digest": row[1], "semantic_digest": row[2],
+                "base_version": row[3], "created_at": row[4], "payload": json.loads(row[5])}
 
     # ----------------------------------------------------------------------------------------------- releases
     def put_release(self, release_id: str, body: dict) -> dict:
-        payload = json.dumps(body["payload"], ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+        payload = json.dumps(_plain(body["payload"]), ensure_ascii=False, separators=(",", ":"), sort_keys=True)
 
         def run(c):
             row = c.execute("SELECT payload_json FROM financial_releases WHERE release_id=?", (release_id,)).fetchone()
             if row is not None:
                 if row[0] != payload:
-                    raise Conflict(f"release {release_id} already stored with different content")
+                    raise VersionConflict(f"release {release_id} already stored with different content")
                 return {"release_id": release_id, "created": False}
             c.execute("INSERT INTO financial_releases (release_id, merchant_id, run_mode, may_activate, as_of, "
                       "snapshot_digest, payload_json) VALUES (?,?,?,?,?,?,?)",
@@ -343,6 +426,13 @@ class Store:
                   "ON CONFLICT (owner_id) DO UPDATE SET version=version+1", (mid,))
 
     def put_account(self, account_id: str, body: dict) -> dict:
+        members = body['merchants']
+        if not isinstance(members, list) or any(not isinstance(m, dict) or not isinstance(m.get('merchant_id'), str)
+                                                or m.get('access') not in _ACCESS for m in members):
+            raise ValueError('merchants must be a list of {merchant_id, access: owner|manager|accountant}')
+        if len({m['merchant_id'] for m in members}) != len(members):
+            raise ValueError('duplicate merchant_id')
+
         def run(c):
             before = set(c.execute("SELECT merchant_id, access FROM account_merchants WHERE account_id=?",
                                    (account_id,)))
@@ -399,7 +489,7 @@ class Store:
                 if target not in people or mid not in owned:
                     raise PermissionError('assignment outside owner scope')
                 if version != change['expected_version']:
-                    raise Conflict('stale assignment version')
+                    raise VersionConflict('stale assignment version')
                 assigned = people[target]['stores']
                 if grant != (mid in assigned):
                     if grant:

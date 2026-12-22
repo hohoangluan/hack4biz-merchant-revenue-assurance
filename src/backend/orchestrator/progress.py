@@ -39,7 +39,7 @@ class Progress:
     @contextmanager
     def operation(self, release, kind, key):
         """Do not queue a second draft from a double click or a demo worker."""
-        writer = (release.merchant_id, key, release.release_id if kind=='channels' else None)
+        writer = (release.merchant_id, key)
         with self._lock:
             if writer in self._writers:
                 raise VersionConflict('already preparing this case')
@@ -60,8 +60,7 @@ class Progress:
             with self._lock:
                 self._writers.remove(writer)
                 state['running'].pop(key)
-                if kind != 'channels' or 'source' in job:
-                    state['results'][kind, None if kind == 'channels' else key] = job
+                state['results'][kind, key] = job
                 state['revision'] += 1
 
     def read(self, mid, release_id):

@@ -1,9 +1,4 @@
 /* Owner prevention, trials and optional comparison. */
-.oc-preparation { flex-wrap: wrap; line-height: 1.5; }
-.oc-preparation > .i { width: 19px; height: 19px; flex: none; }
-.oc-preparation > div { flex: 1 1 240px; }
-.oc-preparation strong { display: block; }
-.oc-preparation .ow-btn { margin-left: auto; }
 .ow-head:has([data-compare]) p { white-space: pre-line; }
 .ow-split.oc-view {
   grid-template-columns: minmax(0, 1fr);
@@ -308,6 +303,8 @@
 .oc-opportunity .rb-facts { margin:16px 0 0; }
 .oc-opportunity .oc-plan-link { margin-top:6px; }
 .rb-improve { background:var(--amber-bg); --rb-ink:var(--amber); padding:22px; min-width:0; }
+.rb-keep .rb-improve, .oc-opportunity:not(:has(.rb-improve)) .rb-main { grid-column:1/-1; }
+.rb-keep p { max-width:85ch; text-wrap:pretty; }
 .rb-improve.oc-unavailable { background:var(--surface); --rb-ink:var(--muted); }
 .oc-opportunity .rb-improve h4 { font-size:22px; letter-spacing:-.025em; line-height:1.27; text-wrap:balance; }
 .oc-opportunity [data-plan-current] p, .oc-opportunity .rb-improve p { margin-top:10px; }

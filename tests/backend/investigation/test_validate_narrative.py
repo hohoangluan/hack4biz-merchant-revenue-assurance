@@ -7,6 +7,7 @@ import pytest
 from backend.agents.fake import ScriptedLLM
 from backend.api.pipeline import DEFAULT_DATASET, run_pipeline
 from backend.financial_intelligence.context import EvaluationContext
+from backend.governance.validation import group_money
 from backend.investigation.api import run_investigation
 from backend.investigation.scope import CaseScope
 from backend.investigation.validate import narrative_issue
@@ -38,6 +39,9 @@ def test_in_transit_money_is_never_called_lost_and_unpaid_money_never_paid():
     assert narrative_issue('Hãng đã nộp đủ tiền.', FACTS, in_transit=False, settled=False) == \
         'contradicts_engine_money_state'
     assert narrative_issue('Hãng đã nộp đủ tiền.', FACTS, in_transit=False, settled=True) is None
+    assert narrative_issue('Khách xác nhận đã nhận đủ.', FACTS, in_transit=False, settled=False) == \
+        'contradicts_engine_money_state'
+    assert narrative_issue('Chưa xác nhận đã nhận đủ tiền.', FACTS, in_transit=False, settled=False) is None
 
 
 @pytest.fixture(scope='module')
@@ -112,3 +116,12 @@ def test_engine_tampering_drops_all_prose(mch018):
     assert report.ai_assessment == 'insufficient'
     assert 'Không có vấn đề' not in report.explanation['owner']
     assert report.claims[0].statement != 'Hãng đã thu hộ.'
+
+
+@pytest.mark.parametrize('text,shown', [
+    ('J&T thu 436000 đồng, phí 17540đ, còn 418460 VND.', 'J&T thu 436.000 đồng, phí 17.540đ, còn 418.460 VND.'),
+    ('Đơn ORD-00047 năm 2026 còn 931.000 đ.', 'Đơn ORD-00047 năm 2026 còn 931.000 đ.'),
+    ('Mã 12345678 không phải tiền.', 'Mã 12345678 không phải tiền.'),
+])
+def test_amounts_are_shown_in_one_format(text, shown):
+    assert group_money(text) == shown

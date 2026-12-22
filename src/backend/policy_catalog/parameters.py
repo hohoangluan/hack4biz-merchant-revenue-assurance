@@ -9,8 +9,8 @@ class Parameter(TypedDict):
     source: str
 
 
-_P0 = 'docs/plans/2026-12-13-mvp-completion/p0-foundation.md#item-8'
-_RECOVERY = 'docs/plans/2026-12-12-recovery-real-process-design.md#71-tam-playbook-day-du'
+_P0 = 'docs/components/c12-policy-engine.md#tham-số'
+_RECOVERY = 'docs/components/c12-policy-engine.md#playbook'
 
 
 def _parameter(value: int | float | bool | str, rationale: str, source: str = _P0) -> Parameter:
@@ -30,6 +30,9 @@ PARAMETERS = MappingProxyType({
     'annual_cost_of_capital': _parameter(0.12, 'Illustrative annual rate for scenarios; not an observed financing rate.'),
     'chargeback_assumed_response_business_days': _parameter(
         5, 'Risk countdown only if the acquirer deadline is missing; not a provider SLA.', _RECOVERY),
+    'partner_reminder_business_days': _parameter(
+        5, 'Remind a partner that has not answered a handoff, and name who takes it further; not a provider SLA.',
+        _RECOVERY),
 })
 
 

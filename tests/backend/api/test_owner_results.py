@@ -36,7 +36,7 @@ def test_replayed_simulated_and_unproven_results_do_not_inflate_inbound_cash():
                           simulated_vnd=80000, refunded_vnd=0, refund_cases=0, received_cases=4)
 
 
-def test_only_current_audited_human_refusal_counts_and_later_receipt_supersedes(stack, monkeypatch):  # noqa: F811
+def test_only_current_audited_human_refusal_counts_and_later_receipt_supersedes(stack, monkeypatch, confirm_finding):  # noqa: F811
     from backend.governance.approval import record_approval
     from backend.resolution import api as resolution
 
@@ -56,6 +56,7 @@ def test_only_current_audited_human_refusal_counts_and_later_receipt_supersedes(
     plan = service.workflow.propose(ctx, release, order, principal=approver)
     assert plan.action_kind == 'refund'
     assert read() == empty  # even a blocked or held draft is not a rejection
+    confirm_finding(store, ctx, release, order, approver)
     record_approval(store, mid, approver, order, plan.version, 'reject', at='2026-11-28T09:00:00+07:00')
     resolution.reject(store, mid, approver, order, plan.version)
     resolution.reject(store, mid, approver, order, plan.version)

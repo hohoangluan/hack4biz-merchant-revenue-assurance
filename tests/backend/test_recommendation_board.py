@@ -1,7 +1,7 @@
 """Board fields are suggestions, never a second financial contract."""
 import pytest
 
-from backend.agents.board import CASE, CASE_TEMPLATES, CHANNEL_TEMPLATES, checked_board
+from backend.agents.board import CASE, CASE_TEMPLATES, checked_board
 
 GOOD = dict(template='claim', wording='direct', emphasis='evidence', blocks=['evidence'], refs=['payments:local'])
 
@@ -25,10 +25,6 @@ def test_valid_layout_preserves_decision_and_fills_missing_blocks():
     assert checked_board(GOOD, 'claim', 'fallback', records={})[1] == 'rules'
 
 
-def test_channel_never_accepts_case_references():
-    channel = dict(template='keep', wording='cautious', emphasis='fees', blocks=['fees'], refs=[])
-    assert checked_board(channel, 'keep', 'ai')[1] == 'accepted'
-    assert checked_board(dict(channel, refs=['payments:local']), 'keep', 'ai')[1] == 'unknown_reference'
-    for options, records in [(CASE_TEMPLATES, {}), (CHANNEL_TEMPLATES, None)]:
-        for choice, template in options.items():
-            assert checked_board(None, choice, 'ai', records=records)[0]['template'] == template
+def test_every_action_kind_has_a_default_layout():
+    for choice, template in CASE_TEMPLATES.items():
+        assert checked_board(None, choice, 'ai', records={})[0]['template'] == template

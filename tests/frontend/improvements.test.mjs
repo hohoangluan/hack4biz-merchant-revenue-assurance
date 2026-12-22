@@ -21,7 +21,7 @@ const approved = {
   comparison:'So sánh với hiện tại.', tradeoff:'Phần cần đánh đổi.',
 };
 
-test('an empty channel list points to COD reconciliation without inventing AI advice', () => {
+test('an empty channel list points to COD reconciliation without inventing advice', () => {
   const html = load().views.improvements.channels({ merchant_id: 'S', recommendations: [] }, 'r');
   assert.match(html, /data-ip="show-cod"/);
   assert.doesNotMatch(html, /Đề xuất AI/);
@@ -30,9 +30,8 @@ test('an empty channel list points to COD reconciliation without inventing AI ad
 test('channel proposals show evidence and advice for the current shop and release only', () => {
   const { channels } = load().views.improvements;
   const row = {
-    merchant_id: 'store', release_id: 'r1', channel: 'WEB', source: 'ai', decision: 'process_change',
-    trace: { narrative: { rationale_vi: { source: 'ai' }, 'plan_vi.accountant': {source:'ai'} } },
-    plan_vi: { accountant:'Chưa qua kiểm tra.', owner:'Chưa qua kiểm tra.' }, rationale: 'Chưa kiểm tra lý do',
+    merchant_id: 'store', release_id: 'r1', channel: 'WEB', source: 'rules', rule_version: 'v1', decision: 'process_change',
+    questions_for_owner: ['Báo giá <mới>?'], rationale: 'Chưa kiểm tra lý do',
     approved_rationale:'Ghép theo <mã giao dịch>',
     process_trial:{method:'CARD',partner:'ONEPAY',code:'SHIPPING_OMITTED',recommended:true},
     verified_plan:{...approved, method:'CARD',partner:'ONEPAY',channel:'WEB',code:'SHIPPING_OMITTED',
@@ -41,19 +40,20 @@ test('channel proposals show evidence and advice for the current shop and releas
     metrics: { exception_rate: { numerator: 3, denominator: 8 }, open_excess_vnd: { value: 70000 } }
   };
   const html = channels({ merchant_id: 'store', recommendations: [
-    row, { ...row, source: 'fallback', channel: 'SFOOD' },
+    row, { ...row, source: 'ai', channel: 'SFOOD' },
     { ...row, release_id: 'r0' }, { ...row, merchant_id: 'other' }, { ...row, freshness: 'needs_recheck' }
   ] }, 'r1');
   assert.equal(html.match(/<article/g).length, 2);
   assert.equal(html.match(/Ghép theo &lt;mã giao dịch&gt;/g).length, 1);
   assert.equal(html.match(/data-verified-plan/g).length, 1);
-  assert.doesNotMatch(html, /Chưa qua kiểm tra|Chưa kiểm tra lý do/);
-  for (const info of ['Thẻ · ONEPAY', '3/8 đơn', 'Đề xuất AI', 'Chưa có đề xuất đã duyệt', 'Thu thừa sau phí', 'ShopeeFood',
+  assert.doesNotMatch(html, /Chưa kiểm tra lý do|Đề xuất AI|<mới>/);
+  assert.match(html, /Trao đổi với chủ cửa hàng<\/h3><ul class="ai-list"><li>Báo giá &lt;mới&gt;\?/);
+  for (const info of ['Thẻ · ONEPAY', '3/8 đơn', 'Đề xuất theo quy tắc', 'Chưa có đề xuất', 'Thu thừa sau phí', 'ShopeeFood',
       'Đối chiếu sao kê.', 'Lợi ích đã duyệt', 'Cách đo đã duyệt','Chi tiết cho chủ'])
     assert.ok(html.includes(info), info);
   assert.doesNotMatch(html, /<mã giao dịch>/);
   const missing = channels({merchant_id:'store', recommendations:[{...row, verified_plan:null}]}, 'r1');
-  assert.doesNotMatch(missing, /data-verified-plan|Đề xuất AI|Chưa qua kiểm tra|Ghép theo/);
+  assert.doesNotMatch(missing, /data-verified-plan|Đề xuất (AI|theo quy tắc)|Ghép theo/);
 });
 
 function fixture() {
@@ -178,7 +178,7 @@ test('draft flags closed cases separately from cutoff money and never recommends
   assert.match(text, /Hồ sơ đã kết thúc/);
   assert.match(text, /Phí tăng 10\.056/);
   assert.match(text, /17\.500 ₫\/đơn/);
-  assert.match(text, /Chưa có đề xuất đã duyệt/);
+  assert.match(text, /Chưa có đề xuất cho thu hộ COD/);
   assert.doesNotMatch(text, /Phương án đề nghị|Thử mời khách|Nhắc theo hạn/);
 });
 
@@ -188,11 +188,12 @@ test('COD draft includes only the verified remedy for a matching COD issue and r
   const trial = {...focus,code:'COD_NOT_REMITTED',recommended:true,
     dimension:'merchant_cash_shortfall',amount_vnd:1259485,affected:2,total:3};
   const plan = {...approved,...trial, channel:'WEB',title:'Đã duyệt',owner:'Chủ cửa hàng',accountant:'Theo vận đơn',impact:'Lợi ích',measure:'Đo tỷ lệ'};
-  const row = {source:'ai',decision:'process_change',channel:'WEB',merchant_id:'S',release_id:'r1',
+  const row = {source:'rules',rule_version:'v1',decision:'process_change',channel:'WEB',merchant_id:'S',release_id:'r1',
     focus_segment:focus,process_trial:trial,verified_plan:plan};
   const proposals = codProposals({merchant_id:'S',recommendations:[row, {...row,release_id:'r0'}, {...row,merchant_id:'T'},
-    {...row,verified_plan:{...plan,partner:'OTHER'}}, {...row,stale:true}, {...row,source:'fallback'}]},'r1');
+    {...row,verified_plan:{...plan,partner:'OTHER'}}, {...row,stale:true}, {...row,source:'ai'}]},'r1');
   assert.equal(proposals.length,1);
+  assert.match(draft(fixture(),summarize(fixture(),day),proposals,null,[]),/Đề xuất theo quy tắc · WEB · JNT/);
   const text = draft(fixture(),summarize(fixture(),day),proposals,null,[]);
   assert.match(text,/Thiếu 1\.259\.485 ₫ ở 2\/3 đơn/);
   assert.ok(text.includes('Rủi ro · '+plan.tradeoff));

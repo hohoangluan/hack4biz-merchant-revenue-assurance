@@ -111,6 +111,8 @@ def _fingerprint(payload: dict) -> str:
         fields += ('human_review',)
     if 'review_basis' in payload:
         fields += ('review_basis',)
+    if 'finding_basis' in payload:
+        fields += ('finding_basis',)
     raw = json.dumps({k: payload.get(k) for k in fields}, ensure_ascii=False, sort_keys=True, allow_nan=False)
     return hashlib.sha256(raw.encode()).hexdigest()
 

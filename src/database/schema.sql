@@ -128,5 +128,21 @@ CREATE TABLE IF NOT EXISTS audit_log (
     at TEXT NOT NULL
 );
 
+-- Each audit row is sealed with the seal before it, so an edited, removed or inserted row breaks the chain.
+CREATE TABLE IF NOT EXISTS audit_chain (
+    seq INTEGER PRIMARY KEY NOT NULL,
+    audit_id TEXT UNIQUE NOT NULL,
+    digest TEXT NOT NULL
+);
+
+CREATE TRIGGER IF NOT EXISTS audit_log_keep BEFORE UPDATE ON audit_log
+BEGIN SELECT RAISE(ABORT, 'the audit log is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS audit_log_stay BEFORE DELETE ON audit_log
+BEGIN SELECT RAISE(ABORT, 'the audit log is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS audit_chain_keep BEFORE UPDATE ON audit_chain
+BEGIN SELECT RAISE(ABORT, 'the audit log is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS audit_chain_stay BEFORE DELETE ON audit_chain
+BEGIN SELECT RAISE(ABORT, 'the audit log is append-only'); END;
+
 CREATE INDEX IF NOT EXISTS audit_merchant ON audit_log (merchant_id, subject_ref);
 CREATE INDEX IF NOT EXISTS outbox_merchant ON outbox (merchant_id, event);

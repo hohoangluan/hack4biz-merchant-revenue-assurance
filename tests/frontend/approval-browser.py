@@ -57,7 +57,7 @@ def run():
         page.locator(".rv-side-foot [data-cmd=propose]").click()
         dialog.locator("[type=submit]").click()
         expect(dialog).to_have_count(0, timeout=150000)
-        expect(page.locator("#ac-panel-summary .decision-review").first).to_contain_text("Recovery Quality Gate")
+        expect(page.locator("#ac-panel-summary .decision-review").first).to_contain_text("Kiểm tra đầu ra AI")
         case = state()
         review = case["proposal"]["decision_review"]
         print("Draft", case["proposal"]["source"], review["verdict"], "writes", writes, flush=True)
@@ -69,6 +69,12 @@ def run():
             print("Held for review before either signature")
             return
         assert review["verdict"] == "pass"
+        assert case["status"] == "awaiting_confirmation"
+        expect(page.locator("[data-cmd=execute], [data-cmd=refund-preview]")).to_have_count(0)
+        page.locator(".rv-side-foot [data-cmd=disposition]").click()
+        dialog.locator("[type=submit]").click()
+        expect(dialog).to_have_count(0, timeout=30000)
+        assert writes == ["propose", "disposition"] and state()["status"] == "awaiting_approval"
         page.locator('[name=refund-status][value=clear]').check()
         preview = page.locator(".rv-side-foot [data-cmd=refund-preview]")
         preview.click()
@@ -84,7 +90,7 @@ def run():
         page.set_viewport_size({"width": 1366, "height": 890})
         page.keyboard.press("Escape")
         expect(dialog).to_have_count(0)
-        assert writes == ["propose"] and not state()["approvals"]
+        assert writes == ["propose", "disposition"] and not state()["approvals"]
         preview.click()
         options = dialog.locator("[name=transaction] option")
         assert options.evaluate_all("rows => rows.map(row => row.value)") == ["", "TXN-000363"]
@@ -94,7 +100,7 @@ def run():
         dialog.get_by_role("button", name="Ký và gửi chủ duyệt").click()
         expect(dialog).to_have_count(0, timeout=30000)
         case = state()
-        assert writes == ["propose", "approve"] and len(case["approvals"]) == 1 and not case["handoff"], writes
+        assert writes == ["propose", "disposition", "approve"] and len(case["approvals"]) == 1 and not case["handoff"], writes
         assert case["status"] == "awaiting_approval"
         proof = case['approvals'][0]['refund_verification']
         assert proof == dict(reference='TEST-VERIFY-000363', release_id=case['case']['release_id'],
@@ -114,7 +120,7 @@ def run():
         expect(dialog).to_contain_text("không gửi hồ sơ hay chuyển tiền thật")
         page.keyboard.press("Escape")
         expect(page.get_by_role("dialog")).to_have_count(0)
-        assert writes == ["propose", "approve"]
+        assert writes == ["propose", "disposition", "approve"]
         owner_button.click()
         dialog.get_by_role("button", name="Duyệt và bàn giao", exact=True).click()
         expect(page.locator(".ow-entry")).to_have_count(0, timeout=30000)
@@ -122,7 +128,7 @@ def run():
         page.reload()
         expect(page.locator(".ac-tabs")).to_be_visible()
         case = state()
-        assert writes == ["propose", "approve", "step-2", "handoff"], writes
+        assert writes == ["propose", "disposition", "approve", "step-2", "handoff"], writes
         assert {a["actor"] for a in case["approvals"]} == {"ACC-MAI", "ACC-LEHA"}
         assert case["handoff"]["simulated"] and case["outcome"] is None
         assert case["handoff"]["package"]["refund_verification"] == proof

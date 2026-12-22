@@ -11,7 +11,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from backend.policy_catalog.pdf_reader import read_pdf
-from backend.policy_agent.transcription import _rebuild, _regions, suggestion
+from backend.policy_intake.transcription import _rebuild, _regions, suggestion
 
 
 def main():

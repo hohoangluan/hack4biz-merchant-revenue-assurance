@@ -53,6 +53,13 @@ def payout_dates(policy: PolicySnapshot, pay: Record, c: ContractTerm, t) -> tup
     grace = policy.grace(pay.get("provider_code"), pay.get("method_code"))
     return expected, (cal.add_business_days(expected, grace) if grace is not None else None)
 
+def clock_day(policy: PolicySnapshot, pay: Record | None, facts: ExpectedFacts, t) -> date:
+    """Day the payout clock starts: the same cutoff and calendar that set the expected payout date (R03)."""
+    term = next((c for c in policy.contracts if c.contract_id == facts.contract_id), None)
+    sla = policy.sla.get((pay.get("provider_code"), pay.get("method_code"))) if pay else None
+    return policy.calendar.base_day(t, term.cutoff_hour if term else sla.cutoff_hour if sla else 24)
+
+
 def first_overdue_date(grace_end: date) -> date:
     return grace_end + timedelta(days=1)
 
@@ -135,7 +142,9 @@ def _forecast_capture(ix: MatchIndex, policy: PolicySnapshot, order: Record, pay
     eligible = status in CAPTURE_OK
     basis = {"success": "success", "collected_by_carrier": "carrier_collected"}.get(status, "none")
     if res.status != "resolved":
-        return ExpectedFacts(order.key, False, basis, f"contract {res.status}: {res.reason}",
+        # Stored releases are keyed by engine version. Why no row applies belongs to the Policy Engine answer.
+        outcome = "conflict" if res.status == "conflict" else "not_found"
+        return ExpectedFacts(order.key, False, basis, f"contract {outcome}: {res.reason}",
                              paid_amount_vnd=pay.get("amount_vnd"))
     paid = pay.get("amount_vnd") or 0
     assumptions: list[str] = []

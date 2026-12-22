@@ -2,9 +2,11 @@
 
 Ngày 20/12/2026 · Sáu hồ sơ giả lập · Bốn tác nhân đóng vai kế toán · 24 lượt xử lý
 
+Prompt điều tra lúc đo cũ hơn bản v7 đang chạy. Kết quả của bản hiện hành nằm trong [báo cáo đánh giá](../submission/evaluation.md).
+
 **Khi đã có sẵn gợi ý, thời gian thao tác giảm 12,07 giây trên sáu hồ sơ so với tự đọc chứng từ, tương đương 28,3%.** Cả hai cách cùng đạt 6/6 câu đúng. Nếu phải chờ Finora tạo gợi ý tại chỗ, thời gian hệ thống lớn hơn phần thao tác tiết kiệm được. Đây là số đo của tác nhân mô phỏng. Chưa có số đo từ người làm kế toán.
 
-Tính bình quân cho một hồ sơ ở cặp C/D, **30,62 giây chia 6 là 5,10 giây** khi gợi ý đã sẵn, so với **7,11 giây** khi chỉ đọc chứng từ (42,68 giây cho sáu hồ sơ). Phép đo riêng về [thời gian mở màn hình Ngăn ngừa và cải tiến](prevention-latency.md) tách thời điểm thấy bản sơ bộ theo luật khỏi thời điểm có đủ khuyến nghị AI.
+Tính bình quân cho một hồ sơ ở cặp C/D, **30,62 giây chia 6 là 5,10 giây** khi gợi ý đã sẵn, so với **7,11 giây** khi chỉ đọc chứng từ (42,68 giây cho sáu hồ sơ).
 
 ## Tách lợi ích của gợi ý khỏi lợi ích riêng của AI
 
@@ -38,7 +40,7 @@ Ví dụ P06 có hai lần thu 300.000 đ và 500.000 đ đã đủ giá trị �
 
 ## Thời gian hệ thống và tính đúng
 
-Xem [phép đo riêng khi C03 đọc trước chứng từ](investigation-latency.md). Trung vị thời gian tạo gợi ý C03 và C05 ở hai lượt độc lập là 52,18 và 50,90 giây mỗi hồ sơ. Số 30,62 giây ở trên đo thao tác trên sáu hồ sơ khi gợi ý đã sẵn.
+Trung vị thời gian tạo gợi ý C03 và C05 ở hai lượt độc lập là 52,18 và 50,90 giây mỗi hồ sơ. Số 30,62 giây ở trên đo thao tác trên sáu hồ sơ khi gợi ý đã sẵn.
 
 - Hệ thống chạy lại trên dữ liệu giả lập MCH-901, MCH-902 tại mốc 02/12/2026. Mỗi lượt dùng kho trạng thái riêng trong bộ nhớ. Đo từ lúc dựng hồ sơ, nạp tri thức, điều tra C03 đến khi có phương án C05 và phần giải thích hiển thị. Không tính bước tạo dữ liệu tài chính dùng chung. Hai tác vụ chạy song song mỗi đợt, lần lượt đo nhóm tắt và nhóm bật AI.
 - Với Terra `cx/gpt-6.1-terra` và Gemini `gemini-decision-2` ở chế độ bắt buộc kiểm, có **49 phản hồi** trong sáu hồ sơ. Cả sáu qua hai bước kiểm. Bản cuối giữ nguyên văn giải thích C03 của AI ở 4/6 ca, dùng dữ kiện theo luật cho R05 và R10, giữ lý do C05 của AI ở 6/6 ca. Nhóm đối chứng tắt mô hình có 0 phản hồi. Đây là lượt chạy mới, tách khỏi [bài đọc mười hồ sơ trước đó](reader-trial/README.md).

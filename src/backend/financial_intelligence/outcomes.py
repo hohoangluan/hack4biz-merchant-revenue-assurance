@@ -27,7 +27,7 @@ def close_outcomes(ctx, current: FinancialStateRelease, diag) -> list[dict]:
             continue
         finding_key, = obligation.finding_keys
         finding = findings.get(finding_key)
-        if not finding or cause_status(finding, False) != 'verified' or finding.scope_type != 'order':
+        if not finding or cause_status(finding, ()) != 'verified' or finding.scope_type != 'order':
             continue
         oid = finding.scope_id
         actual, state = diag.actuals.get(oid), states.get(oid)

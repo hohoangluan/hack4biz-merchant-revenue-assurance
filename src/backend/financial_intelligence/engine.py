@@ -12,7 +12,7 @@ from .analytics import compute_metrics
 from .context import EvaluationContext, assess_capabilities
 from .diagnosis import diagnose
 from .integrity import check_integrity
-from .matching import build_index
+from .matching import MatchIndex, build_index
 from .model import FinancialStateRelease, IntegrityFailure, RunMode
 from .outcomes import close_outcomes
 from .verification import build_tasks
@@ -72,11 +72,15 @@ def _traces(diag) -> list[dict]:
     return out
 
 
+def index_context(ctx: EvaluationContext) -> MatchIndex:
+    """Match this evaluation's records into a fresh index; the snapshot is only read."""
+    return build_index(ctx.snapshot, frozenset(c.provider_code for c in ctx.policy.contracts), ctx.engine_config)
+
+
 def evaluate(ctx: EvaluationContext) -> FinancialStateRelease:
     snap, policy = ctx.snapshot, ctx.policy
     caps = assess_capabilities(snap, ctx.as_of_date)
-    providers = frozenset(c.provider_code for c in policy.contracts)
-    ix = build_index(snap, providers, ctx.engine_config)
+    ix = index_context(ctx)
     diag = diagnose(ctx, policy, ix, caps)
     tasks = build_tasks(ctx.merchant_id, ix, diag, caps)
     metrics = compute_metrics(ix, diag, policy, ctx.as_of_date)

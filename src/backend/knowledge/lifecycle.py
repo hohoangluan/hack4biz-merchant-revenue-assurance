@@ -129,12 +129,13 @@ def _confirm_item(store: ZoneStore, principal: Principal, mid: str, item: dict, 
         raise VersionConflict("knowledge item expired")
     until = _valid_to(fields, stamp)
     now = stamp.isoformat()
-    result = _persist_item(store, mid, {**item, "tier": "verified", "subject": subject, "statement": statement,
-                           "source_refs": refs, "confirmed_by": principal.account_id, "status": "active",
-                           "evidence_basis": "human_confirmed", "valid_from": now, "valid_to": until,
-                           "invalidated_by": None, "_agreement_versions": pin(store, mid, subject, refs),
-                           "_effective_at": now, "_supersedes_content": action == "ReviseKnowledge"}, version)
-    record_audit(store, mid, principal, action, result.item_id, {"version": result.version})
+    with store.transaction(mid):
+        result = _persist_item(store, mid, {**item, "tier": "verified", "subject": subject, "statement": statement,
+                               "source_refs": refs, "confirmed_by": principal.account_id, "status": "active",
+                               "evidence_basis": "human_confirmed", "valid_from": now, "valid_to": until,
+                               "invalidated_by": None, "_agreement_versions": pin(store, mid, subject, refs),
+                               "_effective_at": now, "_supersedes_content": action == "ReviseKnowledge"}, version)
+        record_audit(store, mid, principal, action, result.item_id, {"version": result.version})
     return result
 
 
@@ -143,9 +144,10 @@ def reject(store: ZoneStore, principal: Principal, item_id: str, version: int, r
     mid, item = _target(store, principal, item_id, merchant_id)
     if item["version"] != version or item["status"] != "pending":
         raise VersionConflict("knowledge candidate is no longer pending at this version")
-    result = _persist_item(store, mid, {**item, "status": "rejected", "_effective_at": _clock().isoformat()}, version)
-    record_audit(store, mid, principal, "RejectKnowledge", item_id,
-                 {"version": result.version, "reason": mask_narrative(reason)})
+    with store.transaction(mid):
+        result = _persist_item(store, mid, {**item, "status": "rejected", "_effective_at": _clock().isoformat()}, version)
+        record_audit(store, mid, principal, "RejectKnowledge", item_id,
+                     {"version": result.version, "reason": mask_narrative(reason)})
     return result
 
 
@@ -164,8 +166,9 @@ def add_business_note(store: ZoneStore, principal: Principal, merchant_id: str, 
     item = KnowledgeItem(key, merchant_id, "hypothesis", subject, statement, "record_backed",
                          refs or [f"note:{key}@1"], principal.account_id, None, "pending", 0,
                          now.isoformat(), until)
-    result = _persist_item(store, merchant_id, {**item.to_dict(), "_effective_at": now.isoformat()}, 0)
-    record_audit(store, merchant_id, principal, "AddBusinessNote", key, {"version": result.version})
+    with store.transaction(merchant_id):
+        result = _persist_item(store, merchant_id, {**item.to_dict(), "_effective_at": now.isoformat()}, 0)
+        record_audit(store, merchant_id, principal, "AddBusinessNote", key, {"version": result.version})
     return result
 
 
@@ -174,9 +177,10 @@ def withdraw(store: ZoneStore, principal: Principal, item_id: str, version: int,
     mid, item = _target(store, principal, item_id, merchant_id)
     if item["version"] != version or item["status"] != "active" or item["tier"] != "verified":
         raise VersionConflict("verified knowledge is no longer active at this version")
-    result = _persist_item(store, mid, {**item, "status": "expired", "invalidated_by": "withdrawn",
-                                        "_effective_at": _clock().isoformat()}, version)
-    record_audit(store, mid, principal, "WithdrawKnowledge", item_id, {"version": result.version})
+    with store.transaction(mid):
+        result = _persist_item(store, mid, {**item, "status": "expired", "invalidated_by": "withdrawn",
+                                            "_effective_at": _clock().isoformat()}, version)
+        record_audit(store, mid, principal, "WithdrawKnowledge", item_id, {"version": result.version})
     return result
 
 
@@ -250,11 +254,14 @@ def record_disposition(store: ZoneStore, principal: Principal, merchant_id: str,
 
 
 def record_correction(store: ZoneStore, merchant_id: str, disposition: HumanDisposition | Mapping,
-                      knowledge_used: Collection[str]) -> list[str]:
-    """Consume the committed, already authorized disposition from C04."""
+                      knowledge_used: Collection[str], *, rejected: bool = False) -> list[str]:
+    """Consume the committed, already authorized disposition from C04.
+
+    ``rejected``: the caller compared the review with the report and found the reading wrong, whatever the code.
+    """
     if isinstance(disposition, Mapping):
         disposition = HumanDisposition.from_dict(disposition)
-    if disposition.disposition != "corrected" or not disposition.corrected_code:
+    if not rejected and (disposition.disposition != "corrected" or not disposition.corrected_code):
         return []
     flagged = []
     for reference in sorted(set(knowledge_used)):
@@ -268,7 +275,7 @@ def record_correction(store: ZoneStore, merchant_id: str, disposition: HumanDisp
                 or starts_after(used["valid_from"], cutoff) or expired_at(used.get("valid_to"), cutoff)):
             continue
         code = used["subject"].get("code")
-        if not code or code == disposition.corrected_code:
+        if not rejected and (not code or code == disposition.corrected_code):
             continue
         identity_key = identity("NEG", key, used["version"], disposition.case_key)
         save(store, "negative_transfer", merchant_id, identity_key,

@@ -2,9 +2,9 @@ from dataclasses import replace
 
 import pytest
 
-from backend.api.db_client import VersionConflict
+from backend.shared_state.errors import VersionConflict
 from backend.contracts import Claim, ResolutionProposal
-from backend.governance.approval import approval_requirement, list_approvals, record_approval
+from backend.governance.approval import approval_requirement, list_approvals, record_approval, requirement_for
 from backend.governance.authz import require
 from backend.governance.consent import get_consent, grant_consent, revoke_consent
 from backend.governance.identity import Principal
@@ -26,10 +26,13 @@ def proposal(version: int = 1) -> ResolutionProposal:
 
 @pytest.fixture
 def store(monkeypatch):
-    # These raw, legacy proposals exercise approval roles and versions in isolation.
+    # Raw proposals with a recorded confirmation exercise approval roles and versions in isolation.
     monkeypatch.setenv('FINORA_DECISION2_MODE', 'off')
     store = InMemoryZoneStore()
-    store.put('Z5', 'proposal', MERCHANT, CASE, proposal().to_dict(), 'recovery', 0)
+    store.put('Z5', 'proposal', MERCHANT, CASE, dict(proposal().to_dict(), finding_basis='facts'), 'recovery', 0)
+    store.put('Z4b', 'HumanDisposition', MERCHANT, CASE, dict(
+        disposition='confirmed', role='accountant', actor='ACC-MAI', at='2026-12-02T10:00:00+07:00',
+        finding_basis='facts'), 'investigation', 0)
     return store
 
 
@@ -84,6 +87,10 @@ def test_approval_threshold_and_engine_authority():
     assert approval_requirement(boundary)['approvers_required'] == 1
     assert approval_requirement(replace(boundary, involves_books=True))['approvers_required'] == 2
     assert approval_requirement(replace(boundary, action_kind='book_correction'))['approvers_required'] == 2
+    # A document request moves no money and writes no entry, so one signer is enough even on a books obligation.
+    question = replace(boundary, action_kind='request_data', recoverable_vnd=0, involves_books=True)
+    assert approval_requirement(question)['approvers_required'] == 1
+    assert approval_requirement(replace(question, recoverable_vnd=1))['approvers_required'] == 2
     claim = Claim('Engine amount is 100', 'PAY-TEST', 'amount', 'eq', 100, 'supporting')
     accepted, rejected = validate_claims([claim, replace(claim, value=101), replace(claim, ref='OTHER')],
                                          {'PAY-TEST': {'amount': 100}})
@@ -135,7 +142,42 @@ def test_threshold_uses_whole_obligation_and_distinct_parts(store):
     full = replace(first, amount_vnd=1_200_000)
     release = SimpleNamespace(merchant_id=MERCHANT, release_id='R', obligations=(full,))
     split = dict(replace(proposal(2), recoverable_vnd=600000).to_dict(),
-                 release_id='R', obligation_ids=['A'], obligation_versions={'A': full.version})
+                 release_id='R', obligation_ids=['A'], obligation_versions={'A': full.version}, finding_basis='facts')
     store.put('Z5', 'proposal', MERCHANT, CASE, split, 'recovery', 1)
-    with pytest.raises(VersionConflict):
+    with pytest.raises(VersionConflict, match='complete obligations'):
         record_approval(store, MERCHANT, ACCOUNTANT, CASE, 2, 'approve', release=release)
+
+
+def test_parts_of_one_case_or_obligation_share_the_two_signer_threshold(store):
+    def part(version, amount, oid, **changes):
+        return dict(replace(proposal(version), recoverable_vnd=amount, responsible_party='JNT').to_dict(),
+                    obligation_ids=[oid], finding_basis='facts', **changes)
+
+    def required(plan):
+        rule = requirement_for(store, MERCHANT, plan)
+        return rule['approvers_required'], rule['reason'], rule.get('total_vnd')
+
+    single = part(3, 600_000, 'B')
+    assert required(single)[0] == 1
+    # A sibling part the case still offers counts, another action or partner does not.
+    offer = dict(option_id='o', action_code=single['action_code'], counterparty='JNT', amount_vnd=400_001,
+                 obligation_ids=['A'])
+    assert required(dict(single, scoped_options=[offer])) == (2, 'related_total_above_threshold', 1_000_001)
+    assert required(dict(single, scoped_options=[dict(offer, amount_vnd=400_000)]))[0] == 1
+    assert required(dict(single, scoped_options=[dict(offer, counterparty='GHN')]))[0] == 1
+    # So does a part already handed off, until that handoff is known to have failed.
+    store.put('Z5', 'proposal', MERCHANT, CASE, part(2, 500_000, 'A'), 'recovery', 1)
+    store.put('Z6', 'HandoffRecord', MERCHANT, 'H', dict(handoff_id='H', case_key=CASE, proposal_version=2),
+              'resolution', 0)
+    assert required(single) == (2, 'related_total_above_threshold', 1_100_000)
+    assert required(dict(single, scoped_options=[offer]))[2] == 1_100_000  # the same part is not counted twice
+    store.put('Z5', 'proposal', MERCHANT, CASE, single, 'recovery', 2)
+    first = record_approval(store, MERCHANT, ACCOUNTANT, CASE, 3, 'approve')
+    assert first.step == 1
+    with pytest.raises(PermissionError):
+        record_approval(store, MERCHANT, ACCOUNTANT, CASE, 3, 'approve')
+    store.put('Z6', 'CaseLifecycle', MERCHANT, CASE, dict(prior_handoffs=['H'], live_handoffs=['H']),
+              'resolution', 0)
+    assert required(single)[2] == 1_100_000  # The case reopened, but nobody knows that this part failed.
+    store.put('Z6', 'CaseLifecycle', MERCHANT, CASE, dict(prior_handoffs=['H']), 'resolution', 1)
+    assert required(single)[0] == 1

@@ -34,10 +34,8 @@ def routes(api: FinoraApi) -> list[Route]:
         evaluate_outcomes(store, release, ctx=ctx)
         try:
             def ensure_current():
-                if hasattr(api.db, 'active_release'):
-                    store.require_active_release(mid, release.release_id)
-                    return True
-                return bind(mid)[1].release_id == release.release_id
+                store.require_active_release(mid, release.release_id)
+                return True
 
             proposal = api.workflow.propose(ctx, release, case_key, principal=principal,
                                            ensure_current=ensure_current)

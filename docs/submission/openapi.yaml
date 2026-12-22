@@ -1,0 +1,383 @@
+openapi: 3.1.0
+info:
+  title: Finora API
+  version: "1.0"
+  summary: Mười bốn thao tác của hành trình chính trong MVP.
+  description: |
+    Số tiền do quy tắc bằng mã tính. AI chỉ điều tra và soạn nháp. Người có tên xác nhận và ký.
+    Bàn giao cho đối tác là mô phỏng. Bản đầy đủ 95 thao tác: api-spec.md.
+servers:
+  - url: http://127.0.0.1:8080
+    description: Cổng web của bản demo
+security:
+  - session: []
+tags:
+  - {name: Phiên}
+  - {name: Hồ sơ}
+  - {name: Phê duyệt}
+  - {name: Chứng từ mới}
+paths:
+  /api/session:
+    post:
+      tags: [Phiên]
+      operationId: signIn
+      summary: Chọn tài khoản demo và mở phiên 8 giờ
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [account_id]
+              properties: {account_id: {type: string, enum: [ACC-MAI, ACC-KHOA, ACC-LEHA]}}
+            example: {account_id: ACC-MAI}
+      responses:
+        "200":
+          description: Đã mở phiên. Cookie `finora_session` nằm trong Set-Cookie.
+          content: {application/json: {schema: {type: object, properties: {principal: {type: object}}}}}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+  /api/merchants/{merchant_id}/workspace:
+    parameters: [{$ref: "#/components/parameters/merchant"}]
+    get:
+      tags: [Hồ sơ]
+      operationId: getQueue
+      summary: Hàng việc của một cửa hàng
+      responses:
+        "200":
+          description: Việc đang mở, việc đã đóng và cảnh báo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  release_id: {$ref: "#/components/schemas/ReleaseId"}
+                  queue: {type: array, items: {type: object}}
+                  closed: {type: array, items: {type: object}}
+                  alerts: {type: array, items: {type: object}}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/merchants/{merchant_id}/cases/{case_key}/workspace:
+    parameters: [{$ref: "#/components/parameters/merchant"}, {$ref: "#/components/parameters/case"}]
+    get:
+      tags: [Hồ sơ]
+      operationId: getCase
+      summary: Một hồ sơ với chứng từ, báo cáo và đề xuất
+      responses:
+        "200":
+          description: Trạng thái hiện tại của hồ sơ.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CaseWorkspace"}
+              example:
+                case: {case_key: ORD-00373, primary_code: DUPLICATE_CAPTURE, money_state: excess, amount_at_stake_vnd: 931000, cause_status: verified}
+                status: awaiting_confirmation
+                confirmation: {state: missing, required: true}
+                approvers_required: 2
+                proposal: {proposal_id: RPL-3971f6fb22527b2f42deccb0, version: 1, action_code: refund_customer, recoverable_vnd: 931000}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/merchants/{merchant_id}/cases/{case_key}/policy:
+    parameters: [{$ref: "#/components/parameters/merchant"}, {$ref: "#/components/parameters/case"}]
+    get:
+      tags: [Hồ sơ]
+      operationId: getPolicy
+      summary: Điều khoản đang áp dụng cho hồ sơ
+      responses:
+        "200":
+          description: Câu trả lời có nguồn, hoặc lý do chưa trả lời được.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  claims:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        lookup: {type: string, enum: [resolved, not_found, expired, not_effective, conflict, unknown]}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/merchants/{merchant_id}/cases/{case_key}/investigation/run:
+    parameters: [{$ref: "#/components/parameters/merchant"}, {$ref: "#/components/parameters/case"}]
+    post:
+      tags: [Hồ sơ]
+      operationId: investigate
+      summary: Cho Investigation Agent điều tra
+      description: Mô hình lỗi hoặc bị chặn thì vẫn trả 200 với báo cáo theo quy tắc, `source` là `fallback`.
+      parameters:
+        - {name: mode, in: query, required: false, schema: {type: string, enum: [fallback]}, description: Chỉ dùng quy tắc}
+      requestBody: {content: {application/json: {schema: {type: object, maxProperties: 0}, example: {}}}}
+      responses:
+        "200":
+          description: Báo cáo điều tra.
+          content:
+            application/json:
+              schema: {type: object, properties: {report: {$ref: "#/components/schemas/Report"}}}
+        "400": {$ref: "#/components/responses/InvalidInput"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/merchants/{merchant_id}/cases/{case_key}/disposition:
+    parameters: [{$ref: "#/components/parameters/merchant"}, {$ref: "#/components/parameters/case"}]
+    post:
+      tags: [Phê duyệt]
+      operationId: confirmCause
+      summary: Kế toán xác nhận, sửa hoặc bác nguyên nhân
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [disposition]
+              properties:
+                disposition: {type: string, enum: [confirmed, corrected, rejected]}
+                corrected_code: {type: string, description: Bắt buộc khi sửa}
+                release_id: {$ref: "#/components/schemas/ReleaseId"}
+                note: {type: string, maxLength: 2000, description: Bắt buộc khi sửa hoặc bác}
+            example: {disposition: confirmed, release_id: REL-84e110266ae73a48a4c672cb, note: Đã đối chiếu hai mã giao dịch với cổng.}
+      responses:
+        "200": {description: Đã ghi quyết định cùng người và thời điểm., content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/InvalidInput"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/merchants/{merchant_id}/cases/{case_key}/propose:
+    parameters: [{$ref: "#/components/parameters/merchant"}, {$ref: "#/components/parameters/case"}]
+    post:
+      tags: [Hồ sơ]
+      operationId: propose
+      summary: Lập phương án xử lý
+      description: Thân phải rỗng vì số tiền lấy từ bản chốt, không lấy từ người gọi.
+      requestBody: {content: {application/json: {schema: {type: object, maxProperties: 0}, example: {}}}}
+      responses:
+        "200":
+          description: Phương án và kết quả Decision 2.
+          content: {application/json: {schema: {type: object, properties: {proposal: {$ref: "#/components/schemas/Proposal"}}}}}
+        "400": {$ref: "#/components/responses/InvalidInput"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/merchants/{merchant_id}/proposals/{proposal_id}/approve:
+    parameters:
+      - {$ref: "#/components/parameters/merchant"}
+      - {name: proposal_id, in: path, required: true, schema: {type: string}, example: RPL-3971f6fb22527b2f42deccb0}
+    post:
+      tags: [Phê duyệt]
+      operationId: approve
+      summary: Ký bước 1, hoặc bước 2 của kế toán khác
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              properties:
+                version: {type: integer}
+                note: {type: string}
+                refund_verification: {type: object, description: Bắt buộc khi hoàn tiền}
+            example:
+              version: 1
+              note: ""
+              refund_verification:
+                release_id: REL-84e110266ae73a48a4c672cb
+                reference: TS-363
+                transactions: [{payment_id: PAY-000369, provider_txn_id: TXN-000363, amount_vnd: 931000}]
+      responses:
+        "200": {description: Chữ ký đã ghi., content: {application/json: {schema: {type: object, properties: {approval: {$ref: "#/components/schemas/Approval"}}}}}}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/owner/approvals:
+    get:
+      tags: [Phê duyệt]
+      operationId: listOwnerApprovals
+      summary: Việc chờ chủ doanh nghiệp ký
+      parameters: [{name: merchant_id, in: query, required: false, schema: {type: string}}]
+      responses:
+        "200":
+          description: Đề xuất chờ chữ ký thứ hai và phụ lục chờ duyệt.
+          content:
+            application/json:
+              schema: {type: object, properties: {items: {type: array, items: {type: object}}, amendments: {type: array, items: {type: object}}}}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/merchants/{merchant_id}/cases/{case_key}/approvals/step-2:
+    parameters: [{$ref: "#/components/parameters/merchant"}, {$ref: "#/components/parameters/case"}]
+    post:
+      tags: [Phê duyệt]
+      operationId: ownerDecision
+      summary: Chủ doanh nghiệp duyệt hoặc trả lại
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [proposal_id, proposal_version, decision]
+              properties:
+                proposal_id: {type: string}
+                proposal_version: {type: integer}
+                decision: {type: string, enum: [approve, reject]}
+                note: {type: string, description: Bắt buộc khi trả lại}
+            example: {proposal_id: RPL-3971f6fb22527b2f42deccb0, proposal_version: 1, decision: approve, note: ""}
+      responses:
+        "200": {description: Quyết định đã ghi., content: {application/json: {schema: {type: object, properties: {status: {type: string}, approval: {$ref: "#/components/schemas/Approval"}}}}}}
+        "400": {$ref: "#/components/responses/InvalidInput"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/merchants/{merchant_id}/cases/{case_key}/handoff:
+    parameters: [{$ref: "#/components/parameters/merchant"}, {$ref: "#/components/parameters/case"}]
+    post:
+      tags: [Phê duyệt]
+      operationId: handOff
+      summary: Bàn giao mô phỏng cho đối tác
+      description: Gọi lại với cùng đề xuất trả đúng `handoff_id` cũ. Không gửi gì ra ngoài.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [proposal_id, version], properties: {proposal_id: {type: string}, version: {type: integer}}}
+            example: {proposal_id: RPL-3971f6fb22527b2f42deccb0, version: 1}
+      responses:
+        "200":
+          description: Phiếu bàn giao.
+          content:
+            application/json:
+              schema: {type: object, properties: {handoff: {type: object, properties: {handoff_id: {type: string}, simulated: {const: true}}}}}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/merchants/{merchant_id}/cases/{case_key}/progress:
+    parameters: [{$ref: "#/components/parameters/merchant"}, {$ref: "#/components/parameters/case"}]
+    post:
+      tags: [Phê duyệt]
+      operationId: recordProgress
+      summary: Ghi phản hồi của đối tác
+      description: Tin báo của đối tác không đóng hồ sơ. Chỉ chứng từ mới đóng được.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: {type: string, enum: [submitted, partner_acknowledged, partner_requested_evidence, partner_declined, partner_reported_paid, no_response]}
+                partner_reference: {type: string}
+      responses:
+        "200": {description: Đã ghi., content: {application/json: {schema: {type: object, properties: {progress: {type: object}}}}}}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /api/merchants/{merchant_id}/receipts/preview:
+    parameters: [{$ref: "#/components/parameters/merchant"}]
+    post:
+      tags: [Chứng từ mới]
+      operationId: previewReceipts
+      summary: Xem trước chứng từ hoàn tiền, chưa ghi gì
+      requestBody: {$ref: "#/components/requestBodies/Receipts"}
+      responses:
+        "200": {$ref: "#/components/responses/ReceiptResult"}
+        "400": {$ref: "#/components/responses/InvalidInput"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "413": {$ref: "#/components/responses/TooLarge"}
+  /api/merchants/{merchant_id}/receipts/apply:
+    parameters: [{$ref: "#/components/parameters/merchant"}]
+    post:
+      tags: [Chứng từ mới]
+      operationId: applyReceipts
+      summary: Ghi chứng từ rồi đối soát lại
+      description: Gửi như bước xem trước, thêm `preview_id` và `confirm`. Gửi lại lần nữa trả `duplicate` và không cộng tiền hai lần.
+      requestBody: {$ref: "#/components/requestBodies/Receipts"}
+      responses:
+        "200": {$ref: "#/components/responses/ReceiptResult"}
+        "400": {$ref: "#/components/responses/InvalidInput"}
+        "409": {$ref: "#/components/responses/Conflict"}
+components:
+  securitySchemes:
+    session: {type: apiKey, in: cookie, name: finora_session, description: "Cookie ký HMAC-SHA256, HttpOnly, SameSite=Strict, tối đa 8 giờ."}
+  parameters:
+    merchant: {name: merchant_id, in: path, required: true, schema: {type: string}, example: MCH-011}
+    case: {name: case_key, in: path, required: true, schema: {type: string}, example: ORD-00373}
+  requestBodies:
+    Receipts:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [release_id, csv]
+            properties:
+              release_id: {$ref: "#/components/schemas/ReleaseId"}
+              csv: {type: string, description: "Bảy cột, tối đa 48 KiB"}
+              preview_id: {type: string, description: Chỉ khi ghi}
+              confirm: {type: boolean, description: Chỉ khi ghi}
+  schemas:
+    ReleaseId: {type: string, description: Mã bản chốt dữ liệu. Giá trị cũ bị từ chối bằng 409., example: REL-84e110266ae73a48a4c672cb}
+    MoneyVnd: {type: integer, description: Số nguyên VND, example: 931000}
+    CaseWorkspace:
+      type: object
+      properties:
+        case:
+          type: object
+          properties:
+            case_key: {type: string}
+            primary_code: {type: string}
+            money_state: {type: string}
+            amount_at_stake_vnd: {$ref: "#/components/schemas/MoneyVnd"}
+            cause_status: {type: string, enum: [verified, suspected]}
+        status: {type: string}
+        trace: {type: object}
+        evidence: {type: array, items: {type: object}}
+        report: {$ref: "#/components/schemas/Report"}
+        confirmation: {type: object}
+        approvers_required: {type: integer, enum: [0, 1, 2]}
+        proposal: {$ref: "#/components/schemas/Proposal"}
+    Report:
+      type: object
+      properties:
+        report_id: {type: string}
+        source: {type: string, enum: [ai, fallback]}
+        model: {type: [string, "null"]}
+        prompt_version: {type: string}
+        cause_codes: {type: array, items: {type: string}}
+        claims: {type: array, items: {type: object}, description: Mỗi nhận định kèm mã chứng từ}
+        missing_data: {type: array, items: {type: object}}
+        explanation: {type: object}
+        trace: {type: object, properties: {rounds: {type: integer}, stop_reason: {type: string}}}
+    Proposal:
+      type: object
+      properties:
+        proposal_id: {type: string}
+        version: {type: integer}
+        action_code: {type: string}
+        recoverable_vnd: {$ref: "#/components/schemas/MoneyVnd"}
+        decision_review: {type: object, description: Kết quả chấm của Decision 2}
+    Approval:
+      type: object
+      properties:
+        actor: {type: string}
+        role: {type: string, enum: [accountant, owner]}
+        decision: {type: string, enum: [approve, reject]}
+        step: {type: integer, enum: [1, 2]}
+    Error:
+      type: object
+      required: [error]
+      properties: {error: {type: string}, message: {type: string}}
+  responses:
+    InvalidInput: {description: "`invalid_input` sai trường hoặc JSON, `reason_required` thiếu lý do.", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Unauthenticated: {description: "`unauthenticated` thiếu phiên hoặc phiên hết hạn.", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Forbidden: {description: "`forbidden` không có quyền, `duplicate_signer` một người ký hai bước, `consent_required` chưa đồng ý.", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    NotFound: {description: Không có tài nguyên., content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Conflict:
+      description: "`stale_version`, `confirmation_required`, `review_blocked` hoặc `approval_required`."
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}, example: {error: confirmation_required, message: Kế toán cần xác nhận nguyên nhân trước khi ký hoặc bàn giao đề nghị này.}}}
+    TooLarge: {description: Thân yêu cầu quá lớn., content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    TooManyRequests: {description: "`too_many_requests`. Đợi số giây trong `Retry-After`.", headers: {Retry-After: {schema: {type: integer}}}, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    ReceiptResult:
+      description: Thay đổi trước và sau.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              can_apply: {type: boolean}
+              applied: {type: boolean}
+              duplicate: {type: boolean}
+              preview_id: {type: string}
+              changes: {type: array, items: {type: object}}
+              release_id: {$ref: "#/components/schemas/ReleaseId"}

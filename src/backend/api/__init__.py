@@ -1,1 +1,1 @@
-"""Backend HTTP API: serves the frontend, persists through the database service."""
+"""Backend HTTP API: serves the frontend, persists in the embedded SQLite store."""

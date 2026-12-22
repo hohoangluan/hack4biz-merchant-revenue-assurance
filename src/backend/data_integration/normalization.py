@@ -9,12 +9,14 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 
 from .coverage import intake_issue
 from .intake import RawTable
 from .models import IntakeIssue, Record, Retryability, Severity, SourceRef
 from .profiles import BPS, DATE, FLAG01, HOUR, INSTANT, INT, STR, VND, CollectionSpec, SourceProfile
+
+_VIETNAM = timezone(timedelta(hours=7))
 
 _TOKEN_RE = re.compile(r"[A-Za-z0-9]+")
 _INT_RE = re.compile(r"-?[0-9]+")
@@ -57,7 +59,8 @@ def parse_value(raw: str, ftype: str):
         if t.utcoffset() is None:
             # never invent an offset (C01 A03.2)
             raise FieldError("INSTANT_WITHOUT_OFFSET", "timestamp has no UTC offset")
-        return t
+        # Same instant on the shop's clock: its date picks the contract version and the payout day.
+        return t.astimezone(_VIETNAM)
     raise FieldError("UNKNOWN_TYPE", ftype)
 
 

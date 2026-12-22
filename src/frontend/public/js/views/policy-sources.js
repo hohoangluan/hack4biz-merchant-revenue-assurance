@@ -9,7 +9,7 @@ const lookup = (values, key, fallback = '') => Object.hasOwn(values, key) ? valu
 const statuses = {
   needs_review: ['Cần người kiểm tra', 'warn'],
   rejected: ['Không sử dụng', 'danger'],
-  auto_verified: ['Đã kiểm tra tự động', 'good'],
+  auto_verified: ['Chờ chủ cửa hàng duyệt', 'warn'],
   reviewed: ['Đã rà căn cứ', 'good'],
   reference_only: ['Chỉ tham khảo', 'info'],
   superseded: ['Đã có bản mới', 'neutral'],
@@ -82,7 +82,9 @@ function nextStep(status, isPublic, mayReview) {
     ? 'So trích đoạn với bản gốc, kiểm tra mốc thời gian và phạm vi trước khi xác nhận.'
     : 'Cần người có quyền kiểm tra độc lập. Mở bản gốc và gửi người phụ trách đối chiếu.';
   if (isPublic || status === 'reference_only') return 'Chỉ để đối chiếu. Kiểm tra hợp đồng riêng trước khi đề nghị xử lý.';
-  if (status === 'auto_verified') return 'Chỉ dùng để chuẩn bị chứng từ. Đối chiếu với bản gốc và hợp đồng của cửa hàng.';
+  if (status === 'auto_verified') return mayReview
+    ? 'Máy đã đối chiếu với trích dẫn. So với bản gốc rồi xác nhận để dùng khi chuẩn bị chứng từ.'
+    : 'Máy đã đối chiếu với trích dẫn. Chưa dùng cho hồ sơ đến khi chủ cửa hàng xác nhận.';
   return 'Muốn dùng điều kiện hoặc hạn, mở Hợp đồng trong hồ sơ liên quan và trình phụ lục riêng.';
 }
 
@@ -98,7 +100,8 @@ function clauseTitle(row) {
 function clause(row, source, index, open, context) {
   const status = source.superseded ? 'superseded' : row.status;
   const isPublic = source.source_kind === PUBLIC;
-  const review = !isPublic && !source.original_available && status === 'needs_review' && context.canReview && row.can_review === true;
+  const pending = status === 'auto_verified' || (status === 'needs_review' && !source.original_available);
+  const review = !isPublic && pending && context.canReview && row.can_review === true;
   const scanned = row.method === 'ocr' || row.edited_by;
   const inspect = !isPublic && source.original_available && !source.superseded;
   const canAmend = source.source_kind === PRIVATE && status === 'reviewed' &&
@@ -118,7 +121,7 @@ function clause(row, source, index, open, context) {
       ${row.edited_by ? `<small>Bản chép đã sửa · ${esc(row.edited_by)} · ${date(row.edited_at)}</small>` : ''}
       ${inspect ? '<button type="button" class="btn" data-transcript>Mở toàn văn hợp đồng</button>' : ''}
       <div class="ps-check"><b>${check(row)}</b>
-        ${row.decision?.gate_name === 'Contract Procedure Quality Gate' ? '<small>Contract Procedure Quality Gate</small>' : ''}
+        ${row.decision?.gate_name === 'Contract Procedure Quality Gate' ? '<small>Kiểm tra đầu ra AI</small>' : ''}
         ${list(row.reasons?.map(reason => /gemini/i.test(reason) ? "Chưa thể kiểm tra tự động." : reason))}${list(row.warnings,'ps-warnings')}
         ${row.reviewed_by ? `<small>Người rà soát · ${esc(row.reviewed_by)} · ${date(row.reviewed_at)}</small>` : ''}</div>
       <p>${nextStep(status,isPublic,review)}</p>
@@ -138,7 +141,7 @@ export function sourceDetail(item, index, context) {
   const target = context.citation?.source_id === item.id ? context.citation : null;
   const first = target ? rows.findIndex(row => row.id === target.clause_id) :
     Math.max(0, rows.findIndex(row => row.status === 'needs_review'));
-  const missing = rows.filter(row => row.status === 'needs_review').length;
+  const missing = rows.filter(row => ['needs_review','auto_verified'].includes(row.status)).length;
   return `<details class="ps-record" data-record="${index}" ${context.selected === item.id ? 'open' : ''}>
     <summary><span class="tone-icon ${item.source_kind === PRIVATE ? 'good' : 'info'}">${icon('doc')}</span>
       <span class="ps-record-title"><b>${esc(item.title)}</b>
@@ -528,9 +531,10 @@ export function mountPolicySources(root, { mid, shop, contractIds, releaseId, ci
           !source.superseded && source.release_id === releaseId) onAmend?.(source,row);
       return;
     }
-    if (!data.can_review || !row?.can_review || row.status !== 'needs_review' || source.superseded ||
+    if (!data.can_review || !row?.can_review || !['needs_review','auto_verified'].includes(row.status) || source.superseded ||
         source.source_kind !== PRIVATE || !block.querySelector('[data-compared]')?.checked) return;
-    const payload = {release_id:data.release_id, version:source.version, clause_id:row.id, decision:button.dataset.review};
+    const payload = {release_id:data.release_id, version:source.version, clause_id:row.id, decision:button.dataset.review,
+      compared:true, sha256:source.sha256};
     write(() => request(endpoint + '/' + encodeURIComponent(source.id) + '/review', payload),
       block.querySelector('.ps-message'), 'Đang ghi kết quả đối chiếu…');
   });

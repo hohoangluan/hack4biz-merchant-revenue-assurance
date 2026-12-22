@@ -20,8 +20,8 @@ from rapidfuzz.distance import Levenshtein
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 from backend.agents.llm import LLMError
-from backend.policy_agent.cloudflare_ocr import MODEL, transcribe
-from backend.policy_agent.transcription import suggestion
+from backend.policy_intake.cloudflare_ocr import MODEL, transcribe
+from backend.policy_intake.transcription import suggestion
 from backend.policy_catalog.pdf_reader import read_pdf
 from ocr_holdout import PAGES, _render
 from ocr_print_fixtures import KINDS, SAMPLES, capture, sample

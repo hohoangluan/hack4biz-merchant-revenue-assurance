@@ -25,12 +25,16 @@ def test_check_money_role_and_reference_not_just_presence(demo):
     assert not check_narrative('Chưa quá hạn, chờ nhận 120.990 đ.', {120990}, set(), in_transit=True, settled=False)
 
 
-def test_fee_proof_survives_model_fallback(demo, monkeypatch):
+def test_fee_proof_survives_model_fallback(demo, monkeypatch, agree_window):
     monkeypatch.setenv('FINORA_AI_MODE', 'off')
     monkeypatch.setenv('FINORA_DECISION2_MODE', 'off')
     cut = demo['MCH-011'][0].as_of
     entry, = run_pipeline(DEFAULT_DATASET, cut, {'MCH-001'}).results
-    draft = propose(InMemoryZoneStore(), entry.context, entry.release, 'ORD-00895', None, cut)
+    store = InMemoryZoneStore()
+    agree_window(store, entry.context, entry.release, 'ORD-00895', 'FEE_OVERCHARGE')
+    draft = propose(store, entry.context, entry.release, 'ORD-00895', None, cut)
     assert draft.recoverable_vnd == 20000 and draft.approval_requirement['approvers_required'] == 1
+    assert '[redacted]' not in str(draft.draft_package)
+    assert f"Bên phụ trách: {draft.draft_package['partner']}." in draft.draft_package['body']
     for text in (draft.rationale, draft.draft_package['body']):
         assert all(ref in text for ref in ('CTR-0005', 'STL-00662-002', '21.848', '1.848', '20.000'))

@@ -7,11 +7,11 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Literal
 
-from backend.common.calendar import BusinessCalendar
 from backend.common.canonical import digest
 from backend.contracts import ActionKind
 from backend.contracts.cases import BOOKS_CODES, cause_status
 from backend.financial_intelligence.model import Obligation
+from backend.resolution.queries import ANY_FAMILY, REFUND
 
 from .context import RecoveryContext
 
@@ -69,8 +69,7 @@ def obligation_groups(context: RecoveryContext) -> list[tuple[str, str, tuple[Ob
             continue
         linked = [findings[key] for key in item.finding_keys if key in findings]
         codes = {finding.code for finding in linked}
-        if len(codes) != 1 or any(cause_status(finding, f'sales_orders:{finding.scope_id}' in
-                                              context.competing_targets) != 'verified' for finding in linked):
+        if len(codes) != 1 or any(cause_status(finding, context.contested_refs) != 'verified' for finding in linked):
             continue
         code = next(iter(codes))
         if ((context.ref.money_state != 'books_only' and code in BOOKS_CODES)
@@ -94,30 +93,32 @@ def permitted(action: Action, kind: str, context: RecoveryContext, basis: Basis,
     if action.kind == 'book_correction':
         return kind in {'correct_books', 'allocate_receipt'}
     if action.kind == 'chargeback_response':
-        return kind == 'dispute_debit' and (deadline is None or deadline >= context.cut.date())
+        # R13.3: the right to dispute lapses, so an unknown window is a question for the bank, not a claim.
+        return kind == 'dispute_debit' and deadline is not None and deadline >= context.cut.date()
     if action.kind == 'claim':
         return (kind in {'collect_from_partner', 'collect_from_customer'}
                 and (deadline is None or deadline >= context.cut.date()))
     return False
 
 
-def deadline_at_risk(deadline: date | None, today: date, calendar: BusinessCalendar, *, tracked: bool) -> bool:
-    return tracked and (deadline is None or deadline <= calendar.add_business_days(today, 2))
+def overlaps(action: Action, subjects: Iterable[str], blocked: set[tuple[str, str]]) -> bool:
+    return action.kind not in Disposition and any(
+        (family, subject) in blocked for subject in subjects for family in (action.family, ANY_FAMILY))
 
 
 def eligible_options(context: RecoveryContext, options: Iterable[Option], blocked: set[tuple[str, str]]) -> list[Option]:
     """Apply in-transit, customer-money and open-action conflict guards."""
-    choices = []
+    choices, refund_sent = [], (REFUND, context.ref.case_key) in blocked
     for option in options:
         action = option.action
         if context.ref.money_state == 'in_transit' and action.kind not in Disposition:
             continue
         subjects = [item.obligation_id for item in option.obligations] or [context.ref.case_key]
-        if action.kind not in Disposition and any((action.family, subject) in blocked for subject in subjects):
+        if overlaps(action, subjects, blocked) or (refund_sent and action.kind == REFUND):
             continue
         choices.append(option)
     refunds = [option for option in choices if option.action.kind == 'refund']
-    if context.ref.customer_money:
+    if context.ref.customer_money and not refund_sent:
         return refunds or [option for option in choices if option.action.kind in Disposition
                            or (option.action.kind == 'request_data'
                                and option.action.family == 'customer_evidence_review')]

@@ -1,4 +1,4 @@
-"""C02 domain model (C02 §5, L3 docs/components/c02-financial-intelligence/l3-core-design.md §3)."""
+"""C02 domain model (see docs/components/c02-financial-intelligence.md)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field

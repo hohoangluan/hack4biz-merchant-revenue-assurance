@@ -6,14 +6,16 @@ from datetime import datetime, timezone
 from typing import Literal
 
 from backend.agents.pii import mask_narrative
-from backend.common.canonical import digest
+from backend.common.canonical import digest, to_plain
+from backend.contracts.cases import cause_status, contested_refs
 from backend.contracts.models import CaseRef, HumanDisposition, InvestigationReport
 from backend.governance.audit import record_audit
 from backend.governance.evidence import human_review
 from backend.governance.authz import require
 from backend.governance.identity import Principal
+from backend.financial_intelligence.context import EvaluationContext
+from backend.financial_intelligence.model import FinancialStateRelease
 from backend.shared_state.zones import ZoneStore
-from backend.shared_state.locking import merchant_lock
 
 from .api import get_report
 from .scope import RECORD_FIELDS, CaseScope
@@ -42,13 +44,34 @@ def get_questions(scope: CaseScope, report: InvestigationReport | None = None) -
         for gap in report.trace.get('question_gaps', []):
             ref, name = gap['ref'], gap['field']
             record = scope.records.get(ref)
-            if (record is None or name not in RECORD_FIELDS[record.collection].split()
+            if (record is None or name not in RECORD_FIELDS.get(record.collection, '').split()
                     or name not in record.fields or record.fields[name] is not None):
                 continue
             questions.setdefault((ref, name), {'question_key': f'Q-{digest([scope.case.merchant_id, ref, name])[:20]}',
                                  'source': 'ai_hint', 'what': gap['what'], 'holder': gap['holder'],
                                  'options': ['provide', 'unknown']})
     return list(questions.values())
+
+
+class ReasonRequired(ValueError):
+    """R13.1: changing or rejecting a finding needs a written reason."""
+
+
+def finding_basis(ctx: EvaluationContext, release: FinancialStateRelease, case: CaseRef) -> str:
+    """Identify the facts an accountant confirms. The same facts in a later release keep the same basis."""
+    keys, ids = set(case.finding_keys), set(case.obligation_ids)
+    findings = sorted((f for f in release.findings if f.finding_key in keys), key=lambda f: f.finding_key)
+    contested = contested_refs(release)
+    refs = {ref for f in findings for ref in f.evidence}
+    records = sorted((ref, {name: record.get(name) for name in names.split()})
+                     for collection, names in RECORD_FIELDS.items() for record in ctx.snapshot.records(collection)
+                     if record.merchant_id == case.merchant_id and (ref := record.ref.short()) in refs)
+    return digest(to_plain([
+        case.merchant_id, case.case_key, case.money_state,
+        [(f.finding_key, f.version, cause_status(f, contested)) for f in findings],
+        sorted((o.obligation_id, o.version, o.kind, o.counterparty, o.amount_vnd, o.status, o.pending_vnd)
+               for o in release.obligations if o.obligation_id in ids),
+        records]))
 
 
 def get_disposition(store: ZoneStore, merchant_id: str, case_key: str) -> HumanDisposition | None:
@@ -60,8 +83,11 @@ def record_disposition(store: ZoneStore, principal: Principal, case_key: str, di
                        corrected_code: str | None, note: str, save_as_knowledge: bool, *,
                        case: CaseRef | None = None, allowed_codes: Collection[str] | None = None,
                        known_pii: Collection[str] = (), evidence_status: str | None = None,
-                       reviewed_version: int | None = None) -> HumanDisposition:
-    """Append scoped human context, never replace C02 findings or evidence."""
+                       reviewed_version: int | None = None, basis: str | None = None) -> HumanDisposition:
+    """Append scoped human context, never replace C02 findings, amounts or evidence.
+
+    ``basis`` ties a confirmation to the facts it covers. Without it the review cannot open a money proposal.
+    """
     if case is not None:
         mid = case.merchant_id
         role = require(principal, mid, 'dispose')
@@ -77,8 +103,12 @@ def record_disposition(store: ZoneStore, principal: Principal, case_key: str, di
         release_id = matches[0].release_id
     if disposition not in ('confirmed', 'corrected', 'rejected') or type(save_as_knowledge) is not bool:
         raise ValueError('invalid disposition')
+    if disposition == 'confirmed' and role != 'accountant':
+        raise PermissionError('an accountant must confirm the finding')
     if not isinstance(note, str) or len(note) > 2000:
         raise ValueError('note must contain at most 2000 characters')
+    if disposition != 'confirmed' and not note.strip():
+        raise ReasonRequired('Cần ghi lý do khi sửa hoặc bác bỏ nguyên nhân.')
     if disposition == 'corrected':
         if (not isinstance(corrected_code, str) or not corrected_code.isascii() or len(corrected_code) > 80
                 or not corrected_code.replace('_', '').isalnum()
@@ -93,7 +123,9 @@ def record_disposition(store: ZoneStore, principal: Principal, case_key: str, di
         raise ValueError('invalid evidence status')
     result = HumanDisposition(case_key, disposition, corrected_code, mask_narrative(note, known_values=known_pii),
                               principal.account_id, datetime.now(timezone.utc).isoformat(), save_as_knowledge)
-    with merchant_lock(mid):
+    with store.transaction(mid):
+        if case is not None:
+            store.require_active_release(mid, release_id)
         current = store.get_entry('Z4b', DISPOSITION_KIND, mid, case_key)
         previous = human_review(store, mid, case_key)
         if evidence_status == 'reviewed_original':
@@ -103,13 +135,16 @@ def record_disposition(store: ZoneStore, principal: Principal, case_key: str, di
         elif disposition == 'confirmed' and previous:
             evidence_status = previous['status']
         payload = {**result.to_dict(), 'release_id': release_id, 'evidence_basis': 'human_confirmed',
-                   'evidence_status': evidence_status}
+                   'evidence_status': evidence_status, 'role': role, 'actor_name': principal.name,
+                   'finding_basis': basis}
+        if evidence_status == 'reviewed_original' and previous['status'] == 'reviewed_original':
+            payload['evidence_version'] = previous['version']
         receipt = store.put('Z4b', DISPOSITION_KIND, mid, case_key, payload, 'investigation',
                             current['version'] if current else 0)
-    details = {'case_key': case_key, 'release_id': release_id, 'version': receipt['version'],
-               'disposition': disposition, 'corrected_code': corrected_code, 'actor': result.actor,
-               'evidence_status': evidence_status,
-               'role': role, 'at': result.at, 'save_as_knowledge': save_as_knowledge, 'evidence_basis': 'human_confirmed'}
-    record_audit(store, mid, principal, 'HumanDispositionRecorded', case_key, details)
-    store.emit('HumanDispositionRecorded', mid, [case_key], details)
+        details = {'case_key': case_key, 'release_id': release_id, 'version': receipt['version'],
+                   'disposition': disposition, 'corrected_code': corrected_code, 'actor': result.actor,
+                   'evidence_status': evidence_status, 'role': role, 'at': result.at,
+                   'save_as_knowledge': save_as_knowledge, 'evidence_basis': 'human_confirmed'}
+        record_audit(store, mid, principal, 'HumanDispositionRecorded', case_key, details)
+        store.emit('HumanDispositionRecorded', mid, [case_key], details)
     return result

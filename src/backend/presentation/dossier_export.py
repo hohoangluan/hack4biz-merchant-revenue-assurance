@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from backend.agents.pii import mask_narrative, mask_pii, pii_values
 from backend.financial_intelligence.fee_evidence import fee_evidence
 from backend.governance import agreements
-from backend.policy_agent.service import resolve_policy
+from backend.policy_engine.service import resolve_policy
 from backend.resolution import daily_work
 
 from .evidence import evidence_for
@@ -16,7 +16,8 @@ from .view_model import vnd
 
 
 STATES = {
-    'open': 'Chưa lập đề xuất', 'proposed': 'Bản nháp', 'awaiting_approval': 'Đang chờ duyệt',
+    'open': 'Chưa lập đề xuất', 'proposed': 'Bản nháp',
+    'awaiting_confirmation': 'Bản nháp, chờ kế toán xác nhận nguyên nhân', 'awaiting_approval': 'Đang chờ duyệt',
     'approved': 'Đã đủ chữ ký', 'rejected': 'Đã từ chối', 'reopened': 'Cần kiểm tra lại',
     'handed_off': 'Đã bàn giao mô phỏng', 'sent_simulated': 'Đã gửi mô phỏng',
     'awaiting_response': 'Đang chờ phản hồi', 'resolved': 'Đã đóng hồ sơ',
@@ -27,6 +28,8 @@ PROGRESS = {
     'partner_requested_evidence': 'Đối tác yêu cầu chứng từ', 'partner_declined': 'Đối tác từ chối',
     'partner_reported_paid': 'Đối tác báo đã trả, cần kiểm chứng', 'no_response': 'Chưa có phản hồi',
 }
+
+REVIEWS = {'confirmed': 'Đã xác nhận nguyên nhân', 'corrected': 'Đã sửa nguyên nhân', 'rejected': 'Đã bác bỏ nguyên nhân'}
 
 
 def _day(value):
@@ -48,7 +51,7 @@ def _history(store, mid, key, data):
         elif event['action'] == 'approval_recorded':
             status = ('Đã ký' if detail['decision'] == 'approve' else 'Từ chối') + f" bước {detail['step']}"
         elif event['action'] == 'HumanDispositionRecorded':
-            status = 'Kế toán ghi nhận kết quả xác minh'
+            status = REVIEWS.get(detail.get('disposition'), 'Kế toán ghi nhận kết quả xác minh')
         else:
             continue
         version = detail.get('proposal_version')
@@ -250,6 +253,10 @@ def sections(store, ctx, release, data):
     if proposal:
         summary.append((proposal.get('amount_label', 'Giá trị đề xuất'), proposal['recoverable_vnd']))
         summary.append(('Phiên dữ liệu của đề xuất', stored['release_id']))
+    finding = data['confirmation']
+    if finding.get('at'):
+        summary.append(('Đánh giá nguyên nhân', f"{REVIEWS[finding['disposition']]}, {finding['actor_name']}, "
+                        f"{_time(finding['at'])}" + (' (căn cứ đã đổi)' if finding['state'] == 'stale' else '')))
     if data['outcome']:
         outcome = data['outcome']
         summary.append(('Kết quả mô phỏng' if outcome.get('simulated') else 'Giá trị đã đối chiếu', outcome.get('amount_vnd')))

@@ -34,11 +34,17 @@ BOOKS_TITLES = {
     "REFUND_NOT_SYNCED": ("Đã hoàn tiền nhưng sổ chưa đảo", "Cổng đã hoàn khách và trừ vào payout, doanh thu trong sổ chưa được đảo."),
     "ORDER_MAPPING_ERROR": ("Giao dịch gắn nhầm đơn", "Mã đơn trên OMS khác mã đơn phía cổng. Theo mã cổng, tiền thuộc đơn khác."),
     "TRANSFER_UNMATCHED": ("Tiền chuyển khoản chưa gắn vào đơn", "Báo có đã khớp duy nhất với đơn theo số tiền, thời gian và tên người chuyển, cần cấn công nợ."),
+    "ENG_BOOKS_MISMATCH": ("Bút toán lệch chứng từ", "Số ghi trên sổ khác bảng kê, hoặc sổ cái khác sổ chi tiết phải thu. Tiền không thiếu."),
 }
+
+
+def transfer_title(rule_id: str | None) -> str:
+    return 'Tiền về chưa rõ của đơn nào' if rule_id == 'DX-TRF-03' else 'Một khoản tiền khớp nhiều đơn'
 
 
 # Câu mô tả của engine là tiếng Anh, đầy thuật ngữ; người dùng đọc câu dưới đây (khóa là rule_id).
 FINDING_VI = {
+    "BK-GL-01": "Sổ cái ghi khác sổ chi tiết phải thu của cùng đơn. Kiểm tra tài khoản hạch toán.",
     "DX-DUP-02": "Số tiền thu vượt giá trị đơn sau khi trừ các khoản đã hoàn.",
     "DX-CANC-02": "Đơn đã hủy vẫn còn tiền cần đối chiếu với khách.",
     "DX-BATCH-01": "Cần đối chiếu các dòng chi tiết, tổng lô và giao dịch trên sao kê.",
@@ -46,6 +52,8 @@ FINDING_VI = {
     "CV-01": "Chưa đủ giấy tờ để kết luận đơn này.",
     "DX-MAP-01": "Phần mềm bán hàng và cổng thanh toán ghi khoản tiền này cho hai đơn khác nhau. Tạm tính theo cổng thanh toán.",
     "DX-PART-01": "Hàng đã giao nhưng khách mới trả một phần tiền.",
+    "DX-TRF-02": "Một khoản tiền vào tài khoản khớp số tiền và ngày của nhiều đơn. Chưa đủ căn cứ chọn đơn nào.",
+    "DX-TRF-03": "Hàng đã giao, đơn còn chờ chuyển khoản. Có tiền khách chuyển vào quanh ngày đó nhưng chưa rõ trả cho đơn nào.",
     "DX-TRF-01": "Ngân hàng đã nhận một khoản chuyển khoản khớp với đơn này, chỉ cần gắn tiền vào đơn.",
     "DX-FPS-01": "Cửa hàng ghi là đã thu tiền, nhưng không có giao dịch thành công và ngân hàng cũng không nhận được tiền.",
     "DX-NOCAP-01": "Đơn này chưa được thanh toán.",
@@ -189,6 +197,14 @@ class MerchantView:
             elif st.primary_code == "IN_TRANSIT":
                 case, flow = self.transit_case(oid, st, next(f for f in fs if f.code == "IN_TRANSIT"))
                 cases[oid], flows[oid] = case, flow
+                bills[oid] = self.bill(oid)
+            elif st.primary_code == "ENG_AMBIGUOUS_MATCH":
+                rule = next((f.rule_id for f in fs if f.code == "ENG_AMBIGUOUS_MATCH"), "DX-TRF-02")
+                cases[oid] = {"shop": self.mid, "title": transfer_title(rule), "party": "Đối soát",
+                              "type": "unknown", "icon": "search", "amount": ref.amount_at_stake_vnd, "stage": "needs",
+                              "approval": 1, "evidence": "none", "description": FINDING_VI[rule],
+                              "need": "nội dung chuyển khoản hoặc biên nhận của khách để biết tiền thuộc đơn nào",
+                              "choices": ["Xin chứng từ phân biệt"]}
                 bills[oid] = self.bill(oid)
             elif st.money_state == "unknown":
                 cases[oid] = {"shop": self.mid, "title": "Chưa đủ dữ liệu để kết luận", "party": "Nguồn dữ liệu",

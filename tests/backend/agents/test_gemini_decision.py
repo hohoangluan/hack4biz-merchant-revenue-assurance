@@ -23,8 +23,14 @@ def wire(monkeypatch, tmp_path):
     class Connection:
         def __init__(self, host, timeout):
             assert host == 'generativelanguage.googleapis.com'
-            self.timeout = timeout
+            self.connect_timeout, self.timeout = timeout, None
             self.closed = False
+
+        def connect(self):
+            self.sock = self
+
+        def settimeout(self, value):
+            self.timeout = value
 
         def request(self, method, path, body, headers):
             assert (method, path) == ('POST', '/v1beta/decisions')
@@ -170,6 +176,15 @@ def test_transient_response_respects_server_backoff_and_total_budget(wire, heade
     with pytest.raises(gd.DecisionError, match='http_503'):
         gd.score_checks('x', QUESTIONS, timeout=timeout)
     assert len(calls) == 1 and calls[0][0].closed
+
+
+def test_dead_address_leaves_time_for_the_next_one(wire):
+    # The host has several addresses, tried in turn, each with the full connect timeout.
+    replies, calls = wire
+    replies.append((200, OK))
+    assert gd.score_checks('x', QUESTIONS) == {'paid': 0.004}
+    (conn, *_), = calls
+    assert conn.connect_timeout <= 2 < 9 < conn.timeout <= 10
 
 
 def test_no_duplicate_credentials_or_header_injection(wire, monkeypatch):

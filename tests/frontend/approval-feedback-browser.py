@@ -48,9 +48,34 @@ def run():
             assert response.ok, response.status
             return response.json()
 
-        def sign(ticket):
+        def confirm_finding():
+            step = mai.locator('#ac-panel-summary .ac-finding')
+            expect(step).to_contain_text('Đề nghị đang là bản nháp', timeout=30000)
+            expect(mai.locator('.ac-dossier [data-cmd=refund-preview], .ac-dossier [data-cmd=execute]')).to_have_count(0)
+            check_layout(mai, 'finding')
+            mai.set_viewport_size({'width': 1366, 'height': 900})
+            step.get_by_role('button', name='Bác bỏ').click()
+            dialog = mai.locator('dialog[open]')
+            assert dialog.locator('[name=note]').evaluate('el => el.required')
+            expect(dialog.locator('[name=corrected_code]')).to_be_hidden()
+            dialog.locator('[name=disposition]').select_option('corrected')
+            expect(dialog.locator('[name=corrected_code]')).to_be_visible()
+            if output := os.getenv('FINORA_TEST_SCREENS'):
+                mai.screenshot(path=Path(output) / 'finora-finding-dialog.png', animations='disabled')
+            dialog.locator('[type=submit]').click()
+            expect(dialog).to_be_visible()  # the reason and the replacement cause are both missing
+            mai.keyboard.press('Escape')
+            assert state()['status'] == 'awaiting_confirmation'
+            mai.locator('.rv-side-foot [data-cmd=disposition]').click()
+            dialog.locator('[type=submit]').click()
+            expect(step).to_have_count(0, timeout=30000)
+            assert state()['status'] == 'awaiting_approval'
+
+        def sign(ticket, first=False):
             mai.locator('.rv-side-foot [data-cmd=propose]').click()
             mai.locator('dialog[open] [type=submit]').click()
+            if first:
+                confirm_finding()
             mai.locator('[name=refund-status][value=clear]').check()
             mai.locator('.rv-side-foot [data-cmd=refund-preview]').click()
             dialog = mai.locator('dialog[open]')
@@ -72,11 +97,12 @@ def run():
 
         mai, owner = session('ACC-MAI'), session('ACC-LEHA')
         mai.goto(url)
-        sign('TRACE-801')
+        sign('TRACE-801', first=True)
         owner.goto(base + f'?shop={MID}#owner-approvals')
         board = owner.locator('.rb-case')
         expect(board).to_contain_text('TXN-800014')
         assert board.inner_text().index('PAY-800014') < board.inner_text().index('PAY-800012')
+        expect(owner.locator('.ow-steps')).to_contain_text('Xác nhận nguyên nhân')
         check_layout(owner, 'refund-owner')
         owner.locator('[data-ow=reject]').click()
         reason = 'Kiểm tra mã hoàn với cổng thanh toán.'

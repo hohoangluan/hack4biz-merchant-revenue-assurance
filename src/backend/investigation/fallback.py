@@ -152,6 +152,13 @@ def fallback_report(scope: CaseScope, report_id: str, prompt_version: str, cache
                 summary += (f' Hẹn chuyển {expected.expected_payout_date:%d/%m/%Y}, '
                             f'hết ân hạn {expected.due_with_grace:%d/%m/%Y}.')
         basis = ' '.join(f"{gap['what']} {gap['impact']}" for gap in questions) or basis
+    elif case.primary_code == 'FALSE_PAYMENT_SUCCESS' and scope.open_matches[0]:
+        credits, payments = ([ref.split(':', 1)[1] for ref in refs] for refs in scope.open_matches)
+        summary = (f'Có {len(credits)} khoản báo có đúng số tiền nhưng chưa rõ thuộc giao dịch nào. '
+                   'Chưa thể kết luận cửa hàng chưa nhận tiền, nên tạm dừng nhắc thu.')
+        basis = (f"Khoản chưa phân bổ: {', '.join(credits[:8])}. Giao dịch có thể khớp: {', '.join(payments[:8])}. "
+                 'Cần nội dung chuyển khoản hoặc biên lai của người trả để phân định.')
+        missing.append(dict(what='Nội dung chuyển khoản hoặc biên lai chỉ rõ giao dịch', holder='bank'))
     elif case.money_state == 'in_transit' and len(scope.orders) == 1 and scope.orders[0].recheck_on:
         summary += f" Kiểm tra lại khoản {_money(case.amount_at_stake_vnd)} vào {scope.orders[0].recheck_on:%d/%m/%Y}."
     return InvestigationReport(

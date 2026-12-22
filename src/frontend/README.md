@@ -3,7 +3,7 @@
 The frontend is a separate server. `server.mjs` serves `public/` and proxies `/api/*` to the backend, so the browser talks to a single origin. It has no npm dependencies and no build step.
 
 ```sh
-python -B scripts/run_services.py         # database :8100, backend :8000, frontend :8080 together
+python -B scripts/run_services.py         # application :8000 and web gateway :8080 together
 node src/frontend/server.mjs              # frontend only (FINORA_WEB_PORT, FINORA_BACKEND_URL)
 ```
 
@@ -28,7 +28,7 @@ Open `http://127.0.0.1:8080/`. Pick a merchant in the topbar, or pass `?shop=MCH
 
 ## Data Flow
 
-1. `boot.js` loads one merchant's view from the backend. The backend reads it from the database service.
+1. `boot.js` loads one merchant's view from the backend. The backend reads it from its SQLite store.
 2. `data/demo-fixtures.js` exposes stores, cases, flows and bills. Views never read `FINORA_DATA` directly.
 3. The order lookup panel calls `GET /api/merchants/{id}/orders?q=&state=&page=&size=`. The backend searches and pages all orders of the dataset.
 4. Changing the merchant reloads the page with `?shop=`.
@@ -45,5 +45,5 @@ Amounts, codes and dates come from the engine release. The frontend only formats
 ## Debug
 
 - Open `/?debug=1#overview` (or `localStorage.finoraDebug = '1'`). This shows `[Finora:route|state|data]` logs and runs the data contract check.
-- If the backend or database is down, the page shows an alert with the API error. `GET /api/health` reports the status of both.
+- If the backend or its database is unavailable, the page shows an alert with the API error. `GET /api/health` reports the status of both.
 - After an engine change, refresh the frontend test fixture with `python -B scripts/export_ui_fixture.py`. The backend recomputes views by itself when `engine_version` changes, or on `POST /api/refresh`.

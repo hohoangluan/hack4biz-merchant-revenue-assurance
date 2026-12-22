@@ -23,6 +23,13 @@ def call(base, path, body=None, actor='ACC-MAI'):
         return error.code, json.load(error)
 
 
+def confirm(base, case, actor='ACC-MAI'):
+    """R13: the accountant confirms the finding on the release the workspace shows."""
+    release_id = call(base, case + '/workspace', actor=actor)[1]['case']['release_id']
+    status, result = call(base, case + '/disposition', dict(disposition='confirmed', release_id=release_id), actor)
+    assert status == 200, result
+
+
 def test_case_shows_order_journey_and_shared_form(stack, monkeypatch):  # noqa: F811
     monkeypatch.setenv('FINORA_AI_MODE', 'off')
     url = stack['url']
@@ -62,8 +69,10 @@ def test_edit_form_then_approve_and_execute(stack, monkeypatch):  # noqa: F811
     assert call(url, f'{case}/revise', {'version': version, 'message': 'cũ'})[0] == 409
 
     _, dossier = call(url, f'{case}/workspace')
-    assert dossier['status'] == 'awaiting_approval' and dossier['approvals'] == []
+    assert dossier['status'] == 'awaiting_confirmation' and dossier['approvals'] == []
     assert dossier['form']['message'] == 'Kính gửi J&T, nhờ chuyển tiền.'
+    confirm(url, case)
+    assert call(url, f'{case}/workspace')[1]['status'] == 'awaiting_approval'
 
     approve = f'{MERCHANT}/proposals/{proposal["proposal_id"]}/approve'
     assert call(url, approve, {'version': proposal['version'], 'note': ''})[0] == 200
@@ -98,6 +107,7 @@ def test_review_is_server_owned_and_http_cannot_override_it(stack, monkeypatch):
     _, workspace = call(url, f'{path}/workspace')
     review = workspace['proposal']['decision_review']
     assert review['blocking'] and 'fingerprint' not in review
+    confirm(url, path)
     approve = f'{mid}/proposals/{p["proposal_id"]}/approve'
     assert call(url, approve, {'version': p['version'], 'blocking': False})[0] == 400
     assert call(url, approve, {'version': p['version']}) == (409, {'error': 'review_blocked'})

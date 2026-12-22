@@ -107,14 +107,17 @@ def apply_amendments(path: dict, amendments, merchant: str, contract: dict, even
                      (not item.get('effective_to') or when <= date.fromisoformat(item['effective_to']))),
                     key=lambda item: (item['agreement_id'], item['version']))
     if not active:
+        if history:
+            ended = any(item.get('effective_to') and date.fromisoformat(item['effective_to']) < when for item in history)
+            path['agreement_lookup'] = 'expired' if ended else 'not_effective'
         return []
-    path.update(agreement_ids=[a['agreement_id'] for a in active], agreement_status='resolved',
+    path.update(agreement_ids=[a['agreement_id'] for a in active], agreement_status='resolved', agreement_lookup='resolved',
                 sources=[_source(a) for a in active])
     contacts = {a['contact'] for a in active if a.get('contact')}
     if len(contacts) == 1:
         path['contact'] = next(iter(contacts))
     if len(contacts) > 1:
-        path.update(agreement_status='conflict', contact='Người phụ trách hợp đồng')
+        path.update(agreement_status='conflict', agreement_lookup='conflict', contact='Người phụ trách hợp đồng')
         path['missing'].append('Xác nhận đầu mối tiếp nhận do phụ lục chỉ định khác nhau')
     path['agreement_evidence'] = list(dict.fromkeys(doc for a in active for doc in a.get('evidence', [])))
     path['evidence'] = list(dict.fromkeys([*path['evidence'], *path['agreement_evidence']]))
@@ -141,7 +144,7 @@ def apply_amendments(path: dict, amendments, merchant: str, contract: dict, even
                     right_missing=['Điều kiện và ngoại lệ để được thanh toán'])
     _deadline(path, {rule for a in active if (rule := _rule(a))}, events, calendar, as_of)
     if 'conflict' in (path['deadline_status'], path['right_status'], path['agreement_status']):
-        path.update(agreement_status='conflict', next_step='Nhờ người phụ trách hợp đồng xác nhận phụ lục ưu tiên.')
+        path.update(agreement_status='conflict', agreement_lookup='conflict', next_step='Nhờ người phụ trách hợp đồng xác nhận phụ lục ưu tiên.')
     elif path['deadline_state'] == 'past':
         path['next_step'] = 'Hạn đã qua. Xác minh với đầu mối về ngoại lệ trước khi gửi. ' + path['next_step']
     if len(active) != 1:

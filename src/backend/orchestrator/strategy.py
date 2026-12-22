@@ -1,5 +1,5 @@
 """Version fence exposed by C10 for owner strategy commands and reads."""
-from backend.prevention.owner import recommendation_version
+from backend.channel_review.artifacts import recommendation_version
 
 
 def strategy_version(store, mid):

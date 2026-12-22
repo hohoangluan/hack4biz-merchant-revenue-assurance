@@ -14,20 +14,20 @@ from backend.financial_intelligence.context import EvaluationContext
 from backend.financial_intelligence.model import FinancialStateRelease
 from backend.financial_intelligence.refund_review import refund_risk
 from backend.governance import agreements, decision_review, evidence
-from backend.policy_agent.service import query_recovery_policy
-from backend.governance.approval import approval_requirement
+from backend.policy_engine.service import query_recovery_policy
+from backend.governance.approval import requirement_for
 from backend.governance.authz import require
 from backend.governance.identity import Principal
 from backend.governance.validation import UnsafeRevision, validate_revision
 from backend.governance.lineage import finding_links, proposal_links
-from backend.policy_agent.projections import priority_rank
+from backend.policy_engine.projections import priority_rank
 from backend.resolution.queries import blocked_scopes, ensure_can_propose
+from backend.investigation.human import finding_basis
 from backend.shared_state.errors import VersionConflict
 from backend.shared_state.locking import merchant_lock
 from backend.shared_state.zones import ZoneStore
 
-from . import prevention
-from .actions import Disposition
+from .actions import Disposition, overlaps
 from .advisory import source_records
 from .agent import relevant_knowledge, select
 from .context import bind_context
@@ -154,7 +154,8 @@ def propose(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRel
             if datetime.fromisoformat(previous['release_as_of']) > context.cut:
                 raise VersionConflict('cannot replace a newer financial cut')
             if (previous['release_id'] == release.release_id and not _proposal_event_exists(store, mid, case_key, active)
-                    and not evidence.stale(store, mid, previous) and not agreements.stale(store, mid, previous)):
+                    and not evidence.stale(store, mid, previous) and not evidence.unbound(previous)
+                    and not agreements.stale(store, mid, previous)):
                 if ensure_current is not None and not ensure_current():
                     raise VersionConflict('financial release changed while preparing the proposal')
                 if option_id and option_id != previous.get('selected_option_id'):
@@ -175,7 +176,7 @@ def propose(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRel
     subject = _optional('backend.knowledge.api', 'case_subject', ctx, release, case_key) or {
         'code': context.ref.primary_code}
     sample_limit = answer['procedures']['similar_case_k']
-    knowledge = [item for item in to_plain(_optional('backend.knowledge.api', 'search_knowledge',
+    knowledge = [item for item in to_plain(_optional('backend.knowledge.api', 'current_knowledge',
                  store, mid, subject, as_of, sample_limit) or []) if item['merchant_id'] == mid and item['status'] == 'active'
                  and item['tier'] in {'verified', 'observed', 'policy'}]
     similar = to_plain(_optional('backend.knowledge.api', 'find_similar_cases',
@@ -183,10 +184,9 @@ def propose(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRel
     known = set().union(*(pii_values(record.fields) for records in ctx.snapshot.collections.values()
                          for record in records if record.merchant_id == mid))
     records = source_records(ctx, context)
-    service = prevention.reference(ctx, release, context, binding, records, dataset) if len(options) == 1 else None
     option, selected = select(store, context, selected_options, llm, ctx.policy.policy_id, report, knowledge, similar,
                               known, allow_historical_recheck=option_id is None,
-                              source_records=records, calendar=ctx.policy.calendar, service=service)
+                              source_records=records, calendar=ctx.policy.calendar)
     action = option.action
     version = active.version + 1 if active else 1
     rationale = selected.payload['rationale_vi']
@@ -202,9 +202,6 @@ def propose(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRel
         source=selected.source, valid_actions=list(dict.fromkeys(selected.payload.get(
             'valid_actions', [item.action.code for item in options]))),
         involves_books=action.involves_books or any(item.involves_books for item in option.obligations))
-    requirement = (dict(approvers_required=0, reason='no_executable_action') if action.kind in Disposition
-                   else approval_requirement(proposal))
-    proposal = ResolutionProposal.from_dict({**proposal.to_dict(), 'approval_requirement': requirement})
     scope_subjects, scope_key = scopes(context, option)
     send = any(step.get('kind') == 'send' for step in option.steps)
     payload = {**proposal.to_dict(), **binding, 'family': action.family, 'scope_subjects': scope_subjects, 'scope_key': scope_key,
@@ -212,6 +209,7 @@ def propose(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRel
                'advisory_sections': selected.payload['advisory_sections'],
                'checklist_additions_vi': selected.payload['checklist_additions_vi'],
                'lineage': finding_links(context.findings, context.trace),
+               'finding_basis': finding_basis(ctx, release, context.ref),
                'proposed_by': actor, 'selected_option_id': option.selection_id(release.release_id),
                'scoped_options': [dict(option_id=item.selection_id(release.release_id), action_code=item.action.code,
                                        counterparty=item.responsible_party, amount_vnd=item.amount_vnd,
@@ -234,22 +232,22 @@ def propose(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRel
                'handoff_mode': 'send' if send and action.kind == 'claim' else 'do_elsewhere',
                'prompt_version': selected.prompt_version, 'model': selected.model, 'trace': selected.trace,
                'cache_key': selected.cache_key, 'knowledge_used': citations, 'knowledge_hypotheses': []}
+    payload['approval_requirement'] = (dict(approvers_required=0, reason='no_executable_action')
+                                       if action.kind in Disposition else requirement_for(store, mid, payload))
     _attach_local_terms(payload, option, context, answer)
     payload['review_basis'] = _review_basis(answer, context, option, knowledge, citations, report)
     proposal = _review(ctx, context, payload, report, records, known)
-    # A separate read-only note, never a claim source, signable term or partner-facing field.
-    if selected.payload.get('prevention_reference'):
-        payload['prevention_reference'] = selected.payload['prevention_reference']
     with merchant_lock(mid):
         ensure_can_propose(store, context.ref)
         if ensure_current is not None and not ensure_current():
             raise VersionConflict('financial release changed while preparing the proposal')
-        if any((action.family, subject) in blocked_scopes(store, mid, case_key) for subject in scope_subjects):
+        if overlaps(action, scope_subjects, blocked_scopes(store, mid, case_key)):
             raise VersionConflict('an overlapping action is already open')
         agreements.require_current(store, mid, payload)
         store.require_active_release(mid, release.release_id)
-        store.put('Z5', PROPOSAL_KIND, mid, case_key, payload, 'recovery', expected_version=version - 1)
-        _publish_proposal(store, context, proposal, actor)
+        with store.transaction(mid):
+            store.put('Z5', PROPOSAL_KIND, mid, case_key, payload, 'recovery', expected_version=version - 1)
+            _publish_proposal(store, context, proposal, actor)
     return proposal
 
 
@@ -274,8 +272,6 @@ def revise(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRele
         if not active.draft_package:
             raise ValueError('this proposal has nothing to send')
         validate_revision(message)
-        if prevention.VERSION in previous.get('trace', {}) and prevention.wording_issue(message):
-            raise UnsafeRevision('keep service comparisons out of partner correspondence')
         if body.strip() != message.strip():
             raise UnsafeRevision('the financial block is generated by the engine')
         lines = [message.strip(), '', f'Mã hồ sơ: {case_key}', 'Danh sách đơn: ' + ', '.join(context.order_ids)]
@@ -288,6 +284,7 @@ def revise(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRele
                              for record in records if record.merchant_id == mid))
         draft = {**active.draft_package, **mask_pii(dict(message=message.strip(), body=body), known_values=known)}
         payload = {**previous, 'lineage': finding_links(context.findings, context.trace),
+                   'finding_basis': finding_basis(ctx, release, context.ref),
                    'version': version + 1, 'draft_package': draft, 'revised_by': principal.account_id}
     # External review must not hold the merchant lock. CAS below rejects any concurrent edit.
     proposal = _review(ctx, context, payload, _current_report(store, context.ref), source_records(ctx, context), known)
@@ -295,6 +292,7 @@ def revise(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRele
         ensure_can_propose(store, context.ref)
         agreements.require_current(store, mid, payload)
         store.require_active_release(mid, release.release_id)
-        store.put('Z5', PROPOSAL_KIND, mid, case_key, payload, 'recovery', expected_version=version)
-        _publish_proposal(store, context, proposal, principal.account_id)
+        with store.transaction(mid):
+            store.put('Z5', PROPOSAL_KIND, mid, case_key, payload, 'recovery', expected_version=version)
+            _publish_proposal(store, context, proposal, principal.account_id)
     return proposal

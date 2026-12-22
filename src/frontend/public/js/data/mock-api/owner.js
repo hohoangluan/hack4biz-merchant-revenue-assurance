@@ -64,6 +64,7 @@ const approvals = [
   rationale,
   next_action,
   source: idx ? 'fallback' : 'ai',
+  confirmation: { state: 'confirmed', actor: 'ACC-MAI', actor_name: 'Nguyễn Thu Mai', at: '2026-12-02T02:05:00Z' },
   first: { actor: 'ACC-MAI', name: 'Nguyễn Thu Mai', at: '2026-12-02T02:10:00Z' },
   evidence: idx
     ? [
@@ -371,27 +372,6 @@ export function createOwnerFixture(memory = {}, now = () => new Date().toISOStri
         channels: channelRows(metrics(idx)),
       };
     if (resource === 'recommendations' && !body) return recommendations(mid);
-    if (resource === 'owner-advice' && body) {
-      const { version, release_id } = recommendations(mid);
-      if (body.expected_version !== version || body.release_id !== release_id) fail(409, 'stale_version');
-      return { version, release_id, source: 'demo', plans: [
-        {
-          title: 'Giữ số 0 đầu mã đơn khi xuất tệp',
-          summary: 'Kiểm tra xem hai mã khác nhau có bị đọc thành một khi mở bảng kê hay không.',
-          body: 'Ví dụ, nếu 00124 bị đổi thành 124, hai đơn có thể bị ghép nhầm dù tổng tiền cả phiên vẫn khớp. Nếu tệp giữ đúng mã, hãy kiểm tra bảng phân bổ trước khi đổi quy trình.',
-          actions: {
-            owner: 'Khi đã xác nhận lỗi, thử định dạng cột mã dưới dạng văn bản trên bản sao của một ca. Giữ nguyên tệp gốc.',
-            accountant: 'So mã trên đơn, tệp gốc và bảng đã mở. Kiểm cả dòng khớp và dòng lệch, kể cả hai mã chỉ khác số 0 ở đầu.',
-            measure: 'So số đơn ghép nhầm trên tổng đơn có mã cần đối chiếu giữa hai cách. Ghi thêm số phút kiểm mỗi ca.',
-            stop: 'Nếu cách mới bỏ sót đơn đúng, dừng thử và rà lại các dòng bị ảnh hưởng bằng tệp gốc.',
-          },
-        },
-        {
-          title: 'Tách riêng các dòng trùng mã để xác minh',
-          body: 'Nếu mã gốc vẫn trùng giữa các kênh, thử đối chiếu thêm mã phiên và kênh bán trên bản sao bảng kê.\n\n| Người phụ trách | Việc cần làm |\n|---|---|\n| Chủ cửa hàng | Chọn một phiên từng ghép nhầm và một phiên khớp để so |\n| Kế toán | Đối chiếu mã đơn, kênh, phiên và chứng từ gốc. Để riêng dòng còn nhiều khả năng |\n\nSo tỷ lệ ghép sai và thời gian kiểm trước và sau. Nếu vẫn có nhiều đơn phù hợp, giữ dòng chưa phân bổ và xin bảng kê chi tiết. Không tự chia tiền theo tỷ lệ.',
-        },
-      ] };
-    }
     if (resource === 'owner-history' && !body) {
       const decisions = approvals
         .filter((item) => item.merchant_id === mid)

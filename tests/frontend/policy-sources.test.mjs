@@ -80,7 +80,7 @@ test('Clause details distinguish OCR, explicit model result, warnings and financ
   }
   assert.doesNotMatch(html, /<biên nhận>|<gốc>|<Kiểm tra>|data-open-amendment/);
   const checked = {...clause,decision:{...clause.decision,gate_name:'Contract Procedure Quality Gate'}};
-  assert.match(sourceDetail({...record,clauses:[checked]},0,context), /Contract Procedure Quality Gate/);
+  assert.match(sourceDetail({...record,clauses:[checked]},0,context), /Kiểm tra đầu ra AI/);
   const rules = {...clause,decision:{source:'rules',verdict:'unavailable'}};
   assert.match(sourceDetail({...record,clauses:[rules]},0,context), /Chưa thể kiểm tra tự động/);
 });
@@ -97,7 +97,15 @@ test('Only independent reviewers may confirm an active private clause. Reviewed 
   assert.match(reviewed,/trình phụ lục riêng/);
   assert.match(reviewed,/data-open-amendment/);
   assert.doesNotMatch(render({status:'reviewed'},{amendCode:'OTHER'}),/data-open-amendment/);
-  assert.doesNotMatch(render({status:'auto_verified'}),/data-review/);
+  // An automatic check never replaces the owner, and a stored PDF does not hide that decision.
+  for (const source of [{}, {original_available:true}]) {
+    const checked = render({status:'auto_verified',method:'native'},{},source);
+    assert.match(checked,/Chờ chủ cửa hàng duyệt/);
+    assert.match(checked,/data-review="approve" disabled/);
+  }
+  const waiting = render({status:'auto_verified',can_review:false});
+  assert.match(waiting,/Chưa dùng cho hồ sơ đến khi chủ cửa hàng xác nhận/);
+  assert.doesNotMatch(waiting,/data-review/);
 });
 
 test('Citations open the exact clause. Only safe HTTPS links to public sources are clickable', () => {

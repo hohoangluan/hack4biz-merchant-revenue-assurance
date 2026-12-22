@@ -5,6 +5,8 @@ import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from .people import without_labels
+
 REDACTED = '[redacted]'
 _PRIVATE = re.compile(r'(?:buyer|customer|payer|recipient|sender|consignee|shipping|billing)'
                       r'(?:full)?(?:name|phone|mobile|address|email).*', re.I)
@@ -24,7 +26,9 @@ _PHONE = re.compile(r'(?<![\w-])(?:\+?84[ .()-]*|0)(?:[0-9*xX][ .()-]*){8,10}[0-
 
 _SURNAMES = ('nguyễn', 'nguyen', 'trần', 'tran', 'lê', 'phạm', 'pham', 'hoàng', 'hoang', 'huỳnh', 'huynh',
              'phan', 'vũ', 'võ', 'đặng', 'bùi', 'bui', 'đỗ', 'ngô', 'dương', 'trương', 'truong', 'đinh', 'lương')
-_TITLE = r'[A-ZÀ-ỸĐ][a-zà-ỹđ]+'
+# The range À-Ỹ also holds lower-case letters, which made "ghi chú đơn" read as a person called Đơn.
+_UPPER = 'A-Z' + ''.join(filter(str.isupper, map(chr, range(0xC0, 0x1EFA))))
+_TITLE = rf'[{_UPPER}][a-zà-ỹđ]+'
 _PERSONAL = [
     re.compile(r'\b(?:lives? at|living at|sống tại|ở tại|địa chỉ|address)\b', re.I),
     re.compile(r'\b\d+[\w/-]*\s+(?:\w+\s+){0,4}?(?:street|st|road|rd|lane|drive|grove|court|avenue|ave|boulevard)\b',
@@ -37,6 +41,7 @@ _PERSONAL = [
 
 def looks_personal(text: str) -> bool:
     """Heuristic for typed text that seems to name, locate or contact a person."""
+    text = without_labels(text)
     return bool(_EMAIL.search(text) or _PHONE.search(text) or any(rule.search(text) for rule in _PERSONAL))
 
 

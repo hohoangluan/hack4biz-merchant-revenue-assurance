@@ -165,6 +165,8 @@ def test_scan_pixel_budget_is_enforced_before_rendering():
 
 
 def test_real_vietnamese_scan_and_wrong_day():
+    for library in ('pypdfium2', 'PIL.Image', 'tesserocr'):
+        pytest.importorskip(library)
     model = Path(os.getenv('FINORA_OCR_TESSDATA') or Path.home() / '.cache' / 'finora' / 'tessdata')
     if not (model / 'vie.traineddata').exists():
         pytest.skip('Optional Vietnamese OCR model is not installed')

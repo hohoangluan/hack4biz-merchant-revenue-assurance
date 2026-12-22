@@ -1,4 +1,4 @@
-import { esc, icon, money, date, badge, head, button, empty, art } from './owner-ui.js';
+import { esc, icon, money, date, dateTime, badge, head, button, empty, art } from './owner-ui.js';
 import { approvalBoard, narrativeSources } from '../components/recommendation-board.js';
 import { decisionReview } from '../components/decision-review.js';
 import { agentText } from '../components/agent-text.js';
@@ -57,6 +57,7 @@ function amendmentInbox(rows = []) {
 export function approvalReason(item) {
   if (item.reason === 'books_change') return 'Phương án làm thay đổi sổ kế toán nên cần hai người duyệt.';
   if (item.reason === 'amount_above_threshold') return 'Giá trị đề xuất vượt ngưỡng duyệt một người.';
+  if (item.reason === 'related_total_above_threshold') return 'Tổng các phần của cùng khoản này vượt ngưỡng duyệt một người.';
   return 'Hồ sơ yêu cầu hai người duyệt độc lập.';
 }
 
@@ -203,6 +204,8 @@ export function approvals(data, active) {
       ${narrativeSources(item)}
       ${evidence(item)}
       <div class="ow-steps">
+        ${item.confirmation?.state === 'confirmed' ? `<div class="ow-sign"><b>${icon('check')}</b><span><strong>${esc(item.confirmation.actor_name)}</strong>
+          <small>Xác nhận nguyên nhân · ${dateTime(item.confirmation.at)}</small></span></div>${icon('arrow')}` : ''}
         <div class="ow-sign"><b>${icon('check')}</b><span><strong>${esc(item.first.name)}</strong>
           <small>Bước 1 · Đã duyệt ${date(item.first.at)}</small></span></div>
         ${icon('arrow')}

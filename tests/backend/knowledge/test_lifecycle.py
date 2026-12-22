@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from backend.agents.fake import ScriptedLLM
-from backend.api.db_client import VersionConflict
+from backend.shared_state.errors import VersionConflict
 from backend.contracts import HumanDisposition
 from backend.governance.identity import Principal
 from backend.knowledge.lifecycle import (add_business_note, confirm, expire_due, expire_on_policy_change,

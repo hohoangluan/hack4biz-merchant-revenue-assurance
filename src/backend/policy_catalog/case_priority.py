@@ -2,6 +2,7 @@
 from datetime import date, datetime
 from typing import Protocol
 
+from backend.common.calendar import BusinessCalendar
 from backend.contracts import CaseRef
 
 class DeadlineFinding(Protocol):
@@ -28,6 +29,11 @@ def response_deadline(findings: tuple[DeadlineFinding, ...]) -> tuple[date | Non
     dates = [policy_day(item.details.get('acquirer_response_deadline') or item.details.get('claim_deadline')
                         or item.details.get('response_deadline')) for item in tracked]
     return min(dates) if dates and all(day is not None for day in dates) else None, bool(tracked)
+
+
+def deadline_at_risk(deadline: date | None, today: date, calendar: BusinessCalendar, *, tracked: bool) -> bool:
+    """R07: a tracked response is urgent when its deadline is unknown or within two business days."""
+    return tracked and (deadline is None or deadline <= calendar.add_business_days(today, 2))
 
 
 def priority_rank(case: CaseRef, deadline_risk: bool) -> int:

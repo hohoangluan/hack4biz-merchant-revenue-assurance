@@ -64,6 +64,8 @@ def test_native_repeated_table_cells_match_actual_cropped_rotated_previews():
 
 
 def test_vietnamese_mixed_demo_preserves_ocr_lines_and_repeated_dates():
+    for library in ('pypdfium2', 'PIL.Image', 'tesserocr'):
+        pytest.importorskip(library)
     model = Path(os.getenv('FINORA_OCR_TESSDATA') or Path.home() / '.cache' / 'finora' / 'tessdata')
     if not (model / 'vie.traineddata').exists():
         pytest.skip('Optional Vietnamese OCR model is not installed')

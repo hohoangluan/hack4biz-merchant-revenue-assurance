@@ -50,9 +50,10 @@ def grant_consent(store: ZoneStore, merchant_id: str, principal: Principal, purp
     if entry and not entry['payload']['revoked_at']:
         raise VersionConflict('consent is already active')
     record = ConsentRecord(merchant_id, purpose, principal.account_id, at or datetime.now(timezone.utc).isoformat())
-    store.put('Z9', 'consent', merchant_id, purpose, record.to_dict(), 'governance', entry['version'] if entry else 0)
-    record_audit(store, merchant_id, principal, 'consent_granted', purpose, {})
-    store.emit('ConsentGranted', merchant_id, [purpose], record.to_dict())
+    with store.transaction(merchant_id):
+        store.put('Z9', 'consent', merchant_id, purpose, record.to_dict(), 'governance', entry['version'] if entry else 0)
+        record_audit(store, merchant_id, principal, 'consent_granted', purpose, {})
+        store.emit('ConsentGranted', merchant_id, [purpose], record.to_dict())
     return record
 
 
@@ -63,8 +64,9 @@ def revoke_consent(store: ZoneStore, merchant_id: str, principal: Principal, pur
     if entry is None or entry['payload']['revoked_at'] is not None:
         raise VersionConflict('no active consent to revoke')
     record = replace(ConsentRecord.from_dict(entry['payload']), revoked_at=at or datetime.now(timezone.utc).isoformat())
-    store.put('Z9', 'consent', merchant_id, purpose, dict(record.to_dict(), revoked_by=principal.account_id),
-              'governance', entry['version'])
-    record_audit(store, merchant_id, principal, 'consent_revoked', purpose, {})
-    store.emit('ConsentRevoked', merchant_id, [purpose], record.to_dict())
+    with store.transaction(merchant_id):
+        store.put('Z9', 'consent', merchant_id, purpose, dict(record.to_dict(), revoked_by=principal.account_id),
+                  'governance', entry['version'])
+        record_audit(store, merchant_id, principal, 'consent_revoked', purpose, {})
+        store.emit('ConsentRevoked', merchant_id, [purpose], record.to_dict())
     return record

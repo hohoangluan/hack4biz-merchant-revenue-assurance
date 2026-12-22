@@ -1,0 +1,3 @@
+﻿order_id;merchant_id;channel_code;channel_order_ref;order_time;fulfillment_status;delivered_at;currency;gmv_vnd;seller_basis_vnd;customer_payable_vnd;vat_amount_vnd
+ORD-90001;MCH-018;WEB;WEB90001;2026-11-19T09:12:00;delivered;2026-11-19T15:20:00;VND;247000;247000;247000;0
+ORD-90002;MCH-018;WEB;WEB90002;2026-11-19T10:05:00;delivered;2026-11-19T16:10:00;VND;247000;247000;247000;0

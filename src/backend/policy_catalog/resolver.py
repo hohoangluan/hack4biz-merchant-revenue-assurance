@@ -12,6 +12,11 @@ from .amendments import apply_amendments
 from .paths import penalty_decision, resolution_path
 
 
+# How the source of a claim was found on the event date. `status` says whether the claim is settled:
+# a clause can be in force and still leave the right unproven. `unknown` is never replaced by a guess.
+LOOKUPS = ('resolved', 'not_found', 'expired', 'not_effective', 'conflict', 'unknown')
+
+
 @dataclass(frozen=True)
 class OrderEvidence:
     """Only C02 can supply the selected rail, amounts and payout schedule."""
@@ -49,18 +54,21 @@ def _source(record: Record, excerpt: str) -> dict:
                 version=ref.artifact_sha256[:12], locator=ref.locator, excerpt=excerpt)
 
 
-def _claim(topic: str, title: str, answer: str, sources: list[dict], missing=(), status=None) -> dict:
-    return dict(topic=topic, title=title, answer=answer, sources=sources, missing=list(missing),
-                status=status or ('insufficient' if missing else 'resolved'))
+def _claim(topic: str, title: str, answer: str, sources: list[dict], missing=(), status=None, lookup=None) -> dict:
+    status = status or ('insufficient' if missing else 'resolved')
+    return dict(topic=topic, title=title, answer=answer, sources=sources, missing=list(missing), status=status,
+                lookup=lookup or (status if status in LOOKUPS else 'unknown'))
 
 
 def _term_source(term: ContractTerm, record: Record) -> dict:
     end = f' đến hết {_date(term.effective_to)}' if term.effective_to else ''
-    return _source(record, f'{term.provider_code} · {term.rail_code} · từ {_date(term.effective_from)}{end}. '
-                   f'Phí xử lý {_rate(term.percent_bps)} + {_money(term.fixed_fee_vnd)}, '
-                   f'phí thanh toán {_rate(term.payment_fee_bps)}, hoa hồng {_rate(term.commission_bps)}, '
-                   f'khấu trừ {_rate(term.withholding_bps)}. '
-                   f'Giờ chốt {term.cutoff_hour:02d}h, quyết toán sau {term.sla_business_days} ngày làm việc.')
+    source = _source(record, f'{term.provider_code} · {term.rail_code} · từ {_date(term.effective_from)}{end}. '
+                     f'Phí xử lý {_rate(term.percent_bps)} + {_money(term.fixed_fee_vnd)}, '
+                     f'phí thanh toán {_rate(term.payment_fee_bps)}, hoa hồng {_rate(term.commission_bps)}, '
+                     f'khấu trừ {_rate(term.withholding_bps)}. '
+                     f'Giờ chốt {term.cutoff_hour:02d}h, quyết toán sau {term.sla_business_days} ngày làm việc.')
+    return dict(source, effective_from=term.effective_from.isoformat(),
+                effective_to=term.effective_to.isoformat() if term.effective_to else None)
 
 
 def _fee(term: ContractTerm, order: OrderEvidence, grouped: bool) -> str:
@@ -95,6 +103,10 @@ def _schedule(policy: PolicySnapshot, order: OrderEvidence, term: ContractTerm, 
     days = policy.cod_sla_business_days if term.method_code == 'COD' else term.sla_business_days
     base = policy.calendar.base_day(at, term.cutoff_hour)
     rule = _source(sla, f'Ân hạn {grace} ngày làm việc. Quá hạn từ ngày sau khi hết ân hạn.')
+    if any(value != days for value in (term.sla_business_days, sla.get('sla_business_days'))) or (
+            sla.get('cutoff_hour_local') != term.cutoff_hour):
+        return _claim('settlement', title, 'Hợp đồng và bảng quy định ghi lịch quyết toán khác nhau.',
+                      [*sources, rule], ['Xác nhận số ngày quyết toán và giờ chốt áp dụng'], 'conflict')
     if (policy.calendar.add_business_days(base, days) != order.payout or
             policy.calendar.add_business_days(order.payout, grace) != order.grace_end):
         return _claim('settlement', title, 'Mốc quyết toán không khớp lịch trong hồ sơ.',
@@ -128,10 +140,18 @@ def _contract(policy: PolicySnapshot, order: OrderEvidence, rows: dict, grouped:
         return [_claim('fee', title, 'Chưa xác định ngày tra hợp đồng.', [], ['Mốc giao dịch có múi giờ'])]
     event_source = _source(event, f'{field} = {at.isoformat()}')
     found = policy.resolve(policy.merchant_id, pay.get('provider_code'), method, at.date())
+    refs = [_term_source(t, rows['merchant_provider_contracts', t.contract_id])
+            for t in sorted(found.nearest or found.candidates, key=lambda t: t.contract_id)
+            if ('merchant_provider_contracts', t.contract_id) in rows]
+    if found.status in ('expired', 'not_effective'):
+        ids = ', '.join(sorted(t.contract_id for t in found.nearest))
+        limit = found.nearest[0]
+        answer = (f'Hợp đồng {ids} đã hết hiệu lực sau ngày {_date(limit.effective_to)}.' if found.status == 'expired'
+                  else f'Hợp đồng {ids} chỉ có hiệu lực từ ngày {_date(limit.effective_from)}.')
+        return [_claim('fee', title, f'{answer} Chưa có bản áp dụng cho giao dịch ngày {_date(at)}.',
+                       [*refs, event_source], ['Hợp đồng hoặc phụ lục có hiệu lực tại ngày giao dịch'],
+                       lookup=found.status)]
     if found.status == 'conflict':
-        refs = [_term_source(t, rows['merchant_provider_contracts', t.contract_id])
-                for t in sorted(found.candidates, key=lambda t: t.contract_id)
-                if ('merchant_provider_contracts', t.contract_id) in rows]
         return [_claim('fee', title, 'Nhiều biểu phí cùng hiệu lực trên một tuyến thanh toán.',
                        refs, ['Phụ lục xác nhận biểu phí ưu tiên'], 'conflict')]
     if order.rail_basis == 'domestic_fallback':
@@ -141,7 +161,8 @@ def _contract(policy: PolicySnapshot, order: OrderEvidence, rows: dict, grouped:
     record = rows.get(('merchant_provider_contracts', order.contract_id))
     if not term or not record or order.rail_basis not in {'single_rail', 'fee_match'}:
         return [_claim('fee', title, f'Chưa có biểu phí phù hợp tại ngày {_date(at)}.',
-                       [event_source], ['Hợp đồng của đúng cửa hàng, đối tác và phương thức'])]
+                       [event_source], ['Hợp đồng của đúng cửa hàng, đối tác và phương thức'],
+                       lookup='not_found' if found.status == 'not_found' else 'unknown')]
     sources = [_term_source(term, record), event_source]
     if event != pay:
         sources.append(_source(pay, f'{pay.get("provider_code")} · {method} · {_money(pay.get("amount_vnd"))}'))
@@ -253,6 +274,8 @@ def resolve_case(policy: PolicySnapshot, snapshot: NormalizedDataSnapshot, case:
         if amendments and len(contracts) == 1 and len(orders) == 1 and not grouped:
             changes.extend(apply_amendments(path, amendments, case.merchant_id, contracts[0],
                                             _events(orders[0], claims), policy.calendar, as_of))
+        elif amendments:
+            path['agreement_lookup'] = 'unknown'  # No single contract and event date to look an addendum up by.
         if code == 'PAYOUT_NETTING':
             order = orders[0] if len(orders) == 1 and len(contracts) == 1 else None
             delivered = order and order.order.get('delivered_at')
@@ -270,15 +293,15 @@ def resolve_case(policy: PolicySnapshot, snapshot: NormalizedDataSnapshot, case:
             deadline_missing = [path['deadline_missing']] if path['deadline_missing'] else []
             path['missing'].extend([*path['right_missing'], *deadline_missing])
             claims.append(_claim('right', path['right_title'], path['right'], path['sources'],
-                                 path['right_missing'], path['right_status']))
+                                 path['right_missing'], path['right_status'], path['agreement_lookup']))
             claims.append(_claim('deadline', 'Hạn phản hồi hoặc khiếu nại', path['deadline_answer'],
                                  path.get('deadline_sources', path['sources']), deadline_missing, path['deadline_status']))
         elif code != 'IN_TRANSIT' or not claims:
             claims.append(_claim('process', 'Bước kiểm tra nội bộ', path['next_step'], sources,
-                                 [] if cause else ['Chứng từ xác định nguyên nhân']))
+                                 [] if cause else ['Chứng từ xác định nguyên nhân'],
+                                 lookup='resolved' if cause else 'not_found'))
         if len(codes) > 1:
             for claim in claims[first_claim:]:
                 claim['path_code'] = code
     return dict(case_key=case.case_key, policy_id=policy.policy_id, release_id=case.release_id,
-                as_of=as_of.isoformat(), claims=claims, contracts=contracts, resolution_paths=paths, changes=changes,
-                fallback_summary='\n'.join(dict.fromkeys(path['next_step'] for path in paths)))
+                as_of=as_of.isoformat(), claims=claims, contracts=contracts, resolution_paths=paths, changes=changes)

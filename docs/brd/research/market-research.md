@@ -4,7 +4,7 @@
 
 **Cách đọc.** §1–6 là `[NGHIÊN CỨU]` từ nguồn công khai; tiêu đề nguồn là liên kết tới tài liệu gốc, ngày đi cùng là ngày công bố/cập nhật hoặc ngày truy cập nếu không thấy ngày. `not found` = chưa xác minh được **đúng đại lượng và phạm vi** trong nguồn đã tra, không có nghĩa là bằng không. Tin cậy **cao**: thống kê chính thức, văn bản hoặc điều kiện do bên áp dụng công bố; **vừa**: ước tính thương mại, khảo sát mẫu hẹp; **thấp**: tự thuật không có phép đo độc lập. Mức tin cậy áp dụng cho phát biểu cụ thể, không suy rộng sang merchant của VPBank.
 
-**Ranh giới chứng cứ.** [Đề thi, §4, §6.3, §8](../../competition/H4B%20S1_Round%202_Topic%202_Case.md) là `[BTC]`; [định hướng sản phẩm, §1, §2, §8](../../plans/2026-12-13-product-redirection-design.md) xác lập giả thuyết và vai trò. Tóm tắt phỏng vấn nội bộ chưa có biên bản không được tính như khảo sát thị trường. Không dùng quan sát `[DATA]` để ước lượng thị phần, xác suất sai lệch, giá hợp đồng hay tiền thu hồi. Các đề xuất ở §7–8 không phải kết quả đo.
+**Ranh giới chứng cứ.** [Đề thi, §4, §6.3, §8](../../competition/H4B%20S1_Round%202_Topic%202_Case.md) là `[BTC]`; giả thuyết và vai trò lấy từ [BRD](../brd.md). Tóm tắt phỏng vấn nội bộ chưa có biên bản không được tính như khảo sát thị trường. Không dùng quan sát `[DATA]` để ước lượng thị phần, xác suất sai lệch, giá hợp đồng hay tiền thu hồi. Các đề xuất ở §7–8 không phải kết quả đo.
 
 ## Bảng tóm tắt bằng chứng
 

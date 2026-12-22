@@ -16,7 +16,7 @@ export function decisionReview(review, esc, owner = false) {
     : verdict === 'pass' ? 'AI chỉ kiểm tra diễn giải. Kết quả này không thay thế chữ ký và không kích hoạt giao dịch.'
       : 'Đối chiếu với chứng từ gốc trước khi quyết định.';
   return `<aside class="decision-review ${tone}" aria-label="Kiểm tra diễn giải">
-    <small>Recovery Quality Gate · ${review.mode === 'audit' ? 'Chỉ tham khảo' : 'Kiểm tra nội dung'}</small>
+    <small>Kiểm tra đầu ra AI · ${review.mode === 'audit' ? 'Chỉ tham khảo' : 'Bắt buộc trước khi ký'}</small>
     <b>${labels[verdict]}</b>
     ${reasons.length ? `<ul>${reasons.map(reason => `<li>${esc(reason)}</li>`).join('')}</ul>` : ''}
     <span>${guidance}</span>

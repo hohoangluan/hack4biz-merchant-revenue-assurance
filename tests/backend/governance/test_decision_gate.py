@@ -27,8 +27,12 @@ def publish(store, version):
                                   [], 1_000_001, 'net', 1, [], {}, {'message': f'draft {version}'},
                                   'fallback', ['claim_cod'])
     payload = dict(proposal.to_dict(), release_id=RELEASE.release_id, deadline=None, deadline_risk=False,
-                   scope_key='scope', handoff_mode='send',
+                   scope_key='scope', handoff_mode='send', finding_basis='facts',
                    decision_review=None)
+    if version == 1:
+        store.put('Z4b', 'HumanDisposition', MID, KEY,
+                  dict(disposition='confirmed', actor=ACCOUNTANT.account_id, role='accountant', at=RELEASE.as_of,
+                       finding_basis='facts'), 'investigation', 0)
     store.put('Z5', 'proposal', MID, KEY, payload, 'recovery', version - 1)
     bind_proposal(store, ref, [KEY], payload, ACCOUNTANT.account_id)
     return payload
@@ -113,7 +117,7 @@ def test_delayed_handoff_cannot_use_a_fully_signed_replacement(gate):
 
 
 @pytest.mark.parametrize('interrupted', [False, True])
-def test_first_handoff_rechecks_review_but_committed_receipt_is_replayable(gate, monkeypatch, interrupted):
+def test_first_handoff_rechecks_review_and_an_interrupted_one_leaves_no_receipt(gate, monkeypatch, interrupted):
     store = InMemoryZoneStore()
     payload = publish(store, 1)
     api.approve(store, MID, ACCOUNTANT, KEY, 1)
@@ -133,9 +137,10 @@ def test_first_handoff_rechecks_review_but_committed_receipt_is_replayable(gate,
             patch.setattr(api, 'advance', Mock(side_effect=RuntimeError('interrupted')))
             with pytest.raises(RuntimeError, match='interrupted'):
                 api.handoff(store, MID, ACCOUNTANT, KEY, RELEASE)
+        # The receipt is rolled back with the transition, so a retry is a first handoff again.
         assert api.get_case(store, MID, KEY)['status'] == 'approved'
-    else:
-        api.handoff(store, MID, ACCOUNTANT, KEY, RELEASE)
+        assert not store.list('Z6', 'HandoffRecord', MID)
+    api.handoff(store, MID, ACCOUNTANT, KEY, RELEASE)
     [entry] = store.list('Z6', 'HandoffRecord', MID)
     gate.reset_mock()
     gate.return_value = True

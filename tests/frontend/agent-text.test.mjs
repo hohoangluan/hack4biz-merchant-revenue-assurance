@@ -3,34 +3,14 @@ import assert from 'node:assert/strict';
 import { agentList, agentText, planText } from '../../src/frontend/public/js/components/agent-text.js';
 import { accountantFixture } from './accountant-harness.mjs';
 
-test('only exact, unambiguous snippets receive the four supported styles', () => {
-  const plan = {current:'Đơn thiếu 70.000 đ.',title:'Thử cách thu mới',owner:'Thử trong hai kỳ',
-    tradeoff:'Tốn thời gian',emphasis:[
-      {field:'current',text:'thiếu 70.000 đ',style:'risk'},
-      {field:'title',text:'cách thu',style:'highlight'},
-      {field:'owner',text:'hai kỳ',style:'strong'},
-      {field:'tradeoff',text:'Tốn thời gian',style:'note'}]};
-  assert.equal(planText(plan,'current'),'Đơn <strong class="ai-risk">thiếu <span class="rb-sum">70.000 đ</span></strong>.');
-  assert.equal(planText(plan,'title'),'Thử <mark class="ai-highlight">cách thu</mark> mới');
-  assert.equal(planText(plan,'owner'),'Thử trong <strong class="ai-strong">hai kỳ</strong>');
-  assert.equal(planText(plan,'tradeoff'),'<em class="ai-note">Tốn thời gian</em>');
-  plan.emphasis[0].text='70.000';
-  assert.equal(planText(plan,'current'),'Đơn thiếu <span class="rb-sum"><strong class="ai-risk">70.000</strong> đ</span>.');
-  plan.emphasis.push(plan.emphasis[0]);
-  assert.equal(planText(plan,'title'),plan.title);
-});
-
-test('style names and HTML from model text cannot create executable markup or change the wording', () => {
-  const raw = 'Xem <img src=x onerror="alert(1)"> & xem lại.';
-  const safe = 'Xem &lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; xem lại.';
-  const valid = {field:'owner',text:'Xem',style:'strong'};
-  for (const patch of [{style:'risk'},{style:'prototype'},{style:'__proto__'},{style:'note" onclick="x'},
-    {text:'không tồn tại'},{text:' '},{text:'e'},{field:'impact'},{text:12}]) {
-    assert.equal(agentText(raw,'owner',[{...valid,...patch}]),safe);
-  }
-  assert.equal(agentText(raw,'owner',[{...valid,text:raw}]),'<strong class="ai-strong">'+safe+'</strong>');
+test('amounts stay with their currency and text cannot create markup or change the wording', () => {
+  const raw = 'Xem <img src=x onerror="alert(1)"> & xem lại 70.000 đ.';
+  const safe = 'Xem &lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; xem lại <span class="rb-sum">70.000 đ</span>.';
+  assert.equal(agentText(raw),safe);
+  assert.equal(planText({current:raw,emphasis:[{field:'current',text:'Xem',style:'strong'}]},'current'),safe);
   assert.equal(agentList(['A & B','<script>']),'<ul class="ai-list"><li>A &amp; B</li><li>&lt;script&gt;</li></ul>');
   assert.equal(agentText('2/8 đơn, 70.000 đồng.'),'2/8 đơn, <span class="rb-sum">70.000 đồng</span>.');
+  assert.equal(agentText(null),'');
 });
 
 test('approved recovery paragraphs and checklists preserve literal figures and escape untrusted data', () => {
@@ -48,6 +28,26 @@ test('approved recovery paragraphs and checklists preserve literal figures and e
   assert.doesNotMatch(html,/70\.000|<img>|<gốc>/);
 });
 
+test('an allocation trial is shown as a trial with its reason, even when the AI prose is not', () => {
+  const { finora } = accountantFixture();
+  const trial = {basis:'simulation_only',mode:'stated',outcome:'ambiguous',summary:'Có 2 cách phân bổ cùng hợp lệ. Giữ 240.000 đ còn mở.',
+    truncated:true,needed:['Biên lai của người trả <gốc>.'],alternatives:1,conflicts:[],batches:['Lô L1 ghi 383.000 đ.'],
+    pairs:[{source:'bank_statement:B1',target:'payments:P1',status:'ambiguous',text:'Còn 1 khả năng khác <b>.'},
+      {source:'bank_statement:B1',target:'outside_case',status:'ambiguous',text:'Khớp.'}]};
+  const report = {source:'fallback',trace:{simulations:{'simulation:1':trial}},explanation:{accountant:'Giữ nguyên.'},
+    claims:[],questions_for_accountant:[],missing_data:[]};
+  const data = {case:{case_key:'CASE-A',release_id:'R',money_state:'short'},status:'open',approvals:[],evidence:{},report};
+  const html = finora.views.accountantCase.render(data,'proof');
+  assert.match(html,/Phép thử phân bổ/);
+  assert.match(html,/Phép thử, không phải bằng chứng\. Sổ và số dư không thay đổi\./);
+  assert.match(html,/Chưa phân định được[\s\S]*Giữ 240\.000 đ còn mở[\s\S]*Lô L1 ghi 383\.000 đ[\s\S]*chưa liệt kê hết/);
+  assert.match(html,/Xem 2 cặp đã thử[\s\S]*data-ref="payments:P1"[\s\S]*&lt;b&gt;[\s\S]*Khoản ngoài hồ sơ/);
+  assert.match(html,/người trả &lt;gốc&gt;/);
+  assert.doesNotMatch(html,/simulation:1|outside_case|<gốc>/);
+  report.trace = {};
+  assert.doesNotMatch(finora.views.accountantCase.render(data,'proof'),/Phép thử/);
+});
+
 test('an investigation keeps the reviewed explanation, a conflicting claim and its reference together', () => {
   const { finora } = accountantFixture();
   const data = {case:{case_key:'CASE-A',release_id:'R',money_state:'short'},status:'open',approvals:[],
@@ -59,4 +59,40 @@ test('an investigation keeps the reviewed explanation, a conflicting claim and i
   assert.match(html,/Còn thiếu <span class="rb-sum">25000 đ<\/span>\. AI không có thêm phát hiện\./);
   assert.match(html,/ai-list ai-conflict[\s\S]*Đã thu [\s\S]*&lt;ảnh&gt;[\s\S]*data-ref="payments:p1"/);
   assert.match(html,/<ul class="ai-list"><li>Có bảng kê không\?<\/li>/);
+});
+
+test('a checked allocation waits for the accountant, and names appear only in the legend', () => {
+  const { finora } = accountantFixture();
+  const trace = {decision_review:{verdict:'pass',blocking:false},proposed_links:[{total_vnd:730000,status:'needs_accountant',
+    links:[{source:'bank_statement:B1',target:'payments:P1',order:'sales_orders:O1'},
+      {source:'bank_statement:B1',target:'payments:P2',order:'sales_orders:O2'}],
+    support:[{ref:'bank_statement:B1',quote:'tt 2 don <b>'}]}]};
+  const report = {source:'ai',trace,explanation:{accountant:'Người A trả hai đơn.'},claims:[],
+    questions_for_accountant:[],missing_data:[]};
+  const data = {case:{case_key:'CASE-A',release_id:'R',money_state:'unknown'},status:'open',approvals:[],evidence:{},
+    report,people:[{label:'Người A',name:'Lan <i>',refs:[]}]};
+  const html = finora.views.accountantCase.render(data,'proof');
+  assert.match(html,/Đề xuất ghép tiền/);
+  assert.match(html,/Chờ kế toán xác nhận/);
+  assert.match(html,/730\.000/);
+  assert.match(html,/tt 2 don &lt;b&gt;/);
+  assert.match(html,/Người A: Lan &lt;i&gt;/);
+  const blocked = {...data,people:[],report:{...report,source:'fallback'}};
+  assert.doesNotMatch(finora.views.accountantCase.render(blocked,'proof'),/Đề xuất ghép tiền|là ai/);
+});
+
+test('an open transfer lets the accountant show which money paid and how to recognise it', () => {
+  const { finora } = accountantFixture();
+  const teachable = {credits:[{ref:'bank_statement:B1',amount_vnd:300000,date:'2026-10-20',text:'goi vang <b>'}],
+    payments:[{ref:'payments:P1',order_id:'ORD-1',amount_vnd:300000,own:true},{ref:'payments:P2',order_id:'ORD-2',amount_vnd:300000,own:false}]};
+  const data = {case:{case_key:'CASE-A',release_id:'R',money_state:'unknown'},status:'open',approvals:[],evidence:{},report:null,teachable};
+  const view = finora.views.accountantCase;
+  assert.match(view.render(data,'proof'),/Tôi đã tìm ra, chỉ cho Finora/);
+  assert.doesNotMatch(view.render({...data,teachable:{}},'proof'),/chỉ cho Finora/);
+  assert.doesNotMatch(view.render({...data,status:'resolved'},'proof'),/chỉ cho Finora/);
+  const form = view.lessonForm(data);
+  assert.match(form,/goi vang &lt;b&gt;/);
+  assert.match(form,/value="payments:P1" checked/);
+  assert.doesNotMatch(form,/value="payments:P2" checked/);
+  assert.match(view.LESSON_SAYS.conflict({existing:{statement:'A <i>'}}),/đính chính/);
 });

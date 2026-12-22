@@ -103,7 +103,7 @@ def test_obsolete_or_incomplete_recovery_pass_needs_a_new_review(review, monkeyp
 
 
 @pytest.mark.parametrize('signed', [False, True])
-def test_old_recovery_receipt_allows_a_new_proposal_without_reusing_signatures(demo, review, monkeypatch, signed):
+def test_old_recovery_receipt_allows_a_new_proposal_without_reusing_signatures(demo, review, monkeypatch, signed, confirm_finding):
     store = InMemoryZoneStore()
     mid, key = 'MCH-018', 'ORD-00047'
     ctx, release = demo[mid]
@@ -114,6 +114,7 @@ def test_old_recovery_receipt_allows_a_new_proposal_without_reusing_signatures(d
         previous.setattr(gate, 'RUBRIC', 'decision-review.v1')
         old = propose(store, ctx, release, key, ScriptedLLM({}), ctx.as_of)
         api.consume_plan_proposed(store, mid, store.outbox(mid, 'ResolutionPlanProposed')[-1])
+        confirm_finding(store, ctx, release, key, principal)
         if signed:
             api.approve(store, mid, principal, key, old.version, release=release)
             assert api.get_case(store, mid, key)['status'] == 'approved'
@@ -194,7 +195,7 @@ def test_incomplete_or_failed_review_cannot_authorize(review, result, monkeypatc
     assert not receipt['checks'] and receipt['reasons']
 
 
-def test_edit_must_be_reviewed_again_and_rejection_remains_possible(demo, review, monkeypatch):
+def test_edit_must_be_reviewed_again_and_rejection_remains_possible(demo, review, monkeypatch, confirm_finding):
     calls = []
 
     def transport(data, questions):
@@ -218,6 +219,7 @@ def test_edit_must_be_reviewed_again_and_rejection_remains_possible(demo, review
     assert calls[1]['narrative']['draft']['message'] == 'Xin đối chiếu'
     assert edited.decision_review['verdict'] == 'block' and edited.version == 2
     assert first.recoverable_vnd == edited.recoverable_vnd == 418460
+    confirm_finding(store, ctx, release, key, principal)
     with pytest.raises(VersionConflict, match='decision review'):
         api.approve(store, mid, principal, key, edited.version)
     api.reject(store, mid, principal, key, edited.version, 'Cần kiểm tra lại')

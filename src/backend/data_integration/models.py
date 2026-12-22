@@ -1,4 +1,4 @@
-"""C01 domain model (L3, see docs/components/c01-data-integration/l3-design.md §3).
+"""C01 domain model (see docs/components/c01-data-integration.md).
 
 Everything here is *observational*: records carry what a source asserted, plus
 lineage. No match status, no financial truth.

@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-# Bật/tắt ba server Finora (database, backend, frontend).
+# Bật/tắt Finora: ứng dụng (API, kèm SQLite) và cổng web.
 #   ./run.sh --start [--refresh]   chạy nền, log ở var/services.log
 #   ./run.sh --stop
-# Đổi cổng bằng FINORA_DB_PORT, FINORA_API_PORT, FINORA_WEB_PORT.
+# Đổi cổng bằng FINORA_API_PORT, FINORA_WEB_PORT.
 set -u
 cd "$(dirname "$0")" || exit 1
 
-DB_PORT=${FINORA_DB_PORT:-8100}
 API_PORT=${FINORA_API_PORT:-8000}
 WEB_PORT=${FINORA_WEB_PORT:-8080}
 LOG=var/services.log
@@ -35,7 +34,7 @@ program() {
 
 start() {
   local port
-  for port in "$DB_PORT" "$API_PORT" "$WEB_PORT"; do
+  for port in "$API_PORT" "$WEB_PORT"; do
     if [ -n "$(listener "$port")" ]; then
       echo "Cổng $port đang có chương trình chạy. Tắt trước: ./run.sh --stop"
       exit 1
@@ -61,7 +60,7 @@ start() {
 
 stop() {
   local port pid name found=0 failed=0
-  for port in "$WEB_PORT" "$API_PORT" "$DB_PORT"; do
+  for port in "$WEB_PORT" "$API_PORT"; do
     for pid in $(listener "$port"); do
       name=$(program "$pid")
       # Chỉ tắt server của Finora (python, node), không đụng chương trình khác đang giữ cổng.

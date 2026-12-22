@@ -1,47 +1,52 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial","actorBkg":"#FFFFFF","actorBorder":"#C07A1E","actorTextColor":"#302520","actorLineColor":"#D8BFA3","signalColor":"#7A4B2A","signalTextColor":"#302520","labelBoxBkgColor":"#E0561B","labelBoxBorderColor":"#8F3209","labelTextColor":"#FFFFFF","loopTextColor":"#8F3209","noteBkgColor":"#FFF4DE","noteBorderColor":"#E0A458","noteTextColor":"#302520","sequenceNumberColor":"#FFFFFF"},"sequence":{"mirrorActors":false,"actorFontSize":21,"messageFontSize":20,"noteFontSize":19,"actorFontWeight":700,"width":190,"height":62,"actorMargin":62,"messageMargin":32,"boxMargin":9,"boxTextMargin":6,"noteMargin":10,"diagramMarginX":16,"diagramMarginY":12,"wrap":true,"wrapPadding":8}}}%%
 sequenceDiagram
- actor U as Chủ doanh nghiệp
+ autonumber
+ actor O as Chủ doanh nghiệp
+ actor K as Kế toán
+ box rgb(246,240,232) Ứng dụng
  participant W as Web
- participant A as API và luật
- participant D as Dữ liệu
- participant T as AI
- U->>W: Chọn cửa hàng và kỳ
- W->>A: GET /api/owner/dashboard
- A->>D: Kiểm quyền và đọc bản chốt
- A-->>W: Dòng tiền theo kỳ và khoản còn mở
- U->>W: Xem kênh thu
- par Chỉ số của toàn kỳ quan sát
- W->>A: GET M/channels?view=owner
- A-->>W: Mẫu số, tỷ lệ đúng hạn và tuổi nợ
- and Đề xuất gần nhất
- W->>A: GET M/recommendations?view=owner
- A-->>W: Phương án và so sánh VPBank
+ participant A as API
  end
- opt Khi yêu cầu tính lại qua API
- W->>A: POST M/recommendations/run
- A->>T: Lựa chọn hợp lệ và căn cứ
- T-->>A: Lựa chọn, lý do hoặc lỗi
- A->>A: Kiểm lại, dùng luật khi cần
- A-->>W: Kết quả kèm nguồn
+ box rgb(255,231,194) Luật bằng mã
+ participant L as Policy Engine, Channel Review
  end
- U->>W: Mở Quyền dữ liệu
- W->>A: GET M/consent
- A-->>W: Mục đích, phiên bản và release_id
- U->>W: Cấp một mục đích
- W->>A: POST M/consent · grant
+ box rgb(250,205,184) AI
+ participant M as Bộ đọc hợp đồng
+ end
+ box rgb(246,240,232) Dữ liệu
+ participant D as SQLite
+ end
+ Note over O,D: 1 · Ký bước 2
+ O->>W: Mở Cần duyệt
+ W->>A: GET /api/owner/approvals
+ A-->>W: Phương án, chứng từ<br/>và chữ ký bước 1
+ O->>W: Đồng ý hoặc trả lại kèm lý do
+ W->>A: POST K/approvals/step-2
+ A->>D: Lưu chữ ký đúng phiên bản
+ Note over O,D: 2 · Duyệt bản đọc hợp đồng
+ K->>W: Tải PDF hợp đồng
+ W->>A: POST M/policy/sources
+ A->>M: Đọc chữ, kiểm đoạn thủ tục đã lọc
+ M-->>A: Trích đoạn theo trang, chờ duyệt
+ O->>W: So với bản gốc
+ W->>A: POST M/policy/<br/>sources/{id}/review
+ A->>D: Lưu người duyệt, khác người tải và người sửa
+ A->>L: Bản đã duyệt<br/>mới được trích dẫn
+ Note over O,D: 3 · Xem lại kênh thu bằng luật
+ O->>W: Mở Cải tiến vận hành
+ W->>A: GET M/recommendations<br/>?view=owner
+ A->>L: Tính phí, ngày tiền<br/>về và lỗi lặp lại
+ L-->>A: Giữ, sửa quy trình<br/>hoặc đổi, kèm số liệu
+ A-->>W: Lựa chọn hợp lệ,<br/>source = rules
+ O->>W: Chọn hướng xử lý
+ W->>A: POST M/strategy/select
+ A->>D: Lưu lựa chọn, không tự đổi kênh
+ Note over O,D: 4 · Đồng ý chia sẻ dữ liệu
+ O->>W: Cấp quyền một mục đích
+ W->>A: POST M/consent (grant)
  A->>D: Lưu người cấp và phiên bản
- W->>A: GET M/consent
- U->>W: Xem phạm vi dữ liệu
  W->>A: POST M/consent/preview
- A->>D: Kiểm quyền, mục đích và bản chốt
- alt Chưa cấp hoặc đã rút
- A-->>W: 403 consent_required
- else Phiên bản không còn đúng
- A-->>W: 409 stale_version
- else Đúng quyền và dữ liệu
- A-->>W: 200 · Chỉ tên trường, shared=false
- end
- U->>W: Thu hồi quyền
- W->>A: POST M/consent · revoke
- A->>D: Lưu lịch sử và tăng phiên bản
- A-->>W: Ẩn nút xem phạm vi sau khi tải lại
- Note over W,A: Gọi lại preview sau khi rút trả 403
+ A-->>W: Chỉ tên trường, shared = false
+ O->>W: Rút quyền
+ W->>A: POST M/consent (revoke)
+ Note over W,A: Sau khi rút, gọi lại<br/>preview trả 403

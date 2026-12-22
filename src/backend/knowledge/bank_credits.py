@@ -145,10 +145,11 @@ def classify_credit(store, ctx, release, principal, statement_id, body):
             continue
         payload = dict(merchant_id=mid, statement_id=statement_id, source=body['source'],
                        confirmed_by=principal.name, actor=principal.account_id, release_id=release.release_id)
-        receipt = store.put('Z11', KIND, mid, identity, payload, 'knowledge', expected_version=version,
-                            expected_release_id=release.release_id)
-        record_audit(store, mid, principal, 'bank_credit_classified', statement_id,
-                     dict(source=body['source'], version=receipt['version'], release_id=release.release_id))
+        with store.transaction(mid):
+            receipt = store.put('Z11', KIND, mid, identity, payload, 'knowledge', expected_version=version,
+                                expected_release_id=release.release_id)
+            record_audit(store, mid, principal, 'bank_credit_classified', statement_id,
+                         dict(source=body['source'], version=receipt['version'], release_id=release.release_id))
         return dict(merchant_id=mid, statement_id=statement_id, release_id=release.release_id,
                     version=receipt['version'], source=body['source'])
     raise KeyError('no editable credit')

@@ -148,7 +148,7 @@
           <div class="si-row"><p>${info.count} dòng · ${mapped.length} cột đã ghép${info.saved ? ' · Đã nhớ mẫu' : ''}</p>
           <button data-si="suggest" class="text-btn">${ic('spark')} AI gợi ý cột</button></div>
           <small>Chỉ dùng gợi ý AI nếu tiêu đề cột không chứa thông tin riêng tư. Chỉ gửi tên cột chưa ghép để kiểm tra.</small>
-          ${info.guard ? `<p>${info.guard==='pass' ? 'Source Mapping Quality Gate đã duyệt gợi ý. Hãy kiểm tra các cột có dấu AI.' : 'Source Mapping Quality Gate chưa duyệt gợi ý. Hãy ghép thủ công.'}</p>` : ''}
+          ${info.guard ? `<p>${info.guard==='pass' ? 'Gợi ý của AI đã qua kiểm tra. Hãy kiểm tra các cột có dấu AI.' : 'Gợi ý của AI chưa qua kiểm tra. Hãy ghép thủ công.'}</p>` : ''}
           <details ${!i || missing.length ? 'open':''}><summary>${missing.length ? 'Còn thiếu ' + missing.length + ' cột bắt buộc' : 'Kiểm tra cách ghép cột'}</summary>
             <div class="si-grid">${info.fields.filter(f=>f.required||mapped.includes(f.key)).map(f=>field(f,file,info)).join('')}</div>
             <details><summary>Ghép thêm cột tùy chọn</summary><div class="si-grid">${info.fields.filter(f=>!f.required&&!mapped.includes(f.key)).map(f=>field(f,file,info)).join('')}</div></details>

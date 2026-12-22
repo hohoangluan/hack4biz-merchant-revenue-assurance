@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 from backend.governance import agreements, policy_sources
-from backend.policy_agent.library import citations
 from backend.governance.authz import require
-from backend.policy_agent.service import affected_cases, explain_policy, resolve_policy
 from backend.policy_catalog.documents import extract
+from backend.policy_engine.service import affected_cases, resolve_policy
+from backend.policy_intake.library import citations
 from backend.shared_state.errors import VersionConflict
 
 from . import HttpError, Route
@@ -25,27 +25,15 @@ def routes(api) -> list[Route]:
                 raise HttpError(404, 'not found') from exc
             except ValueError as exc:
                 raise HttpError(400, 'invalid input') from exc
-        handle.model_work = handler in (explain, preview)
+        handle.model_work = handler is preview
         return handle
 
-    def details(mid, key, *, principal, body, explain=False):
+    def details(mid, key, *, principal, body):
         if body:
             raise HttpError(400, 'case and terms are server-bound')
         ctx, release = api.binding(mid)
         rows = agreements.records(store, mid)
-        if explain:
-            result = explain_policy(ctx, release, key, amendments=rows, llm=api.workflow.llm)
-            latest = agreements.records(store, mid)
-            stamp = agreements.binding(result, rows)
-            if (api.binding(mid)[1].release_id != release.release_id or
-                    agreements.binding(result, latest) != stamp):
-                raise VersionConflict('contract changed during explanation')
-            rows = latest
-        else:
-            result = resolve_policy(ctx, release, key, amendments=rows)
-            result.update(source='records', summary=result['fallback_summary'], guard=None)
-        # Never hand provider traces or prompt data to the browser.
-        result.pop('trace', None)
+        result = resolve_policy(ctx, release, key, amendments=rows)
         contracts = {contract['contract_id'] for contract in result['contracts']}
         codes = {path['code'] for path in result['resolution_paths']}
         visible = [agreements.view(row, principal, release_id=release.release_id) for row in rows if row['contract_id'] in contracts
@@ -55,9 +43,6 @@ def routes(api) -> list[Route]:
         return dict(result, policy_citations=linked, amendments=visible, can_propose_amendment=principal.explicit and agreements.can_propose(result),
                     can_review_source=principal.explicit and agreements.can_review_source(result),
                     references=[r for r in agreements.references(store, mid) if r['contract_id'] in contracts])
-
-    def explain(*args, **kwargs):
-        return details(*args, **kwargs, explain=True)
 
     def submit(mid, key, *, principal, body):
         ctx, release = api.binding(mid)
@@ -96,6 +81,5 @@ def routes(api) -> list[Route]:
 
     case = r'/api/merchants/([^/]+)/cases/([^/]+)/policy'
     pending = r'/api/merchants/([^/]+)/policy/amendments'
-    return [('GET', case, secured(details)), ('POST', case + '/explain', secured(explain)),
-            ('POST', case + '/amendments', secured(submit)), ('GET', pending, secured(history)),
+    return [('GET', case, secured(details)), ('POST', case + '/amendments', secured(submit)), ('GET', pending, secured(history)),
             ('POST', pending + '/([^/]+)/decision', secured(decide)), ('POST', case + '/extract', secured(preview))]

@@ -59,7 +59,7 @@ function caseRow(row) {
   const value = row.money_state === 'books_only' && row.amount_at_stake_vnd == null ? 'Lệch sổ' : Number.isSafeInteger(row.amount_at_stake_vnd) ? money(row.amount_at_stake_vnd) : 'Chưa rõ';
   return `<button type="button" class="row" data-action="case:${esc(row.case_key)}">
     ${iconBox(...toneIcon(row))}<span class="row-copy"><strong>${esc(row.title)}</strong><small>${caption}</small></span>
-    <span class="row-meta"><span class="row-amount num">${value}</span>${pill(step, phase === 'owner' ? 'warn' : phase !== 'todo' ? 'neutral' : row.status === 'awaiting_approval' ? 'info' : 'good')}</span>${ic('chev')}
+    <span class="row-meta"><span class="row-amount num">${value}</span>${pill(step, phase === 'owner' ? 'warn' : phase !== 'todo' ? 'neutral' : ['awaiting_confirmation', 'awaiting_approval'].includes(row.status) ? 'info' : 'good')}</span>${ic('chev')}
   </button>`;
 }
 

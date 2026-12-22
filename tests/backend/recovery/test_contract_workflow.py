@@ -11,7 +11,7 @@ from backend.api.routes.policy import routes
 from backend.governance import agreements, decision_review
 from backend.governance.identity import Principal
 from backend.investigation.api import get_report, run_investigation
-from backend.investigation.policy_agent import query_recovery_policy, resolve_policy
+from backend.policy_engine.service import query_recovery_policy, resolve_policy
 from backend.recovery.api import propose, revise
 from backend.resolution import api as resolution
 from backend.resolution.lifecycle import InvalidTransition
@@ -37,7 +37,7 @@ def contract(demo, monkeypatch):
     return InMemoryZoneStore(), ctx, release, result, terms
 
 
-def test_fee_claim_excludes_penalty_and_other_merchants_contract(contract):
+def test_fee_claim_excludes_penalty_and_other_merchants_contract(contract, agree_window):
     from pathlib import Path
     from backend.api.pipeline import run_pipeline
 
@@ -54,6 +54,7 @@ def test_fee_claim_excludes_penalty_and_other_merchants_contract(contract):
     actor = Principal('maker', 'Kế toán', {mid: 'accountant'})
     with pytest.raises(ValueError):
         agreements.submit(store, mid, actor, answer, dict(body, release_id=release.release_id))
+    agree_window(store, ctx, release, key, 'FEE_OVERCHARGE')
     draft = propose(store, ctx, release, key, None, ctx.as_of, dataset=dataset)
     assert draft.action_kind == 'claim' and draft.recoverable_vnd == 4_000
     for text in (draft.rationale, draft.draft_package['body']):
@@ -93,7 +94,7 @@ def test_confirmed_note_rechecked_on_approved_amendment_only(contract):
 def test_amendment_requires_independent_review_and_keeps_ledger(contract):
     store, ctx, release, answer, body = contract
     workflow = SimpleNamespace(store=store, llm=None)
-    get, explain, submit, history, decide, _ = [r[-1] for r in routes(SimpleNamespace(
+    get, submit, history, decide, _ = [r[-1] for r in routes(SimpleNamespace(
         binding=lambda mid: (ctx, release), workflow=workflow))]
     case = (MID, KEY)
     assert get(case, {}, {}, AUTHOR)['can_propose_amendment']
@@ -131,7 +132,6 @@ def test_amendment_requires_independent_review_and_keeps_ledger(contract):
     for summary in report.explanation.values():
         assert '08/10/2026' in summary and '7 ngày làm việc' in summary and 'bàn giao' in summary
         assert 'Chưa xác minh hạn' not in summary
-    assert 'trace' not in explain(case, {}, {}, AUTHOR)
     draft = propose(store, ctx, release, KEY, None, ctx.as_of)
     assert draft.action_kind == 'request_data' and not draft.recoverable_vnd
     assert 'bàn giao' in draft.draft_package['body'] and '08/10/2026' in draft.rationale
@@ -221,7 +221,7 @@ def test_pending_amendment_cannot_follow_a_new_release_without_a_new_scope_revie
     first = agreements.submit(store, MID, AUTHOR, answer, body)
     active = replace(release, release_id='NEW-RELEASE')
     api = SimpleNamespace(binding=lambda _: (ctx, active), workflow=SimpleNamespace(store=store, llm=None))
-    _, _, submit, history, decide, _ = [route[-1] for route in routes(api)]
+    _, submit, history, decide, _ = [route[-1] for route in routes(api)]
     key = first['agreement_id']
     assert history((MID,), {}, {}, OWNER)['amendments'][0]['stale_scope']
     with pytest.raises(VersionConflict):
@@ -301,7 +301,7 @@ def test_expired_window_allows_only_approved_exception_inquiry(contract):
     assert 'ngoại lệ' in draft.draft_package['body']
 
 
-def test_open_window_binds_contact_checklist_and_clause(contract):
+def test_open_window_binds_contact_checklist_and_clause(contract, confirm_finding):
     store, ctx, release, answer, body = contract
     body.update(penalty_basis='delivery', deadline_days=90, day_type='calendar',
                 excerpt='Đối chiếu ngày giao hàng trong chín mươi ngày sau bảng kê.')
@@ -317,6 +317,7 @@ def test_open_window_binds_contact_checklist_and_clause(contract):
     resolution.sync_cases(store, release)
     assert next(r for r in resolution.queue(store, MID) if r['case_ref']['case_key'] == KEY)['deadline'] == '2026-12-28'
     assert p.action_kind == 'claim' and p.recoverable_vnd > 0
+    confirm_finding(store, ctx, release, KEY, AUTHOR)
     resolution.approve(store, MID, AUTHOR, KEY, p.version, release=release)
     if p.approval_requirement['approvers_required'] == 2:
         resolution.approve(store, MID, OWNER, KEY, p.version, release=release)
@@ -343,7 +344,7 @@ def test_partial_penalty_terms_only_request_missing_evidence(contract, terms, ex
     payload = store.get('Z5', 'proposal', MID, KEY)
     assert draft.action_kind == 'request_data' and draft.recoverable_vnd == 0 and draft.amount_basis == 'none'
     assert draft.valid_actions == ['request_evidence'] and 'verify_penalty' in draft.preconditions
-    assert draft.recheck_on == ctx.as_of.date().isoformat()
+    assert draft.recheck_on == '2026-12-03'  # The working day after the cut-off, never the cut-off itself.
     assert not payload['obligation_ids'] and payload['handoff_mode'] == 'do_elsewhere'
     assert 'settlement_lines:STL-00513-006' in payload['evidence_refs']
     assert all(term in draft.draft_package['body'] for term in expected)

@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pendingCheck } from '../../src/frontend/public/js/views/owner-adviser.js';
 import { prevention, trialPlan } from '../../src/frontend/public/js/views/owner-channels.js';
 import { improvements } from '../../src/frontend/public/js/views/owner-improvement.js';
 import { channelBoard } from '../../src/frontend/public/js/components/recommendation-board.js';
@@ -63,7 +62,7 @@ test('both roles show every reviewed issue once, including new causes and other 
   metric.rails.push(other);
   const make = (group,cause,key) => {
     const focus = {method:group.method,partner:group.partner};
-    return {channel:'WEB',source:'ai',decision:'process_change',focus_segment:focus,
+    return {channel:'WEB',source:'rules',rule_version:'v1',decision:'process_change',focus_segment:focus,
       process_trial:{...focus,...cause,total:group.metrics.order_count.value,recommended:true},
       verified_plan:{...focus,...approved,channel:'WEB',code:cause.code,current_title:'Hiện tại '+key,
         title:'Xử lý '+key,owner:'Hành động '+key,impact:'Lợi ích '+key,measure:'Cách đo '+key},
@@ -110,10 +109,10 @@ test('both roles show every reviewed issue once, including new causes and other 
   for (const html of [view(),view('plan'),accountant()]) assert.doesNotMatch(html,/data-verified-plan/);
 });
 
-test('owner prioritizes signed-in accountant suggestions without duplicating the AI card or exposing internal steps',()=>{
+test('owner prioritizes signed-in accountant suggestions without duplicating the card or exposing internal steps',()=>{
   const {metric,item,rail,signal} = channelData();
   const focus = {method:rail.method,partner:rail.partner};
-  const build = (cause,title) => ({channel:'WEB',source:'ai',decision:'process_change',focus_segment:focus,
+  const build = (cause,title) => ({channel:'WEB',source:'rules',rule_version:'v1',decision:'process_change',focus_segment:focus,
     process_trial:{...focus,...cause,total:8,recommended:true},
     verified_plan:{...focus,...approved,channel:'WEB',code:cause.code,title,
       owner:'Quy tắc cho cửa hàng',accountant:'Hướng dẫn ghép phí riêng',impact:'Tác động',measure:'Đo lại'}});
@@ -123,8 +122,8 @@ test('owner prioritizes signed-in accountant suggestions without duplicating the
   Object.assign(item,build(signal,'Giao hàng'),{issue_plans:[child]});
   const candidate = {id:'reviewed',channel:'WEB',...focus,code:book.code,decision:'process_change',
     sent:{author_name:'Mai <b>',at:'2026-12-20T00:00:00Z',note:'Thử <img> & xem',seen_at:null}};
-  const view = (entry,preview=false)=>prevention({channels:[metric]},
-    {items:[item],version:1,suggestions:[entry],preview},'WEB','Store');
+  const view = entry=>prevention({channels:[metric]},
+    {items:[item],version:1,suggestions:[entry]},'WEB','Store');
   const before = view({...candidate,sent:null});
   assert.match(before,/Dòng tiền cần lưu ý[\s\S]*<details class="od-section od-books">/);
   const sent = view(candidate);
@@ -133,7 +132,6 @@ test('owner prioritizes signed-in accountant suggestions without duplicating the
   assert.match(sent,/data-suggest-seen="reviewed"/);
   assert.equal(sent.match(/data-plan-code="STALE_FEE_SCHEDULE"/g).length,1);
   assert.doesNotMatch(sent,/Hướng dẫn ghép phí riêng|<img>/);
-  assert.doesNotMatch(view(candidate,true),/data-suggested-by|data-suggest-seen/);
   for (const patch of [{channel:'POS'},{code:'OTHER'},{method:'CASH'},{partner:'MOMO'},{decision:'keep'}])
     assert.doesNotMatch(view({...candidate,...patch}),/data-suggested-by|data-suggest-seen/);
   candidate.sent.seen_at = '2026-12-20T00:04:00Z';
@@ -152,7 +150,7 @@ test('fee evidence requires a complete same-order comparison for the approved pa
     from_fee_vnd:4000,to_fee_vnd:5500,pricing_basis:'same_orders_contract_replay',source:'Hợp đồng <mẫu>'};
   const plan = {...approved,...focus,code:item.process_trial.code,channel:item.channel,title:'Tiêu đề',
     owner:'Nội dung',impact:'Kết quả',measure:'Đo hiệu quả',fee_comparison:fee};
-  Object.assign(item,{source:'ai',decision:'process_change',focus_segment:focus,verified_plan:plan,metrics:rail.metrics});
+  Object.assign(item,{source:'rules',rule_version:'v1',decision:'process_change',focus_segment:focus,verified_plan:plan,metrics:rail.metrics});
   item.process_trial.recommended=true;
   for (const html of [view(),view('plan'),channelBoard(item,'Website')]) {
     assert.match(html,/data-plan-fees>Phí cho cùng 8 đơn · OnePay <span class="rb-sum">4.000 ₫<\/span> → OTHER <span class="rb-sum">5.500 ₫<\/span> · Hợp đồng &lt;mẫu&gt; · Trước chi phí chuyển đổi/);
@@ -169,26 +167,26 @@ test('only the approved plan for this cause can supply the proposal, benefit and
   const plan = {...approved,channel:'WEB',method:'CARD',partner:'ONEPAY',code:'SHIPPING_OMITTED',
     title:'So phí giao hàng trước khi chốt lô',owner:'Đánh dấu dòng chênh lệch <img>.',
     impact:'Hạn chế thiếu phí vận chuyển.',measure:'Đo số lô sai trước và sau.'};
-  Object.assign(item,{source:'ai',decision:'process_change',focus_segment:{method:'CARD',partner:'ONEPAY'},
-    verified_plan:plan,plan_vi:{owner:'Chưa kiểm chứng'}});
+  Object.assign(item,{source:'rules',rule_version:'v1',decision:'process_change',focus_segment:{method:'CARD',partner:'ONEPAY'},
+    verified_plan:plan});
   item.process_trial.recommended=true;
-  assert.match(view(),/Đề xuất AI[\s\S]*So phí giao hàng trước khi chốt lô[\s\S]*Đánh dấu dòng chênh lệch &lt;img&gt;[\s\S]*Hạn chế thiếu phí vận chuyển/);
-  assert.doesNotMatch(view(),/Chưa kiểm chứng|<img>|Ngăn bỏ sót phí giao hàng/);
+  assert.match(view(),/Đề xuất theo quy tắc[\s\S]*So phí giao hàng trước khi chốt lô[\s\S]*Đánh dấu dòng chênh lệch &lt;img&gt;[\s\S]*Hạn chế thiếu phí vận chuyển/);
+  assert.doesNotMatch(view(),/<img>|Ngăn bỏ sót phí giao hàng/);
   assert.match(view(),/Đo số lô sai trước và sau/);
   assert.match(view('plan'),/Đo số lô sai trước và sau/);
-  assert.match(view('plan'),/oc-drivers[\s\S]*Improve and Prevent Quality Gate/);
-  assert.doesNotMatch(view(),/Quality Gate/);
+  assert.match(view('plan'),/oc-drivers[\s\S]*Đề xuất theo quy tắc · Số liệu từ đối soát/);
+  assert.doesNotMatch(view('plan'),/Quality Gate|Đề xuất AI/);
   assert.match(view('plan'),/data-copy-request="[^"]*Đo số lô sai trước và sau/);
   for (const patch of [{code:'FEE_OVERCHARGE'},{partner:'OTHER'},{method:'TRANSFER'},{channel:'POS'},{impact:''},
     ...Object.keys(approved).map(key => ({[key]:' '}))]) {
     item.verified_plan={...plan,...patch};
-    assert.doesNotMatch(view(),/Đề xuất AI|So phí giao hàng trước khi chốt lô|Đánh dấu dòng/);
-    assert.match(view(),/Chưa có đề xuất đã duyệt/);
-    assert.doesNotMatch(view('plan'),/theo quy tắc|Ngăn bỏ sót phí giao hàng|data-copy-request|data-verified-plan|Quality Gate/);
+    assert.doesNotMatch(view(),/Đề xuất theo quy tắc|So phí giao hàng trước khi chốt lô|Đánh dấu dòng/);
+    assert.match(view(),/Chưa có đề xuất/);
+    assert.doesNotMatch(view('plan'),/Theo quy tắc|theo quy tắc|Ngăn bỏ sót phí giao hàng|data-copy-request|data-verified-plan|Quality Gate/);
   }
   item.verified_plan=plan;
   rail.causes[0].amount_vnd++;
-  assert.doesNotMatch(view(),/Đề xuất AI/);
+  assert.doesNotMatch(view(),/Đề xuất theo quy tắc/);
 });
 
 test('a reviewed title can carry either figure without duplicating or removing the other group evidence',()=>{
@@ -197,7 +195,7 @@ test('a reviewed title can carry either figure without duplicating or removing t
   rail.metrics.sales_revenue_vnd={value:1947000};
   const plan = {...approved,...focus,channel:'WEB',code:item.process_trial.code,title:'Giải pháp',
     owner:'Lời đề xuất',impact:'Tác động',measure:'Đo lại'};
-  Object.assign(item,{source:'ai',decision:'process_change',focus_segment:focus,verified_plan:plan,metrics:rail.metrics});
+  Object.assign(item,{source:'rules',rule_version:'v1',decision:'process_change',focus_segment:focus,verified_plan:plan,metrics:rail.metrics});
   item.process_trial.recommended=true;
   for (const sum of ['70.000 đ','70.000 ₫','70000 đồng','70 000đ']) {
     plan.current_title = `OnePay thiếu ${sum} phí giao hàng ở 2/8 đơn`;
@@ -236,7 +234,7 @@ test('both roles separate the exact issue, scoped accounting evidence, reviewed 
     title:'Đối chiếu các khoản hoàn',owner:'So sánh các khoản hoàn với sổ.',
     impact:'Điều chỉnh 278.000 đ doanh thu ghi dư.',comparison:'Sổ phản ánh đúng tiền hoàn, số dư ngân hàng giữ nguyên.',
     tradeoff:'Ghi nhận hai lần có thể làm giảm doanh thu sai.',measure:'Đếm khoản hoàn chưa ghi sổ.'};
-  Object.assign(item,{source:'ai',decision:'process_change',focus_segment:focus,verified_plan:plan,
+  Object.assign(item,{source:'rules',rule_version:'v1',decision:'process_change',focus_segment:focus,verified_plan:plan,
     process_trial:{...signal,...focus,total:8,recommended:true}});
   for (const html of [view(),view('plan'),channelBoard(item,'Website')]) {
     const current = html.match(/data-plan-current>([\s\S]*?)<\/div>/)[1];
@@ -263,7 +261,7 @@ test('only a scoped, catalog-backed VPBank alternative gets an official source l
   const plan = {...approved,...focus,channel:'WEB',code:item.process_trial.code,title:'Duyệt từng lô',
     owner:'Đối chiếu các khoản thiếu.',impact:'Giảm sai lệch.',measure:'Đếm số lô còn sai.',
     vpbank:'MerchantQR áp dụng cho nhóm QR khác. <a href="https://example.com/">Xem</a>',vpbank_reference:ref};
-  Object.assign(item,{source:'ai',decision:'process_change',focus_segment:focus,verified_plan:plan});
+  Object.assign(item,{source:'rules',rule_version:'v1',decision:'process_change',focus_segment:focus,verified_plan:plan});
   item.process_trial.recommended=true;
   const pages = () => [view(),view('plan'),channelBoard(item,'Website')];
   for (const html of pages()) {
@@ -284,35 +282,34 @@ test('only a scoped, catalog-backed VPBank alternative gets an official source l
   for (const html of pages()) assert.doesNotMatch(html,/data-plan-vpbank/);
 });
 
-test('fallback and keep preserve the observations without selecting or authoring a process change',()=>{
+test('unsourced and keep results preserve the observations without selecting or authoring a process change',()=>{
   const {item,view} = channelData();
   item.source = 'fallback';
   item.decision = null;
   item.process_trial.recommended = false;
-  item.plan_vi = {title:'Nội dung bị chặn'};
   item.approved_rationale = 'Nội dung bị chặn';
   const html = view('plan');
-  assert.match(html,/70.000 ₫ ở 2\/8 đơn[\s\S]*Chưa có đề xuất đã duyệt/);
+  assert.match(html,/70.000 ₫ ở 2\/8 đơn[\s\S]*Chưa có đề xuất/);
   assert.match(html,/name="decision"[\s\S]*value="process_change"/);
-  assert.doesNotMatch(html,/Nội dung bị chặn|Đề xuất AI|data-copy-request|value="process_change" selected|Ngăn bỏ sót/);
-  item.source='ai';
+  assert.doesNotMatch(html,/Nội dung bị chặn|Đề xuất theo quy tắc|data-copy-request|value="process_change" selected|Ngăn bỏ sót/);
+  item.source='rules';
   item.decision='keep';
   item.focus_segment={method:'CARD',partner:'ONEPAY'};
   item.approved_rationale='Chưa đủ số liệu để đổi cách thu.';
+  Object.assign(item,{rule_version:'v1',channel_decision:'keep',
+    keep_review:{weak_point:'Còn thiếu phí giao hàng.',action:'Hỏi OnePay.',condition:'Tiền về đủ.',...item.focus_segment}});
+  assert.match(view('plan'),/Giữ có điều kiện[\s\S]*Chưa đủ số liệu để đổi cách thu/);
   for (const page of [view(),view('plan')]) {
-    assert.match(page,/Giữ cách thu hiện tại[\s\S]*Chưa đủ số liệu để đổi cách thu/);
+    assert.match(page,/Giữ có điều kiện[\s\S]*Còn thiếu phí giao hàng/);
     assert.doesNotMatch(page,/Nội dung bị chặn|value="process_change" selected|data-copy-request|Ngăn bỏ sót/);
   }
-  item.focus_segment={method:'CASH',partner:'CASH'};
-  assert.doesNotMatch(view().split('</section>')[0],/Chưa đủ số liệu để đổi cách thu/);
-  assert.match(view(),/Tiền mặt[\s\S]*Chưa đủ số liệu để đổi cách thu/);
 });
 
 test('exact approved scope leads the overview and stays isolated from other causes, fees and manual decisions',()=>{
   const {item,rail,signal,metric,view} = channelData();
   const plan = {...approved,channel:'WEB',method:'CARD',partner:'ONEPAY',code:'SHIPPING_OMITTED',title:'Tiêu đề duyệt',
     owner:'Nội dung duyệt',impact:'Lợi ích duyệt',measure:'Phép đo duyệt'};
-  Object.assign(item,{source:'ai',decision:'process_change',focus_segment:{method:'CARD',partner:'ONEPAY'},
+  Object.assign(item,{source:'rules',rule_version:'v1',decision:'process_change',focus_segment:{method:'CARD',partner:'ONEPAY'},
     verified_plan:plan,options:['add','process_change','keep']});
   item.process_trial.recommended=true;
   rail.causes.unshift({...signal,code:'FEE_OVERCHARGE',amount_vnd:80000});
@@ -340,7 +337,7 @@ test('a fee comparison is separate from the cause and appears only once per obse
   item.vpbank={channel:'WEB',product:'EcomPay',method:'CARD',partner:'ONEPAY',status:'incomplete',
     sources:['Snapshot'],fee_reference:bankReferences.EcomPay,incumbent_fee_bps:fee};
   rail.causes.push({...signal,code:'FEE_OVERCHARGE',amount_vnd:5400});
-  assert.match(view(),/Chưa có đề xuất đã duyệt/);
+  assert.match(view(),/Chưa có đề xuất/);
   assert.doesNotMatch(view(),/VPBank|17\.653|27\.064|44\.717|vp-strip/);
   const html=view('plan');
   assert.equal(html.match(/oc-cost-comparison/g)?.length,1);
@@ -379,20 +376,7 @@ test('positive eligible scenarios are separate financial comparisons and do not 
   assert.doesNotMatch(view(),/Ngừng một kênh/);
   item.alternatives[1]={...a,decision:'drop'};
   assert.match(view('plan'),/Bổ sung kênh[\s\S]*Ngừng một kênh/);
-  assert.doesNotMatch(view('plan'),/Đề xuất AI|data-verified-plan|data-copy-request/);
-});
-
-test('bank advice stays scoped to verified services and the matching repeated cohort',()=>{
-  const {item,view} = channelData();
-  const bank={channel:'WEB',partner:'ONEPAY',method:'CARD',product:'EcomPay',as_of:'2026-12-07'};
-  item.process_trial.service_check={...bank,question_vi:'Mẫu bảng kê có tách phí giao hàng?'};
-  Object.assign(item,{source:'ai',service_reference:bank,vpbank:bank,vpbank_comparisons:[bank],
-    narrative:{vpbank_note_vi:{source:'ai'}},vpbank_note_vi:'Chưa có báo giá riêng <img>.'});
-  assert.doesNotMatch(view('plan'),/Góc nhìn AI|&lt;img&gt;|tách phí giao hàng|data-plan-vpbank/);
-  assert.doesNotMatch(view(),/Mẫu bảng kê|Góc nhìn AI|<img>/);
-  item.service_reference={...bank,method:'COD'};
-  item.process_trial.service_check={...bank,channel:'POS',question_vi:'Sai phạm vi'};
-  assert.doesNotMatch(view('plan'),/Góc nhìn AI|Sai phạm vi/);
+  assert.doesNotMatch(view('plan'),/Đề xuất theo quy tắc|data-verified-plan|data-copy-request/);
 });
 
 test('overview omits store-wide tables and keeps timing only in the individual channel', () => {
@@ -420,20 +404,16 @@ test('overview omits store-wide tables and keeps timing only in the individual c
   assert.doesNotMatch(html, /NaN|0\/0 đơn|undefined/);
 });
 
-test('owner preference fields preserve command indices and read-only mode omits writes', () => {
+test('owner preference fields preserve command indices and list the open questions', () => {
   const { metrics, recs } = sample();
   const item = recs.items[0];
   item.questions[1].choices.push({ value: null, label: 'Không đặt ưu tiên riêng' });
-  item.questions_for_owner_vi = ['<img src=x>'];
+  item.questions_for_owner = ['<img src=x>'];
   const html = prevention(metrics, recs, item.channel, 'Cửa hàng', 'plan');
   assert.ok(html.indexOf('name="answer-1"') < html.indexOf('name="answer-0"'));
   assert.match(html, /option value="2" selected>Không đặt ưu tiên riêng/);
   assert.match(html, /&lt;img src=x&gt;/);
   assert.doesNotMatch(html, /<img src=x>/);
-  recs.version = null;
-  const readonly = prevention(metrics, recs, item.channel, 'Cửa hàng', 'plan');
-  assert.match(readonly, /chỉ đọc/);
-  assert.doesNotMatch(readonly, /<form/);
 });
 
 test('owner overview and channel plan keep the evidence and discard hypothetical projections', () => {
@@ -473,7 +453,7 @@ test('owner overview and channel plan keep the evidence and discard hypothetical
   assert.match(stale, /Dữ liệu đã thay đổi/);
 });
 
-test('extended tools retain trial tracking and advice without extra fee or sales calculators', () => {
+test('extended tools retain trial tracking without an adviser or extra fee or sales calculators', () => {
   const { metrics, recs } = sample();
   const item = recs.items[0];
   item.metrics = {sales_revenue_vnd:{value:1947000,sample_size:8}};
@@ -485,22 +465,11 @@ test('extended tools retain trial tracking and advice without extra fee or sales
     globalThis.window = {Finora:{config:{extendedTools:true}}};
     const html = prevention(metrics,recs,'','Cửa hàng');
     assert.match(html, /data-strategy-tracking/);
-    assert.match(html, /data-adviser/);
-    assert.doesNotMatch(html, /Tính thử trước|Giả định về phí|Mục tiêu thử|18.915 ₫|\/(fees|growth)"/);
+    assert.doesNotMatch(html, /data-adviser|Tính thử trước|Giả định về phí|Mục tiêu thử|18.915 ₫|\/(fees|growth)"/);
   } finally {
     if (original === undefined) delete globalThis.window;
     else globalThis.window = original;
   }
-});
-
-test('open advice keeps a link to customer money before merchant shortfalls', () => {
-  const { metrics, recs } = sample();
-  assert.equal(pendingCheck(recs,metrics), '');
-  recs.items[0].metrics = { open_shortfall_vnd: {value:100000} };
-  recs.items[1].metrics = { open_excess_vnd: {value:70000} };
-  assert.match(pendingCheck(recs,metrics), /marketplace\/plan[\s\S]*Thu thừa sau phí 70.000 ₫/);
-  recs.items[1].stale = true;
-  assert.match(pendingCheck(recs,metrics), /store\/plan[\s\S]*Còn thiếu 100.000 ₫/);
 });
 
 test('cash stays separate from wallet alternatives with scoped samples and unknown VPBank terms', () => {
@@ -508,7 +477,7 @@ test('cash stays separate from wallet alternatives with scoped samples and unkno
   const item = recs.items[0];
   Object.assign(item, {
     source:'fallback', decision:'keep', channel_decision:'keep', focus_segment:{method:'CASH',partner:'CASH'},
-    metrics:{order_count:{value:9}}, vpbank:null, vpbank_note_vi:'Ghi chú không thuộc tiền mặt',
+    metrics:{order_count:{value:9}}, vpbank:null,
     vpbank_comparisons:[{
       channel:item.channel, method:'EWALLET',partner:'MOMO',order_count:6,product:'MerchantQR',
       comparison:'Chưa xác nhận nhận đúng loại ví.',when_better:'Thử cùng nhóm khách.',
@@ -521,7 +490,7 @@ test('cash stays separate from wallet alternatives with scoped samples and unkno
   assert.match(html, /Phí 1% trên 4 giao dịch/);
   assert.match(html, /Phí và thời gian tiền về của VPBank chưa được xác nhận/);
   assert.match(html, /Thử cùng nhóm khách/);
-  assert.doesNotMatch(html, /Ghi chú không thuộc tiền mặt|undefined|NaN/);
+  assert.doesNotMatch(html, /undefined|NaN/);
 });
 
 function bankPlan(overrides = {}, terms = {}) {
@@ -586,7 +555,7 @@ test('mismatched, indirect or unsourced products cannot present tariffs or offer
   }
 });
 
-test('keeping a channel and testing a process are both visible without inventing an AI plan', () => {
+test('keeping a channel and testing a process are both visible without inventing a plan', () => {
   const { metrics, recs } = sample();
   const item = recs.items[0];
   Object.assign(item, {
@@ -599,9 +568,9 @@ test('keeping a channel and testing a process are both visible without inventing
     },
   });
   const html = prevention(metrics, recs, item.channel, 'Cửa hàng', 'plan');
-  for (const label of ['Giữ cách thu hiện tại','2/8 đơn','2 lô đối soát','70.000 ₫','Chưa có đề xuất đã duyệt'])
+  for (const label of ['Điều chỉnh quy trình','2/8 đơn','2 lô đối soát','70.000 ₫','Chưa có đề xuất'])
     assert.ok(html.includes(label),label);
-  assert.doesNotMatch(html, /<script>|Đề xuất AI|So cột phí|trễ chốt sổ|Ngăn bỏ sót|Đo hiệu quả ở kỳ sau|Giao kế toán|data-review-task/);
+  assert.doesNotMatch(html, /<script>|Đề xuất theo quy tắc|So cột phí|trễ chốt sổ|Ngăn bỏ sót|Đo hiệu quả ở kỳ sau|Giao kế toán|data-review-task/);
 });
 
 test('owner timing never substitutes legacy received-only samples, ambiguous bands or in-transit balances', () => {

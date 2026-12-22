@@ -17,7 +17,7 @@
     !data.proposal?.policy_stale && !data.case.refund_balance?.pending_vnd && data.case.refund_balance?.status !== 'settled' &&
     (!data.proposal?.action_kind || data.proposal.action_kind === 'refund') &&
     data.case.refund_balance?.max_new_request_vnd !== 0 &&
-    !data.proposal?.decision_review?.blocking && !['resolved','approved','no_action','handed_off','sent_simulated','awaiting_response'].includes(data.status)
+    !data.proposal?.decision_review?.blocking && !['awaiting_confirmation','resolved','approved','no_action','handed_off','sent_simulated','awaiting_response'].includes(data.status)
     && !Finora.views.accountantCase.waitsForOwner(data);
   function refundable(o, data) {
     const balance = o?.refund_balance;

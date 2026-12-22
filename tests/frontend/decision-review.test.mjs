@@ -32,7 +32,7 @@ test('Both screens render only the public review, keep audit advisory and leave 
       assert.match(audit, /Chỉ tham khảo/);
       assert.match(audit, action);
       const held = render(review(verdict));
-      assert.match(held, /Recovery Quality Gate/);
+      assert.match(held, /Kiểm tra đầu ra AI/);
       assert.match(held, /Tạm dừng ký/);
       assert.match(held, /&lt;b&gt;bảng kê&lt;\/b&gt; &amp; sao kê/);
       assert.doesNotMatch(held, /private-field|private-check|<b>bảng kê/);

@@ -1,15 +1,13 @@
-"""Build finora-deck-v2.html: inline fonts, images and speaker notes from the overview markdown.
-Usage: python build.py [en|vi|bi ...] [--shots]  (no variant = all three)"""
+"""Build finora-deck-v2.html: inline fonts, images and speaker notes from notes.md.
+Usage: python build.py [--shots]  (English only)"""
 import base64, io, json, re, sys
-import i18n
 from pathlib import Path
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
-FONTS = Path.home() / '.claude/skills/html-deck/template/assets/fonts'
-MD = HERE.parents[2] / 'Finora_Project_Overview_v2.md'
+FONTS = HERE / 'assets/fonts'
+MD = HERE / 'notes.md'
 OUT = HERE / 'finora-deck-v2.html'
-VARIANTS = {'en': ('finora-deck-v2.html', 'shots'), 'vi': ('finora-deck-v2-vi.html', 'shots-vi'), 'bi': ('finora-deck-v2-bi.html', 'shots-bi')}
 
 RANGES = {
  'vietnamese': 'U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB',
@@ -42,14 +40,9 @@ def inline_img(m):
     buf = io.BytesIO(); im.save(buf, 'JPEG', quality=86, optimize=True)
     return 'src="data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode() + '"'
 
-def main(variant='en'):
-    out_name, shots_dir = VARIANTS[variant]
-    OUT = HERE / out_name
+def main():
+    shots_dir = 'shots'
     html = (HERE / 'deck.src.html').read_text(encoding='utf-8')
-    if variant != 'en':
-        html = i18n.transform(html, variant)
-        css = (HERE / f'{variant}.css').read_text(encoding='utf-8') if (HERE / f'{variant}.css').exists() else ''
-        html = html.replace('</head>', f'<style>\n{css}\n</style>\n</head>', 1)
     html = html.replace('/*FONTS*/', fonts_css())
     html = html.replace('/*NOTES*/[]', json.dumps(notes(), ensure_ascii=False))
     html = re.sub(r'src="(assets/[^"]+)"', inline_img, html)
@@ -69,6 +62,4 @@ def main(variant='en'):
             print('js errors:', errs); b.close()
 
 if __name__ == '__main__':
-    which = [a for a in sys.argv[1:] if a in VARIANTS] or list(VARIANTS)
-    for v in which:
-        main(v)
+    main()

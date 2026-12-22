@@ -1,0 +1,3 @@
+﻿payment_id;merchant_id;order_id;channel_code;provider_code;method_code;provider_txn_id;provider_order_ref;initiated_at;completed_at;status;amount_vnd;fee_vnd;net_vnd
+PAY-90001;MCH-018;ORD-90001;WEB;BANK_TRANSFER;TRANSFER;;WEB90001;2026-11-19T09:13:00;;pending;247000;0;247000
+PAY-90002;MCH-018;ORD-90002;WEB;BANK_TRANSFER;TRANSFER;;WEB90002;2026-11-19T10:06:00;;pending;247000;0;247000

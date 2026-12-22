@@ -7,7 +7,7 @@ import io
 from collections import defaultdict
 
 from backend.common.canonical import canonical_json, sha256_hex
-from backend.governance import agreements, approval, decision_review
+from backend.governance import agreements, approval, decision_review, evidence
 from backend.governance.authz import require
 from backend.resolution.lifecycle import CASE_KIND
 from backend.shared_state.errors import VersionConflict
@@ -88,6 +88,7 @@ def _rows(ctx, release, plan, ref):
 def _signers(api, mid, key, principal, plan, state):
     store = api.workflow.store
     agreements.require_current(store, mid, plan)
+    evidence.require_confirmed(store, mid, plan, 'book_adjustment')
     if decision_review.mode() != 'enforce' or decision_review.blocks(plan):
         raise decision_review.ReviewBlocked('Cần đề xuất đã qua Recovery Quality Gate trước khi điều chỉnh.')
     records = approval.list_approvals(store, mid, principal, key, plan['version'])

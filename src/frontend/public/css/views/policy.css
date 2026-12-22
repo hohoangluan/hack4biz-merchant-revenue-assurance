@@ -12,13 +12,11 @@
 .pc-tools .ac-btn { border-radius: 22px; min-height: 38px; padding-inline: 12px; }
 .pc-tools [data-policy-action=add] { color: var(--accent-ink); background: var(--green-bg); border-color: transparent; }
 .pc-tools .ac-btn.pc-reload { color: var(--accent-ink); background: transparent; border: 0; margin-left: auto; }
-.pc-path, .pc-ai, .pc-warning { border-radius: 14px; padding: 14px; }
+.pc-path, .pc-warning { border-radius: 14px; padding: 14px; }
 .pc-path { background: var(--surface); }
-.pc-ai { background: var(--sky-bg); color: var(--sky); }
-.pc-ai small { color: inherit; }
 .pc-warning { background: var(--amber-bg); color: var(--amber); }
 .pc-gap { color: var(--amber); }
-.pc-path p, .pc-ai p, .pc-warning p, .pc-claim p, .pc-claim .pc-gap { margin: 5px 0; }
+.pc-path p, .pc-warning p, .pc-claim p, .pc-claim .pc-gap { margin: 5px 0; }
 .pc-source, .pc-change, .pc-contract { padding-block: 7px; }
 .pc-source { border-left: 2px solid var(--mint); padding: 5px 10px; margin: 5px 0; }
 .pc-claim { padding-block: 11px 6px; }

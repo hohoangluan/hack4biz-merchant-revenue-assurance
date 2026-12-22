@@ -6,6 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from backend.channel_review.api import recommend
+from backend.channel_review.owner import apply_owner_context
 from backend.common.paths import DEFAULT_DATASET
 from backend.data_integration.models import CoverageStatus
 from backend.data_integration.service import ingest_package
@@ -13,8 +15,6 @@ from backend.financial_intelligence.context import EvaluationContext
 from backend.financial_intelligence.engine import evaluate
 from backend.policy_catalog import build_policy
 from backend.presentation.owner import channels, dashboard, recommendations
-from backend.prevention.api import apply_owner_context, recommend
-from backend.agents.fake import ScriptedLLM
 from backend.presentation.owner_position import cash_position, previous_period
 from backend.resolution import api as resolution
 from backend.shared_state.zones import InMemoryZoneStore
@@ -112,7 +112,7 @@ def test_rail_mix_reconciles_to_each_store_and_excludes_transit_and_refunds(demo
     assert data['stores'][0]['sales_mix'] == []
 
 
-def test_method_samples_and_priority_do_not_depend_on_model_choice(demo, monkeypatch, scripted_guard):
+def test_method_samples_and_review_priority_follow_the_figures(demo):
     ctx, release = demo.binding('MCH-018')
     web = next(row for row in channels(release, ctx)['channels'] if row['channel'] == 'WEB')
     card = next(rail for rail in web['rails'] if rail['partner'] == 'ONEPAY')
@@ -122,7 +122,7 @@ def test_method_samples_and_priority_do_not_depend_on_model_choice(demo, monkeyp
     fee = metrics['effective_fee_bps']
     assert (fee['numerator'], fee['denominator'], fee['sample_size']) == (44717, 2152000, 8)
     assert metrics['settlement_business_days']['sample_size'] == 6
-    assert metrics['settlement_business_days']['value'] == 2 and metrics['settlement_business_days_p90']['value'] == 3
+    assert metrics['settlement_business_days']['value'] == 2 and metrics['settlement_business_days_p90']['value'] == 2
     assert card['over_20_vnd'] == 70000
     assert next(rail for rail in web['rails'] if rail['partner'] == 'GHTK')['metrics']['effective_fee_bps']['value'] is None
     with pytest.raises(PermissionError):
@@ -130,20 +130,11 @@ def test_method_samples_and_priority_do_not_depend_on_model_choice(demo, monkeyp
 
     ctx, release = demo.binding('MCH-011')
     for goal in ('reconciliation', 'faster_receipts'):
-        results = []
-        for mode in ('off', 'cached'):
-            monkeypatch.setenv('FINORA_AI_MODE', mode)
-            store = InMemoryZoneStore()
-            apply_owner_context(store, 'MCH-011', {'WEB': {'goal': goal}})
-            choice = dict(type='function', function=dict(name='submit_improvement',
-                          arguments='{"decision":"keep","rationale_vi":"Chưa đủ căn cứ để đổi cách thu."}'))
-            llm = ScriptedLLM({'prevention':[{'tool_calls': [choice]}] * 4})
-            recommend(store, ctx, release, llm)
-            web = next(row for row in recommendations(store, release)['items'] if row['channel'] == 'WEB')
-            assert (web['source'] == 'ai') == (mode == 'cached')
-            results.append(web['review_priorities'])
-        assert results[0] == results[1]
-        checkout = [(task['partner'], task['amount_vnd'], task['affected']) for task in results[0] if task['method'] != 'COD']
+        store = InMemoryZoneStore()
+        apply_owner_context(store, 'MCH-011', {'WEB': {'goal': goal}})
+        rows = recommend(store, ctx, release)
+        web = next(row for row in recommendations(store, release, rows)['items'] if row['channel'] == 'WEB')
+        checkout = [(task['partner'], task['amount_vnd'], task['affected']) for task in web['review_priorities'] if task['method'] != 'COD']
         expected = [('VIETQR', 100000, 1), ('MOMO', 4264, 2)]
         assert checkout == (expected if goal == 'faster_receipts' else expected[::-1])
 

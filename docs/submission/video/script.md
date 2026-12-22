@@ -1,41 +1,35 @@
-# Finora · Ai còn nợ ai?
+# Kịch bản phim demo
 
-Phim trình diễn ứng dụng với dữ liệu mô phỏng của cuộc thi, chốt ngày 02/12/2026 theo giờ Việt Nam. Tài khoản Nguyễn Thu Mai và Lê Hà đại diện hai người khác nhau. Lệnh bàn giao, phiếu xác minh và PDF minh họa đều là mẫu. Không có yêu cầu hoàn thật hay kết nối cổng thanh toán thật.
+Thời lượng 04:14. Phim quay ứng dụng thật trên dữ liệu mô phỏng, chốt 02/12/2026. Bốn tình huống và hai cửa hàng dùng dữ liệu của Ban tổ chức. Ca khó dùng dữ liệu đội tự viết. Có lời đọc tiếng Việt và [phụ đề](finora-demo.srt).
 
-## Cách đối chiếu bản quay
+- **AI thật.** 11/11 câu trả lời của hai Agent trong phim do mô hình tạo, trước khi quay hoặc giữa hai cảnh, trong đó 0 lần phải hỏi lại vì mô hình trả lời chậm hoặc câu trả lời không qua kiểm soát. Phần chờ được cắt, nên phim không cho biết tốc độ của AI. Ở ORD-00373, ORD-00655, màn hình hiện câu theo quy tắc ở phần lời AI bị bộ kiểm chặn hoặc thuộc nhóm nhạy cảm như tiền phạt, và ghi rõ điều đó.
+- **Mô phỏng.** Bàn giao và biên nhận là mẫu. Không có tiền nào được chuyển.
+- **Đối chiếu mã nguồn.** Phim quay từ cây `src/` có mã `54dc8d5c84`, hiện ở cảnh đầu. So với mười ký tự đầu của `git rev-parse HEAD:src` tại commit nộp.
+- **Tự chạy lại.** Bốn tình huống, hai cửa hàng và ca khó ở [README](../../../README.md#testing). Cách đo 14/15 và 12/12 ở [datasets/hard-cases](../../../datasets/hard-cases/README.md).
+- **Quay lại phim.** `python -B scripts/record_demo.py`
 
-Mở `COMMIT.txt` ở gốc bộ hồ sơ và so với mã Git trên phim. Người xem có thể đối chiếu đề xuất với các giao dịch, vận đơn và dòng sao kê bên dưới. Kết quả AI được chuẩn bị trước khi quay. Phim lược thời gian chờ, chuyển giữa hai phiên đăng nhập và có phụ đề. Thời lượng trên phim không dùng để đo hiệu quả AI.
-
-- **Thu trùng** · Mở `?shop=MCH-011&case=ORD-00373#workspace` bằng tài khoản Mai. Phát lại hai giao dịch TXN-000362 và TXN-000363. Xem đề xuất, trạng thái hoàn và ký xác minh cho PAY-000369. Dùng tài khoản Hà ở hộp duyệt. Trên một triệu đồng hoặc đổi sổ đều cần hai người ký. Cả hai lần ký chỉ tạo bàn giao mô phỏng.
-- **Hai khoản thu hộ** · MCH-018, so ORD-00047 đã hết ân hạn với ORD-02186 cần kiểm lại sau ân hạn. Đối chiếu vận đơn, phí và lịch ngày làm việc. Đòi đúng phần thiếu và tránh yêu cầu quá sớm.
-- **Phạt trên sàn** · MCH-011, ORD-00655. Mở dòng STL-00513-006 và đơn hàng. Phân biệt giao khách với bàn giao cho hãng. Nếu thiếu căn cứ chỉ đề nghị cung cấp chứng từ, giá trị yêu cầu thanh toán bằng 0.
-- **Bản chép hợp đồng** · Tải [PDF minh họa](../../examples/policy/contract-mixed-demo.pdf) từ Nguồn dữ liệu → Hợp đồng. Sửa trên từng vùng khi cuộn, xem hai cách đọc, kiểm tra nháp. [Bộ đọc thứ hai](../../quality/second-reader.md) cần được cài trước. Xác nhận bản chép không thay đổi phí hay quyền đòi tiền.
-- **Chủ cửa hàng** · MCH-011, chọn 28 ngày, xem phương án Shopee, giao việc rà soát. Đổi sang MCH-018, xem Website → Thẻ → OnePay. Đối chiếu đề xuất EcomPay cùng phạm vi. Giữ các mục đích sử dụng dữ liệu độc lập.
-- **Hiệu quả** · [Báo cáo bấm giờ](../../quality/ai-time-study.md) đo thao tác khi có sẵn gợi ý và đo riêng độ trễ tạo mới. Bốn tác nhân mô phỏng, chưa khảo sát kế toán thật.
-
-## Lời dẫn và điểm dừng
-
-| Cảnh | Nội dung cần thấy | Lời dẫn |
-|---|---|---|
-| 01 · 01   /   Tiền của khách | Sao kê khớp, vì sao còn nợ khách? | Sao kê khớp đến từng đồng. Vì sao cửa hàng vẫn nợ khách chín trăm ba mươi mốt nghìn đồng? |
-| 02 · MCH-011    /    ORD-00373 | Hai giao dịch thành công cách nhau 3 phút | Cùng Mai, kế toán của cửa hàng, mở lại đơn này trên Finora. Lần đầu khách đã trả đủ. Ba phút sau, cùng một đơn lại báo thanh toán thành công, với một mã giao dịch khác. |
-| 03 · MCH-011    /    VNPAY | 1.862.000 − 931.000 − 0 = 931.000 đ | Hai lần thu cộng lại là một triệu tám trăm sáu mươi hai nghìn đồng. Trừ đi giá trị đơn hàng, khách đã trả thừa đúng một lần. Phí của cổng thanh toán do cửa hàng chịu. |
-| 04 · MCH-011    /    Kế toán | Kiểm tra trước khi ký    ·    TXN-000363 | Nhưng nếu cổng đang xử lý một yêu cầu hoàn thì sao? Mai cần kiểm tra trước khi ký. Trong tình huống mô phỏng này, chị chọn đúng lần thu thừa, rồi ghi lại mã phiếu xác minh. |
-| 05 · MCH-011    /    Chủ cửa hàng | Nguyễn Thu Mai   →   Lê Hà    ·    Chưa chuyển tiền | Dù số tiền dưới một triệu đồng, nghiệp vụ này làm thay đổi sổ. Cần thêm một người duyệt độc lập. Ở tài khoản chủ cửa hàng, Hà kiểm tra lại rồi mới bàn giao. Tiền chưa tự động chuyển đi. |
-| 06 · 02   /   MCH-018    ·    ORD-00047 | J&T    ·    Thu hộ 436.000 đ    ·    Ghi có 0 đ | Tại cửa hàng Organic Góc Bếp, hai đơn cùng chưa thấy tiền về. Có nên đòi cả hai? Với đơn đầu tiên, vận đơn xác nhận hãng đã thu hộ bốn trăm ba mươi sáu nghìn đồng. |
-| 07 · MCH-018    /    ORD-00047 | 436.000 − 17.540 = 418.460 đ    ·    Hết ân hạn 15/09 | Trừ phí vận chuyển, cửa hàng phải nhận bốn trăm mười tám nghìn bốn trăm sáu mươi đồng. Hạn chuyển trả là ngày mười bốn tháng chín. Ngay cả ngày ân hạn cũng đã qua. |
-| 08 · MCH-018    /    Tra soát COD | Xin chứng từ chuyển trả    ·    Chưa ghi nhận thu hồi | Mai yêu cầu hãng cung cấp chứng từ chuyển trả, để đối chiếu với dòng tiền vào ngân hàng. Số tiền tra soát chỉ tính phần sau phí. |
-| 09 · MCH-018    /    ORD-02186 | GHTK    ·    134.000 − 13.010 = 120.990 đ | Đơn thứ hai lại qua giờ chốt vào chiều thứ Bảy. Theo lịch làm việc trong hợp đồng, phải tính từ thứ Hai, ngày hai mươi ba tháng mười một. Bảy ngày làm việc sau mới đến hạn. |
-| 10 · MCH-018    /    ORD-02186 | 02/12 đến hạn    →    03/12 ân hạn    →    04/12 kiểm lại | Ngày chốt dữ liệu mới là mùng hai tháng mười hai. Vẫn còn một ngày ân hạn. Mai hẹn kiểm lại vào ngày mùng bốn, tránh gửi một yêu cầu tra soát quá sớm. |
-| 11 · 03   /   MCH-011    ·    ORD-00655 | Shopee    ·    Phải nhận 146.100 đ    ·    Đã nhận 131.100 đ | Quay lại đơn trên Shopee. Số tiền trên bảng kê khớp với sao kê, nhưng lại thấp hơn hợp đồng mười lăm nghìn đồng. Mở đúng dòng khấu trừ, Mai thấy đây là tiền phạt. |
-| 12 · MCH-011    /    ORD-00655 | Giao khách sớm 20 phút    ·    Yêu cầu thanh toán 0 đ | Khách nhận hàng sớm hai mươi phút. Nhưng nếu sàn tính phạt theo giờ bàn giao cho hãng thì sao? Đơn này thiếu mốc đó. Mai chỉ xin căn cứ tính phạt, chưa yêu cầu trả tiền. |
-| 13 · 04   /   Hợp đồng mẫu | Một hợp đồng liên tục    ·    Sửa từng vùng trên bản điện tử | Muốn kiểm tra điều khoản, Mai tải lên một hợp đồng mẫu có cả trang đánh máy và trang quét. Bên trái là bản gốc. Bên phải, chị cuộn liên tục và chỉnh ngay tại từng vị trí tương ứng. |
-| 14 · Hợp đồng    /    Kiểm tra chéo | Hai bộ đọc khác nhau    ·    Người đối chiếu chọn cách đọc | Ở trang quét, hai bộ nhận dạng đọc khác nhau. Mai nhìn lại ảnh gốc, chọn cách viết đúng và bản nháp tự lưu. Những chỗ liên quan đến tiền và thời hạn phải được xác nhận trước khi chuyển duyệt. |
-| 15 · 05   /   MCH-011    ·    28 ngày | Tiền bán đã về 16.239.675 đ    ·    Tách riêng tiền phải hoàn | Còn chủ cửa hàng thì sao? Trong hai mươi tám ngày, cửa hàng của Hà đã nhận hơn mười sáu triệu đồng tiền bán hàng. Khoản phải hoàn cho khách được tách riêng để chị không nhầm là tiền có thể dùng. |
-| 16 · MCH-011    /    Shopee | 1 trong 11 đơn cần kiểm tra    ·    Giao việc và đặt hạn | Chỉ một trong mười một đơn trên Shopee cần kiểm tra. Hà quyết định giữ kênh bán. Ngay trên khuyến nghị, chị giao kế toán rà khoản phạt, ấn định ngày hoàn thành để theo dõi đến cùng. |
-| 17 · MCH-018    /    Website | OnePay    ·    2 trong 8 đơn    ·    Chênh 70.000 đ | Ở website của Góc Bếp, hai trong tám đơn thanh toán thẻ qua OnePay lệch tổng cộng bảy mươi nghìn đồng. Cùng một lỗi lặp lại ở hai lô. Kỳ tới, kế toán sẽ so phí vận chuyển khách trả với từng dòng bảng kê. |
-| 18 · MCH-018    /    So sánh cùng nhóm | VPBank EcomPay    ·    Cần xác minh phí và lịch tiền về | Với website riêng, Hà có thể so thêm dịch vụ EcomPay của VPBank. Cần báo giá và lịch tiền về cụ thể trước khi kết luận có lợi hơn. Dịch vụ này cũng không thay được cơ chế giữ tiền của sàn. |
-| 19 · Quyền dữ liệu    /    Chủ cửa hàng | Mỗi mục đích đều cần sự đồng ý riêng | Nếu ngân hàng muốn dùng doanh thu đã xác minh để gợi ý dịch vụ, Hà có quyền quyết định riêng. Chưa đồng ý, chị vẫn đối soát bình thường. |
-| 20 · 06   /   Thử nghiệm mô phỏng | 6 hồ sơ    ·    4 tác nhân mô phỏng    ·    24 lượt đúng | Vậy trợ lý có tiết kiệm thời gian không? Trong thử nghiệm với bốn tác nhân mô phỏng, cả hai cách đều cho quyết định đúng. Khi có sẵn gợi ý, thời gian xử lý sáu hồ sơ giảm từ gần bốn mươi ba giây xuống còn khoảng ba mươi mốt giây. |
-| 21 · Thử nghiệm mô phỏng    /    Giới hạn | Giảm 28,3% thời gian thao tác khi gợi ý đã sẵn | Mức giảm là hai mươi tám phẩy ba phần trăm so với tự đọc chứng từ. Nếu phải chờ tạo mới, riêng bước này mất khoảng năm mươi hai giây mỗi hồ sơ. Kết quả còn cần kiểm chứng với kế toán thật. |
-| 22 · Finora    /    Đối soát đa kênh | 931.000 đ    ·    Khoản phải trả lại khách | Sao kê khớp mới là bước đầu. Điều cửa hàng cần biết là ai còn nợ ai, dựa vào chứng từ nào, và ai chịu trách nhiệm xử lý. |
+| Từ | Cảnh | Chữ trên hình | Lời đọc |
+|---|---|---|---|
+| 00:00 | Finora | Trợ lý đối soát doanh thu cho cửa hàng đa kênh | Tiền chưa về chưa chắc đã mất. Sao kê khớp cũng chưa chắc đã xong. Finora chỉ ra ai còn nợ ai, bao nhiêu, và chứng từ nào chứng minh. |
+| 00:10 | MCH-018 · Kế toán Mai | Tiền của khách trước, rồi đến hạn, rồi đến số tiền | Đây là Mai, kế toán cửa hàng Organic Góc Bếp. Finora đã đối chiếu đơn hàng, thanh toán, quyết toán, sao kê và sổ sách, rồi xếp sẵn những việc cần làm trước. |
+| 00:21 | Tiền có rủi ro | ORD-00047 · 436.000 − 17.540 = 418.460 đ · Hết ân hạn 15/09 | Tình huống một. J&T đã thu hộ 436.000 đồng. Trừ phí, cửa hàng phải nhận 418.460 đồng. Hạn trả là mười bốn tháng chín, đến nay tiền vẫn chưa về. |
+| 00:35 | Tiền có rủi ro | Quy tắc tính tiền · AI đọc chứng từ và viết đề nghị | Số tiền và hạn do quy tắc tính. AI đọc chứng từ, nêu giả thuyết và soạn đề nghị. Một mô hình thứ hai kiểm lại lời văn trước khi cho ký. |
+| 00:46 | Tiền có rủi ro | Con người xác nhận nguyên nhân, sau đó mới được ký | Mai xem chứng từ, xác nhận nguyên nhân rồi mới ký được. Dưới một triệu đồng và không sửa sổ thì một chữ ký là đủ. Bước gửi đi trong phim là mô phỏng. |
+| 00:57 | Chưa mất, không đòi | ORD-02186 · 120.990 đ đang về · Kiểm lại 04/12 | Đơn này cũng chưa có tiền, nhưng không được đòi. Khách đặt tối thứ bảy nên tính từ thứ hai. Cộng bảy ngày làm việc và một ngày ân hạn, Finora hẹn kiểm lại ngày bốn tháng mười hai. |
+| 01:09 | Tiền của khách | ORD-00373 · Thu hai lần cách nhau 3 phút · Phải hoàn 931.000 đ | Sang cửa hàng Denim Dust. Sao kê khớp từng đồng, nhưng khách đã bị thu hai lần cách nhau ba phút. Cửa hàng phải hoàn đủ 931.000 đồng, không trừ phí. |
+| 01:20 | Tiền của khách | Kiểm lệnh hoàn đang chờ · Mai ký bước 1 | Trước khi ký, Mai phải kiểm xem cổng thanh toán có lệnh hoàn nào đang chờ không. Hoàn tiền có sửa sổ, nên cần thêm người thứ hai dù số tiền dưới một triệu. |
+| 01:30 | Tiền của khách | Lê Hà, chủ doanh nghiệp, duyệt bước 2 · Tiền không tự chuyển | Lê Hà, chủ doanh nghiệp, xem lại chứng từ và chữ ký của Mai rồi mới duyệt. Finora ghi biên nhận bàn giao, không tự chuyển tiền. |
+| 01:40 | Đội tự chọn | ORD-00655 · Bị trừ 15.000 đ · Yêu cầu trả 0 đ, chỉ xin căn cứ | Đơn Shopee này bị trừ 15.000 đồng vì giao trễ, trong khi khách nhận sớm hai mươi phút. Nhưng còn thiếu giờ bàn giao cho hãng, nên Finora chỉ xin căn cứ, chưa đòi tiền. |
+| 01:51 | Vì sao cần AI | Quy tắc để ngỏ khi số tiền chưa đủ kết luận | Giờ là phần quy tắc không giải được. Khách chuyển 675.000 đồng, đúng bằng một đơn khác. Nhưng khách ghi thanh toán hai đơn. Ghép theo số tiền là ghép nhầm, nên quy tắc để ngỏ. |
+| 02:04 | Vì sao cần AI | ORD-70003 · AI đọc lời khách ghi, đề xuất ghép hai đơn, dẫn nguyên văn | Agent Điều tra đọc lời khách ghi, tìm ra hai đơn có đuôi 07 và 09, cộng lại bằng nhau từng đồng, rồi dẫn chứng từ. Đây vẫn là đề xuất, chờ Mai xác nhận. |
+| 02:15 | Dạy AI một lần | ORD-70092 · Khách ghi “goi vang” · AI để ngỏ, không đoán | Có cách ghi chỉ cửa hàng mới hiểu. Khách ghi gói vàng, trong khi có hai đơn cùng 260.000 đồng. AI không đoán, nó để ngỏ và nói còn thiếu gì. |
+| 02:27 | Dạy AI một lần | Kế toán giải thích bằng lời của mình | Mai chỉ ra khoản tiền, rồi giải thích bằng lời của mình: gói vàng là giao nhanh trong ngày, gói xanh là giao thường. |
+| 02:34 | Dạy AI một lần | Viết lại · Thử lại trên đơn đã giải · Người có tên xác nhận | Finora viết lại thành một ghi nhớ chung, rồi thử lại trên chính đơn này. Ra đúng kết quả của Mai thì mới cho lưu, và Mai xác nhận thì mới được dùng. |
+| 02:44 | Đơn sau AI tự giải | ORD-70094 · Nhớ điều Mai dạy · Vẫn chờ Mai xác nhận | Đơn sau, khách lại ghi gói vàng, và lại có hai đơn cùng 300.000 đồng. Lần này AI nhận ra đơn giao nhanh, dẫn chứng từ của chính đơn này, và chờ Mai xác nhận. |
+| 02:55 | Đo giá trị của AI | 14/15 ca khó · 12/12 đơn sau khi được dạy · 8/8 ca thiếu căn cứ để ngỏ | Đo với AI thật trên ca mô phỏng đội tự viết. Mười lăm ca khó, quy tắc không giải được ca nào, AI giải mười bốn. Được dạy một đơn, AI giải đúng cả mười hai đơn sau. Thiếu căn cứ thì AI để ngỏ. |
+| 03:10 | MCH-011 · Chủ doanh nghiệp | 28 ngày · Đã về 16.239.675 đ · Phải hoàn khách 1.854.000 đ | Chủ doanh nghiệp có màn riêng. Trong hai mươi tám ngày, Denim Dust đã nhận 16.239.675 đồng. Tiền phải hoàn khách được tách ra, không tính là tiền dùng được. |
+| 03:23 | MCH-011 · Kênh bán | Giữ kênh · Hỏi J&T khoản COD thiếu 1.723.585 đ · Sửa phí MoMo ghi sai | Khuyến nghị kênh do quy tắc tính, không gọi AI. Với Denim Dust: giữ kênh, hỏi J&T khoản thu hộ 1.723.585 đồng đã quá hạn, và sửa biểu phí MoMo ghi sai ở hai trong bảy đơn. |
+| 03:37 | MCH-018 · Kênh bán | OnePay bỏ sót phí giao hàng ở 2/8 đơn · Thiếu 70.000 đ | Với Góc Bếp, OnePay bỏ sót phí giao hàng ở hai trong tám đơn. Lỗi nhỏ, nhưng lặp lại. Chủ được đề nghị sửa quy trình đối soát trước khi nghĩ đến đổi nhà cung cấp. |
+| 03:48 | MCH-018 · So với VPBank | VPBank EcomPay · Nêu mức cần vượt, không đoán phí | VPBank EcomPay được đặt cạnh để so. Khi chưa có báo giá, Finora nêu mức phí cần vượt và câu cần hỏi, không tự nói bên nào rẻ hơn. |
+| 03:59 | Quyền dữ liệu | Mỗi mục đích cần một lần đồng ý riêng, thu hồi được | Doanh thu đã xác minh chỉ được dùng cho mục đích chủ cửa hàng đồng ý. Không đồng ý thì vẫn đối soát bình thường. |
+| 04:05 | Finora | README → Testing để tự chạy lại từng ca | Quy tắc tính tiền, AI đọc và giải thích, con người quyết định. Mọi ca trong phim đều có bước thử lại trong README. |

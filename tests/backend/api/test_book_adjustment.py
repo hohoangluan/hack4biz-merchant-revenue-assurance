@@ -19,6 +19,11 @@ def _path(key):
     return f'/api/merchants/{MID}/cases/{key}/book-adjustment'
 
 
+@pytest.fixture(autouse=True)
+def review(confirm_finding, stack):
+    stack.confirm = confirm_finding
+
+
 def _proposal(stack, monkeypatch, key=COMMISSION, *, signed=True, mode='enforce'):
     api = stack.api
     api.demo = True
@@ -30,6 +35,7 @@ def _proposal(stack, monkeypatch, key=COMMISSION, *, signed=True, mode='enforce'
     resolution.sync_cases(store, release)
     draft = propose(store, ctx, release, key, None, ctx.as_of, principal=api.principal('ACC-MAI'))
     resolution.consume_plan_proposed(store, MID, store.outbox(MID, 'ResolutionPlanProposed')[-1])
+    stack.confirm(store, ctx, release, key, api.principal('ACC-MAI'))
     if signed:
         for actor in ('ACC-MAI', 'ACC-LEHA'):
             resolution.approve(store, MID, api.principal(actor), key, draft.version, release=release)

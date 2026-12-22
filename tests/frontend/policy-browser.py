@@ -92,9 +92,8 @@ def decide(document, action, reason=None):
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(channel='msedge', headless=True)
     page = browser.new_page(viewport={'width': 1440, 'height': 900}, reduced_motion='reduce')
-    errors, ai = [], []
+    errors = []
     page.on('pageerror', lambda err: errors.append(str(err)))
-    page.on('request', lambda req: ai.append(req.post_data_json) if req.url.endswith('/policy/explain') else None)
     open_case('MCH-011', 'ORD-00655')
     expect(page.locator('.pc-panel')).to_contain_text('CTR-0128')
     expect(page.locator('.pc-path')).to_contain_text('Chưa xác minh')
@@ -102,15 +101,10 @@ with sync_playwright() as playwright:
     screenshot('case')
     page.locator('.pc-claim summary').first.click()
     expect(page.locator('.pc-source').first).to_be_visible()
-    assert not ai
-    page.locator('[data-policy-action=explain]').click()
-    expect(page.locator('[data-policy-status]')).to_contain_text('Chưa có diễn giải AI', timeout=15000)
-    assert ai == [{}]
     fill('Kiểm thử sàn', '2026-09-25', True)
     accountant = page
     page = browser.new_page(viewport={'width': 390, 'height': 844}, reduced_motion='reduce')
     page.on('pageerror', lambda err: errors.append(str(err)))
-    page.on('request', lambda req: ai.append(req.post_data_json) if req.url.endswith('/policy/explain') else None)
     open_case('MCH-018', 'ORD-00047')
     expect(page.locator('.pc-panel')).to_contain_text('CTR-0211')
     fits()
@@ -142,6 +136,5 @@ with sync_playwright() as playwright:
     fits()
     screenshot('retired')
     assert not errors, errors
-    assert ai == [{}]
     browser.close()
-    print('PASS: policy lookup, evidence, AI fallback, propose, independent decisions, expiry and mobile layouts.')
+    print('PASS: policy lookup, evidence, propose, independent decisions, expiry and mobile layouts.')

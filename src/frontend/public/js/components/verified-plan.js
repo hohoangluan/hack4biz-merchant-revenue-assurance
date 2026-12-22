@@ -6,12 +6,17 @@ import { agentText, mentionsAmount, planText } from './agent-text.js';
 const required = ['current_title','current','current_effect','title','owner','impact','comparison','tradeoff','measure'];
 const nonempty = value => typeof value === 'string' && value.trim();
 
-// C07 publishes a plan only after review. Never rebuild it from raw narrative fields.
+// Channel items come from reviewed templates and never from a model.
+const byRules = item => item?.source === 'rules' && nonempty(item.rule_version) && !item.stale &&
+  item.freshness !== 'needs_recheck';
+export const ruleLabel = 'Đề xuất theo quy tắc';
+
+// The backend publishes a complete plan for one cause. Never rebuild it from other fields.
 export function verifiedPlan(item) {
   const plan = item?.verified_plan;
   const focus = item?.focus_segment;
-  if (!plan || item.source !== 'ai' || item.stale || item.freshness === 'needs_recheck' ||
-      !item.channel || plan.channel !== item.channel || !focus?.method || !focus.partner ||
+  if (!plan || !byRules(item) || !item.channel || plan.channel !== item.channel ||
+      !focus?.method || !focus.partner ||
       plan.method !== focus.method || plan.partner !== focus.partner ||
       (item.options?.length && !item.options.includes(item.decision)) ||
       !required.every(k => nonempty(plan[k]))) return null;
@@ -25,8 +30,8 @@ export function verifiedPlan(item) {
   return plan;
 }
 
-// The channel's selected strategy and a reviewed issue can refer to the same
-// trial. Never borrow narrative or metrics from a different partner or trial.
+// The channel's selected strategy and an issue can refer to the same trial.
+// Never borrow text or metrics from a different partner or trial.
 export function issueRows(item) {
   if (!item || item.stale || item.freshness === 'needs_recheck') return [];
   const rows = [item];
@@ -57,8 +62,8 @@ const amounts = {
   accounting_adjustment:'Lệch sổ', unapplied:'Chưa phân bổ',
 };
 
-// Keep the issue's denominator and kind of amount together. Older reviewed
-// titles can already contain either figure, in which case show only the other.
+// Keep the issue's denominator and kind of amount together. A title can
+// already contain either figure, in which case show only the other.
 export function trialFigure(trial, title = '') {
   if (!trial || !Object.hasOwn(amounts,trial.dimension) || !count(trial.amount_vnd) ||
       !count(trial.affected) || !count(trial.total) || !trial.affected || trial.affected > trial.total) return null;
@@ -90,7 +95,7 @@ export function planFees(plan) {
   return `Phí cho cùng ${fee.count} đơn · ${price('from')} → ${price('to')} · ${fee.source} · Trước chi phí chuyển đổi`;
 }
 
-// Use the catalog URL, never a link parsed out of an agent response.
+// Use the catalog URL, never a link parsed out of the text.
 function bankSource(plan) {
   const ref = plan.vpbank_reference, catalog = bankReferences.MerchantQR;
   if (!catalog || ref?.product !== 'MerchantQR' || ref.fit !== 'different_payment_flow' ||
@@ -105,7 +110,7 @@ export function proposal(plan, accountant = false, compact = false) {
   const benefits = `<div class="rb-benefits"><b>Lợi ích</b><ul><li data-plan-impact>${planText(plan,'impact')}</li><li data-plan-comparison>${planText(plan,'comparison')}</li></ul></div>`;
   const risk = `<div class="rb-tradeoff"><b>Rủi ro</b><ul><li data-plan-tradeoff>${planText(plan,'tradeoff')}</li></ul></div>`;
   return `<div class="rb-improve">
-    <div class="rb-kicker">${icon('spark')} Đề xuất AI${accountant ? ' · Phòng ngừa ở kỳ tới' : ''}</div>
+    <div class="rb-kicker">${icon('check')} ${ruleLabel}${accountant ? ' · Phòng ngừa ở kỳ tới' : ''}</div>
     <h4>${planText(plan,'title')}</h4>
     ${task ? `<p data-accountant-step><b>Việc kế toán cần làm</b> · ${planText(plan,'accountant')}</p>` : ''}
     <p data-owner-rule><b>${task ? 'Giải pháp cho cả nhóm' : 'Giải pháp'}</b> · ${planText(plan,'owner')}</p>
@@ -114,8 +119,37 @@ export function proposal(plan, accountant = false, compact = false) {
       `<div class="rb-outcomes">${benefits}${risk}</div>`}
     ${fees ? `<p class="rb-plan-fees" data-plan-fees>${agentText(fees)}</p>` : ''}
     <p class="rb-measure"><b>Cách đo</b> · ${planText(plan,'measure')}</p>
-  </div>${plan.vpbank ? `<aside class="rb-plan-bank" data-plan-vpbank>
-    <div class="rb-kicker">${icon('channels')} Phương án VPBank</div><p>${planText(plan,'vpbank')}</p>${bankSource(plan)}</aside>` : ''}`;
+  </div>${bankNote(plan.vpbank,bankSource(plan))}`;
+}
+
+function bankNote(text, link = '') {
+  return nonempty(text) ? `<aside class="rb-plan-bank" data-plan-vpbank>
+    <div class="rb-kicker">${icon('channels')} Phương án VPBank</div><p>${agentText(text)}</p>${link}</aside>` : '';
+}
+
+export const blockedReason = item => byRules(item) && !item.decision ? item.rationale : '';
+
+const keepLabels = {weak_point:'Điểm cần xử lý', action:'Việc cần làm', condition:'Chỉ giữ khi'};
+
+// Staying is a decision with one weak point, a condition and a date, not the
+// absence of advice. The weak point may sit on another partner than the plan.
+export function keepReview(item) {
+  const review = item?.keep_review;
+  if (!byRules(item) || item.channel_decision !== 'keep' || !Object.keys(keepLabels).every(k => nonempty(review?.[k])))
+    return '';
+  const plan = verifiedPlan(item), reason = !plan && approvedRationale(item);
+  const at = segmentName({channel:item.channel,focus_segment:review});
+  const when = [review.review_on && date(review.review_on), review.review_basis].filter(nonempty).join(' · ');
+  return `<section class="rb rb-channel oc-opportunity rb-keep" data-keep-review>
+    <div class="rb-improve">
+      <div class="rb-kicker">${icon('check')} ${ruleLabel}${at ? ' · '+esc(at) : ''}</div>
+      <h4>Giữ có điều kiện</h4>
+      ${reason ? `<p>${agentText(reason)}</p>` : ''}
+      ${Object.entries(keepLabels).map(([k,label]) => `<p data-keep="${k}"><b>${label}</b> · ${agentText(review[k])}</p>`).join('')}
+      ${when ? `<p class="rb-measure" data-keep="review_on"><b>Xem lại</b> · ${esc(when)}</p>` : ''}
+    </div>
+    ${plan?.vpbank ? '' : bankNote(item.vpbank_note)}
+  </section>`;
 }
 
 function totals(row) {
@@ -138,13 +172,6 @@ export function channelSummary(item) {
 }
 
 export function approvedRationale(item) {
-  if (item?.source !== 'ai' || item.stale || item.freshness === 'needs_recheck' ||
-      typeof item.approved_rationale !== 'string' || !item.approved_rationale.trim()) return '';
+  if (!byRules(item) || !nonempty(item.approved_rationale)) return '';
   return item.decision === 'keep' || verifiedPlan(item) ? item.approved_rationale : '';
-}
-
-export function reviewedResponse(row, agent) {
-  const receipt = row?.trace?.decision_review;
-  return row?.source === 'ai' && receipt?.agent === agent && receipt.mode === 'enforce' &&
-    receipt.verdict === 'pass' && receipt.blocking === false && !receipt.error;
 }

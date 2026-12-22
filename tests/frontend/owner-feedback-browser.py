@@ -9,7 +9,6 @@ from unittest.mock import patch
 
 from playwright.sync_api import expect, sync_playwright
 
-from backend.prevention.api import recommend
 from backend.resolution.api import sync_cases
 
 
@@ -76,7 +75,6 @@ def run():
             store = api.workflow.store
             ctx, release = api.binding(mid)
             sync_cases(store, release)
-            recommend(store, ctx, release, None)
             base = url.split('?')[0]
             assert page.request.post(base+'api/session', data={'account_id':'ACC-LEHA'}).ok
             owner = base + '?shop=' + mid
@@ -116,7 +114,7 @@ def run():
                 expect(page).to_have_url(owner + '#owner-prevention/WEB/plan')
                 expect(page.locator('#oc-plan')).not_to_contain_text('Kịch bản giả định')
                 no_accounting_shortcuts(page)
-                web = page.locator('#oc-plan .oc-opportunity')
+                web = page.locator('#oc-plan [data-verified-plan]')
                 expect(web.locator('.rb-main')).to_contain_text('OnePay')
                 expect(web.locator('.rb-main')).to_contain_text('70.000 ₫')
                 expect(web.locator('.rb-improve')).to_be_visible()
@@ -160,9 +158,10 @@ def run():
                 page.locator('.oc-constraints summary').click()
                 page.locator('#ow-context [name="answer-0"]').select_option(label='Không')
                 page.locator('#ow-context button').click()
-                expect(page.locator('#oc-plan')).to_contain_text('Chưa có cải tiến đủ căn cứ')
+                expect(page.locator('#oc-plan [data-keep-review]')).to_contain_text('Giữ có điều kiện')
+                expect(page.locator('#oc-plan [data-verified-plan]')).to_have_count(0)
                 page.locator('.oo-back').click()
-                expect(page.locator('#oo-base')).to_contain_text('Chưa có cải tiến đủ căn cứ')
+                expect(page.locator('[data-kept-channels]')).to_contain_text('Giữ có điều kiện · 2 kênh')
                 expect(page.locator('.rb-channel')).to_have_count(0)
                 page.locator('.oc-settings summary').click()
                 page.locator('.oc-settings a[href*="/WEB/plan"]').click()

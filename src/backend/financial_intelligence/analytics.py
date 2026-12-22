@@ -10,7 +10,7 @@ from backend.data_integration.models import Record
 
 from .actuals import OrderActuals
 from .diagnosis import Diagnosis
-from .forecast import clock_time, primary_capture
+from .forecast import clock_day, clock_time, primary_capture
 from .matching import MatchIndex
 from .model import Dim
 
@@ -92,7 +92,7 @@ def compute_metrics(ix: MatchIndex, diag: Diagnosis, policy: PolicySnapshot, as_
             g["received_vnd"] += sum(comps.values())
             t = clock_time(ix.orders[oid], pay)[0]
             if t and paid_day >= t.date():
-                g["durations"].append(cal.business_days_between(t.date(), paid_day))
+                g["durations"].append(max(0, cal.business_days_between(clock_day(policy, pay, f, t), paid_day)))
         fees = _Segment()
         _observe_deductions(fees, ix, a, method, as_of, f.components)
         g["fee_vnd"] += fees.fee
@@ -374,19 +374,20 @@ def channel_baseline(ix: MatchIndex, diag: Diagnosis, policy: PolicySnapshot, as
                 segment.trend[_week(day)]["receipts_vnd"] += amount
                 daily[day, state.channel_code or 'unknown']['received_vnd'] += amount
         start = (clock_time(order, payment)[0] if payment else None) or order_time
+        base = clock_day(policy, payment, state.expected, start)
         due = state.expected.expected_payout_date
         fee_before, base_before = segment.fee, segment.fee_base
         _observe_deductions(segment, ix, actual, method, as_of, state.expected.components)
         cohort['fee_vnd'] += segment.fee - fee_before
         cohort['fee_base_vnd'] += segment.fee_base - base_before
         if payout_eligible and due:
-            segment.sla_days.append(policy.calendar.business_days_between(start.date(), due))
+            segment.sla_days.append(policy.calendar.business_days_between(base, due))
             # Grace delays recovery only. Every matured payout remains in the SLA denominator.
             if due <= as_of:
                 segment.with_sla += 1
                 segment.on_time += paid_day is not None and paid_day <= due
         if paid_day is not None and paid_day >= start.date():
-            segment.elapsed_business.append(policy.calendar.business_days_between(start.date(), paid_day))
+            segment.elapsed_business.append(max(0, policy.calendar.business_days_between(base, paid_day)))
             segment.elapsed_calendar.append((paid_day - start.date()).days)
 
         exceptions = [findings[key] for key in state.finding_keys if findings[key].is_exception]

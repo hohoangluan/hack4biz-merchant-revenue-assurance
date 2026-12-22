@@ -6,9 +6,12 @@ from backend.contracts import ResolutionProposal
 from backend.financial_intelligence.matching import CAPTURE_OK
 from backend.governance import agreements, decision_review
 from backend.governance.approval import approval_requirement
-from backend.governance.evidence import human_review, review_state, stale as evidence_stale
+from backend.governance.evidence import (HOLDS, finding_review, human_review, needs_confirmation, review_state,
+                                         stale as evidence_stale, unbound)
 from backend.investigation.api import get_report
-from backend.investigation.human import get_disposition
+from backend.investigation.case_file import PERSON
+from backend.investigation.human import DISPOSITION_KIND, finding_basis, get_disposition
+from backend.investigation.lesson import options as lesson_options
 from backend.investigation.remittance import scan_cod
 from backend.investigation.scope import CaseScope
 from backend.investigation.tools import snapshot_pii
@@ -19,7 +22,7 @@ from backend.resolution.daily_work import KIND as WORK_KIND
 from .journey import OrderBook, case_detail
 from .evidence import evidence_for
 from .plain import FIELD_VI, METHOD_VI, cause_name, humanize, knowledge_view, partner_name
-from .view_model import FINDING_VI
+from .view_model import FINDING_VI, transfer_title
 from .review_basis import review_basis
 
 
@@ -62,8 +65,9 @@ def case_row(ctx, release, row, findings=None, book=None):
     order = next((record for record in ctx.snapshot.records('sales_orders') if record.key in row['order_ids']), None)
     party = next((item.counterparty for item in release.obligations if item.obligation_id in ref['obligation_ids']
                   and item.kind != 'watch'), None)
-    if order and (ref['customer_money'] or ref['money_state'] == 'in_transit'):
-        party = (book or OrderBook(ctx, release)).payment_provider(order.key) or 'Bộ phận thanh toán'
+    if order and (party is None or ref['customer_money'] or ref['money_state'] == 'in_transit'):
+        known = ref['customer_money'] or ref['money_state'] == 'in_transit'
+        party = (book or OrderBook(ctx, release)).payment_provider(order.key) or ('Bộ phận thanh toán' if known else None)
     fields = {key: value for key, value in ref.items() if key not in ('finding_keys', 'obligation_ids')}
     penalties = [f.exposure_vnd for f in findings.values() if f.scope_type == 'order'
                  and f.scope_id == ref['case_key'] and f.code == 'PAYOUT_NETTING' and (f.exposure_vnd or 0) > 0]
@@ -73,8 +77,11 @@ def case_row(ctx, release, row, findings=None, book=None):
     title = cause_name(ref['primary_code'], ctx.policy.root_causes) if root else None
     if ref['case_key'].startswith('BATCH-'):
         title = 'Lô ' + ref['case_key'][6:] + ' chưa khớp'
-    elif ref['primary_code'] in {'ENG_PAYOUT_REVERSAL', 'ENG_CASH_DRAWER_EXCESS', 'ENG_UNEXPLAINED_RESIDUAL'}:
-        title = {'ENG_PAYOUT_REVERSAL': 'Tiền quyết toán đã bị đảo',
+    elif ref['primary_code'] in {'ENG_PAYOUT_REVERSAL', 'ENG_CASH_DRAWER_EXCESS', 'ENG_UNEXPLAINED_RESIDUAL',
+                                 'ENG_AMBIGUOUS_MATCH', 'ENG_BOOKS_MISMATCH'}:
+        title = {'ENG_AMBIGUOUS_MATCH': transfer_title(getattr(hit, 'rule_id', None)),
+                 'ENG_BOOKS_MISMATCH': 'Bút toán lệch chứng từ',
+                 'ENG_PAYOUT_REVERSAL': 'Tiền quyết toán đã bị đảo',
                  'ENG_CASH_DRAWER_EXCESS': 'Thừa tiền cuối ca',
                  'ENG_UNEXPLAINED_RESIDUAL': 'Chênh lệch chưa rõ nguyên nhân'}[ref['primary_code']]
     balance = next((o.refund_balance for o in release.orders if o.order_id == ref['case_key']), None)
@@ -120,6 +127,11 @@ def case_row(ctx, release, row, findings=None, book=None):
     if ref['primary_code'] == 'ENG_BATCH_BANK_GAP' and not ref['case_key'].startswith('BATCH-'):
         title = 'Còn chênh lệch giữa lô và sao kê'
         summary = 'Đối chiếu phần còn thiếu ở cấp lô. Chưa phân bổ thêm cho từng đơn.'
+    if row.get('check_and_close'):
+        title = 'Chờ chứng từ để đóng hồ sơ'
+        summary = ('Chứng từ mới không còn ghi nhận khoản cần xử lý. '
+                   'Đối chiếu với bên đã nhận bàn giao trước khi kết thúc hồ sơ.')
+        fields['amount_at_stake_vnd'] = 0
     outcome = row.get('outcome') or {}
     if row['status'] == 'resolved' and outcome.get('release_id') and outcome.get('evidence_refs'):
         origin = outcome.get('origin_code', ref['primary_code'])
@@ -156,6 +168,14 @@ def follow_up(case):
             or bool((case.get('refund_balance') or {}).get('pending_vnd')))
 
 
+def remind(store, ctx, row, case):
+    """A silent partner is work again on the reminder day. The case and its handoff stay as they are."""
+    due = resolution.reminder_due(store, row, ctx)
+    if due:
+        case.update(reminder_due_on=due.isoformat(), title='Nhắc đối tác · ' + case['title'],
+                    summary='Đối tác chưa phản hồi từ lần bàn giao gần nhất. Nhắc lại, không gửi yêu cầu mới.')
+
+
 def queue_row(store, ctx, release, row, findings, book=None, *, reviews=None, terms=None):
     case = case_row(ctx, release, row, findings, book)
     version = row.get('proposal_version')
@@ -166,11 +186,12 @@ def queue_row(store, ctx, release, row, findings, book=None, *, reviews=None, te
         store, release.merchant_id, case['case_key'])
     if row['status'] in ('resolved', 'no_action'):
         proposal = None
-    elif signal.get('status') in ('disputed', 'reported_remittance'):
+    elif signal.get('status') in HOLDS:
         case.update(evidence_hold=True, title='Cần đối chiếu lại chứng từ',
                     summary='Đối chiếu ý kiến kế toán với chứng từ gốc trước khi xử lý.')
-    if proposal and row['status'] in ('approved', 'awaiting_approval', 'proposed'):
-        if proposal['release_id'] != release.release_id or signal != proposal.get('human_review', {}):
+    if proposal and row['status'] in ('approved', 'awaiting_approval', 'awaiting_confirmation', 'proposed'):
+        if (proposal['release_id'] != release.release_id or signal != proposal.get('human_review', {})
+                or unbound(proposal)):
             case.update(status='reopened', deadline=None)
             proposal = None
         elif agreements.stale(store, release.merchant_id, proposal, rows=terms):
@@ -178,8 +199,10 @@ def queue_row(store, ctx, release, row, findings, book=None, *, reviews=None, te
                         summary=agreements.STALE, deadline=None)
         elif (decision_review.for_display(proposal) or {}).get('blocking'):
             case['review_blocked'] = True
+    remind(store, ctx, row, case)
     if (case.get('reported_remittance') or (proposal or {}).get('action_kind') == 'request_data'
-            or case.get('evidence_hold') or case.get('policy_stale') or case.get('review_blocked')):
+            or case.get('reminder_due_on') or case.get('evidence_hold') or case.get('policy_stale') or case.get('review_blocked')
+            or row.get('check_and_close')):
         group = 'check|' + case['case_key']
     return dict(case, partner_name=name, group=group, approvers_required=approvers_required(case, proposal))
 
@@ -259,6 +282,33 @@ def payment_roles(book, key):
     return charges
 
 
+def named_people(ctx, report, principal):
+    """Who each label stands for, read from the shop's own records at view time.
+
+    Only this shop's accountant gets names. They are never stored with the report, exported or sent to a model.
+    """
+    if not report or principal.roles.get(ctx.merchant_id) != 'accountant':
+        return []
+    records = {row.ref.short(): row for name in PERSON for row in ctx.snapshot.records(name)
+               if row.merchant_id == ctx.merchant_id}
+    result = []
+    for row in (report.get('trace') or {}).get('people', ()):
+        name = next((records[ref].get(PERSON[records[ref].collection]) for ref in row['refs'] if ref in records), None)
+        if name:
+            result.append(dict(label=row['label'], name=name, refs=row['refs']))
+    return result
+
+
+def teach_options(ctx, release, key, principal):
+    """What an accountant may join by hand when a transfer case stays open. Never exported or sent to a model."""
+    if principal.roles.get(ctx.merchant_id) != 'accountant':
+        return {}
+    try:
+        return lesson_options(CaseScope(ctx, release, key))
+    except KeyError:
+        return {}
+
+
 def dossier(store, ctx, release, key, principal):
     mid = release.merchant_id
     row = resolution.get_case(store, mid, key, principal, ctx=ctx, release=release)
@@ -271,9 +321,13 @@ def dossier(store, ctx, release, key, principal):
     report = get_report(store, mid, key)
     disposition = get_disposition(store, mid, key)
     review_state = human_review(store, mid, key)
-    superseded = bool(row['proposal'] and (row['proposal']['release_id'] != release.release_id
-                      or evidence_stale(store, mid, row['proposal']))
-                      and row['status'] in ('open', 'proposed', 'reopened', 'rejected', 'approved', 'awaiting_approval'))
+    confirmation = finding_review(store.get_entry('Z4b', DISPOSITION_KIND, mid, key),
+                                  finding_basis(ctx, release, scope.case) if scope else None, row.get('refused_at'))
+    superseded = bool(row['proposal'] and (row.get('refused_at') and row['status'] == 'reopened'
+                      or row['proposal']['release_id'] != release.release_id
+                      or evidence_stale(store, mid, row['proposal']) or unbound(row['proposal']))
+                      and row['status'] in ('open', 'proposed', 'reopened', 'rejected', 'approved',
+                                            'awaiting_confirmation', 'awaiting_approval'))
     prior = None
     if superseded:
         prior = dict(version=row['proposal']['version'], amount_vnd=row['proposal']['recoverable_vnd'])
@@ -283,6 +337,7 @@ def dossier(store, ctx, release, key, principal):
     if closed or (monitoring and row['proposal'] and row['proposal']['release_id'] != release.release_id):
         row = dict(row, proposal=None)
         report = None
+    confirmation['required'] = bool(row['proposal'] and needs_confirmation(row['proposal']))
     proposal = ResolutionProposal.from_dict(row['proposal']).to_dict() if row['proposal'] else None
     if proposal is not None:
         review = decision_review.for_display(row['proposal'], store=store, merchant_id=mid)
@@ -304,7 +359,7 @@ def dossier(store, ctx, release, key, principal):
     book = OrderBook(ctx, release)
     case = case_row(ctx, release, row, book=book)
     cod = scope.cod_checks.get(key) if scope else None
-    if not closed and review_state.get('status') in ('disputed', 'reported_remittance'):
+    if not closed and review_state.get('status') in HOLDS:
         case.update(evidence_hold=True, title='Cần đối chiếu lại chứng từ',
                     summary='Kế toán đã báo có thông tin trái chiều. Tạm dừng yêu cầu thanh toán.')
     if (proposal or {}).get('policy_stale'):
@@ -322,13 +377,15 @@ def dossier(store, ctx, release, key, principal):
         proposal = None
     case['partner_name'] = partner_name(case['partner']) if case['partner'] else None
     case.update(store_name=book.shop, as_of=ctx.as_of.date().isoformat())
+    if not closed:
+        remind(store, ctx, row, case)
     if case.get('refund_balance'):
         case['payment_roles'] = payment_roles(book, key)
     detail = case_detail(book, release, case, proposal)
     degraded = []
     similar = knowledge.find_similar_cases(store, mid, key, ctx.as_of, 5, degraded=degraded)
     subject = knowledge.case_subject(ctx, release, key)
-    items = knowledge.search_knowledge(store, mid, subject, ctx.as_of, 5, degraded=degraded) if subject else []
+    items = knowledge.current_knowledge(store, mid, subject, ctx.as_of, 5, degraded=degraded) if subject else []
     trace = [step.to_dict() for step in scope.trace] if scope else []
     refs = dict.fromkeys(ref for step in trace for ref in step['source_refs'])
     refs.update(dict.fromkeys(case.get('unlinked_refunds', ())))
@@ -338,6 +395,12 @@ def dossier(store, ctx, release, key, principal):
     refs.update(dict.fromkeys(ref for ref in (row.get('outcome') or {}).get('evidence_refs', ()) if ref in book.records))
     if cod:
         refs.update(dict.fromkeys(cod['source_refs']))
+    if report and report.release_id == release.release_id:
+        refs.update(dict.fromkeys(ref for group in report.trace.get('proposed_links', ()) for item in group['links']
+                                  for ref in (item['source'], item['target'], item['order'])))
+        refs.update(dict.fromkeys(pair[side] for trial in report.trace.get('simulations', {}).values()
+                                  for pair in trial['pairs'] for side in ('source', 'target')
+                                  if pair[side] in book.records))
     for info in detail['orders']:
         for step in book.traces.get(info['order_id'], ()):
             refs.update(dict.fromkeys(step.source_refs))
@@ -354,6 +417,9 @@ def dossier(store, ctx, release, key, principal):
                    cod_review=cod, report=report.to_dict() if report and
                    report.release_id == release.release_id else None,
                    human_disposition=disposition.to_dict() if disposition else None, human_review=review_state,
+                   confirmation=confirmation,
+                   cause_options=[dict(code=code, name=cause_name(code, ctx.policy.root_causes))
+                                  for code in ctx.policy.root_causes if code != 'NONE'],
                    knowledge=[knowledge_view(item, ctx.policy.root_causes) for item in items], similar_cases=[item.to_dict() for item in similar], proposal=proposal,
                    approvals=row['approvals'], status=row['status'], handoff=row['handoff'],
                    progress=row['progress'], progress_sources=row.get('progress_sources'),

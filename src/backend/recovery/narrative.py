@@ -1,5 +1,7 @@
 """Review advisory text without changing the validated recovery option."""
 from dataclasses import replace
+import re
+import unicodedata
 
 from backend.agents.pii import mask_pii
 from backend.agents.runner import AgentResult
@@ -11,15 +13,26 @@ from .advisory import review_sections
 from .checks import RATIONALES, reasons_for
 from .context import RecoveryContext
 from .draft import render, verification_message
-from .prevention import wording_issue
+
+_SERVICES = ('vpbank', 'vietnamthinhvuong', 'merchantqr', 'ecompay', 'smartpos', 'softpos',
+             'chuyennhacungcap', 'doinhacungcap', 'chuyencongthanhtoan')
 
 
-def _fee_explanation(context, option, records):
-    """Show only a fully reconciled component and its actual source lines."""
+def _service_promotion(text):
+    """Settling a case never sells a service or a provider switch. Channel reviews own that comparison."""
+    plain = unicodedata.normalize('NFKD', text.casefold().replace('đ', 'd'))
+    return 'service_promotion' if any(word in re.sub('[^a-z]', '', plain) for word in _SERVICES) else None
+
+
+def _fee_rows(context, option, records):
     if option.action.kind != 'claim' or len(context.orders) != 1:
-        return None
-    rows = fee_evidence(context.orders[0], context.findings, [o.obligation_id for o in option.obligations],
+        return []
+    return fee_evidence(context.orders[0], context.findings, [o.obligation_id for o in option.obligations],
                         records, option.amount_vnd)
+
+
+def _fee_explanation(option, rows):
+    """Show only a fully reconciled component and its actual source lines."""
     if not rows:
         return None
     fmt = lambda v: f'{v:,}'.replace(',', '.') + ' đ'
@@ -34,15 +47,19 @@ def reviewed(context: RecoveryContext, option: Option, by_id: dict[str, Option],
              input_context: dict, known_pii: tuple[str, ...]) -> AgentResult:
     safe = mask_pii(input_context, known_values=known_pii, authored='guard')
     numbers, dates = grounded_facts(safe['case'], safe['as_of'], safe['trace'], safe['options'],
-                                    safe['investigation'].get('claims', []))
+                                    safe['investigation'].get('claims', []),
+                                    [[order.expected.expected_payout_date, order.expected.due_with_grace]
+                                     for order in context.orders])
     records = safe.get('source_records', {})
+    fees = _fee_rows(context, option, records)
+    numbers.update(row[key] for row in fees for key in ('actual_vnd', 'expected_vnd'))
     refs = [*records, *option.evidence_refs, *context.order_ids, *(value for _, value in option.identifiers)]
     refs.extend(getattr(order.expected, 'contract_id', None) for order in context.orders)
     refs.extend(value for row in records.values() for key, value in row.items() if key.endswith('_id'))
     review = NarrativeReview(numbers, dates, context.ref.money_state == 'in_transit',
                              context.ref.money_state == 'received',
                              result.trace['stop_reason'] if result.source == 'fallback' else None,
-                             case_check=lambda text: wording_issue(text) or case_wording_issue(
+                             case_check=lambda text: _service_promotion(text) or case_wording_issue(
                                  text, context.trace, refs, overdue_cod=context.ref.primary_code == 'COD_NOT_REMITTED'
                                  and any(row.expected.due_with_grace for row in context.orders)),
                              penalty_review=any(f.code == 'PAYOUT_NETTING' for f in context.findings) or
@@ -75,7 +92,7 @@ def reviewed(context: RecoveryContext, option: Option, by_id: dict[str, Option],
         reason = (f"Cần trả khách {money(balance['original_vnd'])}, đã hoàn {money(balance['settled_vnd'])}, "
                   f"đang chờ {money(balance['pending_vnd'])}. Kiểm tra lần thu gốc và trạng thái hoàn mới nhất "
                   f"trước khi trình duyệt phần còn lại {money(option.amount_vnd)}.")
-    fee = _fee_explanation(context, option, records)
+    fee = _fee_explanation(option, fees)
     # A second deduction in the same payout is not part of a verified fee claim.
     split = None
     if fee and any(f.code == 'PAYOUT_NETTING' for f in context.findings):
@@ -111,7 +128,8 @@ def reviewed(context: RecoveryContext, option: Option, by_id: dict[str, Option],
         payload['checklist_additions_vi'] = review.items('checklist_additions_vi', payload.get('checklist_additions_vi'),
                                                         additions, 5, 300)
         message = payload.get('draft_message_vi')
-        references = [value for _, value in option.identifiers if value != context.ref.case_key] or option.evidence_refs
+        references = ([value for _, value in option.identifiers if value != context.ref.case_key]
+                      or [ref.rsplit(':', 1)[-1] for ref in option.evidence_refs])
         complete = (isinstance(message, str) and context.ref.case_key in message
                     and (not references or any(ref in message for ref in references))
                     and (option.action.basis == 'none' or option.amount_vnd in text_facts(message)[0]))

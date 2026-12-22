@@ -39,7 +39,3 @@ def load_partner_profiles(dataset: str | Path) -> dict[tuple[str, str], PartnerP
             rails_by_partner.setdefault((row['provider_code'], row['method_code']), set()).add(row['rail_code'])
     return {key: PartnerProfile(provider, method, tuple(sorted(rails)), *_PROCESS.get(method, ((), 'unknown')))
             for key, rails in sorted(rails_by_partner.items()) for provider, method in (key,)}
-
-
-def get_partner_profile(dataset: str | Path, provider_code: str, method_code: str) -> PartnerProfile | None:
-    return load_partner_profiles(dataset).get((provider_code, method_code))

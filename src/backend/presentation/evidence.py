@@ -80,6 +80,9 @@ _FIELDS = {
         ('withholding_booked_vnd', 'Khấu trừ đã ghi'), ('shipping_expense_booked_vnd', 'Phí giao hàng đã ghi'),
         ('revenue_511_vnd', 'Doanh thu đã ghi'), ('liability_3387_vnd', 'Dư Có 3387'),
         ('open_ar_vnd', 'Phải thu còn lại'))),
+    'gl_journal': ('Bút toán sổ cái', (
+        ('journal_id', 'Số bút toán'), ('order_id', 'Mã đơn'), ('posted_at', 'Ngày ghi sổ'),
+        ('account_code', 'Tài khoản'), ('debit_vnd', 'Ghi Nợ'), ('credit_vnd', 'Ghi Có'))),
     'cash_drawer_daily': ('Biên bản kiểm quỹ', (
         ('business_date', 'Ngày bán'), ('expected_cash_vnd', 'Tiền mặt theo máy bán hàng'),
         ('counted_cash_vnd', 'Thực đếm'), ('variance_vnd', 'Chênh lệch cả ngày'))),

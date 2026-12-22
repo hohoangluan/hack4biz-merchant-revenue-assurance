@@ -17,6 +17,8 @@
       ]),
     ),
   }));
+  const needsConfirmation = (proposal) => !['wait_and_recheck', 'no_action'].includes(proposal.action_kind) &&
+    (proposal.action_kind !== 'request_data' || proposal.recoverable_vnd > 0);
   function seed(mid, bundle, orders = []) {
     const release_id = bundle.releases[mid],
       cases = {},
@@ -227,6 +229,8 @@
         valid_actions: [actionCode],
         involves_books: row.involves_books,
       };
+      const required = needsConfirmation(proposal);
+      if (required) row.status = 'awaiting_confirmation';
       const flow = bundle.flows?.[legacyId];
       cases[key] = {
         case: row,
@@ -235,6 +239,7 @@
         trace,
         report,
         human_disposition: null,
+        confirmation: { state: 'missing', required },
         knowledge: [],
         similar_cases: [],
         proposal,
@@ -352,5 +357,5 @@
       items,
     };
   }
-  Finora.data.accountantSeed = { seed, principals };
+  Finora.data.accountantSeed = { seed, principals, needsConfirmation };
 })(window.Finora);

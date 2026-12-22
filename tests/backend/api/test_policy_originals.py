@@ -17,7 +17,7 @@ from backend.api import session
 from backend.api.server import make_handler
 from backend.governance import policy_gate, policy_sources as ledger
 from backend.governance.identity import Principal
-from backend.policy_agent import contract_reader, library, originals
+from backend.policy_intake import contract_reader, library, originals
 from backend.shared_state.zones import InMemoryZoneStore
 
 
@@ -145,7 +145,7 @@ def test_automatic_reader_match_requires_independent_procedure_gate(api, pdf_che
     assert clause['status'] == 'auto_verified' and not clause.get('retryable')
     assert clause['decision']['gate_name'] == 'Contract Procedure Quality Gate'
     assert clause['decision']['source'] == 'gemini' and clause['decision']['verdict'] == 'pass'
-    assert ledger.guidance([checked], scope)[0]['evidence'] == ['order id']
+    assert not ledger.guidance([checked], scope)
     assert api.request(body=body)['duplicate']
     assert score.call_count == reader.call_count == 2
     assert json.loads(score.call_args.args[0]) == reader.call_args.args[0][0] == {
@@ -156,6 +156,15 @@ def test_automatic_reader_match_requires_independent_procedure_gate(api, pdf_che
     current = library._current_status(legacy)
     assert current['status'] == 'reference_only' and current['decision']['verdict'] == 'not_run'
     assert current['reader']['result'] == 'matched'
+    decision = dict(release_id='R1', version=checked['version'], clause_id=clause['id'], decision='approve')
+    review = f"{ROOT}/{checked['id']}/review"
+    api.request(review, decision, actor=OWNER, expected=400)
+    seen = dict(decision, compared=True, sha256=checked['sha256'])
+    api.request(review, seen, expected=403)
+    approved = api.request(review, seen, actor=OWNER)['source']
+    assert ledger.guidance([approved], scope)[0]['evidence'] == ['order id']
+    forged = dict(approved, clauses=[{**approved['clauses'][0], 'reviewed_by': None}])
+    assert not ledger.guidance([forged], scope)
 
 
 @pytest.mark.parametrize('stage', ['reader_error', 'reader_mismatch', 'gate_disabled', 'gate_block'])
@@ -286,7 +295,7 @@ def test_owner_warning(api):
 
 @pytest.mark.parametrize('method, marker', [('ocr', ''), ('native', ''), ('ocr', 'MCH-018'), ('ocr', 'Shopee')])
 def test_ocr_rebind(api, monkeypatch, method, marker):
-    from backend.policy_agent import second_reader
+    from backend.policy_intake import second_reader
     # The original says CTR-0128. The simulated first pass misreads the last digit.
     ctx, release = api.server.binding(MID)
     original_contract = vars(ctx.policy.contracts[0])
@@ -409,7 +418,7 @@ def test_full_transcription_reparses_fees_preserves_machine_and_signer_separatio
 
 
 def test_repeat_cell_values_have_distinct_immutable_coordinates(api,monkeypatch):
-    from backend.policy_agent import transcription
+    from backend.policy_intake import transcription
     raw = _pdf()
     original=library.documents.read_contract
     line='CTR-0128\nPhí dịch vụ\n4.000     4.000\n'
@@ -456,7 +465,7 @@ def test_repeat_cell_values_have_distinct_immutable_coordinates(api,monkeypatch)
 
 @pytest.mark.parametrize('footer', ['', 'Trang 2'])
 def test_unreadable_page(api, monkeypatch, footer):
-    from backend.policy_agent import document_review
+    from backend.policy_intake import document_review
     source = library.documents.read_contract
 
     def mixed(doc):
@@ -493,7 +502,7 @@ def test_unreadable_page(api, monkeypatch, footer):
 
 
 def test_legacy_second_read(api, monkeypatch):
-    from backend.policy_agent import second_reader
+    from backend.policy_intake import second_reader
     raw = _pdf()
     source = library.documents.read_contract
     calls = []
@@ -527,7 +536,7 @@ def test_legacy_second_read(api, monkeypatch):
 
 @pytest.fixture
 def cloudflare_scan(api, monkeypatch):
-    from backend.policy_agent import cloudflare_ocr, second_reader
+    from backend.policy_intake import cloudflare_ocr, second_reader
     image = pytest.importorskip('PIL.Image')
     raw = _pdf()
     first, second = 'CTR-0128', 'Phí COD 2%.'
@@ -593,7 +602,7 @@ def test_cloudflare_rejects_untrusted_region_or_session_before_render(api, cloud
     for role, explicit in [('manager', True), ('accountant', False)]:
         api.actors[OWNER] = Principal(OWNER, 'Revoked', {MID: role}, explicit=explicit)
         api.request(scan.url, scan.body, actor=OWNER, expected=403)
-    monkeypatch.setattr('backend.policy_agent.cloudflare_ocr.available', lambda: False)
+    monkeypatch.setattr('backend.policy_intake.cloudflare_ocr.available', lambda: False)
     api.request(scan.url, scan.body, expected=503)
     scan.preview.assert_not_called()
     scan.transcribe.assert_not_called()
@@ -626,9 +635,9 @@ def test_cloudflare_discards_read_after_replacement(api, cloudflare_scan):
 
 
 def test_cloudflare_rejects_native_pdf(api, monkeypatch):
-    monkeypatch.setattr('backend.policy_agent.cloudflare_ocr.available', lambda: True)
+    monkeypatch.setattr('backend.policy_intake.cloudflare_ocr.available', lambda: True)
     transcribe = Mock(side_effect=AssertionError('native pages must stay local'))
-    monkeypatch.setattr('backend.policy_agent.cloudflare_ocr.transcribe', transcribe)
+    monkeypatch.setattr('backend.policy_intake.cloudflare_ocr.transcribe', transcribe)
     row = api.upload(_pdf())['source']
     body = dict(region='1.1', release_id='R1', sha256=row['sha256'], version=1)
     api.request(f"{ROOT}/{row['id']}/compare", body, expected=400)
@@ -654,7 +663,7 @@ def test_page_scoped_read_and_correction_on_unmatched_pdf(api, monkeypatch):
 
 
 def test_optional_vision_only_receives_region_and_cannot_change_the_terms(monkeypatch):
-    from backend.policy_agent import vision
+    from backend.policy_intake import vision
     image=pytest.importorskip('PIL.Image')
     out=BytesIO()
     image.new('RGB',(600,800)).save(out,'JPEG')

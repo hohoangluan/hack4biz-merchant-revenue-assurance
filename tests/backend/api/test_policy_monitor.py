@@ -6,11 +6,11 @@ from unittest.mock import Mock
 
 import pytest
 
-from backend.api import policy_monitor as monitor
+from backend.api import background, policy_monitor as monitor
 from backend.api.account import ACCOUNT_ID
 from backend.governance import policy_sources as ledger
 from backend.governance.identity import Principal
-from backend.policy_agent import external, library
+from backend.policy_intake import external, library
 from backend.shared_state.zones import InMemoryZoneStore
 
 
@@ -142,7 +142,7 @@ def test_deleted_owner_never_triggers_requests(demo):
 
 @pytest.mark.parametrize('revoked', [AUTHOR, ACCOUNT_ID, 'release', 'shutdown'])
 def test_revocation_during_fetch_blocks_publication(demo, revoked):
-    stop = monitor.Event()
+    stop = background.Event()
 
     def revoke():
         if revoked == 'shutdown':
@@ -165,7 +165,7 @@ def test_monitor_is_opt_in(monkeypatch, setting):
     if setting is not None:
         monkeypatch.setenv('FINORA_POLICY_REFRESH_HOURS', setting)
     thread = Mock()
-    monkeypatch.setattr(monitor, 'Thread', thread)
+    monkeypatch.setattr(background, 'Thread', thread)
     monitor.start_monitor(None)()
     thread.assert_not_called()
 
@@ -187,8 +187,8 @@ def test_automatic_checks_wait_one_full_interval(demo, monkeypatch, hours, inter
 
     event.wait.side_effect = wait
     event.is_set.return_value = False
-    monkeypatch.setattr(monitor, 'Event', lambda: event)
-    monkeypatch.setattr(monitor, 'Thread', new_thread)
+    monkeypatch.setattr(background, 'Event', lambda: event)
+    monkeypatch.setattr(background, 'Thread', new_thread)
     stop = monitor.start_monitor(demo.api)
     thread.start.assert_called_once()
     assert event.wait.call_count == 2 and len(demo.web.calls) == 2

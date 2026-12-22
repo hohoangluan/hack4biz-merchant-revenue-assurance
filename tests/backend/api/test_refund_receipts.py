@@ -13,11 +13,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from backend.api.db_client import DatabaseClient, VersionConflict
+from backend.shared_state.errors import DatabaseUnavailable, VersionConflict
 from backend.api.pipeline import DEFAULT_DATASET, PipelineRun, publication_body, run_pipeline
 from backend.api.server import FinoraApi, serve
 from backend.cli import DEFAULT_AS_OF
-from database.server import serve as serve_db
+from database.store import Store
 
 MID, ORDER = 'MCH-011', 'ORD-00373'
 SAMPLES = Path(__file__).resolve().parents[3] / 'docs/examples/receipts'
@@ -40,8 +40,7 @@ def _start(server):
 @pytest.fixture
 def stack(tmp_path, baseline, monkeypatch):
     monkeypatch.setenv('FINORA_AI_MODE', 'off')
-    db = serve_db(0, tmp_path / 'receipts.sqlite', quiet=True, token='test-only')
-    client = DatabaseClient(_start(db), token='test-only')
+    client = Store(tmp_path / 'receipts.sqlite')
     client.publish(MID, publication_body(baseline, None))
     api = FinoraApi(client, account_stores=((MID, 'owner'),))
     api.sync()
@@ -68,12 +67,11 @@ def stack(tmp_path, baseline, monkeypatch):
         return result, dict(body, preview_id=result['preview_id'], confirm=True)
 
     try:
-        yield SimpleNamespace(api=api, client=client, store=db.store, post=post, preview=preview, url=url)
+        yield SimpleNamespace(api=api, client=client, store=client, post=post, preview=preview, url=url)
     finally:
-        for server in (web, db):
-            server.shutdown()
-            server.server_close()
-        db.store.close()
+        web.shutdown()
+        web.server_close()
+        client.close()
 
 
 def test_partial_pending_completed_and_duplicate_survive_restart_and_refresh(stack, baseline, monkeypatch):
@@ -160,7 +158,7 @@ def refund_check(release_id, amount=931_000):
 
 
 def test_refund_signature_binds_exact_charge_and_rejects_stale_or_crafted_requests(stack, monkeypatch):
-    from test_case_flow import call
+    from test_case_flow import call, confirm
     monkeypatch.setenv('FINORA_DECISION2_MODE', 'off')
     root = f'/api/merchants/{MID}'
     path = f'{root}/cases/{ORDER}'
@@ -173,6 +171,7 @@ def test_refund_signature_binds_exact_charge_and_rejects_stale_or_crafted_reques
     proposal = call(url, path + '/propose', {})[1]['proposal']
     assert proposal['recoverable_vnd'] == 631_000
     approve = f"{root}/proposals/{proposal['proposal_id']}/approve"
+    confirm(url, path)
     sign = dict(version=proposal['version'], note='Đã kiểm tra')
     proof = refund_check(release.release_id, 631_000)
     txn, = proof['transactions']
@@ -208,7 +207,7 @@ def test_refund_signature_binds_exact_charge_and_rejects_stale_or_crafted_reques
 
 
 @pytest.mark.parametrize('sequence', ['single', 'mixed', 'failed_first'])
-def test_failed_refund_after_handoff_reopens_only_the_residual(stack, monkeypatch, sequence):
+def test_failed_refund_after_handoff_reopens_only_the_residual(stack, monkeypatch, confirm_finding, sequence):
     from backend.resolution import api as resolution
     monkeypatch.setenv('FINORA_DECISION2_MODE', 'off')
     service = stack.api
@@ -217,6 +216,7 @@ def test_failed_refund_after_handoff_reopens_only_the_residual(stack, monkeypatc
     ctx, release = service.binding(MID)
     resolution.sync_cases(store, release)
     draft = service.workflow.propose(ctx, release, ORDER, principal=maker)
+    confirm_finding(store, ctx, release, ORDER, maker)
     resolution.approve(store, MID, maker, ORDER, draft.version, release=release,
                        refund_verification=refund_check(release.release_id))
     resolution.approve(store, MID, owner, ORDER, draft.version, release=release)
@@ -260,7 +260,7 @@ def test_failed_refund_after_handoff_reopens_only_the_residual(stack, monkeypatc
     assert resolution.get_case(store, MID, ORDER, maker)['approvals'] == []
 
 
-def test_refund_progress_shows_only_excess_charge_and_separate_receipt(stack, monkeypatch):
+def test_refund_progress_shows_only_excess_charge_and_separate_receipt(stack, monkeypatch, confirm_finding):
     from backend.resolution import api as resolution
     from test_case_flow import call
     monkeypatch.setenv('FINORA_DECISION2_MODE', 'off')
@@ -270,6 +270,7 @@ def test_refund_progress_shows_only_excess_charge_and_separate_receipt(stack, mo
     ctx, release = service.binding(MID)
     resolution.sync_cases(store, release)
     draft = service.workflow.propose(ctx, release, ORDER, principal=maker)
+    confirm_finding(store, ctx, release, ORDER, maker)
     resolution.approve(store, MID, maker, ORDER, draft.version, release=release,
                        refund_verification=refund_check(release.release_id))
     resolution.approve(store, MID, owner, ORDER, draft.version, release=release)
@@ -345,7 +346,7 @@ def test_failed_publication_rolls_back_every_write_and_checks_pointer_revision(s
     _, command = stack.preview(PARTIAL)
     with monkeypatch.context() as patch:
         def fail(*_):
-            raise RuntimeError('inject failure in last write')
+            raise DatabaseUnavailable('inject failure in last write')
         patch.setattr(stack.store, 'put_view', fail)
         assert stack.post('apply', command)[0] == 503
     assert db.active_release(MID) == head
@@ -472,7 +473,7 @@ def test_proposal_during_review_has_one_writer_and_a_pinned_release(stack, monke
         assert _request(stack, f'{MID}/ai-progress')[1]['rules'] == 1
     else:
         # Hit the SQLite guard directly, bypassing the process-local preflight.
-        for zone, author in [('Z4a', 'investigation'), ('Z5', 'recovery'), ('Z7a', 'prevention'), ('Z7b', 'prevention')]:
+        for zone, author in [('Z4a', 'investigation'), ('Z5', 'recovery'), ('Z7a', 'channel_review'), ('Z7b', 'channel_review')]:
             with pytest.raises(VersionConflict):
                 stack.api.workflow.store.put(zone, 'stale', MID, ORDER, {'release_id': command['release_id']}, author)
             assert not stack.client.get_artifact(MID, zone, 'stale', ORDER)
@@ -526,8 +527,11 @@ def test_interrupted_first_boot_rebuilds_and_resumes_only_missing_work(stack, ba
         assert queued == [MID]
         assert api.sync()['mode'] == 'loaded'
         assert queued == [MID, MID]
-        monkeypatch.setattr('backend.api.server.latest_run', lambda *_: {'release_id': baseline.release.release_id})
+        api.workflow.mark_preparation(baseline.release, True)
         assert api.sync()['mode'] == 'loaded'
-        assert queued == [MID, MID]
+        assert queued == [MID] * 3
+        api.workflow.mark_preparation(baseline.release, False)
+        assert api.sync()['mode'] == 'loaded'
+        assert queued == [MID] * 3
     finally:
         api._workers.shutdown()

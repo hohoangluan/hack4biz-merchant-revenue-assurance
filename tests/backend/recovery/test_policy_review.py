@@ -17,7 +17,7 @@ from backend.governance import agreements, decision_review
 from backend.governance.identity import Principal
 from backend.investigation.api import run_investigation
 from backend.knowledge import api as knowledge, lifecycle
-from backend.policy_agent.service import _public_facts, explain_policy, resolve_policy
+from backend.policy_engine.service import resolve_policy
 from backend.presentation.accountant import dossier, proposal_history, workspace
 from backend.presentation.dossier_export import partner_sections
 from backend.presentation.export_files import render_export
@@ -57,14 +57,16 @@ def issue(store, ctx, release, key=M02, llm=None):
     return draft
 
 
-def test_partner_fee_package_only_includes_proven_fee_and_all_lookups(mixed):
+def test_partner_fee_package_only_includes_proven_fee_and_all_lookups(mixed, confirm_finding, agree_window):
     store, ctx, release = mixed
+    agree_window(*mixed, M02, 'FEE_OVERCHARGE')
     draft = issue(*mixed)
     assert 'tra soát phí' in draft.draft_package['subject']
     assert 'khoản tiền chưa về' not in draft.draft_package['body']
     assert '15.000' in draft.draft_package['body'] and 'kiểm tra riêng' in draft.draft_package['body']
     with pytest.raises(VersionConflict):
         _partner_snapshot(*mixed, dossier(*mixed, M02, AUTHOR), lambda _: AUTHOR)
+    confirm_finding(store, ctx, release, M02, AUTHOR)
     resolution.approve(store, MID, AUTHOR, M02, draft.version, release=release)
     data = dossier(*mixed, M02, AUTHOR)
     out = _partner_snapshot(*mixed, data, lambda _: AUTHOR)
@@ -91,24 +93,16 @@ def test_partner_fee_package_only_includes_proven_fee_and_all_lookups(mixed):
             partner_sections(ctx, release, data, dict(plan, **changes))
 
 
-def test_mixed_causes_are_isolated_in_policy_and_explanation(mixed):
+def test_mixed_causes_are_isolated_in_policy(mixed):
     store, ctx, release = mixed
     answer = resolve_policy(ctx, release, M02)
-    paths = _public_facts(answer)['paths']
+    paths = answer['resolution_paths']
     assert len(paths) == 2
-    assert 'biểu phí' in paths[0]['guidance'] and 'bàn giao' in paths[1]['guidance']
-    assert all(p['guidance'] in answer['fallback_summary'] for p in paths)
+    assert 'biểu phí' in paths[0]['next_step'] and 'bàn giao' in paths[1]['next_step']
     assert {c['path_code'] for c in answer['claims'] if c['topic'] == 'deadline'} == {'FEE_OVERCHARGE','PAYOUT_NETTING'}
-    llm = ScriptedLLM({'policy':[dict(summary='Đối chiếu phí. Khách nhận đúng giờ nên sàn phạt sai.',
-                                      topics=['right','fee'])]})
-    result = explain_policy(ctx, release, M02, mode='live', llm=llm)
-    assert len(llm.calls) == 1 and result['source'] == 'fallback'
-    assert result['trace']['stop_reason'] == 'unsupported_claim'
-    assert result['prompt_version'] == 'v5'
-    assert all(value not in str(llm.calls) for value in ('SHOPEE', 'ORD-80052', 'SIM-904-CTR-0114', '2026-11'))
 
 
-def test_signed_history_opens_exact_superseded_reference_versions(mixed, monkeypatch):
+def test_signed_history_opens_exact_superseded_reference_versions(mixed, monkeypatch, confirm_finding):
     store, ctx, release = mixed
     answer = resolve_policy(ctx, release, M02)
     body = dict(contract_id=answer['contracts'][0]['contract_id'], release_id=release.release_id,
@@ -126,6 +120,7 @@ def test_signed_history_opens_exact_superseded_reference_versions(mixed, monkeyp
         statement='Lưu bản đối chiếu trong thư mục phí.', source_refs=['case:' + M02]))
     confirmed = knowledge.confirm(store, AUTHOR, note.item_id, note.version)
     plan = issue(*mixed)
+    confirm_finding(store, ctx, release, M02, AUTHOR)
     resolution.approve(store, MID, AUTHOR, M02, plan.version, release=release)
     signed = dossier(*mixed, M02, AUTHOR)['proposal']['review_basis']
     assert signed['knowledge'][0]['statement'] == note.statement
@@ -186,7 +181,7 @@ def test_same_role_check_in_investigation_and_proposal(synthetic, monkeypatch, s
         assert draft.valid_actions == ['wait_and_recheck'] and draft.recheck_on == '2026-12-03'
 
 
-def test_review_timeout_blocks_queue_detail_signature_and_export(mixed, monkeypatch):
+def test_review_timeout_blocks_queue_detail_signature_and_export(mixed, monkeypatch, confirm_finding):
     store, ctx, release = mixed
     monkeypatch.setenv('FINORA_AI_MODE', 'live')
     monkeypatch.setenv('FINORA_DECISION2_MODE', 'enforce')
@@ -198,6 +193,7 @@ def test_review_timeout_blocks_queue_detail_signature_and_export(mixed, monkeypa
     assert row['review_blocked'] and row['group'] == 'check|' + M02
     data = dossier(*mixed, M02, AUTHOR)
     assert data['proposal']['decision_review']['blocking'] and data['proposal']['source'] == 'fallback'
+    confirm_finding(store, ctx, release, M02, AUTHOR)
     with pytest.raises(decision_review.ReviewBlocked):
         resolution.approve(store, MID, AUTHOR, M02, draft.version, release=release)
     with pytest.raises(VersionConflict):

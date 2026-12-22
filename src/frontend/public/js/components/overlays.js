@@ -40,9 +40,9 @@ function peekHtml(c) {
   if (info) return Finora.views.orderStatus.peek(info);
   const [typeName, tone] = types[c.type];
   const trail = flows[c.id] ? `<section class="peek-sec"><h4>Trạng thái đơn</h4>${flowBlock(c)}</section>` : '';
-  return `<div class="peek-head">${iconBox(c.icon, tone)}<div><strong>${c.title}</strong><small>${c.party} · ${c.id}</small></div></div>
+  return `<div class="peek-head">${iconBox(c.icon, tone)}<div><strong>${esc(c.title)}</strong><small>${esc(c.party)} · ${esc(c.id)}</small></div></div>
     <div class="peek-amount"><span>${typeName}</span><strong class="num">${caseAmount(c)}</strong></div>
-    <section class="peek-sec"><h4>Tóm tắt</h4><p class="peek-text">${c.description}</p></section>
+    <section class="peek-sec"><h4>Tóm tắt</h4><p class="peek-text">${esc(c.description)}</p></section>
     ${trail}
     <button type="button" class="btn dark" tabindex="-1" data-action="case:${c.id}">Mở hồ sơ đối soát${ic('arrow')}</button>`;
 }

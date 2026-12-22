@@ -10,7 +10,7 @@ import pytest
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
-from backend.policy_agent.intake import match_document, safe_title
+from backend.policy_intake.intake import match_document, safe_title
 from backend.policy_catalog import ContractTerm, documents
 
 

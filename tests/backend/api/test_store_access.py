@@ -8,11 +8,10 @@ from urllib.request import HTTPCookieProcessor, Request, build_opener
 import pytest
 
 from backend.api.account import ACCOUNT_ID, DEMO_STORES
-from backend.api.db_client import DatabaseClient
 from backend.api.pipeline import ENGINE_VERSION
 from backend.api.routes import load_routes
 from backend.api.server import FinoraApi, serve
-from database.server import serve as serve_database
+from database.store import Store
 from test_api import _start, _stop
 
 PATH = 'account/store-access'
@@ -22,8 +21,7 @@ MAI, KHOA = 'ACC-MAI', 'ACC-KHOA'
 @pytest.fixture
 def access_api(tmp_path, monkeypatch):
     monkeypatch.delenv('FINORA_ALLOW_PRINCIPAL_HEADER', raising=False)
-    db = serve_database(0, tmp_path / 'access.sqlite', token='test-only', quiet=True)
-    client = DatabaseClient(_start(db), token='test-only')
+    client = Store(tmp_path / 'access.sqlite')
     api = FinoraApi(client, demo=True)
     for mid in [m for m, _ in DEMO_STORES] + ['MCH-040']:
         client.put_view(mid, dict(release_id=mid, snapshot_digest=mid, engine_version=ENGINE_VERSION,
@@ -53,8 +51,7 @@ def access_api(tmp_path, monkeypatch):
         yield api, login
     finally:
         _stop(web)
-        _stop(db)
-        db.store.close()
+        client.close()
 
 
 def change(matrix, mid, grant, target=KHOA):

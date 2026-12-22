@@ -109,7 +109,7 @@ class Claim(JsonContract):
     statement: str
     ref: str
     field: str
-    relation: Literal['eq', 'gt', 'lt', 'before', 'after', 'missing', 'present']
+    relation: Literal['eq', 'gt', 'lt', 'before', 'after', 'missing', 'present', 'mentions']
     value: object
     stance: Literal['supporting', 'contradicting']
 
@@ -190,22 +190,9 @@ class ApprovalRecord(JsonContract):
 
 @dataclass(frozen=True)
 class CaseLifecycle(JsonContract):
-    status: Literal['open', 'proposed', 'awaiting_approval', 'approved', 'sent_simulated', 'handed_off',
+    status: Literal['open', 'proposed', 'awaiting_confirmation', 'awaiting_approval', 'approved', 'sent_simulated', 'handed_off',
                     'awaiting_response', 'resolved', 'reopened', 'rejected', 'watching', 'no_action']
     outcome_attribution: Literal['self_arrived', 'after_intervention', 'attributed_recovery'] | None = None
-
-
-@dataclass(frozen=True)
-class ChannelRecommendation(JsonContract):
-    merchant_id: str
-    channel: str
-    decision: Literal['keep', 'change_provider', 'add', 'drop', 'process_change'] | None
-    rationale: str
-    metrics: dict[str, dict]
-    conditions: list[str]
-    unknowns_for_owner: list[str]
-    vpbank_alternative: dict | None
-    scenarios: list[dict]
 
 
 @dataclass(frozen=True)

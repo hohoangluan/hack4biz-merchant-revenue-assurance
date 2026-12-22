@@ -11,6 +11,7 @@ from playwright.sync_api import expect, sync_playwright
 from backend.agents import gemini_decision
 from backend.agents.fake import ScriptedLLM
 from backend.common.paths import REPO
+from backend.contracts.cases import case_refs
 from backend.resolution import api as resolution
 
 service = run_path(str(Path(__file__).with_name('receipts-browser.py')))['local_service']
@@ -44,6 +45,8 @@ def run():
         expect(page.locator('[data-cmd=execute]')).to_have_count(0)
         plan = api.workflow.propose(ctx, release, KEY, principal=actor)
         assert plan.version > held.version and plan.recoverable_vnd == 4000
+        case = next(ref for ref in case_refs(release) if ref.case_key == KEY)
+        api.workflow.dispose(ctx, release, case, actor, 'confirmed', corrected_code=None, note='', save_as_knowledge=False)
         resolution.approve(store, MID, actor, KEY, plan.version, release=release)
         page.reload()
         page.locator('.ac-tabs [data-id=policy]').click()

@@ -1,7 +1,7 @@
 import { esc, icon, money, rate } from '../views/owner-ui.js';
 import { segmentName } from '../views/owner-impact.js';
-import { approvedRationale, channelSummary, currentState, issueRows, planAttributes, proposal, trialFigure, verifiedPlan } from './verified-plan.js';
-export { approvedRationale, issueRows, planFees, trialFigure, verifiedPlan, reviewedResponse } from './verified-plan.js';
+import { blockedReason, channelSummary, currentState, issueRows, keepReview, planAttributes, proposal, trialFigure, verifiedPlan } from './verified-plan.js';
+export { approvedRationale, issueRows, planFees, ruleLabel, trialFigure, verifiedPlan } from './verified-plan.js';
 import { bankImpact, bankReference } from './bank-reference.js';
 import { agentText } from './agent-text.js';
 import { sendControl, suggestionFor } from './improvement-suggestions.js';
@@ -194,13 +194,14 @@ export function caseBoard(data, people = [], actor, refLinks, settlementProof) {
   if (ask) title = penalty && (style.cautious || !p.board) ? 'Xác minh căn cứ phạt của ' + party :
     direct + ' ' + party + ' bổ sung chứng từ' + (penalty ? ' tính phạt' : '');
   if (template === 'claim') title += ' ' + party;
-  const timing = due || review || (count === 0 ? 'Khi có chứng từ mới' : 'Cần xác minh hạn');
+  const timing = due || review || (count === 0 ? 'Khi có chứng từ mới' :
+    p.deadline_risk ? 'Cần xác minh hạn' : 'Hợp đồng chưa ghi');
   const checked = p.source === 'ai' && p.narrative?.rationale_vi?.source === 'ai' &&
     p.decision_review?.verdict === 'pass' && !p.decision_review.blocking && p.rationale;
   return `<section class="rb rb-case rb-${template}${p.source === 'ai' ? '' : ' rb-rules'}${p.decision_review?.blocking ? ' rb-blocked' : ''}" aria-label="Đề xuất xử lý">
     <div class="rb-summary">
       <div><div class="rb-kicker">${icon(wait ? 'clock' : refund ? 'warn' : 'doc')} ${p.source === 'ai' && p.narrative?.rationale_vi?.source === 'fallback' ? 'AI hỗ trợ · Lý do theo chứng từ' : source(p)} · ${esc(template === 'books' ? 'Sổ kế toán' : c.case_key)}${refund ? ' · Ưu tiên tiền khách' : wait ? ' · Chờ' : ask && !penalty?.why ? ' · Thiếu chứng từ' : ''}</div>
-      <h3>${p.decision_review?.blocking ? 'Tạm dừng ký · ' : ''}${esc(title)}</h3>
+      <h3>${p.decision_review?.blocking ? 'Tạm dừng ký · ' : data.status === 'awaiting_confirmation' ? 'Bản nháp · ' : ''}${esc(title)}</h3>
       <p>${checked ? agentText(checked) : esc(penalty?.why || (local.length && linked.why) || why)}</p></div>
       <div class="rb-money">${ask || wait && c.refund_balance?.pending_vnd
         ? `<small>${penalty ? 'Đã bị trừ' : ask ? label : 'Đang chờ'} ${money(wait ? c.refund_balance.pending_vnd : amount)}</small>
@@ -209,7 +210,7 @@ export function caseBoard(data, people = [], actor, refLinks, settlementProof) {
     </div>
     ${cells(style,{
       owner:['Phụ trách',esc(has(teams,p.workflow_owner) ? teams[p.workflow_owner] : accountant)],
-      timing:[due ? 'Hạn phản hồi' : review ? 'Kiểm tra lại' : 'Thời hạn',timing],
+      timing:[due ? 'Hạn phản hồi' : review ? 'Kiểm tra lại' : 'Hạn phản hồi',timing],
       approval:[count === 2 && p.approval_requirement.reason === 'books_change' ? 'Duyệt · Có sửa sổ' : 'Duyệt',esc(sign)],
       evidence:[charges ? 'Giao dịch đối chiếu' : 'Căn cứ',proof],
     })}
@@ -241,7 +242,9 @@ export function channelBoard(item,label,nextStep='',suggestions=[]) {
   const rows = issueRows(item);
   if (!rows.length) return '';
   const rates = bankPanel(item);
-  return rows.map(row => channelIssue(row,label,row === item ? nextStep : '',item.segments,suggestions)).join('') +
+  const issues = rows.map(row => channelIssue(row,label,row === item ? nextStep : '',item.segments,suggestions)).join('');
+  const review = keepReview(item);
+  return (item.keep_review?.customer_money ? review + issues : issues + review) +
     (rates ? `<details class="rb-details"><summary>Biểu phí tham khảo · ${esc(label)}</summary>${rates}</details>` : '');
 }
 
@@ -266,7 +269,6 @@ function channelIssue(item,label,nextStep,segments,suggestions) {
   const m = item.metrics || {}, match = m.match_rate, fee = m.effective_fee_bps, f = item.focus_segment;
   const scope = [label,segmentName(item)].filter(Boolean).join(' · ');
   const plan = verifiedPlan(item);
-  const keep = item.decision === 'keep' && approvedRationale(item);
   const trial = item.process_trial;
   const observed = (!plan || plan.code) && trial && trial.partner === f?.partner && trial.method === f?.method &&
     (!trial.channel || trial.channel === item.channel) && valid(trial.amount_vnd) &&
@@ -299,9 +301,9 @@ function channelIssue(item,label,nextStep,segments,suggestions) {
     ${facts.length ? `<dl class="rb-facts">${facts.map(([k,v])=>`<div><dt${k==='Tiền về'?' title="Trung vị thời gian tiền về"':''}>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
     ${channelSummary(item)}${nextStep}
   </div>
-  ${plan ? proposal(plan,true) : keep ? `<div class="rb-improve"><div class="rb-kicker">${icon('spark')} Đề xuất AI</div>
-    <h4>Giữ cách thu hiện tại</h4><p>${agentText(keep)}</p></div>` :
-    `<div class="rb-improve oc-unavailable"><div class="rb-kicker">${icon('info')} Chưa có đề xuất đã duyệt</div></div>`}
+  ${plan ? proposal(plan,true) : item.decision === 'keep' ? '' :
+    `<div class="rb-improve oc-unavailable"><div class="rb-kicker">${icon('info')} Chưa có đề xuất</div>
+      ${blockedReason(item) ? `<p>${esc(blockedReason(item))}</p>` : ''}</div>`}
   ${plan ? sendControl(suggestionFor(suggestions,plan,item.decision)) : ''}
   </section>`;
 }

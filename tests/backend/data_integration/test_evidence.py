@@ -3,7 +3,6 @@ from datetime import timedelta
 import pytest
 
 from backend.data_integration.evidence import EvidenceBinding, MAX_BYTES, prepare_evidence
-from backend.shared_state.evidence_store import InMemoryEvidenceStore
 
 
 class Verifier:
@@ -49,10 +48,3 @@ def test_binding_scoped_evidence_identity_and_outbox(received_at):
     assert one.evidence.evidence_id == repeat.evidence.evidence_id != two.evidence.evidence_id
     assert [intent.event for intent in one.intents] == ["OutcomeEvidenceReceived"]
     assert two.intents == ()
-    store = InMemoryEvidenceStore()
-    assert not store.outbox and not store.items
-    assert store.commit(one)
-    assert store.outbox == list(one.intents) and len(store.items) == 1
-    assert not store.commit(repeat)
-    assert store.commit(two)
-    assert store.outbox == list(one.intents) and len(store.items) == 2

@@ -2,7 +2,7 @@
 'use strict';
 
 const { stages, types } = Finora.config;
-const { caseAmount } = Finora.lib.format;
+const { caseAmount, esc } = Finora.lib.format;
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const paths = {
@@ -65,7 +65,7 @@ function head(title, description, actions = '') {
 
 function compactCase(c, badge = false) {
   const [, tone] = types[c.type];
-  return `<button class="row" type="button" data-action="case:${c.id}">${iconBox(c.icon, tone)}<span class="row-copy"><strong>${c.title}</strong><small>${c.party} · ${c.id}</small></span><span class="row-meta"><span class="row-amount num">${caseAmount(c)}</span>${badge ? stagePill(c) : ''}</span>${ic('chev')}</button>`;
+  return `<button class="row" type="button" data-action="case:${esc(c.id)}">${iconBox(c.icon, tone)}<span class="row-copy"><strong>${esc(c.title)}</strong><small>${esc(c.party)} · ${esc(c.id)}</small></span><span class="row-meta"><span class="row-amount num">${caseAmount(c)}</span>${badge ? stagePill(c) : ''}</span>${ic('chev')}</button>`;
 }
 
 const canHover = window.matchMedia('(hover: hover) and (min-width: 900px)');

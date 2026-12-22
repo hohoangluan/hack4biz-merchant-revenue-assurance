@@ -1,7 +1,7 @@
 /* Khung đơn của kế toán: tóm tắt, hành trình, đơn hàng, cách xử lý. */
 (function (Finora) {
   'use strict';
-  const { esc } = Finora.lib.format,
+  const { esc, stamp } = Finora.lib.format,
     { ic } = Finora.components.ui;
   const text = (value) => esc(value ?? '—');
   const money = (value) =>
@@ -24,6 +24,7 @@
     rejected: 'Đã trả lại',
     proposed: 'Có bản nháp',
     open: 'Mới mở',
+    awaiting_confirmation: 'Chờ xác nhận nguyên nhân',
     awaiting_approval: 'Chờ duyệt',
     approved: 'Đủ duyệt',
     sent_simulated: 'Đã gửi (mô phỏng)',
@@ -78,6 +79,7 @@
     settlement_lines: 'Dòng bảng kê',
     cod_shipments: 'Vận đơn',
     ar_subledger: 'Bút toán',
+    gl_journal: 'Bút toán sổ cái',
     refunds: 'Hoàn tiền',
     contracts: 'Hợp đồng',
     cash_drawer_daily: 'Sổ két',
@@ -122,12 +124,27 @@
     data.case.money_state === 'in_transit' ||
     ['watching', 'resolved', 'no_action'].includes(data.status) ||
     ['wait_and_recheck', 'no_action'].includes(data.proposal?.action_kind);
+  // Bản nháp có tiền, sửa sổ hoặc hoàn khách chỉ mở để ký sau khi kế toán xác nhận nguyên nhân.
+  const unconfirmed = data => data.status === 'awaiting_confirmation';
+  const confirmedBy = data => data.confirmation?.required && data.confirmation.state === 'confirmed'
+    ? `${text(data.confirmation.actor_name)} đã xác nhận nguyên nhân · ${stamp(new Date(data.confirmation.at))}` : '';
+  function findingStep(data) {
+    if (!unconfirmed(data)) return '';
+    const last = data.confirmation?.state === 'stale' ? data.confirmation : null;
+    return `<section class="ac-transfer ac-finding" aria-label="Xác nhận nguyên nhân"><b>Xác nhận nguyên nhân trước khi ký</b>
+      <p>${last ? `Chứng từ đã thay đổi sau lần xác nhận của ${text(last.actor_name)} (${stamp(new Date(last.at))}). Kiểm tra và xác nhận lại.`
+        : 'Đề nghị đang là bản nháp. Kiểm tra chứng từ rồi xác nhận để mở bước ký.'}</p>
+      <div class="ac-actions">${btn('disposition', 'Xác nhận', 'ac-primary', 'data-id="confirmed"')}${
+        btn('disposition', 'Sửa', '', 'data-id="corrected"')}${btn('disposition', 'Bác bỏ', '', 'data-id="rejected"')}</div>
+      <small>Sửa hoặc bác bỏ cần ghi lý do và đóng bản nháp. Số tiền trên hồ sơ không đổi.</small></section>`;
+  }
   const signed = (data) => (data.approvals || []).filter((row) => row.decision === 'approve');
   const required = (data) => data.approvers_required ?? data.proposal?.approval_requirement?.approvers_required ?? 1;
   function signatureStatus(data) {
     const need = required(data);
     if (data.proposal?.policy_stale || data.proposal?.decision_review?.blocking) return 'Tạm dừng ký';
     if (data.status === 'approved') return 'Đủ chữ ký · Chờ bàn giao';
+    if (unconfirmed(data)) return 'Bản nháp · Chưa xác nhận nguyên nhân';
     if (waitsForOwner(data)) return '1/2 chữ ký · Chờ chủ cửa hàng';
     return need > 1 ? 'Cần kế toán và chủ cửa hàng ký' : 'Cần kế toán ký';
   }
@@ -274,6 +291,7 @@
     return `<section class="ac-transfer"><b>${assignment ? 'Phụ trách · ' + text(assignment.recipient_name) : 'Bàn giao và theo dõi'}</b>
       ${assignment ? `<p>${author}${assignment.as_of ? ' · Kỳ chốt ' + date(assignment.as_of) : ''} · Hẹn nội bộ ${date(assignment.due)}</p><p>${text(assignment.note)}</p>` : ''}
       ${handoff ? `<p>Đã bàn giao mô phỏng · ${person(handoff.actor)} · ${date(handoff.at)}</p>` : ''}
+      ${c.reminder_due_on ? `<p><b>Đến hạn nhắc đối tác từ ${date(c.reminder_due_on)}.</b> Chưa có phản hồi sau lần bàn giao. ${c.escalate_to ? `Người nhận chuyển cấp: ${text(c.escalate_to)}.` : ''}</p>` : ''}
       ${updates.map(item => `<article><p>${date(item.at)} · ${person(item.actor)} · ${label(item.status)}${item.partner_reference ? ' · Mã tiếp nhận ' + text(item.partner_reference) : ''}${item.note ? ' · ' + text(item.note) : ''}</p>
         ${progressEvidence(item, data.progress_sources)}</article>`).join('')}
       ${open && cod && !ticket ? '<p>Chưa có mã tiếp nhận. Xác minh lần gửi trước khi liên hệ lại.</p>' : ''}
@@ -331,7 +349,9 @@
         ? `<p>Kiểm tra lại ngày ${date(proposal.recheck_on)}.</p>`
         : '<p>Chỉ tính là thu hồi khi có chứng từ tiền về.</p>';
     const approved = data.status === 'approved' || done;
-    return section('plan', approver, `<ol class="ac-plan">${step(done || approvals.length ? 'done' : 'now', 'Đối chiếu chứng từ', evidence)}${step(done ? 'done' : approvals.length ? '' : 'now', books ? 'Đề nghị sửa sổ' : `Nội dung gửi ${text(party)}`, form)}${step(approved ? 'done' : approvals.length ? 'now' : '', 'Duyệt', `<p>${approvals.length}/${need} lượt duyệt</p>${signatures}`)}${step(done ? 'now' : '', books ? 'Ghi lại bút toán' : data.case.customer_money ? 'Kiểm tra hoàn khách' : 'Theo dõi tiền về', after)}</ol>`);
+    const cause = !data.confirmation?.required ? '' : step(unconfirmed(data) ? 'now' : 'done', 'Xác nhận nguyên nhân',
+      confirmedBy(data) ? `<p class="ac-signed">${ic('check')}${confirmedBy(data)}</p>` : '<p>Bước ký mở sau khi kế toán xác nhận.</p>');
+    return section('plan', approver, `<ol class="ac-plan">${step(done || approvals.length ? 'done' : 'now', 'Đối chiếu chứng từ', evidence)}${cause}${step(done ? 'done' : approvals.length ? '' : 'now', books ? 'Đề nghị sửa sổ' : `Nội dung gửi ${text(party)}`, form)}${step(approved ? 'done' : approvals.length ? 'now' : '', 'Duyệt', `<p>${approvals.length}/${need} lượt duyệt</p>${signatures}`)}${step(done ? 'now' : '', books ? 'Ghi lại bút toán' : data.case.customer_money ? 'Kiểm tra hoàn khách' : 'Theo dõi tiền về', after)}</ol>`);
   }
 
   function remittanceReview(data) {
@@ -362,6 +382,71 @@
     </div>`;
   }
 
+  // Kết quả do mã tính từ quy tắc ghép, nên hiển thị cả khi phần diễn giải AI bị chặn.
+  function trials(report) {
+    const rows = Object.values(report?.trace?.simulations || {});
+    if (!rows.length) return '';
+    const outcomes = { confirmed: ['Khớp hệ thống', 'green'], unique: ['Còn một khả năng'],
+      ambiguous: ['Chưa phân định được'], infeasible: ['Đã loại'], no_candidate: ['Chưa có khoản khớp'] };
+    const side = (ref) => ref === 'outside_case' ? 'Khoản ngoài hồ sơ' : refLink(ref);
+    const pair = (item) => `<li>${side(item.source)} ghép với ${side(item.target)}<br>${text(item.text)}</li>`;
+    return `<div class="pc-source"><h5>Phép thử phân bổ</h5>
+      <p class="ac-muted">Phép thử, không phải bằng chứng. Sổ và số dư không thay đổi.</p>
+      ${rows.map((row) => `<p>${chip(...(outcomes[row.outcome] || ['Cần kiểm tra']))} ${text(row.summary)}</p>
+        ${row.batches.length ? `<p>${text(row.batches.join(' '))}</p>` : ''}
+        ${row.truncated ? '<p class="ac-muted">Còn khả năng khác chưa liệt kê hết.</p>' : ''}
+        ${row.pairs.length ? `<details class="ac-sources"><summary>Xem ${row.pairs.length} cặp đã thử</summary><ul class="ac-list">${row.pairs.map(pair).join('')}</ul></details>` : ''}
+        ${row.needed.length ? `<p>Cần thêm:</p>${list(row.needed)}` : ''}`).join('')}
+    </div>`;
+  }
+
+  // AI đọc nội dung rồi đề xuất, mã kiểm tổng tiền. Chưa ghi nhận gì cho tới khi kế toán xác nhận.
+  function allocations(report) {
+    const groups = report?.trace?.proposed_links || [];
+    if (!groups.length) return '';
+    const refsOf = (rows) => [...new Set(rows)].map((ref) => `<span>${refLink(ref)}</span>`).join('');
+    return groups.map((group) => `<div class="ac-match"><h5>Đề xuất ghép tiền ${chip('Chờ kế toán xác nhận')}</h5>
+      <dl><dt>Tiền vào</dt><dd>${refsOf(group.links.map((item) => item.source))}</dd>
+        <dt>Trả cho</dt><dd>${refsOf(group.links.map((item) => item.order))}</dd>
+        <dt>Số tiền</dt><dd><b class="num">${money(group.total_vnd)}</b> <span class="ac-muted">hai bên bằng nhau</span></dd>
+        <dt>Căn cứ</dt><dd class="ac-quotes">${group.support.map((item) => `<span>“${text(item.quote)}” ${refLink(item.ref)}</span>`).join('')}</dd></dl>
+      <p class="ac-muted">Số dư và sổ chưa thay đổi.</p></div>`).join('');
+  }
+
+  // Tên thật chỉ có ở đây, cho kế toán của cửa hàng. AI chỉ đọc nhãn.
+  function people(data) {
+    const rows = data.people || [];
+    return rows.length ? `<details class="ac-sources"><summary>Người A, Người B là ai?</summary>
+      <p class="ac-muted">AI chỉ đọc nhãn, không nhận tên thật.</p>
+      <ul class="ac-list">${rows.map((row) => `<li>${text(row.label)}: ${text(row.name)}</li>`).join('')}</ul></details>` : '';
+  }
+
+  // Đơn chuyển khoản còn mở: kế toán chỉ ra tiền nào của đơn nào và dấu hiệu đã dùng, để lần sau AI tự nhận ra.
+  function teachable(data) {
+    return !closed(data) && !!data.teachable?.credits?.length;
+  }
+
+  function lessonForm(data) {
+    const { credits, payments } = data.teachable;
+    const pay = (row) => `<label class="ac-check"><input type="checkbox" name="payment" value="${text(row.ref)}" ${row.own ? 'checked' : ''}><span>${caseName(row.order_id)} · còn chờ ${money(row.amount_vnd)}</span></label>`;
+    const others = payments.filter((row) => !row.own);
+    return `<fieldset class="ac-pick"><legend>Tiền nào trả cho đơn này?</legend>${credits.map((row) =>
+        `<label class="ac-check"><input type="checkbox" name="credit" value="${text(row.ref)}"><span>${date(row.date)} · ${money(row.amount_vnd)}<small>${text(row.text || 'Không có nội dung')}</small></span></label>`).join('')}</fieldset>
+      <fieldset class="ac-pick"><legend>Đơn được trả</legend>${payments.filter((row) => row.own).map(pay).join('')}
+        ${others.length ? `<details><summary>Khoản này trả chung cho đơn khác</summary>${others.map(pay).join('')}</details>` : ''}</fieldset>
+      <label>Dấu hiệu nào giúp bạn nhận ra?<textarea name="note" rows="3" minlength="12" maxlength="1000" required placeholder="Ví dụ: khách ghi “quầy hồng” là đơn do nhân viên NV07 nhập, xem trong ghi chú đơn"></textarea></label>
+      <label>Dùng lại cho<select name="reach"><option value="shop">Mọi kênh của cửa hàng</option><option value="channel">Chỉ đơn cùng kênh này</option></select></label>
+      <p>Finora viết lại thành quy tắc chung và thử lại trên đơn này. Số dư và sổ không thay đổi.</p>`;
+  }
+
+  const LESSON_SAYS = {
+    needs_sign: (row) => row.ask,
+    already_solved: () => 'AI đã tự tìm ra đúng kết quả này nên không cần ghi nhớ thêm.',
+    duplicate: (row) => `Cửa hàng đã có ghi nhớ này: “${row.existing.statement}”`,
+    conflict: (row) => `Trái với ghi nhớ đang dùng: “${row.existing.statement}” Hãy đính chính hoặc ngừng dùng ghi nhớ đó trước.`,
+    not_helpful: (row) => `Finora hiểu là: “${row.statement}” Thử lại trên đơn này AI vẫn chưa ra cùng kết quả. Hãy ghi rõ hơn dấu hiệu và nơi nhìn thấy.`,
+  };
+
   function investigation(data) {
     const report = data.report,
       dispo = data.human_disposition;
@@ -375,15 +460,15 @@
         `<li>${render(claim.statement)} ${refLink(claim.ref)}</li>`).join('')}</ul>` : '';
     };
     const explanation = report?.explanation?.accountant;
-    const checked = guard?.blocking ? 'Investigation Quality Gate chưa duyệt diễn giải AI. Đang hiển thị dữ kiện đã đối chiếu.'
-      : guard?.verdict === 'pass' && report.source === 'ai' ? 'Investigation Quality Gate đã kiểm tra phần diễn giải.'
+    const checked = guard?.blocking ? 'Diễn giải của AI chưa qua kiểm tra. Đang hiển thị dữ kiện đã đối chiếu.'
+      : guard?.verdict === 'pass' && report.source === 'ai' ? 'Diễn giải của AI đã qua kiểm tra.'
         : report?.source === 'fallback' ? 'Kết quả từ chứng từ hiện có.' : '';
     const body = report
-      ? `${explanation ? `<p class="ai-prose">${render(explanation)}</p>` : ''}${claims('supporting', 'Bằng chứng ủng hộ')}${claims('contradicting', 'Bằng chứng mâu thuẫn')}${report.missing_data.length ? `<h5>Còn thiếu</h5>${bullets(report.missing_data.map((gap) => `${gap.what} — ${gap.holder || 'chưa rõ bên giữ'}`))}` : ''}${report.questions_for_accountant.length ? `<h5>Cần bạn trả lời</h5>${bullets(report.questions_for_accountant)}` : ''}`
+      ? `${explanation ? `<p class="ai-prose">${render(explanation)}</p>` : ''}${people(data)}${passed ? allocations(report) : ''}${claims('supporting', 'Bằng chứng ủng hộ')}${claims('contradicting', 'Bằng chứng mâu thuẫn')}${trials(report)}${report.missing_data.length ? `<h5>Còn thiếu</h5>${bullets(report.missing_data.map((gap) => `${gap.what} — ${gap.holder || 'chưa rõ bên giữ'}`))}` : ''}${report.questions_for_accountant.length ? `<h5>Cần bạn trả lời</h5>${bullets(report.questions_for_accountant)}` : ''}`
       : '<p class="ac-muted">Chưa chạy điều tra sâu cho đơn này.</p>';
     const opinion = dispo ? `<p>${person(dispo.actor)} · ${data.human_review?.status === 'reported_remittance' ?
       'Báo đã chuyển COD' : label(dispo.disposition)} · ${text(dispo.note)}</p>` : '';
-    const actions = closed(data) ? '' : `<div class="ac-actions">${btn('run', ic('search') + 'Điều tra thêm')}${btn('disposition', 'Ghi ý kiến kế toán')}</div>`;
+    const actions = closed(data) ? '' : `<div class="ac-actions">${btn('run', ic('search') + 'Điều tra thêm')}${btn('disposition', 'Ghi ý kiến kế toán')}${teachable(data) ? btn('teach', 'Tôi đã tìm ra, chỉ cho Finora') : ''}</div>`;
     const similar = (data.similar_cases || []).filter(other => other.outcome?.attribution).map((other) => `<div class="ac-rowhead">${btn('case', caseName(other.case_key), '', `data-id="${text(other.case_key)}"`)}<small>${other.matched_features.map(label).join(', ')} · ${other.outcome?.attribution ? label(other.outcome.attribution) : 'chưa có kết quả'}</small></div>`).join('');
     const outcome = data.outcome
       ? `<h5>Kết quả</h5><p>${data.case.customer_money ? 'Khoản hoàn đã khớp' : data.outcome.simulated ? 'Mô phỏng' :
@@ -411,6 +496,8 @@
       return `${hint(`${label(data.status)}. Chỉ ghi nhận kết quả khi có chứng từ.`)}${data.handoff ? btn('progress', 'Ghi phản hồi của đối tác') : ''}`;
     if (data.proposal?.policy_stale || data.proposal?.decision_review?.blocking)
       return btn('propose', 'Lập lại đề xuất', 'ac-primary ac-wide');
+    if (unconfirmed(data)) return btn('disposition', 'Xác nhận nguyên nhân', 'ac-primary ac-wide', 'data-id="confirmed"') +
+      hint('Đề nghị đang là bản nháp. Bước ký mở sau khi bạn xác nhận.');
     const primary = (title) => btn('execute', title, 'ac-primary ac-wide');
     if (data.status === 'approved') return primary('Bàn giao mô phỏng');
     if (waitsForOwner(data)) {
@@ -514,7 +601,7 @@
     const changes = Finora.views.receipts?.balances(data, Finora.views.orderStatus?.fact(row.case_key)) || '';
     const unlinked = row.unlinked_refunds?.length ? `<aside class="ac-return">
       <b>Mã hoàn chưa gắn với lần thu</b><p>${text(row.summary)}</p>${refs(row.unlinked_refunds)}</aside>` : '';
-    const context = returned(data) + transfer(data) + unlinked;
+    const context = returned(data) + transfer(data) + findingStep(data) + unlinked;
     if (extra) extra[0][2] = context + board + changes + extra[0][2];
     const explanation = data.proposal?.fallback_note && !data.proposal.policy_stale
       ? `<p class="ac-muted">Đề xuất chỉ dựa trên quy tắc. ${text(data.proposal.fallback_note)}</p>` : '';
@@ -569,6 +656,10 @@
       return current;
     };
     let data = await read();
+    const requireFinding = () => {
+      if (!saveOnly && unconfirmed(data)) throw Object.assign(new Error('Chưa xác nhận nguyên nhân'), {status: 409, code: 'confirmation_required'});
+    };
+    requireFinding();
     if (reviewed && (data.case.release_id !== reviewed.case.release_id ||
         data.status !== reviewed.status || data.proposal?.version !== reviewed.proposal?.version ||
         data.proposal?.proposal_id !== reviewed.proposal?.proposal_id || draftText(data) !== draftText(reviewed)))
@@ -579,6 +670,7 @@
       await request(`${path}/propose`, {});
       if (!saveOnly && !mockDraft) return 'recheck';
       data = await read();
+      requireFinding();
     }
     const edited = message ?? draftText(data);
     const refund = data.proposal?.action_kind === 'refund' || (!data.proposal?.action_kind && data.case.customer_money);
@@ -616,6 +708,8 @@
     render,
     execute,
     draftText,
+    lessonForm,
+    LESSON_SAYS,
     needsRevision,
     trail,
     text,
@@ -634,6 +728,8 @@
     decisionAmount,
     closed,
     stale,
+    unconfirmed,
+    confirmedBy,
     waitsForOwner,
   };
 })(window.Finora);

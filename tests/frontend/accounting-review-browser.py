@@ -122,6 +122,8 @@ def run():
 
         path = f'cases/{BATCH}/'
         plan = request(path + 'propose', {})['proposal']
+        request(path + 'disposition', dict(disposition='confirmed',
+                                           release_id=request(path + 'workspace')['case']['release_id']))
         request(f"proposals/{plan['proposal_id']}/approve", dict(version=plan['version']))
         request(path + 'handoff', dict(version=plan['version'], proposal_id=plan['proposal_id']))
         request(path + 'progress', dict(status='partner_acknowledged', partner_reference='B06-101'))

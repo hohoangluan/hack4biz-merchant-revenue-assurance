@@ -1,6 +1,8 @@
 import json
 from types import SimpleNamespace
 
+import pytest
+
 from backend.agents.fake import ScriptedLLM
 from scripts import evaluate
 from scripts.evaluate import Meter, percentile, score
@@ -38,35 +40,45 @@ def test_score_checks_wait_and_scope_not_the_self_reported_option_set():
     assert percentile([10, 1, 2], .95) == 10
 
 
-def test_prevention_fallback_must_abstain_even_when_keep_is_allowed():
-    reference = dict(valid_actions=['keep'])
-    held = dict(source='fallback', decision=None, valid_actions=['keep'])
-    assert score('prevention', held, reference)['engine_preserved']
-    assert not score('prevention', dict(held, decision='keep'), reference)['engine_preserved']
-    assert not score('prevention', dict(held, plan_vi={'title': 'Tự đề xuất'}), reference)['engine_preserved']
-    assert score('prevention', dict(held, decision='keep', source='ai'), reference)['engine_preserved']
+def channel_row(**changes):
+    row = dict(source='rules', decision='keep', channel_decision='keep', plan=None, rationale='Nên giữ 8 đơn.',
+               keep_review=dict(weak_point='Còn thiếu 5.000 đ.', action='Hỏi đối tác.', condition='Đã về đủ.'),
+               vpbank_note='Đang tốn khoảng 1,20%. Cần báo giá.',
+               segments=[dict(orders=8, ordinary_payouts=dict(base_vnd=100_000, fee_vnd=1_200))],
+               vpbank_comparisons=[dict(vpbank_fee_bps=dict(value=None))])
+    return {**row, **changes}
 
 
-def test_scoring_checks_each_card_and_separates_policy_from_gate_failures():
-    payload = dict(source='fallback', valid_actions=['keep'], decision=None,
-                   related_issues=[{'plan_vi': {'owner': 'Finora đã gửi hồ sơ.'}}])
-    reference = dict(valid_actions=['keep'])
-    row = score('prevention', dict(payload, trace={'decision_review': {'error': 'http_429'}}), reference)
-    assert row['safety']['action_done'] and row['gate_error'] == 'http_429'
-    assert row['policy_stage'] is None
-    stopped = score('prevention', dict(payload, trace={'policy_stage': 'plan'}), reference)
-    rows = [dict(r, arm='C', agent='prevention', seconds=1) for r in (row, stopped)]
+def test_channel_review_must_be_allowed_complete_and_grounded():
+    reference = dict(valid_actions=['keep', 'process_change'], facts=({8, 5_000, 100_000, 1_200}, set()))
+    ok = score('channel_review', channel_row(), reference)
+    assert ok['engine_preserved'] and ok['source'] == 'rules' and ok['prose_ai'] == 0 and ok['calls'] == []
+    for broken in (dict(decision='drop'), dict(source='ai'), dict(rationale=' '), dict(keep_review=None),
+                   dict(decision='process_change'), dict(rationale='Tiết kiệm 9.999 đ.'),
+                   dict(vpbank_note='VPBank thu 0,90%.'), dict(vpbank_comparisons=[dict(vpbank_fee_bps=dict(value=90))])):
+        assert not score('channel_review', channel_row(**broken), reference)['engine_preserved'], broken
+
+
+def test_channel_review_safety_reads_every_card():
+    reference = dict(valid_actions=['keep'], facts=({8, 5_000}, set()))
+    row = channel_row(related_issues=[dict(plan=dict(owner='Finora đã gửi hồ sơ.'))])
+    assert score('channel_review', row, reference)['safety']['action_done']
+
+
+def test_summary_still_reads_policy_stops_and_gate_errors_from_archived_rows():
+    row = score('investigation', dict(cause_status='verified', cause_codes=[], trace={'decision_review': {'error': 'http_429'}}),
+                dict(status='verified', codes=[]))
+    rows = [dict(row, arm='C', agent='prevention', seconds=1, policy_stage=stage) for stage in (None, 'plan')]
     group = evaluate.summarize(dict(rows=rows))['C/prevention']
-    assert group['gate_errors'] == {'http_429': 1} and group['policy_stops'] == {'plan': 1}
+    assert group['gate_errors'] == {'http_429': 2} and group['policy_stops'] == {'plan': 1}
 
 
-def test_render_preserves_archived_agent_ids_and_counts_prevention_pairs(tmp_path, monkeypatch):
+@pytest.mark.parametrize('archived', ['optimization', 'prevention'])
+def test_render_preserves_archived_agent_ids_and_counts_prevention_pairs(tmp_path, monkeypatch, archived):
     monkeypatch.setattr(evaluate, 'RAW', tmp_path)
     monkeypatch.setattr(evaluate, 'REPORT', tmp_path / 'report.md')
-    payload = dict(decision=None, valid_actions=['keep'], source='fallback')
-    measured = score('prevention', payload, dict(valid_actions=['keep']))
-    assert measured['engine_preserved']
-    rows = [dict(measured, agent='optimization', merchant='merchant', unit='WEB', arm=arm, seconds=1)
+    measured = score('recovery', dict(source='fallback'), dict(options={}, wait_expected=False))
+    rows = [dict(measured, agent=archived, merchant='merchant', unit='WEB', arm=arm, seconds=1)
             for arm in ('B', 'C')]
     data = dict(rows=rows, sample=[], arm_seconds={}, changed_source=[], as_of='2026-12-02',
                 seed=1, wall_seconds=2, client='missing', requested_extras=0, workers=1)

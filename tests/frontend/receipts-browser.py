@@ -12,12 +12,12 @@ import threading
 
 from playwright.sync_api import expect, sync_playwright
 
-from backend.api.db_client import DatabaseClient
 from backend.api.pipeline import DEFAULT_DATASET, publication_body, run_pipeline
 from backend.api.server import FinoraApi, serve
 from backend.cli import DEFAULT_AS_OF
+from backend.contracts.cases import case_refs
 from backend.resolution import api as resolution
-from database.server import serve as serve_db
+from database.store import Store
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -35,9 +35,8 @@ def start(server, stack):
 def local_service(stack, as_of=DEFAULT_AS_OF, *, dataset=DEFAULT_DATASET, mid=MID, key=KEY):
     path = Path(stack.enter_context(tempfile.TemporaryDirectory()))
     entry, = run_pipeline(dataset, datetime.fromisoformat(as_of), {mid}).results
-    db_service = serve_db(0, path / 'test.sqlite', quiet=True, token='test-only')
-    stack.callback(db_service.store.close)
-    db = DatabaseClient(start(db_service, stack), token='test-only')
+    db = Store(path / 'test.sqlite')
+    stack.callback(db.close)
     db.publish(mid, publication_body(entry, None))
     api = FinoraApi(db, dataset=dataset, as_of=as_of, account_stores=((mid, 'owner'),))
     api.sync()
@@ -66,6 +65,9 @@ def run():
             assert plan.recoverable_vnd == 931000
             print('Initial plan:', plan.recoverable_vnd, plan.source, plan.decision_review['verdict'])
             if not plan.decision_review['blocking']:
+                case = next(ref for ref in case_refs(release) if ref.case_key == KEY)
+                api.workflow.dispose(ctx, release, case, api.principal('ACC-MAI'), 'confirmed',
+                                     corrected_code=None, note='', save_as_knowledge=False)
                 resolution.approve(store, MID, api.principal('ACC-MAI'), KEY, plan.version, release=release,
                                    refund_verification=dict(reference='TEST-363', release_id=release.release_id,
                                        transactions=[dict(payment_id='PAY-000369', provider_txn_id='TXN-000363',
@@ -78,6 +80,7 @@ def run():
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.set_default_timeout(20000)
         for index, file in enumerate(sorted(SAMPLES.glob('0*.csv'))):
+            assert page.request.post(url.split('?')[0] + 'api/session', data={'account_id': 'ACC-MAI'}).ok
             page.goto(url)
             panel = page.locator('.rc-balances').first
             expect(panel).to_be_visible()

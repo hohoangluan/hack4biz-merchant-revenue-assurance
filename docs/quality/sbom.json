@@ -1,0 +1,139 @@
+{
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.6",
+ "version": 1,
+ "metadata": {
+  "component": {
+   "type": "application",
+   "name": "finora"
+  }
+ },
+ "components": [
+  {
+   "type": "library",
+   "name": "cffi",
+   "version": "2.1.1",
+   "purl": "pkg:pypi/cffi@2.1.1",
+   "bom-ref": "pkg:pypi/cffi@2.1.1"
+  },
+  {
+   "type": "library",
+   "name": "cryptography",
+   "version": "51.0.1",
+   "purl": "pkg:pypi/cryptography@51.0.1",
+   "bom-ref": "pkg:pypi/cryptography@51.0.1"
+  },
+  {
+   "type": "library",
+   "name": "defusedxml",
+   "version": "0.7.1",
+   "purl": "pkg:pypi/defusedxml@0.7.1",
+   "bom-ref": "pkg:pypi/defusedxml@0.7.1"
+  },
+  {
+   "type": "library",
+   "name": "et-xmlfile",
+   "version": "2.0.0",
+   "purl": "pkg:pypi/et-xmlfile@2.0.0",
+   "bom-ref": "pkg:pypi/et-xmlfile@2.0.0"
+  },
+  {
+   "type": "library",
+   "name": "flatbuffers",
+   "version": "26.12.11",
+   "purl": "pkg:pypi/flatbuffers@26.12.11",
+   "bom-ref": "pkg:pypi/flatbuffers@26.12.11"
+  },
+  {
+   "type": "library",
+   "name": "numpy",
+   "version": "2.5.5",
+   "purl": "pkg:pypi/numpy@2.5.5",
+   "bom-ref": "pkg:pypi/numpy@2.5.5"
+  },
+  {
+   "type": "library",
+   "name": "onnxruntime",
+   "version": "1.26.0",
+   "purl": "pkg:pypi/onnxruntime@1.26.0",
+   "bom-ref": "pkg:pypi/onnxruntime@1.26.0"
+  },
+  {
+   "type": "library",
+   "name": "opencv-python-headless",
+   "version": "4.14.0.94",
+   "purl": "pkg:pypi/opencv-python-headless@4.14.0.94",
+   "bom-ref": "pkg:pypi/opencv-python-headless@4.14.0.94"
+  },
+  {
+   "type": "library",
+   "name": "openpyxl",
+   "version": "3.1.5",
+   "purl": "pkg:pypi/openpyxl@3.1.5",
+   "bom-ref": "pkg:pypi/openpyxl@3.1.5"
+  },
+  {
+   "type": "library",
+   "name": "packaging",
+   "version": "26.4",
+   "purl": "pkg:pypi/packaging@26.4",
+   "bom-ref": "pkg:pypi/packaging@26.4"
+  },
+  {
+   "type": "library",
+   "name": "pillow",
+   "version": "13.0.0",
+   "purl": "pkg:pypi/pillow@13.0.0",
+   "bom-ref": "pkg:pypi/pillow@13.0.0"
+  },
+  {
+   "type": "library",
+   "name": "protobuf",
+   "version": "7.37.1",
+   "purl": "pkg:pypi/protobuf@7.37.1",
+   "bom-ref": "pkg:pypi/protobuf@7.37.1"
+  },
+  {
+   "type": "library",
+   "name": "pycparser",
+   "version": "3.12",
+   "purl": "pkg:pypi/pycparser@3.12",
+   "bom-ref": "pkg:pypi/pycparser@3.12"
+  },
+  {
+   "type": "library",
+   "name": "pypdf",
+   "version": "7.4.2",
+   "purl": "pkg:pypi/pypdf@7.4.2",
+   "bom-ref": "pkg:pypi/pypdf@7.4.2"
+  },
+  {
+   "type": "library",
+   "name": "pypdfium2",
+   "version": "5.12.1",
+   "purl": "pkg:pypi/pypdfium2@5.12.1",
+   "bom-ref": "pkg:pypi/pypdfium2@5.12.1"
+  },
+  {
+   "type": "library",
+   "name": "pywin32",
+   "version": "312",
+   "purl": "pkg:pypi/pywin32@312",
+   "bom-ref": "pkg:pypi/pywin32@312"
+  },
+  {
+   "type": "library",
+   "name": "tesserocr",
+   "version": "2.13.0",
+   "purl": "pkg:pypi/tesserocr@2.13.0",
+   "bom-ref": "pkg:pypi/tesserocr@2.13.0"
+  },
+  {
+   "type": "library",
+   "name": "tzdata",
+   "version": "2026.6",
+   "purl": "pkg:pypi/tzdata@2026.6",
+   "bom-ref": "pkg:pypi/tzdata@2026.6"
+  }
+ ]
+}

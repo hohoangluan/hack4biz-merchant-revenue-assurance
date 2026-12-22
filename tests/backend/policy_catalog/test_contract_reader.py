@@ -6,7 +6,7 @@ import pytest
 
 from backend.agents.llm import LLMError
 from backend.governance import policy_gate
-from backend.policy_agent import contract_reader as reader
+from backend.policy_intake import contract_reader as reader
 
 
 EVIDENCE = dict(citation=['chứng từ cần có: mã đơn hàng, biên bản bàn giao'],

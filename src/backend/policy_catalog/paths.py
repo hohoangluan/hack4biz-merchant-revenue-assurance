@@ -63,10 +63,6 @@ _RIGHTS = {
 _PARTNER = {*_RIGHTS, 'SHIPPING_OMITTED', 'FEE_OVERCHARGE', 'SETTLEMENT_LATE'}
 
 
-def guidance(code: str) -> str:
-    return _CHECKS.get(code, _UNKNOWN if code.startswith('ENG_') else _BOOKS)[1]
-
-
 def penalty_hypotheses(path: dict) -> list[dict]:
     """Supply falsifiable tests. A contractual milestone is never proof of the event."""
     basis = path.get('penalty_basis') if path['agreement_ids'] and path['agreement_status'] == 'resolved' else None
@@ -139,7 +135,9 @@ def penalty_decision(path: dict, today: date, calendar, *, verified_lines: bool,
     return dict(allowed_actions=['request_evidence'],
                 excluded_actions=[dict(action_code='dispute_penalty', reasons=reasons)],
                 preconditions=checks, checklist=evidence, instruction=' '.join(requests),
-                deadline=deadline.isoformat() if deadline else None, deadline_risk=True, recheck_on=today.isoformat())
+                deadline=deadline.isoformat() if deadline else None, deadline_risk=True,
+                # The request goes out today, so the first useful look is the next working day.
+                recheck_on=calendar.add_business_days(today, 1).isoformat())
 
 
 def resolution_path(code: str, today: date, recheck: date | None, sources: list[dict], claims: list[dict]) -> dict:
@@ -149,7 +147,7 @@ def resolution_path(code: str, today: date, recheck: date | None, sources: list[
     if missing:
         step = 'Cần xác minh trước khi xử lý. ' + ' · '.join(missing) + '.'
     path = dict(code=code, next_step=step, contact=contact, evidence=list(documents), deadline=None,
-                agreement_ids=[], agreement_status='insufficient', right_status='insufficient',
+                agreement_ids=[], agreement_status='insufficient', agreement_lookup='not_found', right_status='insufficient',
                 deadline_status='not_applicable', deadline_state='not_applicable', missing=missing, sources=sources,
                 reminder_on=(recheck if code == 'IN_TRANSIT' and recheck and not missing else today).isoformat())
     if code in _PARTNER:

@@ -29,7 +29,8 @@ def cookie(account_id=None):
     if account_id:
         token = f'{account_id}.{int(time.time()) + _LIFETIME}.{secrets.token_hex(16)}'
         value = f'{token}.{_sign(token)}'
-    return f'{_COOKIE}={value}; HttpOnly; SameSite=Strict; Path=/'
+    secure = '; Secure' if os.getenv('FINORA_COOKIE_SECURE') == '1' else ''  # Set behind HTTPS.
+    return f'{_COOKIE}={value}; HttpOnly; SameSite=Strict; Path=/{secure}'
 
 
 def read_cookie(raw):

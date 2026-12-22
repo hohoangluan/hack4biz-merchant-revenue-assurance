@@ -1,11 +1,10 @@
 
 import { channelAge } from '../components/recommendation-board.js';
-import { approvedRationale, planFees } from '../components/verified-plan.js';
-import { agentList, agentText, planText } from '../components/agent-text.js';
+import { blockedReason, keepReview, planFees } from '../components/verified-plan.js';
+import { agentList, planText } from '../components/agent-text.js';
 import { bankReference } from '../components/bank-reference.js';
 import { overview, analysisCard, financialEvidence, issueKey, scope } from './owner-opportunities.js';
 import { improvements, opportunities, costComparison } from './owner-improvement.js';
-import { preparationNotice } from './owner-preparation.js';
 import { segmentName } from './owner-impact.js';
 import { badge, card, date, decisions, empty, esc, head, icon, rate } from './owner-ui.js';
 import { timingSummary } from './owner-timing.js';
@@ -126,7 +125,7 @@ function preferences(item, label) {
     <details class="oc-more">
       <summary>Điều Finora không biết${icon('chevron')}</summary>
       <p class="ow-foot">Chi phí chuyển đổi và khả năng đối chiếu từng giao dịch cần được xác nhận riêng.</p>
-      ${agentList(item.questions_for_owner_vi)}
+      ${agentList(item.questions_for_owner)}
     </details>
   </section>`;
 }
@@ -156,10 +155,6 @@ export function preferredChannel(metrics, recs, key) {
 }
 
 export function prevention(metrics, recs, key, shopName, view = 'overview', requestedIssue = '') {
-  // Preview rows describe observations, never a published choice.
-  if (recs.preview) recs = {...recs, version:null, items:recs.items.map(item => ({
-    ...item, selected:null, decision:null, issue_plans:[], source:'preview', narrative:{}, verified_plan:null, board:null,
-  }))};
   const metric = preferredChannel(metrics, recs, key);
   if (view === 'overview' || !metric || metric.channel !== key)
     return overview(metrics, recs, shopName);
@@ -172,8 +167,8 @@ export function prevention(metrics, recs, key, shopName, view = 'overview', requ
   let plan;
   if (!item || item.stale || item.freshness === 'needs_recheck') {
     plan = card('Chưa có đề xuất hiện hành', empty(item?.stale
-      ? 'Dữ liệu đã thay đổi. Cần chạy lại phân tích trước khi chọn chiến lược.'
-      : 'Finora chưa có đề xuất đã phát hành cho kênh này.')) + observedRails(metric, []);
+      ? 'Dữ liệu đã thay đổi. Tải lại trước khi chọn chiến lược.'
+      : 'Chưa đủ dữ liệu để đưa ra đề xuất cho kênh này.')) + observedRails(metric, []);
   } else {
 
     const analyses = improvements(metric,item);
@@ -185,9 +180,7 @@ export function prevention(metrics, recs, key, shopName, view = 'overview', requ
     const decision = selectable.length && strategyItem.options.length
       ? `<div class="ow-stack">${strategy(strategyItem,metric.label)}
         <div id="oc-trial">${trialPlan(item,metric.label,shopName,metrics,strategyItem.selected || strategyItem.decision || '')}</div></div>` : '';
-    const settings = recs.preview ? '' : recs.version == null
-      ? card('Thông tin bổ sung', empty('Đây là bản tư vấn chỉ đọc. Chưa có phiên bản cho phép ghi lựa chọn.'))
-      : `<div class="oc-decision">${preferences(item,metric.label)}${decision}</div>`;
+    const settings = `<div class="oc-decision">${preferences(item,metric.label)}${decision}</div>`;
     const timing = timingSummary([metric]) + channelAge(item, metric.label);
     // Open the requested issue first without changing the channel's strategy.
     const requested = requestedIssue && analyses.find(a => issueKey(a.plan) === requestedIssue);
@@ -197,21 +190,21 @@ export function prevention(metrics, recs, key, shopName, view = 'overview', requ
     // independent causes affect those payments. It never replaces a remedy.
     const rails = new Set(analyses.map(a=>a.rail).filter(Boolean));
     const fees = [...rails].map(rail=>costComparison(item,rail)).join('');
-    const keep = item.decision === 'keep' && approvedRationale(item);
-    const summary = keep ? card([decisions.keep,segmentName(item)].filter(Boolean).join(' · '),
-      `<p>${agentText(keep)}</p>`, badge('Đề xuất AI')) : '';
-    plan = ((summary + boards) || card('Chưa có cải tiến đủ căn cứ',empty('Chưa có đề xuất đã duyệt cho kênh này.')))
+    // The owner's own limits can leave no option. Say which way out exists.
+    const review = blockedReason(item) ? card('Chưa có lựa chọn phù hợp',empty(blockedReason(item))) : keepReview(item);
+    // Money that may belong to a customer comes before any plan for the shop.
+    const first = review && item.keep_review?.customer_money;
+    plan = ((first ? review + boards : boards + review) || card('Chưa có cải tiến đủ căn cứ',empty('Chưa có đề xuất cho kênh này.')))
       + fold('decision',decision ? 'Mục tiêu và lựa chọn của cửa hàng' : 'Ưu tiên của cửa hàng',settings)
       + fold('timing','Lịch tiền về và các khoản quá hạn',timing)
       + fold('compare','Biểu phí và so sánh theo phương thức',fees + alternative(item,metric));
   }
   // A new financial release can retire an opportunity while its earlier trial is still being measured.
-  if (!recs.preview && recs.version != null)
-    plan += fold('tracking','So sánh trước và sau cải tiến','<div data-strategy-tracking></div>');
+  plan += fold('tracking','So sánh trước và sau cải tiến','<div data-strategy-tracking></div>');
   const reminders = recs.reminders?.length ? `<details class="ow-card wm-box" open>
     <summary>Ghi nhớ khi chọn phương án · ${esc(shopName)}</summary>
     ${recs.reminders.map(row => `<div><p>${esc(row.statement)}</p><small class="wm-help">Đã xác nhận bởi ${esc(row.confirmed_by)}${row.valid_to ? ' · Đến ' + date(row.valid_to.slice(0, 10)) : ''}</small></div>`).join('')}
     <p class="wm-help">Ghi nhớ để bạn tham khảo. Chọn mục tiêu trong Ưu tiên của cửa hàng để thay đổi đề xuất.</p>
   </details>` : '';
-  return heading + preparationNotice(recs) + reminders + `<div class="ow-split oc-view"><div class="ow-stack" id="oc-plan">${plan}</div></div>`;
+  return heading + reminders + `<div class="ow-split oc-view"><div class="ow-stack" id="oc-plan">${plan}</div></div>`;
 }

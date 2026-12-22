@@ -17,13 +17,12 @@ from backend.data_integration.models import Record
 from backend.policy_catalog import PolicySnapshot
 
 from .actuals import OrderActuals, order_actuals
-from .context import EvaluationContext
+from .context import EngineConfig, EvaluationContext
 from .customer_balance import RefundBalance, customer_balance
 from .forecast import expected_components, first_overdue_date, forecast_order, primary_capture
-from .matching import MatchIndex
+from .matching import MatchIndex, transfer_block, transfer_credits
 from .model import Dim, ExpectedFacts, Finding, ImpactItem, Obligation, OrderState
 
-EXCEPTION_DIMS_SIGN = {Dim.SHORTFALL: 1, Dim.EXCESS: -1}
 FEE_COMPONENTS = ("payment_fee", "commission", "withholding", "shipping_fee")
 
 
@@ -210,17 +209,33 @@ def _set_comparison_net(policy: PolicySnapshot, order: Record, expected: Expecte
         expected.assumptions += ("full-order comparison at contracted terms; not a scheduled payout",)
 
 
+def _unclaimed_credits(ix: MatchIndex, pay: Record | None, order: Record, cfg: EngineConfig) -> list[Record]:
+    """Customer money nobody claimed, booked from the day before to twice the matching window after the transfer."""
+    if (pay is None or transfer_block(ix, pay) is not None or not pay.get("initiated_at")
+            or (order.get("fulfillment_status") or "") not in cfg.fulfilled_statuses):
+        return []
+    start = pay.get("initiated_at").date()
+    return [b for b in transfer_credits(ix) if b.key not in ix.bank_payment
+            and -1 <= (b.get("booking_date") - start).days <= 2 * cfg.transfer_window_days]
+
+
 def diagnose(ctx: EvaluationContext, policy: PolicySnapshot, ix: MatchIndex, caps: dict) -> Diagnosis:
     bk = _Book(ctx, policy)
     cfg = ctx.engine_config
     as_of = ctx.as_of_date
-    cal = policy.calendar
     has = {k: v.available for k, v in caps.items()}
     money_usable = has["settlement_components"] and has["bank_receipt"]
     missing = {k: v.reasons for k, v in caps.items() if not v.available}
 
     misallocated = _mapping_corrections(bk, ix)
     batch_review = _settlement_gaps(bk, ix, has)
+
+    contested: dict[str, set[str]] = {}
+    for item in ix.ambiguities:
+        refs = {item.target, *item.candidates}
+        if any(ref.startswith("bank_statement:") for ref in refs):
+            for ref in refs:
+                contested.setdefault(ref, set()).update(refs)
 
     states: dict[str, dict] = {}
     for oid in sorted(ix.orders):
@@ -292,6 +307,27 @@ def diagnose(ctx: EvaluationContext, policy: PolicySnapshot, ix: MatchIndex, cap
                        [(Dim.SHORTFALL, amt, "customer_payable", "customer_payable")], amt,
                        obligation=("investigate_shortfall", pay.get("provider_code") if pay else "pos", amt, False, True))
                 st["money"] = "short"
+                continue
+            rivals = contested.get(f"payments:{pay.key}") if pay else None
+            if rivals:
+                # AC-M3.1: real money is waiting, but nothing says which order it pays. Do not chase either customer.
+                bk.add(*scope, "ENG_AMBIGUOUS_MATCH", "DX-TRF-02", "one bank credit fits several pending transfers",
+                       ev_order + sorted(rivals | {f"payments:{pay.key}"}), exposure=None,
+                       details={"payable_vnd": pay.get("amount_vnd"), "predicate_assumed": True})
+                bk.d.uncertainties.append(Uncertainty("ambiguous_transfer", f"sales_orders:{oid}",
+                                                      "a bank credit may belong to this order"))
+                st["unknown"] = True
+                continue
+            nearby = _unclaimed_credits(ix, pay, o, cfg)
+            if nearby:
+                # Merged, split or short transfers never fit one order to the dong. The goods are gone and money is waiting.
+                bk.add(*scope, "ENG_AMBIGUOUS_MATCH", "DX-TRF-03",
+                       "goods delivered, transfer pending, and unallocated customer credits arrived around that time",
+                       ev_order + [f"payments:{pay.key}"] + [f"bank_statement:{b.key}" for b in nearby], exposure=None,
+                       details={"payable_vnd": pay.get("amount_vnd"), "predicate_assumed": True})
+                bk.d.uncertainties.append(Uncertainty("ambiguous_transfer", f"sales_orders:{oid}",
+                                                      "an unallocated bank credit may belong to this order"))
+                st["unknown"] = True
                 continue
             bk.add(*scope, "ENG_UNPAID_NO_CAPTURE", "DX-NOCAP-01", "no successful capture and nothing booked as paid",
                    ev_order + ([f"payments:{pay.key}"] if pay else []), exposure=0)
@@ -387,6 +423,7 @@ def diagnose(ctx: EvaluationContext, policy: PolicySnapshot, ix: MatchIndex, cap
             st["recheck"] = recheck
             st["money"] = st["money"] or "in_transit"
 
+    _general_ledger(bk, ix)
     _cash_drawer(bk, ctx, ix, has, missing)
     _finalize_states(bk, ix, states, has)
     return bk.d
@@ -395,7 +432,7 @@ def diagnose(ctx: EvaluationContext, policy: PolicySnapshot, ix: MatchIndex, cap
 # ---------------------------------------------------------------------------- held
 def _held(bk: _Book, ctx, ix: MatchIndex, o: Record, f: ExpectedFacts, a: OrderActuals, pay, has, unknown,
           st) -> None:
-    oid, cal, as_of = o.key, bk.policy.calendar, ctx.as_of_date
+    oid, as_of = o.key, ctx.as_of_date
     due, net = f.due_with_grace, f.investigation_net_vnd
     ev = [f"sales_orders:{oid}", f"payments:{pay.key}"]
     if a.received_lines:            # the hold was released and paid out: reconcile like any payout
@@ -540,7 +577,7 @@ def _books(bk: _Book, ctx, policy: PolicySnapshot, ix, o: Record, f: ExpectedFac
 
     def acc(code, rule, summary, gap, comp, suffix=""):
         bk.add("order", oid, code, rule, summary, ev, [(Dim.ACCOUNTING, gap, comp, "settlement - booked")], 0,
-               obligation=("correct_books", "merchant_finance", gap, False, True), suffix=suffix)
+               obligation=("correct_books", "merchant_finance", gap, False, True), suffix=suffix, exception=True)
 
     fee = -act.get("payment_fee", 0)
     booked = ar.get("fee_booked_vnd") or 0
@@ -584,6 +621,44 @@ def _books(bk: _Book, ctx, policy: PolicySnapshot, ix, o: Record, f: ExpectedFac
             ref, "refund")
 
 
+# The subledger column each general ledger account must agree with, and the side that increases it.
+_GL_ACCOUNTS = {
+    "111": ("cash_booked_vnd", 1), "112": ("bank_booked_vnd", 1), "131": ("open_ar_vnd", 1),
+    "3331": ("vat_amount_vnd", -1), "3387": ("liability_3387_vnd", -1), "511": ("revenue_511_vnd", -1),
+    "641": ("shipping_expense_booked_vnd", 1), "642": ("fee_booked_vnd", 1),
+    "6422": ("commission_booked_vnd", 1), "811": ("withholding_booked_vnd", 1),
+}
+
+
+def _general_ledger(bk: _Book, ix: MatchIndex) -> None:
+    """R05: a correct receivable subledger does not excuse a wrong general ledger posting on the same order."""
+    for oid, lines in sorted(ix.journal_by_order.items()):
+        ar = ix.ar_by_order.get(oid)
+        posted = max((line.get("posted_at") for line in lines if line.get("posted_at")), default=None)
+        if ar is None or not posted or not ar.get("updated_at") or ar.get("updated_at") > posted:
+            continue  # A subledger corrected after the last posting is newer than this journal, not in conflict with it.
+        totals: dict[str, int] = defaultdict(int)
+        for line in lines:
+            totals[line.get("account_code")] += (line.get("debit_vnd") or 0) - (line.get("credit_vnd") or 0)
+        gaps = {}
+        for account in sorted(totals.keys() | _GL_ACCOUNTS.keys()):
+            column, side = _GL_ACCOUNTS.get(account, (None, 1))
+            if column and ar.get(column) is None:
+                continue
+            if gap := totals.get(account, 0) - side * (ar.get(column) if column else 0):
+                gaps[account] = gap
+        if not gaps:
+            continue
+        # Moving one amount between two accounts shows up twice. Count the correction once.
+        amount = max(sum(v for v in gaps.values() if v > 0), -sum(v for v in gaps.values() if v < 0))
+        bk.add("order", oid, "ENG_BOOKS_MISMATCH", "BK-GL-01", "general ledger differs from the receivable subledger",
+               [f"sales_orders:{oid}", f"ar_subledger:{ar.key}"]
+               + [f"gl_journal:{line.key}" for line in lines if line.get("account_code") in gaps],
+               [(Dim.ACCOUNTING, amount, "general_ledger", "journal - subledger")], 0,
+               obligation=("correct_books", "merchant_finance", amount, False, True),
+               details={"account_gaps": gaps}, suffix="general_ledger", exception=True)
+
+
 # ---------------------------------------------------------------------------- cash drawer
 def _cash_drawer(bk: _Book, ctx, ix: MatchIndex, has, missing) -> None:
     if not ix.cash_days:
@@ -623,10 +698,6 @@ def _cash_drawer(bk: _Book, ctx, ix: MatchIndex, has, missing) -> None:
 
 
 # ---------------------------------------------------------------------------- order states
-MONEY_PRECEDENCE = ("unknown", "excess", "realized_loss", "short", "misallocated", "unapplied", "in_transit",
-                    "received", "no_capture")
-
-
 def _finalize_states(bk: _Book, ix: MatchIndex, states: dict[str, dict], has) -> None:
     prio = {c: i for i, c in enumerate(bk.ctx.engine_config.primary_label_priority)}
     for oid in sorted(ix.orders):
