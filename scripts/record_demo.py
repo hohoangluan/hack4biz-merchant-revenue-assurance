@@ -284,7 +284,7 @@ class Director:
         voice = self.voices(narration)
         length = math.ceil((seconds_of(voice) + 0.7) * 25) / 25
         self.page.evaluate("""([n,label,text])=>{tag.textContent=label;caption.textContent=text;
-            sync.style.background=`rgb(${n*8},${n*8},${n*8})`}""", [index, tag, caption])
+            sync.style.background=`rgb(${n*8-6},${n*8-6},${n*8-6})`}""", [index, tag, caption])
         if self.page.locator("#card").is_hidden() and self.app.locator(".ac-error").count():
             raise RuntimeError(f"Scene {index} shows an error")
         begun = time.monotonic()
@@ -530,7 +530,7 @@ def cut(raw: Path, scenes: list[tuple], temp: Path) -> tuple[Path, float]:
             if cursor >= len(marker):
                 raise RuntimeError(f"Missing sync marker for scene {index}")
             samples = sorted(marker[start:cursor])
-            if len(samples) >= 25 and abs(samples[len(samples) // 2] - index * 8) <= 4:
+            if len(samples) >= 25 and abs(samples[len(samples) // 2] - (index * 8 - 6)) <= 4:
                 break
         clip = temp / f"clip-{index:02}.mp4"
         run(*ff, "-ss", f"{(start + 2) / 25:.3f}", "-t", length, "-i", raw, "-i", voice, "-filter_complex",
