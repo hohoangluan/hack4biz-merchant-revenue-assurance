@@ -1,17 +1,25 @@
-flowchart TD
- A["Cửa hàng · Đơn bán và sổ kế toán"] --> C["Kế toán · Gom tệp theo kỳ"]
- B["Đối tác · Thu, hoàn, lô và sao kê"] --> C
- C --> D["Kế toán · Ghép đơn, tính phí và hạn thủ công"]
- D --> E{"Đủ chứng từ?"}
- E -->|Thiếu| F["Kế toán · Hỏi bên giữ bảng kê"]
- F --> C
- E -->|Đủ| G{"Phát hiện chênh lệch?"}
- G -->|Có| H["Người có thẩm quyền · Xem xét và duyệt"]
- H --> I["Cửa hàng · Thực hiện ngoài hệ thống"]
- I --> J["Kế toán · Kiểm chứng từ mới và cập nhật sổ"]
- G -->|Không| K["Kế toán · Kết thúc kỳ đối chiếu"]
- J --> K
- class H guard
- class K dark
- classDef guard fill:#D9F3E9,stroke:#116A58,color:#12483F
- classDef dark fill:#302520,stroke:#302520,color:#FFFFFF
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial","fontSize":"20px","primaryColor":"#FFFFFF","primaryTextColor":"#302520","primaryBorderColor":"#8A6A52","lineColor":"#7A4B2A","textColor":"#302520","clusterBkg":"#FFFAF1","clusterBorder":"#E3CDB4","edgeLabelBackground":"#FFFCF7"},"themeCSS":".edgeLabel rect{opacity:1 !important}.cluster-label text{font-weight:700;fill:#8F3209 !important}","flowchart":{"htmlLabels":false,"curve":"linear","nodeSpacing":28,"rankSpacing":46,"padding":12,"wrappingWidth":190,"subGraphTitleMargin":{"top":8,"bottom":14}}}}%%
+flowchart TB
+ subgraph R2["2 · Dò và xử lý"]
+  direction LR
+  E{{"Có chênh lệch?"}} -->|Có| F["Kế toán · Hỏi từng đối tác, chờ bảng kê"]
+  F --> G["Kế toán · Suy đoán nguyên nhân, tự soạn đề nghị"]
+  G --> H["Chủ hoặc người có thẩm quyền · Duyệt rời từng việc"]
+  H --> I["Cửa hàng · Đòi, hoàn hoặc sửa sổ"]
+  E -->|Không| K["Kế toán · Kết thúc kỳ"]
+ end
+ subgraph R1["1 · Gom và ghép"]
+  direction LR
+  A["Nguồn rời · Đơn bán, cổng thanh toán, vận chuyển, sàn, ngân hàng, sổ"] --> B["Kế toán · Tải từng tệp theo kỳ"]
+  B --> C["Kế toán · Ghép đơn với tiền trên bảng tính"]
+  C --> D["Kế toán · Tự tra phí, hạn trả và ân hạn của từng đối tác"]
+ end
+ R1 --> R2
+ R2 -->|Tiền về: dò lại| R1
+ class A,B,C,D,E,F,G,I,K human
+ class H sign
+ classDef ai fill:#E0561B,stroke:#8F3209,color:#FFFFFF,stroke-width:2px
+ classDef rule fill:#FFE7C2,stroke:#C07A1E,color:#302520,stroke-width:2px
+ classDef human fill:#FFFFFF,stroke:#8A6A52,color:#302520,stroke-width:2px
+ classDef sign fill:#075E53,stroke:#043C35,color:#FFFFFF,stroke-width:3px
+ classDef sim fill:#F1ECE5,stroke:#6B5B4E,color:#302520,stroke-width:2px,stroke-dasharray:7 5
