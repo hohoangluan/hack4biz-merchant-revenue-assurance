@@ -1,1 +1,2 @@
 ﻿settlement_id,merchant_id,provider_code,settlement_date,status,gross_credit_vnd,gross_debit_vnd,net_vnd,bank_reference,bank_account_no,paid_out_at
+STL-70067,MCH-735,SHOPEE,2026-09-29,paid,100000,9000,91000,E2ESTL-70067,TEST735,2026-09-29T17:30:00+07:00

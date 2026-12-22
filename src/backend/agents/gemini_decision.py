@@ -16,6 +16,7 @@ _PATH = '/v1beta/decisions'
 _CONFIG = ('GEMINI_DECISION_MODEL', 'GEMINI_API_KEY', 'GEMINI_API_KEY_BACKUP')
 _MAX_RESPONSE = 256 * 1024
 _RETRY_DELAY = 0.2
+_BUSY_DELAYS = (1.0, 2.0, 3.0)  # The service limits calls per second. Wait inside the same time budget.
 _CONNECT_TIMEOUT = 2.0  # Per address: the host has many, and an unreachable one must not use up the whole budget.
 
 
@@ -125,7 +126,7 @@ def _exchange(body: bytes, key: str, remaining: float) -> tuple[int, bytes, bool
 
 def _request(body: bytes, keys: tuple[str, ...], ids: tuple[str, ...], deadline: float) -> dict[str, float]:
     # One retry across all credentials for this read-only check. Never retry a verdict.
-    retried = False
+    retried, busy = False, iter(_BUSY_DELAYS)
     for key in keys:
         while True:
             remaining = deadline - monotonic()
@@ -141,6 +142,9 @@ def _request(body: bytes, keys: tuple[str, ...], ids: tuple[str, ...], deadline:
                 if _bad_key(status, raw):
                     break
                 failure = f'http_{status}'
+                if status == 429 and (wait := next(busy, None)) and deadline - monotonic() > wait:
+                    sleep(wait)
+                    continue
                 if backoff or status not in (502, 503, 504):
                     raise DecisionError(failure)
             if retried or deadline - monotonic() <= _RETRY_DELAY:

@@ -1,6 +1,6 @@
 # Finora | Đặc tả API của MVP
 
-Finora có một API HTTP trả JSON. Kế toán và chủ doanh nghiệp dùng chung API này qua web. Mọi số tiền do luật bằng mã tính. AI chỉ điều tra và soạn nháp. Người có tên phải xác nhận nguyên nhân và ký trước khi bàn giao. Bàn giao cho đối tác là mô phỏng: API không chuyển tiền, không gửi khiếu nại và không ghi sổ bên ngoài.
+Finora có một API HTTP trả JSON. Kế toán và chủ doanh nghiệp dùng chung API này qua web. Hệ thống tính số tiền theo quy tắc đối soát. AI chỉ điều tra và soạn nháp. Mọi đề nghị phải có người ký trước khi bàn giao, riêng đề nghị tiền và sửa sổ cần thêm kế toán xác nhận nguyên nhân. Bàn giao cho đối tác là mô phỏng: API không chuyển tiền, không gửi khiếu nại và không ghi sổ bên ngoài.
 
 | Đề yêu cầu | Mục trả lời |
 |---|---|
@@ -8,9 +8,9 @@ Finora có một API HTTP trả JSON. Kế toán và chủ doanh nghiệp dùng 
 | Inputs, outputs | [Bảng tóm tắt](#tóm-tắt-một-trang), [ví dụ JSON](#ví-dụ-json-của-hành-trình-chính), [từng nhóm](#tham-chiếu-theo-nhóm) |
 | Errors | [Bảng lỗi](#lỗi) |
 
-Muốn mở bằng Swagger Editor hoặc Postman, dùng [openapi.yaml](openapi.yaml) theo chuẩn OpenAPI 3.1. Tệp này mô tả mười bốn thao tác chính và được kiểm thử so với mã.
+Muốn mở bằng Swagger Editor hoặc Postman, dùng [openapi.yaml](openapi.yaml) theo chuẩn OpenAPI 3.1. Tệp này mô tả mười bốn thao tác chính. Bài kiểm thử tự động so phương thức HTTP và đường dẫn của chúng với mã.
 
-Trang này gồm bốn phần: [tóm tắt một trang](#tóm-tắt-một-trang), [ví dụ JSON](#ví-dụ-json-của-hành-trình-chính), [danh mục định tuyến](#danh-mục-định-tuyến) và [tham chiếu theo nhóm](#tham-chiếu-theo-nhóm). Luồng gọi có trong [sơ đồ tuần tự](diagrams/index.html#sequence-recovery).
+Đọc [tóm tắt một trang](#tóm-tắt-một-trang) là đủ nắm luồng chính. Ba phần sau dùng để tra cứu: [ví dụ JSON](#ví-dụ-json-của-hành-trình-chính), [danh mục định tuyến](#danh-mục-định-tuyến) và [tham chiếu theo nhóm](#tham-chiếu-theo-nhóm). Luồng gọi có trong [sơ đồ tuần tự](diagrams/index.html#sequence-recovery).
 
 ## Tóm tắt một trang
 
@@ -43,13 +43,13 @@ KT là kế toán, CDN là chủ doanh nghiệp.
 | 5 | `POST K/investigation/run` | KT, CDN | `{}` | `report` với `source` là `ai` hoặc `fallback` | 400, 404 |
 | 6 | `POST K/disposition` | KT xác nhận | `disposition`, `release_id`, `note` | `disposition`, `cause_status` | 400 `reason_required`, 403, 409 |
 | 7 | `POST K/propose` | KT, CDN | `{}` | `proposal` gồm hành động, số tiền, `decision_review` | 400, 404, 409 |
-| 8 | `POST P/approve` | KT, CDN. Cần hai chữ ký thì KT ký trước | `version`, `note`, `refund_verification` khi hoàn tiền | `approval` | 409 `confirmation_required`, `review_blocked`; 403 `duplicate_signer` |
+| 8 | `POST P/approve` | KT, CDN. Cần hai chữ ký thì KT ký trước | `version`, `note`. Người ký bước 1 của đề xuất hoàn tiền gửi thêm `refund_verification` | `approval` | 400, 404, 409 `confirmation_required`, `review_blocked`; 403 `duplicate_signer` |
 | 9 | `GET /api/owner/approvals` | CDN | `merchant_id` tùy chọn | `items[]`, `amendments[]` | 403 |
 | 10 | `POST K/approvals/step-2` | CDN | `proposal_id`, `proposal_version`, `decision`, `note` | `status`, `approval` | 400, 403, 409 |
 | 11 | `POST K/handoff` | KT, CDN | `proposal_id`, `version` | `handoff` với `simulated: true` | 409 `approval_required` |
 | 12 | `POST K/progress` | KT | `status`, `partner_reference` | `progress` | 403, 409 khi chưa bàn giao |
 | 13 | `POST M/receipts/preview` | KT, CDN | `release_id`, `csv` | `changes[]`, `can_apply`, `preview_id` | 400, 409, 413 |
-| 14 | `POST M/receipts/apply` | KT, CDN | Như bước 13, thêm `preview_id`, `confirm` | `applied`, `release_id` mới | 400, 409 |
+| 14 | `POST M/receipts/apply` | KT, CDN | Như bước 13, thêm `preview_id`, `confirm` | `applied`, `release_id` mới | 400, 409, 413 |
 
 ### Lỗi
 
@@ -65,7 +65,7 @@ Mọi phản hồi lỗi có trường `error`. Client nên dựa vào mã HTTP 
 | 403 | `consent_required` | Chủ chưa đồng ý hoặc đã rút quyền cho mục đích này. |
 | 404, 405 | Chuỗi mô tả | Không có tài nguyên, hoặc sai phương thức. |
 | 409 | `confirmation_required` | Kế toán chưa xác nhận nguyên nhân (R13). Kèm `message`. |
-| 409 | `review_blocked` | Decision 2 chưa cho qua. Xem `proposal.decision_review.reasons`. |
+| 409 | `review_blocked` | Bước kiểm tra độc lập (Decision 2) đã chặn đề xuất. Xem lý do tại `proposal.decision_review.reasons`. |
 | 409 | `approval_required` | Chưa đủ chữ ký. Kèm `signed`, `required`, `next_role`. |
 | 409 | `stale_version` | Phiên bản cũ, hoặc trạng thái hồ sơ không cho phép thao tác. Đọc lại hồ sơ. |
 | 413, 415 | Chuỗi mô tả | Thân quá lớn, hoặc không phải JSON. |
@@ -140,7 +140,7 @@ Kế toán xác nhận nguyên nhân.
 
 ### `POST P/approve`
 
-Ký bước 1. Đề xuất hoàn tiền bắt buộc có `refund_verification`: mã phiếu tra soát và giao dịch gốc mà người ký đã đối chiếu.
+Ký bước 1, hoặc bước 2 của kế toán khác. Chỉ người ký bước 1 của đề xuất hoàn tiền gửi `refund_verification`: mã phiếu tra soát và giao dịch gốc mà người ký đã đối chiếu. Người ký bước 2 không gửi lại trường này, máy chủ kiểm lại chứng từ của chữ ký đầu. Thiếu hoặc gửi sai bước trả 400 `invalid_input`. Không tìm thấy đề xuất trả 404.
 
 ```json
 {
@@ -214,7 +214,7 @@ Gửi lại cùng `csv`, `release_id`, thêm `preview_id` và `"confirm": true`:
 {"applied": true, "duplicate": false, "release_id": "REL-bb9a44a74e866356f1144c03", "projection_pending": false, "…": "…"}
 ```
 
-Bản chốt mới đưa hồ sơ sang `resolved`. Gửi lại lần nữa trả `applied: false, duplicate: true` và không cộng tiền hai lần. Dòng không khớp giao dịch nào trả HTTP 200 với `can_apply: false`, `unlinked: true` và danh sách `verify_charges[]` để kiểm tra.
+Bản chốt mới đưa hồ sơ sang `resolved`. Gửi lại lần nữa trả `applied: false, duplicate: true` và không cộng tiền hai lần. Khi xem trước, dòng không ghép được trả HTTP 200 với `can_apply: false`, `rows[].unlinked: true` và `rows[].verify_charges[]`. Nếu vẫn ghi lô không hợp lệ với mã xem trước khớp, API trả 400 `invalid_input`. Mã xem trước không khớp trả 409 `stale_version`.
 
 ## Danh mục định tuyến
 
@@ -347,10 +347,10 @@ Mã: [workspace.py](../../src/backend/api/routes/workspace.py), [investigation.p
 | `GET M/workspace` | **LÀM.** Thêm `?work=1` để nhận `work` gồm phân công, việc cải tiến và người nhận. |
 | `GET M/queue`, `GET K` | **ĐỌC.** Hàng chờ và trạng thái vòng đời: `status`, `deadline`, `proposal`, `approvals`, `handoff`, `progress`, `outcome`. |
 | `GET M/ai-progress` | **LÀM.** Trả `pending`, `failed`, `ai`, `rules`, `review.passed`, `review.held` và `monitoring`. Theo dõi định kỳ chỉ đối soát lại, không gọi mô hình. |
-| `GET K/investigation` | **ĐỌC.** Báo cáo và xác nhận hiện có. Chưa có báo cáo của bản chốt này thì trả 404. |
+| `GET K/investigation` | **ĐỌC.** Báo cáo và xác nhận hiện có. Mỗi đề xuất ghép tiền có `checks.recheck` (kết quả đối soát lại, số cách khác đã thử) và `checks.clock` khi có giờ giao dịch. Chưa có báo cáo của bản chốt này thì trả 404. |
 | `GET K/questions`, `GET K/trace` | **ĐỌC.** Câu hỏi cho kế toán, và chuỗi đơn, thu tiền, lô, ngân hàng, sổ kèm mã chứng từ. |
 | `POST K/disposition` | Trường tùy chọn: `corrected_code`, `note` tối đa 2.000 ký tự, `save_as_knowledge`, `evidence_status` (`reported_remittance`, `reviewed_original`), `reviewed_version`. |
-| `POST K/lesson` | **LÀM.** Kế toán có tên dạy một ca trợ lý chưa giải được. Gửi `release_id`, `note` nêu dấu hiệu nhận ra, `links[]` là khoản tiền và giao dịch đã ghép, `reach` là phạm vi áp dụng. Trả `status`: `ready` (kèm `item` đang chờ xác nhận), `needs_sign` (kèm `ask`), `duplicate`, `conflict`, `not_helpful` hoặc `already_solved`. Bài học chỉ dùng sau khi gọi `POST M/knowledge/{id}/confirm`. 400 `invalid_lesson`, 409 khi bản chốt đã đổi. |
+| `POST K/lesson` | **LÀM.** Kế toán có tên dạy một ca trợ lý chưa giải được. Gửi `release_id`, `note` nêu dấu hiệu nhận ra, `links[]` là khoản tiền và giao dịch đã ghép, `reach` là phạm vi áp dụng. Trả `status`: `ready` (kèm `item` đang chờ xác nhận), `needs_sign` (kèm `ask`), `duplicate`, `conflict`, `not_helpful` (giải lại vẫn không ra đáp án của kế toán), `not_tested` (AI không trả lời nên chưa kiểm được, chưa lưu) hoặc `already_solved`. `missed` là điều trợ lý bỏ sót. Bài học chỉ dùng sau khi gọi `POST M/knowledge/{id}/confirm`. 400 `invalid_lesson`, 409 khi bản chốt đã đổi. |
 | `GET K/note` | **LÀM.** Ghi chú ngắn: `pending`, `confirmed`, `review`, `degraded`, `note`, `source`. |
 | `POST K/propose` | **LÀM.** Thân phải rỗng vì số tiền lấy từ bản chốt. `proposal` gồm `action_code`, `action_kind`, `recoverable_vnd`, `amount_basis`, `rationale`, `evidence_checklist`, `draft_package`, `valid_actions`, `approval_requirement`, `decision_review`. |
 | `POST K/revise` | **LÀM.** Gửi `version`, `message` để sửa thư nháp. Tạo phiên bản mới cần kiểm và ký lại. |
@@ -410,7 +410,7 @@ Mã: [channel_review.py](../../src/backend/api/routes/channel_review.py), [strat
 | `POST M/strategy/select` | CDN chọn một quyết định còn trong `options` của kênh: `expected_version`, `channel`, `decision`. Chỉ ghi nhận, không đổi kênh thật. |
 | `GET M/strategy/trials`, `POST …/trials/compare` | **LÀM.** Đọc thử nghiệm, hoặc so hai kỳ với `release_id`, `channel`, `method`, `days`, `start`. Trả `metrics.before`, `metrics.after`, `metrics.complete`. |
 | `POST M/strategy/trials` | CDN bắt đầu, tạm dừng, tiếp tục hoặc dừng: `release_id`, `version`, `action`, `channel`, `confirmed: true`. Khi bắt đầu thêm `method`, `start`, `days`, `selection_version`. |
-| `POST M/strategy/trials/time` | CDN khai số phút xử lý trước hoặc sau thử nghiệm. |
+| `POST M/strategy/trials/time` | CDN gửi `release_id`, `version`, `channel`, `confirmed: true` và `minutes` gồm `before`, `after` hoặc cả hai, tính bằng phút nguyên. Trả `options[]`, `trials[]`, `release_id`, `as_of`. |
 
 ### Màn chủ doanh nghiệp và sự đồng ý
 
@@ -423,7 +423,7 @@ Mã: [owner.py](../../src/backend/api/routes/owner.py). Tất cả là **CDN**.
 | `GET M/owner-history` | Các quyết định gần đây, gồm `title`, `actor`, `at`. |
 | `POST M/bank-credits/{statement_id}/source` | Phân loại một dòng ghi Có: `release_id`, `expected_version`, `source` là `owner_funding` hoặc `unidentified_credit`. |
 | `GET M/consent` | `purposes[]` với phiên bản và bản ghi hiện tại, cùng `history[]`. |
-| `POST M/consent` | `purpose` là `financing_share` hoặc `bank_service_offer`, `action` là `grant` hoặc `revoke`, `expected_version`. |
+| `POST M/consent` | `purpose` là `financing_share` hoặc `bank_service_offer`, `action` là `grant` hoặc `revoke`, `expected_version`. Trả `version` mới và `record`. Sai phiên bản trả 409. |
 | `POST M/consent/preview` | `purpose`, `expected_version`, `release_id`. Chưa cấp hoặc đã rút quyền trả 403 `consent_required`. |
 
 Xem trước chia sẻ chỉ liệt kê tên trường, không gửi dữ liệu ra ngoài:
@@ -455,7 +455,7 @@ Xem trước chia sẻ chỉ liệt kê tên trường, không gửi dữ liệu
 | `GET …/sources/{id}/original` | `filename`, `sha256`, `content` Base64. Bản lưu không khớp mã băm trả 409 `original_mismatch`. |
 | `GET …/{id}/transcript`, `GET …/{id}/versions/{id}` | Chữ theo trang và vùng, kèm tọa độ. Bản hiện tại có thêm lịch sử, và nháp cho người sửa. |
 | `GET …/{id}/pages/{id}` | Ảnh một trang, số trang tính từ 1. |
-| `POST …/{id}/draft` | Lưu bản sửa chưa áp dụng. Trả `draft_version`, `actor`, `at`. |
+| `POST …/{id}/draft` | Lưu bản sửa chưa áp dụng. Gửi `sha256`, `version`, `release_id`, `draft_version` (0 khi tạo mới) và `regions` theo từng trang. Có thể thêm `contract_id`, `reason` tối đa 300 ký tự. Trả `draft_version`, `actor`, `at`. |
 | `POST …/{id}/compare` | Đọc lại một điều khoản (`clause_id`) hoặc một vùng quét (`region`, `sha256`) để đối chiếu, kèm `release_id`, `version`. Trả `second_read`. Không tự sửa. |
 | `POST …/{id}/corrections` | Áp dụng bản sửa: `version`, `sha256`, `release_id`, `regions` hoặc `texts`, `contract_id`, `compared: true`. Tăng phiên bản và chờ duyệt lại. |
 | `POST …/{id}/review` | Duyệt toàn văn: `release_id`, `version`, `sha256`, `decision` là `approve_document` hoặc `return_document`, `compared`, `checked`, `note`. Duyệt một đoạn: `clause_id` với `approve` hoặc `reject`. Người duyệt phải khác người tải và người sửa. |

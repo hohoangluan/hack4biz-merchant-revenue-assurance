@@ -6,7 +6,7 @@
 
 ## Kết quả đo ngày 22/12/2026
 
-Mọi mô hình nhận cùng ca, cùng prompt, cùng công cụ và cùng bước kiểm. Chỉ đổi tên mô hình. Có 23 ca khó do đội viết: 15 ca giải được, 8 ca thiếu chứng cứ nên phải để ngỏ.
+Mọi mô hình nhận cùng ca, cùng prompt, cùng công cụ và cùng bước kiểm. Chỉ đổi tên mô hình. Có 23 ca khó do đội viết: 15 ca giải được, 8 ca thiếu chứng cứ nên phải để ngỏ. Phép đo dùng prompt `investigation.v9` và bộ ca ngày 22/12.
 
 | Mô hình | Giải đúng | Kết luận sai | Để ngỏ đúng | AI trả lời kịp | Trung vị | Chi phí mỗi ca khó |
 |---|---:|---:|---:|---:|---:|---:|
@@ -53,7 +53,7 @@ Tỷ lệ hồ sơ thường là giả định, chưa đo ở cửa hàng thật
 
 ## Giới hạn của phép đo
 
-- Mỗi ca chạy một lần. Ba ca của Terra bị gián đoạn do cổng AI ngừng, nên được chạy lại.
+- Mỗi ca ghi một kết quả cuối. Khi dịch vụ lỗi, kịch bản thử lại tối đa hai lần: Terra 2 lượt, Luna 2, Sol 0 và Gemma 40. Chi phí và thời gian chỉ tính lượt cuối. Cả 8 ca Gemma để mở đúng đều do văn bản quy tắc. Ba ca của Terra bị gián đoạn do cổng AI ngừng, nên được chạy lại.
 - Đội tự viết ca khó và đã chỉnh prompt trên Terra. Mô hình khác có thể tốt hơn nếu được chỉnh prompt riêng.
 - Chi phí tính theo giá niêm yết ngày 22/12/2026, tỷ giá 26.250 đồng, không tính giảm giá bộ nhớ đệm và phí Gemini Decision 2.
 - Chưa đo đủ trên Cloudflare: GLM 4.7 Flash (mới 7 ca, chỉ một ca trả lời kịp), GPT-OSS 20B và 120B, Qwen 3.8. DeepSeek V4.1 Flash, Inkling 2 Small và GLM 5.3 cần gói trả phí.

@@ -1,1 +1,2 @@
 ﻿refund_id,payment_id,order_id,merchant_id,provider_refund_id,requested_at,completed_at,status,amount_vnd,reason_code,reason_text
+RFD-700067,PAY-700067,ORD-70067,MCH-735,HARDRF-00067,2026-10-03T09:00:00+07:00,2026-10-04T09:00:00+07:00,completed,100000,CUSTOMER_RETURN,Khach tra hang

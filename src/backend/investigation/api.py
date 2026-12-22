@@ -20,8 +20,12 @@ from backend.policy_engine import service as policy_engine
 from backend.policy_engine.projections import investigation_view, investigation_playbook as _playbook
 from .agent import EVIDENCE_PROFILE, investigate
 from .scope import CaseScope
+from .settle import SETTLE_VERSION, settling
+from .recheck import RECHECK_VERSION
+from .timing import TIMING_VERSION
 from .simulation import TRIAL_VERSION
 from .tools import MAX_TOOL_CALLS, InvestigationTools, KnowledgeReads, snapshot_pii
+from .ways import WAYS_VERSION
 
 
 REPORT_KIND = 'InvestigationReport'
@@ -84,7 +88,7 @@ def run_investigation(store: ZoneStore, ctx: EvaluationContext, release: Financi
                       force: bool = False, use_knowledge: bool = True, use_wording: bool = True) -> InvestigationReport:
     """Publish one C03 report for a trusted, pinned C02 release."""
     scope = CaseScope(ctx, release, case_key)
-    prompt = load_prompt('investigation', 9)
+    prompt = load_prompt('investigation', 11)
     mid = scope.case.merchant_id
     policy = policy_engine.test_hypothesis(store, ctx, release, case_key)
     scope.review_binding = dict(policy['binding'],
@@ -109,7 +113,7 @@ def run_investigation(store: ZoneStore, ctx: EvaluationContext, release: Financi
     case_version = digest([mid, case_key, release.release_id, sorted((item.finding_key, item.version)
                            for item in scope.findings), to_plain(as_of)])
     policy_version = digest([ctx.policy.policy_id, [_playbook(code) for code in scope.codes],
-                             guard_version(), 'counterevidence-v3', 'briefing-v3', use_wording, 'amount-roles-v2', TRIAL_VERSION, MAX_TOOL_CALLS,
+                             guard_version(), 'counterevidence-v3', 'briefing-v3', use_wording, 'amount-roles-v2', TRIAL_VERSION, WAYS_VERSION, SETTLE_VERSION, TIMING_VERSION, RECHECK_VERSION, MAX_TOOL_CALLS,
                              scope.review_binding])
     if scope.hypothesis_tests:
         policy_version = digest([policy_version, scope.hypothesis_tests])
@@ -131,6 +135,11 @@ def run_investigation(store: ZoneStore, ctx: EvaluationContext, release: Financi
         scope.widen()
     report = investigate(tools, prompt, f'INV-{uuid4().hex}', key, llm, mode, force_fallback=ablation,
                          wording=use_wording)
+    if use_wording and not ablation:
+        # Code, not the model: which other ways fit the same money, and which record would tell them apart.
+        scope.widen()
+        if choice := settling(scope, report.trace.get('proposed_links', ())):
+            report.trace['settling'] = choice
     if policy['guidance']:
         # Local evidence reminders never become model input, findings or financial facts.
         report.trace['policy_evidence'] = policy['guidance']

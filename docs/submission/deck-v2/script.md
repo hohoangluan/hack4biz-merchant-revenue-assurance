@@ -1,31 +1,31 @@
 # Lời thuyết trình · Project Overview
 
-Đội Mây Trắng Qua Đồi · Finora · Hack4Biz S1, vòng 2, chủ đề 2. Viết theo 10 slide trong `deck.src.html`, bản 19:24 ngày 22/12/2026.
+Đội Mây Trắng Qua Đồi · Finora · Hack4Biz S1, vòng 2, chủ đề 2. Viết theo 10 slide trong `deck.src.html`, bản ngày 23/12/2026.
 
-**Tổng thời lượng: khoảng 8 phút 5 giây** ở tốc độ 160 từ mỗi phút, tính cả câu chuyển slide. Thời lượng tính sau khi đổi số ra chữ (931.000 thành "chín trăm ba mươi mốt nghìn").
+**Tổng thời lượng: khoảng 9 phút 52 giây** ở tốc độ 160 từ mỗi phút, tính cả câu chuyển slide. Thời lượng tính sau khi đổi số ra chữ (931.000 thành "chín trăm ba mươi mốt nghìn").
 
 **Đề không quy định thời lượng nói.** Đề chỉ giới hạn slide ở 10 trang và phim ở 3 đến 5 phút. Vòng 2 không thuyết trình trực tiếp, giám khảo đọc slide và xem phim. Bản này dùng để tập, để ghi vào phần ghi chú của PowerPoint và để chuẩn bị nếu vào Hackathon.
 
 | Slide | Thời lượng | Người nói |
 |---|---|---|
-| 1 · Finora | 46 giây | |
-| 2 · The Problem & Merchant Needs | 45 giây | |
-| 3 · Competitive Analysis | 34 giây | |
-| 4 · Introducing Finora | 52 giây | |
-| 5 · Business Workflow | 40 giây | |
-| 6 · System Architecture | 72 giây | |
-| 7 · Sequence Diagram | 40 giây | |
-| 8 · Value for Merchants | 48 giây | |
-| 9 · Value for VPBank | 37 giây | |
-| 10 · Business Case | 70 giây | |
+| 1 · Finora | 44 giây | |
+| 2 · The Problem & Merchant Needs | 50 giây | |
+| 3 · Competitive Analysis | 54 giây | |
+| 4 · Business Workflow | 37 giây | |
+| 5 · System Architecture | 60 giây | |
+| 6 · Sequence Diagram | 48 giây | |
+| 7 · Cases Accountants Get Stuck On | 72 giây | |
+| 8 · Accurate & Adaptive Investigation | 93 giây | |
+| 9 · Value for Merchants and VPBank | 52 giây | |
+| 10 · Business Case | 82 giây | |
 
-**Nếu chỉ có 5 phút:** bỏ slide 3, còn slide 2, 8 và 9 chỉ đọc dòng thông điệp.
+**Nếu chỉ có 5 phút:** giữ nguyên slide 7 và 8. Slide 3, 4, 6 và 9 chỉ đọc dòng thông điệp.
 
 **Ba nhãn khi nói số.** Luôn nói kèm nhãn, để giám khảo không hiểu nhầm giả định là số đo.
 
-- **Giả định của nhóm:** mọi số tiền và tỷ lệ ở slide 9 và 10, giờ tiết kiệm ở slide 8. Riêng 3 năm, chiết khấu 12%, tỷ lệ áp dụng 20/50/80% và 6 giờ mỗi tuần là số của đề.
-- **Dữ liệu mô phỏng:** bốn đơn hàng và hai cửa hàng lấy từ gói của ban tổ chức. Các ca 14/15 và 12/12 do nhóm tự viết.
-- **Nguồn bên ngoài:** 42%, 53% và 47% ở slide 2, từ khảo sát 80 doanh nghiệp.
+- **Giả định của nhóm:** mọi số tiền và tỷ lệ và giờ tiết kiệm ở slide 9 và 10. Riêng 3 năm, chiết khấu 12%, tỷ lệ áp dụng 20/50/80% và 6 giờ mỗi tuần là số của đề.
+- **Dữ liệu mô phỏng:** bốn đơn hàng và hai cửa hàng lấy từ gói của ban tổ chức. Ở slide 7, 57 ca dựng lại từ tình huống đã công bố, 23 ca do nhóm tự viết.
+- **Nguồn bên ngoài:** 42% và 53% ở slide 2, từ khảo sát 80 doanh nghiệp. Gần 60% từ trang hướng dẫn của MISA Store.
 
 ## Yêu cầu của đề và slide trả lời
 
@@ -33,25 +33,24 @@ Theo mục 8, dòng 1 (Project Overview) và mục 8.2 của đề.
 
 | Yêu cầu | Slide | Đánh giá |
 |---|---|---|
-| Tệp .pptx, tối đa 10 slide | Cả bộ | Đạt. `finora-project-overview.pptx` xuất từ bản HTML này, đủ 10 slide, có lời nói trong ghi chú. Slide 6 chuyển cụm khi bấm. |
-| Problem | 2 | Đạt. Gộp người dùng vào cùng slide. |
-| Solution | 3, 4 | Đạt |
-| Workflow | 5 | Đạt. Thấy rõ chỗ AI làm và chỗ người ký. |
-| System architecture | 6 | Đạt. Luồng sáu bước, ranh giới hệ thống, bên ngoài, và chỗ đặt từng kiểm soát bảo mật. Nơi triển khai, năng lực và chi phí AI nằm ở câu hỏi 4, 5, 6. |
-| Sequence Diagram: người dùng, ứng dụng, AI, quy tắc, dữ liệu, hệ thống mô phỏng | 7 | Đạt. Đủ sáu nhóm, luồng chung 18 bước chính cho mọi hồ sơ, từ nạp dữ liệu tới khi xem kết quả. Bản chi tiết có lời gọi API ở [bộ sơ đồ](../diagrams/index.html). |
-| Business value | 8, 9 | Đạt. Chưa nêu quy mô: VPBank có khoảng 200.000 khách SME (BRD §1.1). |
-| CapEx | 9, 10 | Đạt. Chia bốn khoản ở slide 9, tổng 744 triệu và 789 triệu của kế hoạch tăng trưởng (BRD Bảng 97). |
-| OpEx | 9, 10 | Đạt. Slide 9 chia ba nhóm theo từng kịch bản. So các nơi triển khai nằm ở câu hỏi 4 và [tài liệu riêng](../../quality/deployment-capex-opex.md). |
-| Lợi ích kỳ vọng | 8, 9, 10 | Đạt phần giờ công, số dư và phí dịch vụ. **Yếu ở tiền thu hồi:** đề lấy đây làm ví dụ, mô hình cố ý không tính (BRD §11.3), nhưng slide không nói lý do. |
-| ROI ba kịch bản low, base, high | 10 | Đạt. Có thêm NPV và thời gian hoàn vốn. |
+| Tệp .pptx, tối đa 10 slide | Cả bộ | Đủ 10 slide, có lời nói trong ghi chú. Slide 5 chuyển cụm khi bấm. |
+| Problem | 2 | Gộp người dùng vào cùng slide. |
+| Solution | 3, 7, 8 | Slide 3 so với các cặp hợp tác của VPBank và nêu điểm khác biệt. Slide 7 nêu ca khó và cách dựng bộ thử, slide 8 là kiến trúc điều tra, điểm khác biệt chính. |
+| Workflow | 4 | Thấy rõ chỗ AI làm và chỗ người ký. |
+| System architecture | 5 | Luồng sáu bước, ranh giới hệ thống và chỗ đặt kiểm soát bảo mật. Nơi triển khai, năng lực và chi phí AI ở câu hỏi 4, 5, 6. |
+| Sequence Diagram: người dùng, ứng dụng, AI, quy tắc, dữ liệu, hệ thống mô phỏng | 6 | Đủ sáu nhóm, 18 bước chính. Bản chi tiết có lời gọi API ở [bộ sơ đồ](../diagrams/index.html). |
+| Business value | 9 | Có cả hai phía. Quy mô khoảng 200.000 khách SME của VPBank chỉ có trong BRD §1.1. |
+| CapEx, OpEx | 10 | CapEx chia bốn khoản, OpEx cơ sở chia ba nhóm, đủ ba kịch bản. So các nơi triển khai ở câu hỏi 4 và [tài liệu riêng](../../quality/deployment-capex-opex.md). |
+| Lợi ích kỳ vọng | 9, 10 | Có giờ công, số dư và phí. Tiền thu hồi cố ý không tính (BRD §11.3), dòng nguồn slide 10 có nói. |
+| ROI ba kịch bản low, base, high | 10 | Có thêm NPV và thời gian hoàn vốn. |
 | 8.2 gói trong 1 đến 2 slide | 9, 10 | Đạt |
-| Tham số Phụ lục B | 10 | Đạt. 1.760 giờ mỗi người mỗi năm chỉ có trong BRD. |
+| Tham số Phụ lục B | 10 | 1.760 giờ mỗi người mỗi năm chỉ có trong BRD. |
 
 ## Lời nói từng slide
 
 ### Slide 1 · Finora
 
-**Thời lượng:** 46 giây
+**Thời lượng:** 44 giây
 
 **Thông điệp:** Sao kê khớp chưa chắc đã đúng.
 
@@ -59,123 +58,123 @@ Theo mục 8, dòng 1 (Project Overview) và mục 8.2 của đề.
 
 **Chuyển sang slide 2:** "Người phải phát hiện ra chuyện đó thường là kế toán."
 
-**Chỉ vào:** không chỉ gì trong lúc kể. Thẻ bên phải đang hiện một đơn khác, 418.460 đồng. Nếu bị hỏi, nói đơn đó sẽ có ở slide 4.
+**Chỉ vào:** thẻ bên phải, đúng đơn đang kể. Dừng ở 931.000 đồng.
 
 ### Slide 2 · The Problem & Merchant Needs
 
-**Thời lượng:** 45 giây
+**Thời lượng:** 50 giây
 
 **Thông điệp:** Cùng là "chưa thấy tiền", nhưng có đơn phải chờ, có đơn phải đòi, có đơn phải hoàn.
 
-> Một dòng tiền về có thể gộp nhiều đơn, mà mỗi bên lại trừ phí một kiểu. Cùng là chưa thấy tiền, có đơn chỉ cần chờ, có đơn phải đòi, có đơn lại phải hoàn cho khách. Làm nhầm là đòi sai người. Trong một khảo sát 80 doanh nghiệp nhỏ và vừa, 42% khó đối chiếu doanh thu Shopee và TikTok. Mẫu này chưa đại diện cho cả thị trường. Người gánh việc đó là Mai, kế toán. Khoa kiểm lại khi khóa sổ, Hà là chủ và là người quyết định. Ba nhân vật do nhóm dựng.
+> Một dòng tiền về có thể gộp nhiều đơn, mà mỗi bên lại trừ phí một kiểu. Cùng là chưa thấy tiền, có đơn chỉ cần chờ, có đơn phải đòi, có đơn lại phải hoàn cho khách. Làm nhầm là đòi sai người. Trong một khảo sát 80 doanh nghiệp nhỏ và vừa, 42% khó đối chiếu doanh thu Shopee và TikTok. Ngay cửa hàng của MISA cũng ghi gần 60% khoản khách chuyển chưa tự ghép được vào đơn. Hai số này chưa đại diện cho cả thị trường. Người gánh việc đó là Mai, kế toán. Khoa kiểm lại khi khóa sổ, Hà là chủ và là người quyết định. Ba nhân vật do nhóm dựng.
 
-**Chuyển sang slide 3:** "Các phần mềm hiện nay đã giúp được đến đâu?"
+**Chuyển sang slide 3:** "VPBank đã đi cùng những ai để giải việc này?"
 
 **Chỉ vào:** ô đen "Bank statement" ở giữa, rồi năm nhánh bên phải. Sau đó chỉ 42%, cuối cùng là thẻ Mai ở hàng dưới.
 
 ### Slide 3 · Competitive Analysis
 
-**Thời lượng:** 34 giây
+**Thời lượng:** 54 giây
 
-**Thông điệp:** Công cụ hiện có ghép được tiền. Finora theo tiếp khoản lệch cho đến khi có chứng từ là đã xong.
+**Thông điệp:** Khi nhiều lời giải cùng khớp số tiền, Finora không đoán.
 
-> Phần ghép đơn với tiền, Haravan, Sapo, Nhanh.vn hay MISA đã có công cụ. Nếu vậy là đủ thì cửa hàng chưa cần Finora. Finora lo phần sau đó: vì sao lệch, ai duyệt cách xử lý, và khi nào mới coi là xong. Nhóm chưa thấy phần này trong tài liệu công khai đã đọc, nhưng không khẳng định là họ không có. Finora dùng kèm chứ không thay các phần mềm đó.
+> VPBank đã đi cùng MISA, SePay và Haravan. Khi mã đơn và số tiền rõ, các công cụ này làm tốt, nên Finora đứng cạnh chứ không thay họ. Khó là lúc nhiều đơn cùng khớp. Tài liệu của MISA viết phần còn lại do người dùng đối chiếu thủ công. Finora làm ba việc ở đúng chỗ đó. Một, đặt các cách ghép đủ tiền cạnh nhau và đối soát lại từng cách. Hai, nói rõ cần đúng chứng từ nào để phân định. Ba, khi kế toán giải thích một ca, trợ lý phải tự giải lại được ca đó thì bài học mới được lưu. Nhóm chưa thấy hai việc sau trong tài liệu công khai đã đọc, nhưng không khẳng định là họ không có.
 
-**Chuyển sang slide 4:** "Chúng em xin cho xem bốn đơn cụ thể."
+**Chuyển sang slide 4:** "Để làm được vậy mà tiền vẫn an toàn, công việc đi qua bốn bước."
 
-**Chỉ vào:** hàng "Sales and accounting software", rồi hàng đen "Finora", cột 3 và 4. Không đọc bảng phía dưới.
+**Chỉ vào:** hai hàng tick đầu của cả ba đối tác, rồi ba hàng giữa ở cột Finora, cuối cùng là hàng "Potential gain for VPBank".
 
-### Slide 4 · Introducing Finora
+### Slide 4 · Business Workflow
 
-**Thời lượng:** 52 giây
-
-**Thông điệp:** Bốn đơn, bốn cách xử lý, và có đơn không nên đòi.
-
-> Đây là màn hình thật của sản phẩm, chạy trên dữ liệu mô phỏng. Hãng J&T đã thu hộ, trừ phí còn 418.460 đồng. Tiền quá hạn từ giữa tháng 9 mà chưa thấy về, nên cần hỏi J&T đúng số đó. Bên phải là đơn 931.000 đồng lúc nãy. Đây là tiền của khách nên xếp đầu tiên, và cần hai người ký. Đơn thứ ba bị sàn phạt 15.000 đồng, nhưng còn thiếu giấy tờ, nên Finora chỉ xin chứng từ, chưa đòi đồng nào. Đơn cuối còn trong hạn, chỉ cần kiểm lại ngày 4 tháng 12.
-
-**Chuyển sang slide 5:** "Để ra được bốn câu trả lời đó, công việc đi qua bốn bước."
-
-**Chỉ vào:** dãy phép tính 436,000 − 17,540 = 418,460 khi nói "trừ phí". Sau đó chỉ lần lượt bốn thẻ bên phải từ trên xuống.
-
-### Slide 5 · Business Workflow
-
-**Thời lượng:** 40 giây
+**Thời lượng:** 37 giây
 
 **Thông điệp:** Người xác nhận và ký. Hồ sơ chỉ đóng khi có chứng từ mới.
 
 > Bước một, quy tắc ghép chứng từ, tính số tiền và ngày phải nhận. Bước hai, AI tìm nguyên nhân và giấy tờ còn thiếu, rồi Mai xác nhận hoặc bác bỏ. Bước ba, AI soạn đề nghị, Mai ký. Trên một triệu đồng, hoặc có sửa sổ, thì cần thêm người thứ hai. Bước bốn, doanh nghiệp tự thực hiện ở bên ngoài. Finora không chuyển tiền, không ghi sổ. Ký rồi cũng chưa phải là xong. Phải có chứng từ mới thì hồ sơ mới đóng.
 
-**Chuyển sang slide 6:** "Hệ thống bên dưới cũng chia việc đúng như vậy."
+**Chuyển sang slide 5:** "Hệ thống bên dưới cũng chia việc đúng như vậy."
 
 **Chỉ vào:** đi theo số 1, 2, 3, 4. Màu xanh đậm là người, màu tím là AI. Dừng ở ô "Close only when proof arrives".
 
-### Slide 6 · System Architecture
+### Slide 5 · System Architecture
 
-**Thời lượng:** 72 giây
+**Thời lượng:** 60 giây
 
 **Thông điệp:** Quy tắc tính tiền, AI đọc chứng từ, con người quyết định. Dữ liệu được bảo vệ ở từng bước.
 
-> Đây là toàn bộ hệ thống, đánh số theo đường đi của một hồ sơ. Chỉ lõi đối soát được xác lập số tiền. Hai trợ lý AI không sửa được số đó. Câu trả lời của AI phải qua quy tắc, rồi qua một mô hình khác chấm rủi ro. Không đạt thì chưa ký được. Hệ thống có các vòng phản hồi. Đến hạn hoặc có chứng từ mới thì kiểm lại hồ sơ. Bài học kế toán đã xác nhận giúp điều tra ca sau. Lỗi lặp lại thì chủ được đề nghị sửa quy trình hoặc đổi kênh. Về bảo mật, nhóm đối chiếu với ISO 27001 bản 2022, chuẩn VPBank đang duy trì. Thông tin người mua được che trước khi gửi cho AI. Nhật ký bị sửa là lộ ngay. Bản sao lưu được mã hóa. AI thêm được gì? Trong 15 ca khó mà quy tắc không giải được, AI giải được 14, sau khi nhóm chỉnh. Đây là ca nhóm tự viết, chưa phải dữ liệu thật.
+> Đây là toàn bộ hệ thống, đánh số theo đường đi của một hồ sơ. Chỉ lõi đối soát được xác lập số tiền. Hai trợ lý AI không sửa được số đó. Câu trả lời của AI phải qua quy tắc, rồi qua một mô hình khác chấm rủi ro. Không đạt thì chưa ký được. Hệ thống có các vòng phản hồi. Đến hạn hoặc có chứng từ mới thì kiểm lại hồ sơ. Bài học kế toán đã xác nhận giúp điều tra ca sau. Lỗi lặp lại thì chủ được đề nghị sửa quy trình hoặc đổi kênh. Về bảo mật, nhóm đối chiếu với ISO 27001 bản 2022, chuẩn VPBank đang duy trì. Thông tin người mua được che trước khi gửi cho AI. Nhật ký bị sửa là lộ ngay. Bản sao lưu được mã hóa.
 
-**Chuyển sang slide 7:** "Xem một hồ sơ đi qua hệ thống đó."
+**Chuyển sang slide 6:** "Xem một hồ sơ đi qua hệ thống đó."
 
-**Chỉ vào:** mỗi lần bấm sáng một cụm, bấm 6 lần là hết: 1–3 dữ liệu, 4–6 đối soát, 7–9 điều tra, 10–13 quyết định, 14–15 theo dõi, A–D cải tiến kênh. Bản HTML còn bấm được nút trên đầu slide để nhảy tới một cụm. Dừng lại ở khung "AI Output Validation" nằm giữa AI và người duyệt. Bấm lần nữa sau cụm cuối mới sang slide 7.
+**Chỉ vào:** mỗi lần bấm sáng một cụm, bấm 6 lần là hết: 1–3 dữ liệu, 4–6 đối soát, 7–9 điều tra, 10–13 quyết định, 14–15 theo dõi, A–D cải tiến kênh. Bản HTML còn bấm được nút trên đầu slide để nhảy tới một cụm. Dừng lại ở khung "AI Output Validation" nằm giữa AI và người duyệt. Bấm lần nữa sau cụm cuối mới sang slide 6.
 
-### Slide 7 · Sequence Diagram
+### Slide 6 · Sequence Diagram
 
-**Thời lượng:** 40 giây
+**Thời lượng:** 48 giây
 
 **Thông điệp:** Ứng dụng gọi AI. AI không ký, không chuyển tiền, không ghi dữ liệu.
 
 > Sơ đồ này dùng cho mọi hồ sơ. Lấy đơn 931.000 đồng ở đầu bài làm ví dụ. Quy tắc tính số tiền và khóa lại. AI chỉ nhận hồ sơ đã che, trả về nguyên nhân kèm chứng từ. Câu trả lời phải qua bước kiểm. Mai xác nhận xong, AI mới soạn đề nghị hoàn. Mai ký, rồi Hà ký, vì đơn này có sửa sổ. Bàn giao cho đối tác là mô phỏng. Khi có chứng từ hoàn, quy tắc kiểm lại rồi mới đóng hồ sơ. Nếu bị từ chối, hồ sơ mở lại. Mai thấy kết quả trên màn hình.
 
-**Chuyển sang slide 8:** "Với cửa hàng, những việc này đổi ra được bao nhiêu?"
+**Chuyển sang slide 7:** "Bước khó nhất là điều tra. Trước hết, xin nói về những ca làm kế toán bí."
 
 **Chỉ vào:** ba phần Find, Decide, Close từ trên xuống. Dừng ở ô đỏ (không đạt thì khóa ký) và khung "opt" (người ký thứ hai). Kết thúc ở bước 18, "Show result".
 
-### Slide 8 · Value for Merchants
+### Slide 7 · Cases Accountants Get Stuck On
 
-**Thời lượng:** 48 giây
+**Thời lượng:** 72 giây
 
-**Thông điệp:** Cửa hàng được thêm giờ làm việc và biết khi nào mới nên đổi kênh thu tiền.
+**Thông điệp:** Ca mơ hồ là chuyện có thật. Bộ thử của nhóm dựng từ chính những ca đó, có dẫn nguồn.
 
-> Theo giả định của nhóm, gói miễn phí giúp mỗi cửa hàng có lại khoảng 17 giờ một năm, tương đương 1,73 triệu đồng. Trả thêm tiền cho gói có AI thì lợi thêm 252.000 đồng một năm. Số này nhỏ và chưa được chứng minh. Finora cũng cho chủ biết nên giữ hay đổi kênh. Với cửa hàng Góc Bếp, lời khuyên là giữ website và tìm khoản thu hộ quá hạn trước. Chỉ đổi sang EcomPay của VPBank nếu phí thấp hơn mức đang trả và tiền về không chậm hơn. Hiện nhóm chưa có báo giá của VPBank.
+> Đây đều là lúc tiền về cửa hàng: khách chuyển, hãng trả tiền thu hộ, sàn trả tiền bán. Ba đơn cùng chờ đúng 250.000 đồng, giao đơn nào trước? Hai bàn cùng số tiền, khách chỉ ghi "CK", bàn nào đã trả? Khách hoàn đơn cũ, sàn trừ vào đợt trả mới. Nhóm lấy các tình huống này từ 30 trang đã công bố, giữ đường dẫn và câu trích, dựng thành 57 ca của cửa hàng bán lẻ, rồi viết thêm 23 ca. Nhiều ca đi theo cặp. Ví dụ GHN chuyển 199.600 đồng, có bốn cách ghép đều đúng từng đồng. Nội dung chỉ ghi "trừ cước đơn hoàn" thì phải để ngỏ và xin bảng kê. Nội dung ghi rõ đơn 8901, trừ cước đơn 8904 thì ghép được. Hai ca chỉ khác nhau một dòng chữ. Đáp án khóa trước rồi AI mới chạy. Tên, mã và phần lớn số tiền là nhóm đặt.
 
-**Chuyển sang slide 9:** "Nếu không cố bán dịch vụ của mình, VPBank được gì?"
+**Chuyển sang slide 8:** "Để giải những ca này, trợ lý điều tra được dựng như sau."
 
-**Chỉ vào:** ba số ở dải đen, rồi thẻ Góc Bếp bên phải. Khi nói "mức đang trả", chỉ vào 44,717 ở dòng "Switch to VPBank EcomPay if".
+**Chỉ vào:** hai, ba câu trích bên trái, rồi bốn bước 1 đến 4, cuối cùng là hai nhánh Twin A và Twin B.
 
-### Slide 9 · Value for VPBank
+### Slide 8 · Accurate & Adaptive Investigation
 
-**Thời lượng:** 37 giây
+**Thời lượng:** 93 giây
 
-**Thông điệp:** Đổi phí lấy dòng tiền. Lợi ích lớn nhất của ngân hàng là số dư.
+**Thông điệp:** Mỗi cách ghép là một giả thuyết, phải đối soát lại mới được đề xuất. Kế toán dạy một lần, trợ lý giải lại được rồi mới nhớ.
 
-> Vốn đầu tư là 744 triệu đồng, gồm nguyên mẫu, hoàn thiện sản phẩm, bảo mật và nghiệm thu. Ba kịch bản khác nhau ở số doanh nghiệp, tỷ lệ chuyển tiền về VPBank và số dư tăng thêm. Phần lớn lợi ích đến từ số dư, không phải phí. Vì vậy kế hoạch tăng trưởng đổi phí lấy dòng tiền: nhận tiền về VPBank thì dùng AI miễn phí. Mỗi cửa hàng khi đó mang lại khoảng 504.000 đồng một năm, tốn khoảng 71.000 đồng để phục vụ.
+> Đây là khối Investigate của sơ đồ kiến trúc, mở ra bên trong. Trợ lý đọc chứng từ, và so giờ in bill với giờ tiền về khi khách chỉ ghi "CK". Mỗi cách ghép chỉ là một giả thuyết. Công cụ mô phỏng đặt nó vào bản sao sổ, rồi đối soát lại cả cửa hàng mà không ghi gì. Nó thử hết các cách đủ tiền, tới ba đơn và hai khoản trừ, vì thử một cách là dễ bỏ sót đơn trùng. Cách không khép sổ thì bác. Hai cách cùng khép thì phải có chữ hoặc giờ phân định, không có thì để ngỏ. Kế toán thấy đủ các cách và chọn được cách khác. Kết quả qua quy tắc kiểm, rồi một AI khác chấm rủi ro. Bên phải là kho kinh nghiệm: bài học, cách làm từng đúng, ca cũ, hợp đồng. Kế toán giải thích một ca. Trợ lý viết thành dấu hiệu dùng lại được, rồi giải lại ca đó khi đáp án bị giấu. Ra đúng mới lưu. Trên 80 ca khó, nó không ghép sai ca nào. 38 ca đủ căn cứ, giải được 35. 42 ca thiếu căn cứ, để ngỏ cả 42. Với cách ghi riêng của từng cửa hàng, trước khi dạy giải được 0 trên 12, dạy xong giải được 12.
+
+**Chuyển sang slide 9:** "Những việc này đổi ra được gì cho cửa hàng và cho VPBank?"
+
+**Chỉ vào:** số 7, lên ô "Simulate the match", xuống số 8, sang số 9, lên vòng Rewrite, Solve again, Lessons. Dừng ở dải đen dưới cùng.
+
+### Slide 9 · Value for Merchants and VPBank
+
+**Thời lượng:** 52 giây
+
+**Thông điệp:** Cửa hàng được thêm giờ và biết khi nào mới nên đổi kênh. Ngân hàng được dòng tiền.
+
+> Theo giả định của nhóm, gói miễn phí giúp mỗi cửa hàng có lại khoảng 17 giờ một năm, tương đương 1,73 triệu đồng. Trả thêm cho gói có AI thì lợi thêm 252.000 đồng. Số này nhỏ và chưa được chứng minh. Finora cũng cho chủ biết nên giữ hay đổi kênh. Cả hai cửa hàng mẫu đều nên giữ website, và chỉ đổi sang EcomPay của VPBank khi phí thấp hơn mức đang trả và tiền về không chậm hơn. Phía ngân hàng, cửa hàng nhận tiền về VPBank thì dùng AI miễn phí. Mỗi cửa hàng khi đó mang lại khoảng 504.000 đồng một năm, ba phần tư đến từ số dư tăng thêm.
 
 **Chuyển sang slide 10:** "Nhân lên ba năm, bài toán trông như thế này."
 
-**Chỉ vào:** số 744 ở thẻ CapEx, dòng "Move payouts to VPBank", cột xanh "Growth plan", rồi số 503,604.
+**Chỉ vào:** hai số lớn bên trái, dòng "Try VPBank EcomPay if", rồi số 503,604 và thanh màu bên phải.
 
 ### Slide 10 · Business Case
 
-**Thời lượng:** 70 giây
+**Thời lượng:** 82 giây
 
 **Thông điệp:** Kế hoạch tăng trưởng đưa ROI từ 17,1% lên 39,1%, nhưng chỉ xin 180 triệu đồng để thử trước.
 
-> Khởi đầu cần CapEx 744 triệu đồng, OpEx khoảng 2,6 tỷ trong ba năm, ROI 17,1%. Kế hoạch tăng trưởng làm ba việc: chỉ gọi AI khi quy tắc chưa đủ, tặng AI cho cửa hàng nhận tiền về VPBank, và mở từ 50 lên 100 đơn vị kế toán. ROI lên 39,1%, NPV hơn một tỷ đồng, hoàn vốn sau 24 tháng. Chỉ ký được nửa số đơn vị kế toán, hoặc số dư thấp hơn một phần năm, kế hoạch vẫn dương. Đây là giả định. Vì vậy chúng em chỉ xin 180 triệu đồng để thử với 12 doanh nghiệp trong 8 tuần. Thời gian xử lý phải giảm ít nhất 20% và không có lỗi an toàn. Kịch bản thấp chỉ giảm 10%, nên sẽ dừng ở đây và mất tối đa 180 triệu. Với đơn 931.000 đồng lúc đầu, sao kê đã khớp mà khách vẫn mất tiền. Finora giúp kế toán thấy điều đó và đưa đến đúng người ký. Chúng em xin cảm ơn.
+> Khởi đầu cần CapEx 744 triệu đồng, OpEx khoảng 2,6 tỷ trong ba năm. ROI ba kịch bản là âm 92,3%, 17,1% và 381,3%. Kế hoạch tăng trưởng làm ba việc: chỉ gọi AI khi quy tắc chưa đủ, tặng AI cho cửa hàng nhận tiền về VPBank, và mở từ 50 lên 100 đơn vị kế toán. ROI lên 39,1%, NPV hơn một tỷ đồng, hoàn vốn sau 24 tháng. Chỉ ký được nửa số đơn vị kế toán, hoặc số dư thấp hơn một phần năm, kế hoạch vẫn dương. Đây là giả định. Vì vậy chúng em chỉ xin 180 triệu đồng để thử với 12 doanh nghiệp trong 8 tuần. Thời gian xử lý phải giảm ít nhất 20% và không có lỗi an toàn. Kịch bản thấp chỉ giảm 10%, nên sẽ dừng ở đây và mất tối đa 180 triệu. Với đơn 931.000 đồng lúc đầu, sao kê đã khớp mà khách vẫn mất tiền. Finora giúp kế toán thấy điều đó và đưa đến đúng người ký. Chúng em xin cảm ơn.
 
 **Câu kết:** không có slide sau. Dừng lại, chờ câu hỏi.
 
-**Chỉ vào:** cột xanh "Growth plan", dòng ROI và NPV, bốn số dương ở thẻ đen bên phải, rồi dải xanh "Approve VND 180M". Nếu giám khảo hỏi kịch bản thấp, chỉ vào bảng nhỏ Low, Base, High.
+**Chỉ vào:** ba cột Low, Base, High ở dòng ROI, rồi cột xanh "Growth plan", hai thẻ CapEx và OpEx, cuối cùng là dải xanh "Approve VND 180M".
 
 ## Câu hỏi giám khảo dễ hỏi
 
 ### 1. Đã có quy tắc rồi, sao còn cần AI?
 
-> Quy tắc đủ dùng khi số tiền và mã đơn khớp rõ. Nó dừng khi thông tin nằm trong lời khách ghi, ví dụ khách viết "thanh toán 2 đơn hôm qua 07 và 09". Trên 15 ca như vậy do nhóm viết, quy tắc giải được 0, AI giải được 14. Nhưng ở việc chọn cách xử lý, AI chưa hơn quy tắc: 34 trên 34 ca đều chọn giống nhau.
+> Quy tắc đủ dùng khi số tiền và mã đơn khớp rõ. Nó dừng khi thông tin nằm trong lời ghi, ví dụ "trừ cước đơn 8904". Trên 38 ca khó có đủ căn cứ, quy tắc giải được 0, dò mã đơn giải được 3, AI giải được 35. Nếu cứ chọn cách đủ tiền gần ngày nhất thì ghép sai 23 trên 80 ca. Nhưng ở việc chọn cách xử lý, AI chưa hơn quy tắc: 34 trên 34 ca đều chọn giống nhau.
 
-Bằng chứng: [evaluation.md](../evaluation.md), [bộ ca khó](../../../datasets/hard-cases/README.md).
+Bằng chứng: [evaluation.md](../evaluation.md), [ca nhóm tự viết](../../../datasets/hard-cases/README.md), [ca từ nguồn đã công bố](../../../datasets/sourced-cases/README.md).
 
 ### 2. AI nói sai thì sao?
 
@@ -201,11 +200,11 @@ Bằng chứng: [an toàn thông tin](../../quality/security.md), mục "Khớp 
 
 Nói rõ thêm: bản thi hiện chạy trên một máy và có gọi mô hình AI đặt ngoài hệ thống, nên chỉ dùng dữ liệu mô phỏng.
 
-Bằng chứng: BRD §9.6.4; [điều khoản dữ liệu AI](../../legal/ai-data-terms.md), mục "Việc pháp lý trước khi dùng dữ liệu thật". Phép so 18 cách triển khai: [deployment-capex-opex.md](../../quality/deployment-capex-opex.md).
+Bằng chứng: BRD F.9.6.4; [điều khoản dữ liệu AI](../../legal/ai-data-terms.md), mục "Việc pháp lý trước khi dùng dữ liệu thật". Phép so 18 cách triển khai: [deployment-capex-opex.md](../../quality/deployment-capex-opex.md).
 
 ### 5. Hệ thống xử lý được bao nhiêu đơn? Chất lượng ra sao?
 
-> Phần tính tiền chạy bằng quy tắc, đo được 12.000 đơn của 200 cửa hàng trong 51,5 giây, dùng một nhân của một laptop. 50 người gọi cùng lúc không có lời gọi nào lỗi. AI không chạy trên mọi đơn, chỉ chạy trên hồ sơ cần điều tra, trung vị khoảng 21 giây để điều tra và 18 giây để soạn đề nghị, đo trên bốn đơn của đề. Về chất lượng, cả 2.400 đơn đều có kết quả, và 50 trên 50 đơn mẫu của ban tổ chức khớp số tiền và ngày.
+> Phần tính tiền chạy bằng quy tắc, đo được 12.000 đơn của 200 cửa hàng trong 51,5 giây, dùng một nhân của một laptop. 50 người gọi cùng lúc không có lời gọi nào lỗi. AI không chạy trên mọi đơn, chỉ chạy trên hồ sơ cần điều tra, trung vị 12 giây để điều tra và 16 giây để soạn đề nghị trên bốn ca demo. Ca mơ hồ mất khoảng 20 giây. Về chất lượng, cả 2.400 đơn đều có kết quả, và 50 trên 50 đơn mẫu của ban tổ chức khớp số tiền và ngày.
 
 Trong 2.400 đơn có 82 đơn chưa thể dự báo, hệ thống ghi rõ lý do. Bộ mẫu 50 đơn chưa kiểm nguyên nhân lệch.
 
@@ -215,31 +214,31 @@ Bằng chứng: BRD §11.1, D.2 và D.3; [evaluation.md](../evaluation.md).
 
 > Phần tính tiền, tra hợp đồng và khuyến nghị kênh không gọi AI, nên không tốn phí mô hình. Hồ sơ có AI tốn khoảng 500 đồng, thấp hơn mức 1.000 đồng nhóm dành trong bài toán tài chính. Nhóm đã thử bốn mô hình trên 23 ca khó. Mô hình rẻ nhất trong nhóm GPT chỉ tốn 78 đồng, làm đúng cả bốn đơn demo, nhưng không giải được ca khó nào. Nên nhóm đề xuất: hồ sơ thường dùng mô hình rẻ, tiền chưa nối được với đơn mới dùng mô hình mạnh. Cách này còn khoảng 175 đồng một hồ sơ nếu 80% là hồ sơ thường. Bản thi hiện vẫn dùng một mô hình.
 
-Bằng chứng: [so sánh mô hình](../../quality/model-tiers.md); BRD §11.3 và Bảng 97; [mô hình tài chính](../financial-model.xlsx), trang Unit economics; [prompt-engineering.md](../prompt-engineering.md), mục "Model và tham số".
+Bằng chứng: [so sánh mô hình](../../quality/model-tiers.md); BRD §11.3 và Bảng 54; [mô hình tài chính](../financial-model.xlsx), trang Unit economics; [prompt-engineering.md](../prompt-engineering.md), mục "Model và tham số".
 
 ### 7. Kịch bản thấp lỗ gần 2 tỷ. Sao vẫn nên làm?
 
 > Con số đó là khi vẫn cố triển khai hết ba năm. Kịch bản thấp chỉ giảm 10% công, trong khi đợt thử đòi ít nhất 20%, nên sẽ dừng ngay sau đợt thử. Khi đó mất 180 triệu đồng, trong đó 135 triệu là nguyên mẫu. Không chi tiếp 654 triệu.
 
-Bằng chứng: BRD §11.5.3, §11.7 và Bảng 101.
+Bằng chứng: BRD F.11.5.3, §11.7 và Bảng 58.
 
 ### 8. Vì sao VPBank nên làm việc này?
 
 > VPBank có khoảng 200.000 khách doanh nghiệp nhỏ và vừa, và có sẵn NEOBiz để đưa Finora đến họ. Khi đối soát dễ hơn nhờ tiền về VPBank, khách có lý do dùng VPBank làm tài khoản chính. Ở kịch bản cơ sở, mỗi khách đang dùng mang lại khoảng 402.000 đồng một năm sau chi phí phục vụ. Đây là giả định của nhóm, đợt thử sẽ kiểm.
 
-Bằng chứng: BRD §1.1, §1.7.2 và Bảng 68.
+Bằng chứng: BRD §1.1, §1.7.2 và Bảng 125.
 
 ### 9. Lấy đâu ra 5.500 doanh nghiệp?
 
 > Nhóm giả định 3.000 từ khách sẵn có của VPBank và 2.500 từ các công ty dịch vụ kế toán. Phần đối tác này chưa ký với ai. Nếu chỉ có khách sẵn có, NPV cơ sở âm khoảng 644 triệu đồng, nên tìm đối tác là điều kiện, không phải phần thêm.
 
-Bằng chứng: BRD Bảng 96 và 101; [mô hình tài chính](../financial-model.xlsx), trang Scenarios.
+Bằng chứng: BRD Bảng 53 và 58; [mô hình tài chính](../financial-model.xlsx), trang Scenarios.
 
-### 10. Con số 14/15 có đáng tin không khi nhóm tự ra đề?
+### 10. Con số 35/38 có đáng tin không khi nhóm tự ra đề?
 
-> Nó cho thấy AI làm được loại việc mà quy tắc bỏ ngỏ. Nó không cho biết AI đúng bao nhiêu phần trăm ngoài thực tế. Nhóm tự viết ca, đã sửa hệ thống sau khi thấy lỗi, và chưa có kế toán thật tham gia. Bước tiếp theo là chấm mù trong đợt thử 8 tuần.
+> Trong 80 ca, 57 ca dựng lại từ tình huống đã công bố, có dẫn trang và câu trích. Đáp án khóa trước khi AI chạy. Tên, mã và phần lớn số tiền là nhóm đặt, và nhóm tự định đáp án khi nguồn không nói. Nhóm đã sửa hệ thống sau khi thấy lỗi ở các bản trước, nên đây không phải bài thi mù. Riêng nhóm ca tại quầy, lần đầu trợ lý để ngỏ hết 6 ca giải được, sau khi sửa thì giải được 5. Vì vậy số này cho thấy AI làm được loại việc quy tắc bỏ ngỏ, chưa cho biết AI đúng bao nhiêu phần trăm ngoài thực tế. Bước tiếp theo là chấm mù trên hồ sơ thật trong đợt thử 8 tuần.
 
-Bằng chứng: [bộ ca khó](../../../datasets/hard-cases/README.md), mục "Đọc kết quả cho đúng"; BRD §11.6 và §11.7.
+Bằng chứng: [ca từ nguồn đã công bố](../../../datasets/sourced-cases/README.md); [ca nhóm tự viết](../../../datasets/hard-cases/README.md), mục "Đọc kết quả cho đúng"; BRD §11.6 và §11.7.
 
 ### 11. Finora có thiên vị VPBank khi khuyên đổi kênh không?
 
@@ -255,24 +254,30 @@ Có thể nói thêm: Thông tư 53/2026/TT-NHNN, Điều 3, cũng nêu AI khôn
 
 Bằng chứng: đề, mục 6.4; BRD §9.3 và D.5; [Thông tư 53/2026/TT-NHNN](https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/10/53-nhnn.signed.pdf).
 
-## Chỗ lệch cần sửa
+### 13. Trợ lý "học" nghĩa là gì? Có huấn luyện lại mô hình không?
 
-Kiểm ngày 22/12/2026. Các số tài chính trên slide 8, 9, 10 của bản HTML **khớp** với BRD chương 11, Phụ lục E và `financial-model.xlsx`. Cột "Growth plan" lấy từ BRD §11.5.3 và [growth-plans.md](../../quality/growth-plans.md).
+> Không. Mô hình giữ nguyên. Thứ thay đổi là bài học: một câu ngắn kế toán đã xác nhận, chỉ dùng trong cửa hàng đó và rút lại được. Trước khi lưu, trợ lý phải giải lại đúng ca kế toán vừa giải, chỉ với bài học đó và không thấy đáp án. Mã chương trình so kết quả, không do AI tự chấm. Ra khác thì không lưu. Lời kiểu "lấy đơn cũ hơn" bị bỏ vì đó là đoán. Nhóm từng thêm bước tự luyện trên đơn giả lập, đo thấy không đổi kết quả nên đã bỏ.
 
-**Phải sửa trước khi nộp**
+Bằng chứng: [prompt-engineering.md](../prompt-engineering.md); [C03](../../components/c03-ai-verification.md).
 
-1. **Đã sửa ngày 22/12/2026:** `finora-project-overview.pptx` nay xuất từ bản HTML, cùng số tài chính với BRD. Sửa slide thì chạy lại `build.py` rồi `export_pptx.py`.
-2. **Ghi chú người nói** trong .pptx lấy từ file này. `notes.md` là bản cũ, không dùng nữa.
-3. **Bản HTML không hiện ghi chú.** Bấm phím N thấy "No notes". `build.py` tìm chuỗi `/*NOTES*/[]`, còn `deck.src.html` chỉ có `const NOTES=[]`, nên lời nói không được chèn vào.
+### 14. Các công cụ khác cũng có AI đối soát. Finora khác gì?
 
-**Nên sửa**
+> Nhiều công cụ đã đọc nội dung, gợi ý, học từ sửa đổi và biết dừng. Nhóm không coi đó là điểm khác. Hai việc nhóm chưa thấy trong tài liệu công khai đã đọc là: nêu đúng một chứng từ phân định được các cách ghép cùng đủ tiền, và bắt trợ lý giải lại ca gốc trước khi lưu bài học. Ngoài ra, mỗi cách ghép đều được đối soát lại cả cửa hàng trước khi đề xuất. Nhóm chưa chạy sản phẩm nào khác trên cùng bộ ca nên không nói là chính xác hơn họ.
 
-4. **Slide 1 không khớp câu mở đầu.** Thẻ bên phải là đơn 418.460 đồng, lời mở đầu kể đơn 931.000 đồng. Nên đổi thẻ sang ORD-00373.
-5. **Slide 8, mức so cho Denim Dust.** Slide so EcomPay với ví MoMo: 86.085 đồng trên 5.739.000 đồng. README và BRD §10.5 lại so với bốn giao dịch thẻ: 64.723 đồng trên 2.738.000 đồng. Số MoMo tính lại từ `payments.csv` là đúng, nhưng không có trong BRD dù slide ghi nguồn là BRD.
-6. **Slide 8, tiền phải hoàn của Denim Dust.** Slide ghi 931.000 đồng ở kênh website. BRD D.8 ghi 1.854.000 đồng ở hai đơn, tính cả cửa hàng. Cả hai đều đúng, nên thêm chữ "kênh website, một đơn".
-7. **Slide 3, nguồn của dòng VPBank + MISA.** Slide dẫn trang MISA ngày 21/04/2025 cho phần hồ sơ vay. Danh mục nguồn của BRD chỉ có trang MISA eShop ngày 29/06/2026.
-8. **Đã sửa ngày 22/12/2026:** thời gian AI trong README, và hai thông tư ngân hàng trong BRD §9.6.4.
+Bằng chứng: [khoảng trống của sản phẩm hiện nay](../../brd/research/investigation-gap.md).
+
+### 15. Sao cần thêm một AI kiểm lời của AI?
+
+> Người viết khó tự thấy lỗi của mình. Trợ lý điều tra đi tìm lời giải, còn lớp kiểm chỉ hỏi một câu: chứng từ có đỡ được kết luận này không. Nó nhận cả lập luận lẫn chứng từ trợ lý đã đọc. Nhóm cố tình cài 31 đề xuất ghép sai, nó giữ lại 29, và không giữ nhầm báo cáo nào trong 25 báo cáo đúng. Nó chỉ được giữ lại hoặc cho qua, không sửa được số tiền và không thay người ký.
+
+Bằng chứng: [giá trị của lớp kiểm](../../quality/output-check.md).
+
+## Trước khi nộp
+
+Các số tài chính trên slide 9 và 10 khớp với BRD chương 11, Phụ lục E và `financial-model.xlsx`. Cột "Growth plan" lấy từ BRD F.11.5.3 và [growth-plans.md](../../quality/growth-plans.md). Sửa slide thì chạy lại `build.py` rồi `export_pptx.py`. Ghi chú trong .pptx và trong bản HTML (phím N) đều lấy từ file này.
 
 **Nên biết khi trả lời**
 
-9. **Slide 10, khoản xin 180 triệu** gồm 135 triệu cho nguyên mẫu. Giám khảo có thể hỏi vì sao còn xin tiền cho thứ đã làm. BRD Bảng 97 ghi là "nguyên mẫu dùng lại", chưa giải thích ai đã trả. Đội cần thống nhất câu trả lời.
+- **Slide 10, khoản xin 180 triệu** gồm 135 triệu cho nguyên mẫu. Giám khảo có thể hỏi vì sao còn xin tiền cho thứ đã làm. BRD Bảng 54 ghi là "nguyên mẫu dùng lại", chưa giải thích ai đã trả. Đội cần thống nhất câu trả lời.
+
+- **Slide 1** hiện đơn 418.460 đồng, lời mở đầu kể đơn 931.000 đồng. Hai đơn khác nhau, cả hai có trong phim.

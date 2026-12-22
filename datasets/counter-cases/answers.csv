@@ -1,0 +1,13 @@
+﻿case_id,kind,split,group,merchant_id,order_id,answer,why,lesson
+T01,issue_order,counter,T-A,MCH-901,ORD-70001,BNK-700001>PAY-700001,Bill thứ hai in sau khi tiền đã về.,
+T02,issue_order,counter,T-A,MCH-902,ORD-70003,,"Hai bill cách nhau một phút, đều in trước khi tiền về.",
+T03,two_tables,counter,T-B,MCH-903,ORD-70005,BNK-700004>PAY-700005,"Khoản đầu về trước khi in bill thứ hai, nên khoản sau là của bill thứ hai.",
+T04,two_tables,counter,T-B,MCH-904,ORD-70007,,"Hai bàn chuyển gần như cùng lúc, đổi chỗ cho nhau vẫn hợp lý.",
+T05,shop_pace,counter,T-B,MCH-905,ORD-70033,BNK-700007>PAY-700033,Khách của quán chưa từng trả chậm hơn 9 phút. Bill kia đã chờ 47 phút.,
+T06,shop_pace,counter,T-B,MCH-906,ORD-70035,,"Quán mới, chưa có lịch sử để biết khách thường trả sau bao lâu.",
+T07,table_and_time,counter,T-A,MCH-907,ORD-70061,BNK-700009>PAY-700061,"Bàn 5 có hai lượt khách. Giờ loại lượt trước, số bàn loại bàn 2.",
+T08,table_and_time,counter,T-A,MCH-908,ORD-70064,,"Giờ chỉ bàn 2, nội dung ghi bàn 5. Hai căn cứ trái nhau.",
+T09,booked_next_day,counter,T-B,MCH-909,ORD-70066,BNK-700011>PAY-700066,"Ngân hàng ghi sổ hôm sau, giờ giao dịch vẫn là tối hôm trước.",
+T10,booked_next_day,counter,T-B,MCH-910,ORD-70068,,Sao kê không ghi giờ nên không phân định được.,
+T11,forgotten_bill,counter,T-A,MCH-911,ORD-70094,BNK-700014>PAY-700094,"Ba bill, hai khoản. Bill 19:08 là bill chưa trả.",
+T12,forgotten_bill,counter,T-A,MCH-912,ORD-70097,,"Khách quét mã lúc máy còn đang in, nên bill 09:30 chưa loại được.",

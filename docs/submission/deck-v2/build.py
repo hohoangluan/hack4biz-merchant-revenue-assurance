@@ -1,4 +1,4 @@
-"""Build finora-deck-v2.html: inline fonts, images and speaker notes from notes.md.
+"""Build finora-deck-v2.html: inline fonts, images and speaker notes from script.md.
 Usage: python build.py [--shots]  (English only)"""
 import base64, io, json, re, sys
 from pathlib import Path
@@ -6,7 +6,7 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 FONTS = HERE / 'assets/fonts'
-MD = HERE / 'notes.md'
+MD = HERE / 'script.md'
 OUT = HERE / 'finora-deck-v2.html'
 
 RANGES = {
@@ -26,13 +26,8 @@ def fonts_css():
 
 def notes():
     text = MD.read_text(encoding='utf-8')
-    res = {}
-    for m in re.finditer(r'^### (\d+)\. .*?(?=^### |^## )', text, re.S | re.M):
-        body = m.group(0)
-        q = re.search(r'\*\*Lời thuyết trình\*\*\s*\n((?:\s*>.*\n?)+)', body)
-        if q:
-            res[int(m.group(1))] = ' '.join(l.lstrip('> ').strip() for l in q.group(1).splitlines() if l.strip())
-    return [res.get(i, '') for i in range(10)]
+    parts = text[text.index('## Lời nói từng slide'):text.index('## Câu hỏi giám khảo')].split('### Slide ')[1:]
+    return [' '.join(line[1:].strip() for line in part.splitlines() if line.startswith('>')) for part in parts]
 
 def inline_img(m):
     p = HERE / m.group(1)

@@ -75,6 +75,18 @@ video{display:block;width:100%;background:#1a1614;margin:16px 0}
 </div>
 </div>
 <!--VIDEO_PLAYER-->
+<section id="investigation">
+<div class="label">Investigation Agent · Điểm khác biệt của Finora</div>
+<h2 style="margin-top:10px">Khi nhiều đơn cùng khớp một khoản tiền</h2>
+<p>Công cụ hiện có làm tốt khi mã đơn và số tiền đã rõ. Phần còn lại giao cho kế toán tự dò. Finora xử lý phần đó bằng ba việc.</p>
+<div class="cases">
+<article><small>MCH-638 · ORD-70074 · GHN chuyển 199.600 đ</small><h3>Đối soát lại từng cách ghép</h3><p>Bốn cách cộng trừ cùng đúng từng đồng. Finora đặt từng cách vào bản sao sổ, đối soát lại cả cửa hàng. Cả bốn cùng khép thì không chọn hộ.</p></article>
+<article><small>Cùng hồ sơ ORD-70074</small><h3>Nói đúng một chứng từ cần xin</h3><p>Bảng kê của GHN phân định được cả bốn cách. Khi nội dung chuyển khoản đã ghi rõ mã, như ORD-70078, Finora đề xuất ghép và trích nguyên văn.</p></article>
+<article><small>MCH-802 · ORD-70085, rồi ORD-70087</small><h3>Học một lần, giải lại được mới nhớ</h3><p>Kế toán giải thích “chốt live” là đơn livestream, mã LV. Finora giấu đáp án và giải lại đúng đơn đó. Ra đúng và được xác nhận thì mới dùng cho đơn sau.</p></article>
+<article><small>80 ca mô phỏng · AI thật · 23/12/2026</small><h3>Không ghép sai ca nào</h3><p>Giải 35/38 ca đủ căn cứ, để ngỏ 42/42 ca thiếu căn cứ. Đơn dùng cách ghi riêng của cửa hàng: 0/12 trước khi dạy, 12/12 sau khi dạy. Chưa đo trên dữ liệu thật.</p></article>
+</div>
+<nav aria-label="Bằng chứng của Investigation Agent"><a href="../../datasets/sourced-cases/README.md">45 ca dựng từ nguồn đã công bố, có trích dẫn</a><a href="../../datasets/counter-cases/README.md">12 ca tại quầy, phân biệt bằng giờ</a><a href="../../datasets/hard-cases/README.md">23 ca đội viết và phép đo học</a><a href="../brd/research/investigation-gap.md">So với công cụ hiện có</a><a href="../quality/output-check.md">Vì sao cần một AI khác kiểm lại</a></nav>
+</section>
 <section>
 <h2>Bốn quyết định từ cùng một quy trình</h2>
 <p class="meta">Dữ liệu giả lập của BTC · 2.400 đơn tại 40 cửa hàng · Chốt lúc 23:59:59 ngày 02/12/2026, giờ Việt Nam.</p>
@@ -112,12 +124,12 @@ video{display:block;width:100%;background:#1a1614;margin:16px 0}
 <div class="row"><span>★</span><b>Kiến trúc và an toàn thông tin</b><div><a href="../architecture/finora-system-architecture.pdf">Sơ đồ kiến trúc · 6 trang</a><a href="../architecture/finora-system-architecture.pdf#page=6">Trang 6 · An toàn thông tin</a><a href="../quality/security.md">Đối chiếu ISO 27001, Thông tư 09, Thông tư 53, OWASP</a><a href="../quality/sbom.json">Danh mục thư viện SBOM</a></div></div>
 <div class="row"><span>01</span><b>Tổng quan dự án</b><div><a href="finora-project-overview.pptx">Slide PowerPoint · 10 trang</a><a href="deck-v2/finora-deck-v2.html">Bản HTML</a><a href="financial-model.xlsx">Mô hình tài chính Excel</a><a href="../quality/deployment-capex-opex.md">CapEx và OpEx theo nơi triển khai</a><a href="../quality/growth-plans.md">Kế hoạch tăng khách và ROI</a></div></div>
 <div class="row"><span>02</span><b>Yêu cầu nghiệp vụ</b><div><a href="finora-brd.docx">BRD Word</a><a href="finora-brd.pdf">PDF</a><a href="../brd/brd.md">Bản đọc trên GitHub</a></div></div>
-<div class="row"><span>03</span><b>Quy trình nghiệp vụ</b><div><a href="diagrams/business-flow-as-is.svg">Hiện tại</a><a href="diagrams/business-flow-to-be.svg">Với Finora</a><a href="diagrams/index.html">Bộ sơ đồ có chú thích</a></div></div>
-<div class="row"><span>04</span><b>Use Cases &amp; User Stories</b><div><a href="../brd/brd.md#use-cases">BRD chương 6 · 11 ca sử dụng, 20 user story, tiêu chí Given-When-Then, gồm ca chờ US-M6</a></div></div>
+<div class="row"><span>03</span><b>Quy trình nghiệp vụ</b><div><a href="diagrams/index.html#business-flow-as-is">Hai quy trình có chú thích</a><a href="diagrams/business-flow-as-is.svg">Hiện tại · SVG</a><a href="diagrams/business-flow-to-be.svg">Với Finora · SVG</a></div></div>
+<div class="row"><span>04</span><b>Use Cases &amp; User Stories</b><div><a href="../brd/brd.md#use-cases">BRD chương 6 · 11 ca sử dụng, 20 user story, tiêu chí Given-When-Then, gồm ca chờ US-M6. Thẻ đầy đủ ở Phụ lục F.6</a></div></div>
 <div class="row"><span>05</span><b>Giao diện minh họa</b><div><a href="ui/README.md">Màn hình chính theo hành trình của kế toán và chủ doanh nghiệp</a></div></div>
-<div class="row"><span>06</span><b>Sơ đồ tuần tự</b><div><a href="deck-v2/finora-deck-v2.html#7">Slide 7</a><a href="diagrams/sequence-investigation.svg">Điều tra</a><a href="diagrams/sequence-recovery.svg">Duyệt và bàn giao</a><a href="diagrams/sequence-owner.svg">Chủ cửa hàng và quyền dữ liệu</a></div></div>
+<div class="row"><span>06</span><b>Sơ đồ tuần tự</b><div><a href="deck-v2/finora-deck-v2.html#6">Slide 6</a><a href="diagrams/index.html#sequence-investigation">Điều tra</a><a href="diagrams/index.html#sequence-recovery">Duyệt và bàn giao</a><a href="diagrams/index.html#sequence-owner">Chủ cửa hàng và quyền dữ liệu</a></div></div>
 <div class="row"><span>07</span><b>Đặc tả API</b><div><a href="api-spec.md">Tham số, kết quả và lỗi</a><a href="api-spec.md#danh-mục-định-tuyến">Danh mục định tuyến</a><a href="openapi.yaml">OpenAPI 3.1</a></div></div>
-<div class="row"><span>08</span><b>Prompt và kiểm soát AI</b><div><a href="prompt-engineering.md">Mô hình và chỉ dẫn</a><a href="evaluation.md">Kết quả đối chứng</a><a href="evaluation/confirmation.csv">Dữ liệu xác nhận</a><a href="../quality/model-tiers.md">Chọn mô hình rẻ và mạnh</a></div></div>
+<div class="row"><span>08</span><b>Prompt và kiểm soát AI</b><div><a href="prompt-engineering.md">Mô hình và chỉ dẫn</a><a href="evaluation.md">Kết quả đối chứng</a><a href="evaluation/confirmation.csv">Dữ liệu xác nhận</a><a href="#investigation">Investigation Agent</a><a href="../quality/model-tiers.md">Chọn mô hình rẻ và mạnh</a></div></div>
 <div class="row"><span>09</span><b>Mã nguồn</b><div><a href="../../src/">Mã nguồn</a><a href="../finora-system-overview.md">Kiến trúc</a><a href="../architecture/finora-system-architecture.pdf">Sơ đồ PDF</a><a href="../architecture/implementation-map.md">Sơ đồ đối chiếu với mã</a><a href="../quality/security.md">An toàn thông tin</a><a href="../quality/capacity.md">Năng lực xử lý</a><!--COMMIT--></div></div>
 <div class="row"><span>10</span><b>README</b><div><a href="README.md">Đối chiếu tiêu chí chấm</a><a href="../../README.md">Cài đặt và khởi chạy</a><a href="../../README.md#testing">Testing</a><a href="../examples/showcase/README.md">Ba ca ngoài đề</a></div></div>
 <div class="row"><span>11</span><b>Video demo</b><div><!--VIDEO_LINK--><a href="video/finora-demo.mp4">MP4</a><a href="video/finora-demo.srt">Phụ đề</a><!--/VIDEO_LINK--><a href="video/script.md">Lời đọc từng cảnh</a></div></div>

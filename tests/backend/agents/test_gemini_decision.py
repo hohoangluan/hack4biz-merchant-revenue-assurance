@@ -131,7 +131,7 @@ def test_alternate_key_only_after_auth_failure_and_with_remaining_budget(wire, m
 
 
 @pytest.mark.parametrize('reply,code', [
-    ((302, {}), 'http_302'), ((307, {}), 'http_307'), ((429, {}), 'http_429'),
+    ((302, {}), 'http_302'), ((307, {}), 'http_307'),
     ((400, {'error': {'code': 'safety'}}), 'http_400'), ((403, {}), 'http_403'),
     ((500, {'detail': 'test.only-primary'}), 'http_500'), ((200, b'not json'), 'invalid_response'),
     (TimeoutError('test.only-primary'), 'timeout'), (OSError('test.only-primary'), 'transport'),
@@ -144,6 +144,21 @@ def test_no_redirect_no_general_retry_and_no_sensitive_error(wire, monkeypatch, 
         gd.score_checks('sensitive context', QUESTIONS)
     assert str(exc.value) == exc.value.code == code
     assert len(calls) == 1 and calls[0][0].closed
+
+
+def test_a_busy_service_is_asked_again_inside_the_same_budget(wire, monkeypatch):
+    replies, calls = wire
+    waits = []
+    monkeypatch.setattr(gd, 'sleep', waits.append)
+    replies.extend([(429, {}), (429, {}), (200, OK)])
+    assert gd.score_checks('x', QUESTIONS) == {'paid': 0.004} and waits == [1.0, 2.0]
+    assert calls[0][1] == calls[1][1] == calls[2][1] and len(calls) == 3
+    replies.extend([(429, {})] * 4)
+    with pytest.raises(gd.DecisionError, match='http_429'):
+        gd.score_checks('x', QUESTIONS)
+    with pytest.raises(gd.DecisionError, match='http_429'):   # no time left to wait
+        replies.append((429, {}))
+        gd.score_checks('x', QUESTIONS, timeout=0.9)
 
 
 @pytest.mark.parametrize('reply', [

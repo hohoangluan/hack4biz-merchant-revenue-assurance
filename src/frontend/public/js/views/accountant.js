@@ -204,16 +204,9 @@
       return `<button type="button" class="rv-row${on ? ' is-focus' : ''}" data-cmd="group" data-id="${text(key)}" data-phase="${phase(list[0])}" aria-pressed="${on}">${box(head.icon, head.tone)}<span class="rv-row-copy"><strong>${text(head.title)}</strong><small>${text(head.note)}</small></span>${rowValue(total(list), status, list[0])}${ic('chev')}</button>`;
     }
     function visibleRows() {
-      const rank = row => {
-        if (!filters.todo[1](row)) return phase(row) === 'owner' ? 4 : phase(row) === 'closed' ? 6 : 5;
-        if (row.customer_money) return 0;
-        if (row.deadline) return 1;
-        if (['awaiting_confirmation', 'awaiting_approval', 'approved'].includes(row.status)) return 2;
-        return 3;
-      };
-      return filtered(snapshot.queue, query, filter).sort((a,b) => rank(a) - rank(b)
-        || (a.deadline || '9999').localeCompare(b.deadline || '9999')
-        || (b.amount_at_stake_vnd || 0) - (a.amount_at_stake_vnd || 0));
+      // Backend đã xếp theo quy tắc ưu tiên R07. Ở đây chỉ dồn việc không cần làm ngay xuống dưới.
+      const rank = row => filters.todo[1](row) ? 0 : { owner: 1, closed: 3 }[phase(row)] || 2;
+      return filtered(snapshot.queue, query, filter).sort((a,b) => rank(a) - rank(b));
     }
     function rows() {
       const matches = visibleRows(),
@@ -664,8 +657,9 @@
       if (!active()) return;
       modal('Ghi nhớ này đúng chưa?',
         `<div class="ac-sign-step"><b>${text(result.item.statement)}</b></div>
+        ${result.missed ? `<p><b>Lúc đầu AI bỏ sót gì:</b> ${text(result.missed)}</p>` : ''}
         <p>${result.check === 'solved' ? 'Đã thử lại: với ghi nhớ này, AI tìm ra cùng kết quả với bạn.'
-          : 'Chưa thử được trên đơn này. Hãy đọc kỹ trước khi xác nhận.'}</p>
+          : 'Ghi nhớ này nói về nguyên nhân nên chưa có phép thử. Hãy đọc kỹ trước khi xác nhận.'}</p>
         <p>AI chỉ dùng làm gợi ý cho đơn sau. Mỗi đơn vẫn chờ kế toán xác nhận.</p>`,
         'Xác nhận dùng cho đơn sau',
         () => write(`${base}/knowledge/${encode(result.item.item_id)}/confirm`, { version: result.item.version },
@@ -1116,7 +1110,15 @@
             if (result.status !== 'ready')
               throw Object.assign(new Error(), { policyMessage: pieces.LESSON_SAYS[result.status](result) });
             keepLesson(result);
-          }, 'Đang viết lại và thử trên đơn này, khoảng một phút.');
+          }, 'Đang viết lại rồi giải lại đơn này để kiểm bài học. Mất khoảng một phút, bạn có thể ẩn để làm việc khác.');
+          const way = shown.report?.trace?.settling?.ways[button.dataset.way];
+          if (way) {
+            const picked = new Set(way.pairs.flat());
+            for (const input of dialog.querySelectorAll('[name="credit"], [name="payment"]')) {
+              input.checked = picked.has(input.value);
+              if (input.checked && input.closest('details')) input.closest('details').open = true;
+            }
+          }
           return;
         }
         if (cmd === 'note') {

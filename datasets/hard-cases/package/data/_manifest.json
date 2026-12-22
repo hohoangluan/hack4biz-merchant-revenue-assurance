@@ -1,55 +1,55 @@
 {
   "as_of": "2026-12-02",
   "timezone": "Asia/Ho_Chi_Minh",
-  "order_cases": 107,
+  "order_cases": 116,
   "files": {
     "data/merchants.csv": {
-      "rows": 38,
-      "md5": "0d2f42026274524a5ceb63090afbd515"
+      "rows": 42,
+      "md5": "158883973519fc7fd985b04459c8d1a1"
     },
     "data/sales_orders.csv": {
-      "rows": 107,
-      "md5": "c95e585b5462d5b322057356bc87aba4"
+      "rows": 116,
+      "md5": "e4e87624e6eb3ca8880a861b9d386803"
     },
     "data/order_lines.csv": {
-      "rows": 107,
-      "md5": "aec88b5f22763debd6e0db4baba88052"
+      "rows": 116,
+      "md5": "fc6b44c8dd35dd57b2e6b8caff921c90"
     },
     "data/payments.csv": {
-      "rows": 107,
-      "md5": "63dfaf0291243e1180b639ef2406fbe5"
+      "rows": 116,
+      "md5": "1d073a59c78b0dc19ab4397ee826a6c9"
     },
     "data/refunds.csv": {
-      "rows": 0,
-      "md5": "c7bb0b3e415772af8c1f85c2a56b26b7"
+      "rows": 1,
+      "md5": "83c17d2ff5a442201d36c632b1bf3cf0"
     },
     "data/cod_shipments.csv": {
-      "rows": 0,
-      "md5": "13d236eea9d7ed900255a82e803b3cca"
+      "rows": 5,
+      "md5": "5296662f94cd951f51b305ed777f6924"
     },
     "data/settlements.csv": {
-      "rows": 0,
-      "md5": "d8c31c9c28594f0b2e9fdc0fedb3c19d"
+      "rows": 1,
+      "md5": "e4fa82e45c72f0484b1714468d56e538"
     },
     "data/settlement_lines.csv": {
-      "rows": 0,
-      "md5": "10504f653ac1402f1c03d2666eaa14de"
+      "rows": 2,
+      "md5": "25924a653d6aa064955b9c6e474e6c11"
     },
     "data/bank_statement.csv": {
-      "rows": 61,
-      "md5": "876ace5603500b003d5050d0a677d1fa"
+      "rows": 66,
+      "md5": "6993f0f89a6cfa83b91d189d98148590"
     },
     "data/bank_accounts.csv": {
-      "rows": 38,
-      "md5": "760ed28729bdec8aa23c4cbb65bf928e"
+      "rows": 42,
+      "md5": "d9714362449578d2d4b613136ee0e402"
     },
     "data/gl_journal.csv": {
-      "rows": 214,
-      "md5": "3f78c2f9d79f5d77e5d2619adf2e1b55"
+      "rows": 252,
+      "md5": "be1a165d45bf6279622310da650ab088"
     },
     "data/ar_subledger.csv": {
-      "rows": 107,
-      "md5": "42e66220519165fd062402a3c0026930"
+      "rows": 116,
+      "md5": "c810d02d65213715e6a479a2d4bc2412"
     },
     "data/cash_drawer_daily.csv": {
       "rows": 0,
@@ -57,11 +57,11 @@
     },
     "data/ops_tickets.csv": {
       "rows": 6,
-      "md5": "933c2b5a5f9d5583d62146a48724e4fd"
+      "md5": "6f305fb07423494d41fb363bbec471fe"
     },
     "reference/merchant_provider_contracts.csv": {
-      "rows": 38,
-      "md5": "95a15968d7defa6b12b6ce3d3bc36ee4"
+      "rows": 46,
+      "md5": "49c333178f4b9d2a22368e9cac5f30cb"
     },
     "reference/sla_policies.csv": {
       "rows": 15,

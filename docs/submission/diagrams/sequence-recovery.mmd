@@ -7,7 +7,7 @@ sequenceDiagram
  participant W as Web
  participant A as API
  end
- box rgb(255,231,194) Luật bằng mã
+ box rgb(255,231,194) Quy tắc tự động
  participant L as Core, Policy Engine
  end
  box rgb(250,205,184) AI
@@ -34,23 +34,29 @@ sequenceDiagram
  A->>D: Lưu phiên bản và kết quả chấm
  K->>W: Ký bước 1
  W->>A: POST P/approve
- alt Chưa xác nhận hoặc Decision 2 chưa đạt
+ break Đề nghị tiền hoặc sửa sổ chưa được xác nhận, hoặc Decision 2 chưa đạt
   A-->>W: 409 confirmation_<br/>required hoặc<br/>review_blocked
- else Đủ điều kiện
-  A->>D: Lưu chữ ký 1 đúng phiên bản
+  W-->>K: Dừng. Kiểm tra lại hồ sơ
  end
- opt Trên 1 triệu đồng hoặc đổi sổ
+ A->>D: Lưu chữ ký 1 đúng phiên bản
+ opt Có sửa sổ, hoặc tổng các phần của cùng hành động trên 1 triệu đồng
   O->>W: Ký bước 2, không<br/>trùng người bước 1
   W->>A: Chủ: K/approvals/<br/>step-2. Kế toán<br/>khác: P/approve
   A->>D: Lưu chữ ký 2
  end
  K->>W: Bàn giao
  W->>A: POST K/handoff
+ break Chưa đủ chữ ký hợp lệ
+  A-->>W: 409 approval_<br/>required
+ end
  A->>S: Gói bàn giao mô phỏng
  S-->>A: Biên nhận, simulated = true
  Note over K,S: Chuyển tiền, hoàn tiền và ghi sổ diễn ra ngoài Finora
  K->>W: Nạp chứng từ mới
- W->>A: POST M/receipts/<br/>apply hoặc M/source-<br/>import/apply
+ W->>A: POST M/receipts/<br/>preview hoặc M/source-<br/>import/preview
+ A-->>W: Thay đổi dự kiến,<br/>preview_id
+ K->>W: Xem và xác nhận thay đổi
+ W->>A: POST …/apply với<br/>preview_id,<br/>confirm = true
  A->>L: Đối soát lại toàn bộ
  alt Đủ chứng từ
   L-->>A: Đóng hồ sơ

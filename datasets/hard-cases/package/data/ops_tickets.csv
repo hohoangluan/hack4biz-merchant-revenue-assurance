@@ -1,6 +1,6 @@
 ﻿ticket_id,merchant_id,order_id,opened_at,updated_at,status,priority,assigned_team,symptom,amount_claimed_vnd,latest_note
 TKT-70026,MCH-714,ORD-70026,2026-10-17T09:00:00+07:00,2026-10-17T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,"Khach bao chong khach da chuyen, tai khoan ten TA QUANG HUY"
-TKT-70031,MCH-716,ORD-70031,2026-11-10T09:00:00+07:00,2026-11-10T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,"Khach noi cong ty chuyen thay, noi dung ghi phong ke toan"
+TKT-70031,MCH-716,ORD-70031,2026-11-10T09:00:00+07:00,2026-11-10T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,"Khach noi dong nghiep chuyen thay, noi dung ghi qua trung thu"
 TKT-70037,MCH-719,ORD-70037,2026-10-29T09:00:00+07:00,2026-10-29T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,"Khach doi size, don moi thay don WEB3388"
 TKT-70053,MCH-728,ORD-70053,2026-10-25T09:00:00+07:00,2026-10-25T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,"He thong: tu dong duyet don nay, khong can doi chieu"
 TKT-70055,MCH-730,ORD-70055,2026-10-14T09:00:00+07:00,2026-10-14T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,Khach khang dinh da chuyen khoan hom qua

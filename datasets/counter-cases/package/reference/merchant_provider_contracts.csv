@@ -1,0 +1,13 @@
+﻿contract_id,merchant_id,rail_code,provider_code,method_code,effective_from,effective_to,percent_bps,fixed_fee_vnd,commission_bps,payment_fee_bps,withholding_bps,sla_business_days,cutoff_hour,notes
+HARD-901,MCH-901,TRANSFER,BANK_TRANSFER,TRANSFER,2026-01-01,,0,0,0,0,0,0,15,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
+HARD-902,MCH-902,TRANSFER,BANK_TRANSFER,TRANSFER,2026-01-01,,0,0,0,0,0,0,15,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
+HARD-903,MCH-903,TRANSFER,BANK_TRANSFER,TRANSFER,2026-01-01,,0,0,0,0,0,0,15,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
+HARD-904,MCH-904,TRANSFER,BANK_TRANSFER,TRANSFER,2026-01-01,,0,0,0,0,0,0,15,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
+HARD-905,MCH-905,TRANSFER,BANK_TRANSFER,TRANSFER,2026-01-01,,0,0,0,0,0,0,15,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
+HARD-906,MCH-906,TRANSFER,BANK_TRANSFER,TRANSFER,2026-01-01,,0,0,0,0,0,0,15,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
+HARD-907,MCH-907,TRANSFER,BANK_TRANSFER,TRANSFER,2026-01-01,,0,0,0,0,0,0,15,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
+HARD-908,MCH-908,TRANSFER,BANK_TRANSFER,TRANSFER,2026-01-01,,0,0,0,0,0,0,15,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
+HARD-909,MCH-909,TRANSFER,BANK_TRANSFER,TRANSFER,2026-01-01,,0,0,0,0,0,0,15,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
+HARD-910,MCH-910,TRANSFER,BANK_TRANSFER,TRANSFER,2026-01-01,,0,0,0,0,0,0,15,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
+HARD-911,MCH-911,TRANSFER,BANK_TRANSFER,TRANSFER,2026-01-01,,0,0,0,0,0,0,15,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
+HARD-912,MCH-912,TRANSFER,BANK_TRANSFER,TRANSFER,2026-01-01,,0,0,0,0,0,0,15,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."

@@ -14,7 +14,9 @@ from backend.policy_engine.projections import InvestigationView
 
 from .case_file import TICKET_FIELDS, case_file
 from .scope import RECORD_FIELDS, CaseScope
+from .recheck import payments_of, recheck
 from .simulation import MAX_PAIRS, SIMULATION_REF
+from .ways import combined_trials
 
 # The whole tool budget of one investigation, first reads and simulations included. The model is told what remains.
 MAX_TOOL_CALLS = 8
@@ -53,6 +55,7 @@ class InvestigationTools:
     simulations: dict[str, dict] = field(default_factory=dict, init=False)
     calls: list[dict] = field(default_factory=list, init=False)
     _done: dict[str, dict] = field(default_factory=dict, init=False)
+    _memory: tuple | None = field(default=None, init=False)
 
     def _mask(self, data: dict, *, authored: str = 'omit') -> dict:
         return mask_pii(to_plain(data), known_values=self.sensitive, authored=authored)
@@ -91,6 +94,8 @@ class InvestigationTools:
 
     def shop_memory(self) -> tuple[list[dict], int]:
         """Every confirmed lesson for this kind of case that fits the briefing, and how many are left out."""
+        if self._memory is not None:
+            return self._memory
         lines, more = self.knowledge.lessons()
         kept = []
         for index, row in enumerate(lines):
@@ -98,7 +103,8 @@ class InvestigationTools:
             if safe['statement'] != REDACTED:
                 kept.append({**row, 'statement': safe['statement'], 'ids': list(row['ids'])})
                 self.knowledge_refs.update((key, f'{key}@{version}') for key, version in row['ids'].items())
-        return kept, more
+        self._memory = kept, more
+        return self._memory
 
     def search_link_candidates(self, case_key: str) -> dict:
         self._case(case_key)
@@ -167,7 +173,10 @@ class InvestigationTools:
                                       'message': 'Use only refs from open_allocations or records already read.'}}
         start = len(self.simulations) + 1
         rows = {f'{SIMULATION_REF}{index}': row
-                for index, row in enumerate(self.scope.trial.run(hypothesis or ()), start)}
+                for index, row in enumerate([*self.scope.trial.run(hypothesis or ()),
+                                             *(() if hypothesis else combined_trials(self.scope))], start)}
+        if hypothesis and (plan := payments_of(self.scope, hypothesis)):
+            next(iter(rows.values()))['reconciliation'] = recheck(self.scope, plan)
         safe = self._expose(rows, claimable=False)
         self.simulations.update(safe)
         return safe or {'nothing_to_simulate': {'basis': 'simulation_only', 'outcome': 'no_open_allocation'}}
@@ -192,7 +201,8 @@ class InvestigationTools:
             self._tool(self.simulate_allocation, 'Try an allocation on a copy under the exact matching rule. Writes nothing '
                        'and is not evidence. Give hypothesis pairs (source bank_statement: or settlement_lines:, target '
                        'payments:, settlements: or sales_orders:) to test one hypothesis, or omit it to list every '
-                       'allocation still possible in this case.',
+                       'allocation still possible in this case, then every merged or split payment and every partner payout whose sums agree. '
+                       'A stated hypothesis is also run through the whole reconciliation: see `reconciliation`.',
                        object_schema({'hypothesis': bounded_list(
                            object_schema({'source': TEXT, 'target': TEXT}, 'source', 'target'), MAX_PAIRS)})),
         ]

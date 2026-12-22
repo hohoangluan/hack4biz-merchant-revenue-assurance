@@ -2,39 +2,44 @@
 flowchart TB
  subgraph R4["Chú giải"]
   direction LR
-  X1["AI hỗ trợ"] ~~~ X2["Luật bằng mã"] ~~~ X3["Người duyệt"] ~~~ X4["Người làm"] ~~~ X5["Mô phỏng"]
+  X1["AI hỗ trợ"] ~~~ X2["Quy tắc tự động"] ~~~ X3["Người duyệt"] ~~~ X4["Người làm"] ~~~ X5["Mô phỏng"]
  end
  subgraph R3["3 · Ký, kiểm lại"]
   direction LR
-  J["NGƯỜI DUYỆT · Kế toán ký bước 1"] --> L{{"LUẬT · Trên 1 triệu đồng hoặc đổi sổ?"}}
-  L -->|Có| M["NGƯỜI DUYỆT · Người thứ hai ký"]
+  L{{"QUY TẮC · Có sửa sổ, hoặc tổng các phần liên quan trên 1 triệu đồng?"}}
+  L -->|Có| M["NGƯỜI DUYỆT · Kế toán ký trước, người khác ký sau"]
+  L -->|Không| J["NGƯỜI DUYỆT · Kế toán hoặc chủ ký một lần"]
   M --> N["MÔ PHỎNG · Bàn giao cho đối tác"]
-  L -->|Không| N
+  J --> N
   N --> O["Cửa hàng, đối tác · Làm ngoài Finora"]
   O --> P["Kế toán · Nạp chứng từ mới"]
  end
  subgraph R2["2 · Điều tra, đề xuất"]
   direction LR
-  E["AI · Investigation Agent đọc chứng từ, thử cách ghép"] --> F["LUẬT · Kiểm từng nhận định theo chứng từ"]
-  F --> G["NGƯỜI DUYỆT · Kế toán xác nhận nguyên nhân (R13)"]
-  G --> H["AI · Recovery Agent soạn phương án từ lựa chọn hợp lệ"]
-  H --> I["AI · Decision 2 chấm độc lập. Chưa đạt thì chưa được ký"]
+  E["AI · Investigation Agent đọc chứng từ, thử cách ghép"] --> F["QUY TẮC · Kiểm từng nhận định theo chứng từ"]
+  F --> G{{"Kế toán · Kiểm nguyên nhân và chứng từ"}}
+  G -->|Đủ căn cứ| G1["NGƯỜI DUYỆT · Xác nhận nguyên nhân để đề nghị tiền hoặc sửa sổ (R13)"]
+  G -->|Thiếu căn cứ| G2["Kế toán · Chỉ xin chứng từ, 0 đồng"]
+  G1 --> H["AI · Recovery Agent soạn phương án từ lựa chọn hợp lệ"]
+  G2 --> H
+  H --> I["AI · Decision 2 kiểm độc lập. Chưa đạt thì chưa được ký"]
  end
  subgraph R1["1 · Đối soát"]
   direction LR
-  A["Kế toán · Nạp dữ liệu của kỳ"] --> B["LUẬT · Financial Core ghép đơn, tiền, lô, ngân hàng và sổ"]
-  B --> C{{"LUẬT · Khoản lệch còn trong hạn và ân hạn?"}}
-  C -->|Còn hạn| W["LUẬT · Không hành động, chờ. Tự kiểm lại vào ngày hẹn"]
-  C -->|Hết hạn hoặc sai| D["LUẬT · Mở hồ sơ, chốt số tiền và chứng từ"]
+  A["Kế toán · Nạp dữ liệu của kỳ"] --> B["QUY TẮC · Tính số và ngày phải nhận, đối chiếu đơn, giao dịch, lô, sao kê, sổ"]
+  B --> C{{"QUY TẮC · Kết quả từng khoản?"}}
+  C -->|Khớp| Z["QUY TẮC · Ghi nhận, kết thúc"]
+  C -->|"Tiền đang về, lịch rõ, còn hạn, không nghi vấn khác"| W["QUY TẮC · Chờ, không đòi. Đến hẹn thì kiểm lại khi đã đủ sao kê"]
+  C -->|Có sai lệch hoặc thiếu căn cứ| D["QUY TẮC · Mở hồ sơ. Xếp tiền của khách lên trước, rồi đến hạn phản hồi"]
  end
  R1 -->|Hồ sơ cần xử lý| R2
  R2 -->|Phương án chờ ký| R3
- R3 -->|Chứng từ mới quay lại đối soát: đủ thì đóng, bị đảo thì mở lại| R1
+ R3 -->|Chứng từ mới quay lại đối soát: đủ thì đóng, giao dịch bị đảo thì mở lại| R1
  R3 ~~~ R4
  class E,H,I,X1 ai
- class B,C,W,D,F,L,X2 rule
- class G,J,M,X3 sign
- class A,O,P,X4 human
+ class B,C,W,D,Z,F,L,X2 rule
+ class G1,J,M,X3 sign
+ class A,G,G2,O,P,X4 human
  class N,X5 sim
  classDef ai fill:#E0561B,stroke:#8F3209,color:#FFFFFF,stroke-width:2px
  classDef rule fill:#FFE7C2,stroke:#C07A1E,color:#302520,stroke-width:2px

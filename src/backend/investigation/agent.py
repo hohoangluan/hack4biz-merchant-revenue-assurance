@@ -5,6 +5,7 @@ from dataclasses import replace
 import json
 
 from backend.agents.llm import AiMode, LLM
+from backend.agents.pii import REDACTED, mask_pii
 from backend.agents.prompts import Prompt
 from backend.agents.runner import _tool_response, run_agent
 from backend.contracts.models import InvestigationReport
@@ -13,9 +14,13 @@ from backend.governance.output_guard import review_output
 from .briefing import briefing
 from .case_file import TEXT_FIELD, legend
 from .fallback import fallback_report
+from .recheck import hypotheses
 from .simulation import compact
+from .timing import HOW_TO_READ, timing
 from .tools import RECORD_FIELDS, InvestigationTools
+from .links import REFUTED
 from .validate import SCHEMA, checked_report
+from .ways import plans_for_case
 
 
 EVIDENCE_PROFILE = 'case-file-v1'
@@ -45,6 +50,12 @@ def _first_reads(tools, *, wording: bool):
     return candidate, initial
 
 
+def _reasons(report, known) -> list[dict]:
+    """The claims behind the conclusion. One that looks personal is left out, so it cannot stop the whole review."""
+    rows = [dict(statement=c.statement, record=c.ref, field=c.field, quoted_value=c.value, stance=c.stance) for c in report.claims]
+    return [row for row in rows if REDACTED not in json.dumps(mask_pii(row, known_values=known, authored='guard'), ensure_ascii=False)]
+
+
 def investigate(tools: InvestigationTools, prompt: Prompt, report_id: str, key: str, llm: LLM | None,
                 mode: AiMode, *, force_fallback: bool = False, retry: dict | None = None,
                 wording: bool = True) -> InvestigationReport:
@@ -55,6 +66,10 @@ def investigate(tools: InvestigationTools, prompt: Prompt, report_id: str, key: 
         tools, initial = _first_reads(tools, wording=wording)
     if mode != 'off' and (refs := scope.trial.refs()):
         initial['open_allocations'] = refs
+    if mode != 'off' and wording and (clock := timing(scope)):
+        initial['bill_and_money_times'] = dict(how_to_read=HOW_TO_READ, credits=clock)
+    if mode != 'off' and wording and (ways := hypotheses(scope)):
+        initial['hypotheses_reconciled'] = ways
     if mode != 'off':
         # Standing knowledge belongs to the instructions, not to the case data. The stored prompt file stays fixed.
         prompt = replace(prompt, system=prompt.system + briefing(tools))
@@ -86,6 +101,13 @@ def investigate(tools: InvestigationTools, prompt: Prompt, report_id: str, key: 
     if result.source != 'ai':
         return replace(base, model=result.model, trace={**trace, 'source': 'fallback'})
     report = checked_report(base, result.payload, tools, result.model)
+    refused = report.trace.get('rejected_links', ())
+    if report.source == 'ai' and refused and not report.trace.get('proposed_links') and not retry:
+        # Its match failed a check code can run. Say which one and let it look for another explanation, once.
+        found = dict(verdict='match_refuted', reasons=[f"{row['source']} -> {row['target']}: {REFUTED[row['reason']]}" for row in refused[:8]])
+        second = investigate(replace(tools), prompt, report_id, key, llm, mode, retry=found, wording=wording)
+        if second.source == 'ai':
+            return second
     if report.source == 'ai':
         facts = dict(case={k: getattr(scope.case, k) for k in ('primary_code', 'cause_status', 'money_state',
                                                               'amount_at_stake_vnd')},
@@ -94,14 +116,24 @@ def investigate(tools: InvestigationTools, prompt: Prompt, report_id: str, key: 
         if tools.simulations:
             facts['simulations_not_evidence'] = [dict(outcome=row['outcome'], summary=row['summary'],
                                                       balances=row['after']) for row in tools.simulations.values()]
+        # The reviewer needs the reasons, not only the conclusion: what was quoted, what the shop taught and what else fits.
+        if wording and (lessons := [row['statement'] for row in tools.shop_memory()[0]]):
+            facts['shop_conventions_confirmed_by_accountant'] = lessons
+        if wording and (plans := plans_for_case(scope)):
+            facts['every_way_the_money_fits'] = [[f'{source} -> {target}' for source, target in sorted(plan)] for plan in plans[:12]]
+        if wording and (clock := timing(scope)):
+            facts['minutes_from_bill_to_money'] = clock
         output = dict(explanation=report.explanation, assessment=report.ai_assessment,
-                      statements=[c.statement for c in report.claims], questions=report.questions_for_accountant,
+                      reasoning=_reasons(report, tools.sensitive),
+                      questions=report.questions_for_accountant,
                       hypotheses=report.proposed_hypotheses, missing=report.missing_data,
-                      proposed_allocations=[dict(links=row['links'], status='proposal, not booked')
+                      proposed_allocations=[dict(links=row['links'], status='proposal, not booked', because=row['support'])
                                             for row in report.trace.get('proposed_links', ())])
+        if matches := report.trace.get('proposed_links'):
+            facts['shop_reconciled_again_with_this_match'] = [row['checks']['recheck'] for row in matches]
         receipt = review_output('investigation', facts=facts, output=output, known=tools.sensitive)
         if receipt and receipt['blocking']:
-            if receipt['verdict'] == 'review' and not retry:
+            if receipt['verdict'] == 'review' and (not retry or retry['verdict'] == 'match_refuted'):
                 # Fresh gateway: a correction must read and substantiate its own evidence.
                 return investigate(replace(tools), prompt, report_id, key, llm, mode, retry=receipt, wording=wording)
             return replace(base, model=result.model, trace={**trace, 'source': 'fallback',

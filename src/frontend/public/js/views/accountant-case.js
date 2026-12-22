@@ -400,6 +400,28 @@
     </div>`;
   }
 
+  // Những điểm mã đã đối chiếu ngoài lời ghi chú. Điểm chưa chắc được nêu để kế toán xem lại.
+  function compared(checks, target) {
+    if (!checks) return '';
+    const row = (title, ok, words) => `<dt>${title}</dt><dd${ok ? '' : ' class="ac-unsure"'}><span>${words}</span></dd>`;
+    const { placed, booked, days, payer, rivals, clock, recheck } = checks;
+    const mine = clock?.bills.find((bill) => bill.payment === target);
+    const time = !placed.length ? '' : mine ? row('Thời gian', true, `In bill lúc ${text(placed[0].slice(11, 16))}, tiền về sau ${mine.minutes} phút`) : row('Thời gian', days <= 5, `Đặt ${date(placed[0])} ${text(placed[0].slice(11, 16))}, tiền về ${date(booked.at(-1))}${
+      days > 5 ? `. Sau ${days} ngày, lâu hơn thường lệ` : ''}`);
+    const people = { same: [true, 'Tên người chuyển trùng người mua'], partner: [true, 'Đúng đối tác đã thu tiền của đơn'],
+      other: [false, 'Tên người chuyển khác người mua. Hỏi lại nếu chưa chắc'], unnamed: [false, 'Sao kê không ghi tên người chuyển'] }[payer];
+    const why = { before_bill: () => 'in sau khi tiền đã về', fits: (bill) => `cũng hợp giờ, đã chờ ${bill.minutes} phút`,
+      slower_than_ever: (bill) => `đã chờ ${bill.minutes} phút, chậm hơn mọi lần khách từng trả ở đây (${clock.pace.payments} lần, chậm nhất ${clock.pace.slowest} phút)` };
+    const others = mine ? clock.bills.filter((bill) => bill !== mine) : [];
+    const rerun = !recheck ? '' : recheck.status !== 'closes' ? row('Đối soát lại', false, 'Chưa chạy lại được vì thiếu điều khoản hợp đồng')
+      : row('Đối soát lại', true, `${recheck.orders.length > 1 ? `Cả ${recheck.orders.length} đơn nhận` : 'Đơn nhận'} đủ tiền, đơn khác không đổi${
+        recheck.others_close ? `. Còn ${recheck.others_close} cách khác cũng đủ tiền, nên phải xem căn cứ bên trên` : ''}`);
+    if (others.length) return time + row('Người trả', ...people) + row('Đơn khác', others.every((bill) => bill.fit !== 'fits'),
+      others.map((bill) => `${refLink(bill.order)} ${why[bill.fit](bill)}`).join('<br>')) + rerun;
+    return time + row('Người trả', ...people) + row('Đơn khác', !rivals.length, rivals.length
+      ? `${rivals.length} đơn khác cùng số tiền còn chờ: ${rivals.map((ref) => refLink(ref)).join(' ')}` : 'Không còn đơn nào khác cùng số tiền') + rerun;
+  }
+
   // AI đọc nội dung rồi đề xuất, mã kiểm tổng tiền. Chưa ghi nhận gì cho tới khi kế toán xác nhận.
   function allocations(report) {
     const groups = report?.trace?.proposed_links || [];
@@ -408,9 +430,28 @@
     return groups.map((group) => `<div class="ac-match"><h5>Đề xuất ghép tiền ${chip('Chờ kế toán xác nhận')}</h5>
       <dl><dt>Tiền vào</dt><dd>${refsOf(group.links.map((item) => item.source))}</dd>
         <dt>Trả cho</dt><dd>${refsOf(group.links.map((item) => item.order))}</dd>
-        <dt>Số tiền</dt><dd><b class="num">${money(group.total_vnd)}</b> <span class="ac-muted">hai bên bằng nhau</span></dd>
-        <dt>Căn cứ</dt><dd class="ac-quotes">${group.support.map((item) => `<span>“${text(item.quote)}” ${refLink(item.ref)}</span>`).join('')}</dd></dl>
+        <dt>Số tiền</dt><dd><b class="num">${money(group.total_vnd)}</b> <span class="ac-muted">hai bên bằng nhau${group.after_fee ? ' sau phí của đối tác' : ''}${group.taken_off_vnd ? `, đã trừ ${money(group.taken_off_vnd)} hoàn tiền hoặc cước hàng trả` : ''}</span></dd>
+        ${group.support.length ? `<dt>Lời ghi</dt><dd class="ac-quotes">${group.support.map((item) => `<span>“${text(item.quote)}” ${refLink(item.ref)}</span>`).join('')}</dd>` : ''}${compared(group.checks, group.links[0].target)}</dl>
       <p class="ac-muted">Số dư và sổ chưa thay đổi.</p></div>`).join('');
+  }
+
+  // Mọi cách ghép cùng đủ tiền, đặt cạnh nhau, và chứng từ duy nhất phân định được. Do mã tính, không phải AI.
+  function settling(data) {
+    const choice = data.report?.trace?.settling;
+    if (!choice) return '';
+    const { ways, total, gap, ask, chosen } = choice;
+    const source = { payer: 'người chuyển nói', carrier: 'bảng kê ghi', platform: 'bảng kê ghi' }[choice.holder];
+    const orders = (rows) => rows.map((ref) => refLink(ref)).join(' ');
+    const row = (way, i) => `<li${i === chosen ? ' class="is-chosen"' : ''}><div><b>Cách ${i + 1}</b>${i === chosen ? chip('Đang đề xuất', 'green') : ''}</div>
+      <p>Trả cho ${orders(way.orders)}${way.taken_off.map((item) => `<br>trừ ${money(item.amount_vnd)} ${refLink(item.ref)}`).join('')}</p>
+      <small>Đúng khi ${source} ${text(way.tell)}</small>${way.reconciles === 'closes' ? '<small>Đối soát lại: khép sổ</small>' : way.reconciles === 'fails' ? '<small class="ac-unsure">Đối soát lại: không khép sổ</small>' : ''}${
+        i !== chosen && teachable(data) ? btn('teach', chosen == null ? 'Đúng là cách này' : 'Chọn cách này thay', '', `data-way="${i}"`) : ''}</li>`;
+    const title = !ways.length ? 'Khoản tiền chưa giải thích hết' : total === 1 ? 'Chỉ một cách đủ tiền' : `${total} cách ghép cùng đủ tiền`;
+    return `<section class="ac-settle" aria-label="Các cách ghép đủ tiền"><h5>${title}</h5>
+      ${ask ? `<p class="ac-ask"><b>Một chứng từ là chốt được.</b> ${text(ask)}</p>` : '<p class="ac-muted">Số tiền không phân định được. Căn cứ trích ở trên chọn cách đang đề xuất.</p>'}
+      ${gap ? `<p>Nếu trả cho ${orders(gap.orders)}: ${gap.missing_vnd > 0 ? 'còn thiếu' : 'còn thừa'} <b class="num">${money(Math.abs(gap.missing_vnd))}</b> chưa có chứng từ.</p>` : ''}
+      ${ways.length ? `<ol>${ways.map(row).join('')}</ol>` : ''}
+      ${total > ways.length ? `<p class="ac-muted">Còn ${total - ways.length} cách khác chưa hiển thị.</p>` : ''}</section>`;
   }
 
   // Tên thật chỉ có ở đây, cho kế toán của cửa hàng. AI chỉ đọc nhãn.
@@ -434,9 +475,9 @@
         `<label class="ac-check"><input type="checkbox" name="credit" value="${text(row.ref)}"><span>${date(row.date)} · ${money(row.amount_vnd)}<small>${text(row.text || 'Không có nội dung')}</small></span></label>`).join('')}</fieldset>
       <fieldset class="ac-pick"><legend>Đơn được trả</legend>${payments.filter((row) => row.own).map(pay).join('')}
         ${others.length ? `<details><summary>Khoản này trả chung cho đơn khác</summary>${others.map(pay).join('')}</details>` : ''}</fieldset>
-      <label>Dấu hiệu nào giúp bạn nhận ra?<textarea name="note" rows="3" minlength="12" maxlength="1000" required placeholder="Ví dụ: khách ghi “quầy hồng” là đơn do nhân viên NV07 nhập, xem trong ghi chú đơn"></textarea></label>
+      <label>Dấu hiệu nào giúp bạn nhận ra?<textarea name="note" rows="3" minlength="12" maxlength="1000" required placeholder="Ví dụ: khách ghi “chốt live” là đơn có mã LV, xem trong ghi chú đơn"></textarea></label>
       <label>Dùng lại cho<select name="reach"><option value="shop">Mọi kênh của cửa hàng</option><option value="channel">Chỉ đơn cùng kênh này</option></select></label>
-      <p>Finora viết lại thành quy tắc chung và thử lại trên đơn này. Số dư và sổ không thay đổi.</p>`;
+      <p>Finora viết lại thành quy tắc chung, thử lại trên đơn này, đúng kết quả của bạn thì mới xin xác nhận. Số dư và sổ không thay đổi.</p>`;
   }
 
   const LESSON_SAYS = {
@@ -445,6 +486,7 @@
     duplicate: (row) => `Cửa hàng đã có ghi nhớ này: “${row.existing.statement}”`,
     conflict: (row) => `Trái với ghi nhớ đang dùng: “${row.existing.statement}” Hãy đính chính hoặc ngừng dùng ghi nhớ đó trước.`,
     not_helpful: (row) => `Finora hiểu là: “${row.statement}” Thử lại trên đơn này AI vẫn chưa ra cùng kết quả. Hãy ghi rõ hơn dấu hiệu và nơi nhìn thấy.`,
+    not_tested: () => 'AI chưa trả lời nên chưa thử lại được ghi nhớ này. Hãy gửi lại sau ít phút.',
   };
 
   function investigation(data) {
@@ -464,7 +506,7 @@
       : guard?.verdict === 'pass' && report.source === 'ai' ? 'Diễn giải của AI đã qua kiểm tra.'
         : report?.source === 'fallback' ? 'Kết quả từ chứng từ hiện có.' : '';
     const body = report
-      ? `${explanation ? `<p class="ai-prose">${render(explanation)}</p>` : ''}${people(data)}${passed ? allocations(report) : ''}${claims('supporting', 'Bằng chứng ủng hộ')}${claims('contradicting', 'Bằng chứng mâu thuẫn')}${trials(report)}${report.missing_data.length ? `<h5>Còn thiếu</h5>${bullets(report.missing_data.map((gap) => `${gap.what} — ${gap.holder || 'chưa rõ bên giữ'}`))}` : ''}${report.questions_for_accountant.length ? `<h5>Cần bạn trả lời</h5>${bullets(report.questions_for_accountant)}` : ''}`
+      ? `${explanation ? `<p class="ai-prose">${render(explanation)}</p>` : ''}${people(data)}${passed ? allocations(report) : ''}${settling(data)}${claims('supporting', 'Bằng chứng ủng hộ')}${claims('contradicting', 'Bằng chứng mâu thuẫn')}${trials(report)}${report.missing_data.length ? `<h5>Còn thiếu</h5>${bullets(report.missing_data.map((gap) => `${gap.what} — ${gap.holder || 'chưa rõ bên giữ'}`))}` : ''}${report.questions_for_accountant.length ? `<h5>Cần bạn trả lời</h5>${bullets(report.questions_for_accountant)}` : ''}`
       : '<p class="ac-muted">Chưa chạy điều tra sâu cho đơn này.</p>';
     const opinion = dispo ? `<p>${person(dispo.actor)} · ${data.human_review?.status === 'reported_remittance' ?
       'Báo đã chuyển COD' : label(dispo.disposition)} · ${text(dispo.note)}</p>` : '';

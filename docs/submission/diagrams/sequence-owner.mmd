@@ -7,7 +7,7 @@ sequenceDiagram
  participant W as Web
  participant A as API
  end
- box rgb(255,231,194) Luật bằng mã
+ box rgb(255,231,194) Quy tắc tự động
  participant L as Policy Engine, Channel Review
  end
  box rgb(250,205,184) AI
@@ -22,7 +22,7 @@ sequenceDiagram
  A-->>W: Phương án, chứng từ<br/>và chữ ký bước 1
  O->>W: Đồng ý hoặc trả lại kèm lý do
  W->>A: POST K/approvals/step-2
- A->>D: Lưu chữ ký đúng phiên bản
+ A->>D: Lưu quyết định theo phiên bản. Trả lại thì không bàn giao
  Note over O,D: 2 · Duyệt bản đọc hợp đồng
  K->>W: Tải PDF hợp đồng
  W->>A: POST M/policy/sources
@@ -32,7 +32,7 @@ sequenceDiagram
  W->>A: POST M/policy/<br/>sources/{id}/review
  A->>D: Lưu người duyệt, khác người tải và người sửa
  A->>L: Bản đã duyệt<br/>mới được trích dẫn
- Note over O,D: 3 · Xem lại kênh thu bằng luật
+ Note over O,D: 3 · Đánh giá kênh thu theo quy tắc
  O->>W: Mở Cải tiến vận hành
  W->>A: GET M/recommendations<br/>?view=owner
  A->>L: Tính phí, ngày tiền<br/>về và lỗi lặp lại

@@ -7,17 +7,18 @@ from functools import cached_property
 from backend.contracts.released_case import RECORD_FIELDS, ReleasedCase
 from backend.financial_intelligence.context import EvaluationContext
 from backend.financial_intelligence.engine import index_context
-from backend.financial_intelligence.matching import transfer_block
+from backend.financial_intelligence.matching import CAPTURE_OK, norm_name, transfer_block
 from backend.financial_intelligence.model import FinancialStateRelease
 from .remittance import scan_cod
 from .case_file import people_of, related_records
 from .simulation import AllocationTrial, batch_leads, transfer_leads
+from .timing import before_bill
 
 
 class CaseScope(ReleasedCase):
     def __init__(self, ctx: EvaluationContext, release: FinancialStateRelease, case_key: str) -> None:
         super().__init__(ctx, release, case_key)
-        self._ctx = ctx
+        self._ctx, self._release = ctx, release
         self.review_binding = {}
         self.policy_paths = {}
         self.hypothesis_tests = []
@@ -45,7 +46,7 @@ class CaseScope(ReleasedCase):
 
     def widen(self) -> None:
         """Add the leads an investigator may read. Call before the first tool use; findings and links stay as released."""
-        extra = related_records(self._index, self.records, self._ctx.snapshot, self.case.merchant_id)
+        extra = related_records(self, self._index, self.records, self._ctx.snapshot, self.case.merchant_id)
         self.records.update(sorted((ref, row) for ref, row in extra.items() if ref not in self.records))
 
     @cached_property
@@ -68,6 +69,54 @@ class CaseScope(ReleasedCase):
         payment = self._index.payments.get(key)
         return (payment is not None and transfer_block(self._index, payment) is None
                 and key not in self._index.bank_payment.values())
+
+    def _is_open_payout(self, payment) -> bool:
+        """A carrier or platform collected the money, and no statement of theirs lists this sale yet."""
+        return (payment.get('method_code') not in ('TRANSFER', 'CASH') and payment.get('status') in CAPTURE_OK
+                and not self._index.lines_by_payment.get(payment.key))
+
+    def part(self, row) -> int | None:
+        """What this record adds to the next bank credit, or takes off it. None when it plays no part in one.
+
+        A transfer brings its amount. A partner pays a sale out after its own fee, and subtracts refunds and the
+        freight of returned parcels from whatever it pays next.
+        """
+        if row.collection == 'payments':
+            if self.is_open_transfer(row.key):
+                return row.get('amount_vnd')
+            return row.get('net_vnd') or None if self._is_open_payout(row) else None
+        order = row.get('order_id')
+        if row.collection == 'refunds':
+            taken = any(line.get('amount_vnd') < 0 and 'refund' in (line.get('line_type') or '')
+                        for line in self._index.lines_by_order.get(order, ()))
+            return -row.get('amount_vnd') if row.get('status') == 'completed' and self.partner_of(row) and not taken else None
+        if row.collection == 'cod_shipments':
+            sale = self._index.orders.get(order)
+            returned = sale is not None and sale.get('fulfillment_status') == 'returned'
+            return -row.get('carrier_fee_vnd') if returned and row.get('carrier_fee_vnd') and not self._index.lines_by_order.get(order) else None
+        return None
+
+    def partner_of(self, row) -> str | None:
+        """The carrier or platform behind a record. For a credit, the contracted partner named as its sender."""
+        if row.collection == 'cod_shipments':
+            return row.get('carrier')
+        if row.collection == 'refunds':
+            row = self._index.payments.get(row.get('payment_id'))
+        if row is None:
+            return None
+        if row.collection == 'payments':
+            return None if row.get('method_code') in ('TRANSFER', 'CASH') else row.get('provider_code')
+        sender = set(norm_name(row.get('counterparty')).casefold().split())
+        return next((name for name in self._partners if norm_name(name).casefold() in sender), None)
+
+    @cached_property
+    def _partners(self) -> list[str]:
+        return sorted({p.get('provider_code') for p in self._index.payments.values() if p.get('provider_code')
+                       and p.get('method_code') not in ('TRANSFER', 'CASH')})
+
+    def can_pay(self, credit, row) -> bool:
+        """Customers pay their own transfer, after its bill exists. Only the partner that collected a sale can pay it out."""
+        return self.partner_of(credit) == self.partner_of(row) and not (row.collection == 'payments' and before_bill(credit, row))
 
     def check_hypotheses(self, tests: list[dict], as_of: datetime) -> None:
         """Compare like events on the released transaction. Never infer handover from delivery."""

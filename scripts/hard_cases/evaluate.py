@@ -3,6 +3,7 @@
 python -B -m scripts.hard_cases.evaluate                      # rules and the keyword matcher, no AI
 python -B -m scripts.hard_cases.evaluate --live --split dev   # tune prompts here only
 python -B -m scripts.hard_cases.evaluate --live --split test  # reported result
+python -B -m scripts.hard_cases.evaluate --live --split sourced  # situations rebuilt from published sources
 
 Synthetic shops and an in-memory store. Prints outcomes and refs, never prompts or raw model output.
 """
@@ -17,7 +18,7 @@ import sys
 import time
 
 from ..merchant_scenarios.build import ROOT, read_csv
-from .build import OUTPUT, PACKAGE
+from .build import COUNTER, OUTPUT, SOURCED
 
 sys.path.insert(0, str(ROOT / 'src'))
 
@@ -28,11 +29,11 @@ from backend.governance.decision_review import mode as decision_mode
 from backend.investigation.api import run_investigation
 from backend.investigation.lesson import teach as lesson_step
 from backend.investigation.scope import CaseScope
+from backend.investigation.ways import plans_for_case
 from backend.knowledge import api as knowledge
 from backend.shared_state.zones import InMemoryZoneStore
 
 CUT = datetime.fromisoformat('2026-12-02T23:59:59+07:00')
-RESULTS = OUTPUT / 'results.json'
 
 
 def pairs(text):
@@ -56,7 +57,7 @@ def keyword(scope):
     scope.widen()
     rows = scope.records.values()
     codes = {re.sub(r'\D', '', row.get('channel_order_ref')): row.key for row in rows if row.collection == 'sales_orders'}
-    waiting = {row.get('order_id'): row for row in rows if row.collection == 'payments'}
+    waiting = {row.get('order_id'): row for row in rows if row.collection == 'payments' and scope.part(row)}
     own = {order.order_id for order in scope.orders}
     found, partial = set(), defaultdict(list)
     for row in rows:
@@ -64,14 +65,44 @@ def keyword(scope):
             continue
         orders = [codes[number] for number in dict.fromkeys(re.findall(r'\d+', row.get('description') or '')) if number in codes]
         due = [waiting[order] for order in orders if order in waiting]
-        if due and sum(payment.get('amount_vnd') for payment in due) == row.get('amount_vnd') and own & set(orders):
+        if due and sum(scope.part(payment) for payment in due) == row.get('amount_vnd') and own & set(orders):
             found |= {(row.key, payment.key) for payment in due}
         elif len(due) == 1:
             partial[due[0].key].append(row)
     for payment, credits in partial.items():
         order = next(row for row in waiting.values() if row.key == payment)
-        if order.get('order_id') in own and sum(row.get('amount_vnd') for row in credits) == order.get('amount_vnd'):
+        if order.get('order_id') in own and sum(row.get('amount_vnd') for row in credits) == scope.part(order):
             found |= {(row.key, payment) for row in credits}
+    return found
+
+
+def nearest(scope):
+    """Rank and take the top candidate: the full payment closest in date, the older order on a tie. Wording is ignored."""
+    scope.widen()
+    own = {order.order_id for order in scope.orders}
+
+    def rank(plan):
+        orders = [scope.records[b] for _, b in plan if b.startswith('payments:')]
+        paid = max(scope.records[a].get('booking_date') for a, _ in plan)
+        return (max(abs((paid - row.get('initiated_at').date()).days) for row in orders), len(plan),
+                sorted(str(row.get('initiated_at')) for row in orders), sorted(plan))
+    best = min(plans_for_case(scope), key=rank, default=())
+    if not any(scope.records[b].get('order_id') in own for _, b in best):
+        return set()   # it went to another order; this one stays open
+    return {(a.split(':', 1)[1], b.split(':', 1)[1]) for a, b in best}
+
+
+def nearest_bill(scope):
+    """The habit of a busy cashier: the last bill printed before the money came in, whatever else could fit."""
+    scope.widen()
+    own = {order.order_id for order in scope.orders}
+    waiting = [row for row in scope.records.values() if row.collection == 'payments' and scope.is_open_transfer(row.key)]
+    found = set()
+    for credit in (row for row in scope.records.values() if row.collection == 'bank_statement' and scope.is_free_credit(row.key)):
+        paid = credit.get('transaction_at')
+        fits = [row for row in waiting if row.get('amount_vnd') == credit.get('amount_vnd') and (not paid or row.get('initiated_at') <= paid)]
+        if fits and (best := max(fits, key=lambda row: row.get('initiated_at'))).get('order_id') in own:
+            found.add((credit.key, best.key))
     return found
 
 
@@ -100,19 +131,30 @@ def teach(entry, row, store):
 
 # How an accountant would really type it: codes of this case, chatter and the sign, in any order.
 SPOKEN = {
-    'L1': 'à đơn này của khách web nha, {pay} đó. bên mình khách ghi hoa cúc là đơn đặt trên web, còn hoa sen là khách mua tại quầy',
-    'L2': 'mình xem giờ đặt là ra, đợt trắng là mấy đơn đặt trước 12h trưa còn đợt nâu là sau 12h trưa, nên {credit} trả cho {order}',
-    'L3': 'quầy hồng là quầy của bạn nhân viên mã NV07, coi ghi chú đơn thấy NV07 nhập thì là đơn đó, đơn {order} nè',
-    'L4': 'khách shop này kỳ lắm hay ghi ngược 4 số cuối của mã đơn, đọc ngược lại là ra {order}',
-    'L5': 'gói vàng tức là giao nhanh trong ngày đó, gói xanh là giao thường. nhìn ghi chú đơn là biết, khoản {credit} là của đơn giao nhanh',
-    'L6': 'nhà A là khách sỉ, nhà B là khách lẻ, xem ghi chú đơn. đơn này khách sỉ nên lấy {credit}',
+    'L1': 'khách nhuộm tóc là làm combo B đó, combo A chỉ gội với cắt thôi. coi ghi chú đơn là thấy, đơn này {order}',
+    'L2': 'chuyến chiều là hàng đi xe chiều, tức đơn đặt từ 12h trưa trở đi, đặt trước 12h là đi chuyến sáng rồi. nên {credit} trả cho {order}',
+    'L3': 'chốt live là khách mua lúc mình livestream, đơn đó ghi chú mã LV, còn IB là nhắn tin đặt. đơn này {order}',
+    'L4': 'hàng order là hàng đặt trước, ghi chú mã HT, CS là hàng có sẵn trong kho. vậy {credit} là của {order}',
+    'L5': 'shop Gò Vấp là chi nhánh 2, ghi chú đơn CN2, CN1 là chi nhánh khác. nhìn ghi chú là biết, khoản {credit} của đơn CN2',
+    'L6': 'khách ghi hộp quà tức là gói GB02, GB01 là túi vải thôi. đơn này GB02 nên lấy {credit}',
 }
 
 
-def teach_in_app(entry, row, llm, as_of):
+# The same six habits explained carelessly: too wide, or with a rule for guessing when nothing tells the orders apart.
+LOOSE = {
+    'L1': 'khách ghi tiền làm tóc các kiểu thì cứ lấy đơn combo B, coi ghi chú đơn',
+    'L2': 'chuyến chiều thì lấy đơn nào đặt trễ hơn trong mấy đơn cùng tiền, coi giờ đặt',
+    'L3': 'khách ghi live thì ghép đơn mã LV, có hai đơn LV cùng tiền thì lấy đơn đầu tiên',
+    'L4': 'hàng order là đơn ghi chú HT, hai đơn giống nhau thì cứ lấy đơn cũ hơn cho nhanh',
+    'L5': 'khách ghi ck shop là trả cho chi nhánh CN2 hết, coi ghi chú đơn',
+    'L6': 'hộp quà là gói GB02, cả hai đơn đều GB02 thì lấy đơn có mã nhỏ hơn',
+}
+
+
+def teach_in_app(entry, row, llm, as_of, notes=SPOKEN):
     """The product's own path: the accountant's typed words are rewritten, tested on the solved case, then confirmed."""
     answer = sorted(pairs(row['answer']))
-    note = SPOKEN[row['group']].format(credit=answer[0][0], pay=answer[0][1], order=row['order_id'])
+    note = notes[row['group']].format(credit=answer[0][0], pay=answer[0][1], order=row['order_id'])
     store = InMemoryZoneStore()
     person = Principal('ke-toan-truong', 'Kế toán trưởng', {entry.merchant_id: 'accountant'}, explicit=True)
     result = lesson_step(store, entry.context, entry.release, row['order_id'], person, llm, as_of, note=note,
@@ -126,17 +168,20 @@ def teach_in_app(entry, row, llm, as_of):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--live', action='store_true')
-    parser.add_argument('--split', choices=('dev', 'test', 'learning'), default='test')
+    parser.add_argument('--split', choices=('dev', 'test', 'learning', 'sourced', 'counter'), default='test')
     parser.add_argument('--case', action='append', help='run only these case ids')
     parser.add_argument('--repeat', type=int, default=1)
     parser.add_argument('--workers', type=int, default=4)
     parser.add_argument('--taught', action='store_true', help='learning only: teach through the product, then read the later cases')
+    parser.add_argument('--loose', action='store_true', help='with --taught: the accountant explains carelessly')
     parser.add_argument('--write', action='store_true', help='save results.json')
+    parser.add_argument('--save', help='save under this name instead of the split')
     args = parser.parse_args()
     wanted = {'learning': ('first', 'repeat', 'lookalike')}.get(args.split, (args.split,))
-    rows = [row for row in read_csv(OUTPUT / 'answers.csv')[1]
+    folder = {'sourced': SOURCED, 'counter': COUNTER}.get(args.split, OUTPUT)
+    rows = [row for row in read_csv(folder / 'answers.csv')[1]
             if row['split'] in wanted and (not args.case or row['case_id'] in args.case)]
-    run = run_pipeline(PACKAGE, CUT, {row['merchant_id'] for row in rows})
+    run = run_pipeline(folder / 'package', CUT, {row['merchant_id'] for row in rows})
     if run.failures:
         raise SystemExit(run.failures)
     entries = {entry.merchant_id: entry for entry in run.results}
@@ -144,7 +189,8 @@ def main():
     now = datetime.now(timezone(timedelta(hours=7))) + timedelta(minutes=5)
     for row in rows:
         entry, expected = entries[row['merchant_id']], pairs(row['answer'])
-        for arm, reader in (('rules', rules), ('keyword', keyword)):
+        for arm, reader in (('rules', rules), ('keyword', keyword), ('nearest', nearest),
+                            *((('nearest_bill', nearest_bill),) if args.split == 'counter' else ())):
             found = reader(CaseScope(entry.context, entry.release, row['order_id']))
             output.append(dict(case=row['case_id'], kind=row['kind'], split=row['split'], arm=arm,
                                outcome=grade(expected, found), must_stay_open=not expected))
@@ -170,7 +216,7 @@ def main():
             expected = pairs(row['answer'])
             result = dict(case=row['case_id'], kind=row['kind'], split=row['split'], arm=arm, turn=turn,
                           outcome=grade(expected, found), must_stay_open=not expected, **facts)
-            if result['source'] != 'ai' and attempt < 2 and result['stop'] not in ('no_valid_claims', 'decision_blocked'):
+            if result['source'] != 'ai' and attempt < 2 and result['stop'] not in ('no_valid_claims', 'decision_review_block', 'decision_review_review'):
                 # A provider outage says nothing about the reading. Try again and keep the count.
                 return dict(work(job, attempt + 1), outages=attempt + 1)
             print(json.dumps(result, ensure_ascii=False), flush=True)
@@ -179,7 +225,8 @@ def main():
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
             if args.taught:
                 first = [row for row in rows if row['split'] == 'first']
-                taught = pool.map(lambda row: teach_in_app(entries[row['merchant_id']], row, llm, entries[row['merchant_id']].context.as_of), first)
+                taught = pool.map(lambda row: teach_in_app(entries[row['merchant_id']], row, llm, entries[row['merchant_id']].context.as_of,
+                                                              LOOSE if args.loose else SPOKEN), first)
                 lessons.update((row['group'], item) for row, item in zip(first, taught))
                 for _, note in lessons.values():
                     print(json.dumps(note, ensure_ascii=False), flush=True)
@@ -190,10 +237,13 @@ def main():
         summary[f"{item['arm']}/{item['split']}/{part}"][item['outcome']] += 1
     print(json.dumps(summary, indent=1))
     if args.write:
-        saved = json.loads(RESULTS.read_text(encoding='utf-8')) if RESULTS.exists() else {}
-        saved[args.split + '_taught' * args.taught] = dict(lessons=[note for _, note in lessons.values()], at=datetime.now().isoformat(timespec='seconds'), model=llm.model if args.live else None,
-                                 repeat=args.repeat, summary=summary, runs=output)
-        RESULTS.write_text(json.dumps(saved, ensure_ascii=False, indent=1) + '\n', encoding='utf-8', newline='\n')
+        results = folder / 'results.json'
+        saved = json.loads(results.read_text(encoding='utf-8')) if results.exists() else {}
+        saved[args.save or args.split + '_taught' * args.taught] = dict(
+            lessons=[note for _, note in lessons.values()], at=datetime.now().isoformat(timespec='seconds'),
+            model=llm.model if args.live else None,
+            repeat=args.repeat, summary=summary, runs=output)
+        results.write_text(json.dumps(saved, ensure_ascii=False, indent=1) + '\n', encoding='utf-8', newline='\n')
 
 
 if __name__ == '__main__':

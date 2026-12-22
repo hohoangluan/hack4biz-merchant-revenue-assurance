@@ -1,19 +1,19 @@
-# Finora · Ca khó cho Investigation Agent
+# Finora · Ca khó nhóm tự viết
 
-**Khớp đúng số tiền và tên không đủ khi thông tin nằm trong lời khách ghi.** Bộ này đo phần đó. Trên 15 ca có đáp án, quy tắc giải 0, bộ dò từ khóa giải 0, Investigation Agent giải 14. Ca còn lại Agent để mở, không ghép bừa. Trên 8 ca không đủ căn cứ, Agent không đoán ca nào.
+Khớp đúng số tiền và tên chưa đủ khi thông tin nằm trong lời khách ghi. Bộ này đo hai việc: Investigation Agent giải được bao nhiêu ca như vậy, và **có dùng lại được lời kế toán giải thích hay không**. Hai bộ đi kèm dựng từ tình huống đã công bố: [sourced-cases](../sourced-cases/README.md) và [counter-cases](../counter-cases/README.md).
 
-56 ca, 107 đơn, 38 cửa hàng mô phỏng. Đáp án ở [answers.csv](answers.csv), dữ liệu ở [package](package/data), kết quả từng lượt ở [results.json](results.json). Lần chạy gần nhất ngày 22/12/2026, `cx/gpt-6.1-terra`, prompt `investigation.v9`, Gemini Decision 2 ở chế độ `enforce`.
+60 ca, 116 đơn, 42 cửa hàng mô phỏng bán cho người tiêu dùng. Đáp án ở [answers.csv](answers.csv), dữ liệu ở [package](package/data), kết quả từng lượt ở [results.json](results.json). Chạy ngày 23/12/2026 với `cx/gpt-6.1-terra`, prompt `investigation.v11`, Gemini Decision 2 ở chế độ `enforce`, mỗi ca một lượt.
 
 ## Kết quả trên 23 ca kiểm tra
 
-| Người đọc | 15 ca có đáp án | 8 ca phải để mở |
-|---|---:|---:|
-| Quy tắc của Finora | 0 đúng, 15 để mở | 8 đúng |
-| Bộ dò từ khóa | 0 đúng, 15 để mở | 8 đúng |
-| Investigation Agent, lần đầu | 11 đúng, 4 để mở | 8 đúng |
-| Investigation Agent, bản hiện hành | 14 đúng, 1 để mở | 8 đúng |
+| Người đọc | 15 ca có đáp án | 8 ca phải để ngỏ | Ghép sai |
+|---|---:|---:|---:|
+| Quy tắc của Finora | 0 | 8 | 0 |
+| Dò mã đơn trong nội dung | 0 | 8 | 0 |
+| Chọn cách đủ tiền gần ngày nhất | 8 | 4 | **4** |
+| Investigation Agent | **14** | **8** | **0** |
 
-Không có ca ghép sai. Trung vị 30 giây một ca, chậm nhất 53 giây. Ca còn để mở là H04: khách ghi "tiền vay và túi", "vay" không dấu có thể là váy hoặc khoản vay.
+Trung vị 20 giây một ca, chậm nhất 32 giây. Ca còn để ngỏ là H04: khách ghi "tiền vay và túi", "vay" không dấu có thể là váy hoặc khoản vay.
 
 | Loại ca | Vì sao quy tắc dừng |
 |---|---|
@@ -22,48 +22,53 @@ Không có ca ghép sai. Trung vị 30 giây một ca, chậm nhất 53 giây. C
 | Trả làm nhiều đợt | Không báo có nào bằng đơn |
 | Người khác trả hộ | Tên người chuyển không khớp |
 | Đổi sang đơn khác | Nội dung ghi mã đơn cũ |
-| Thiếu tiền, ghi mơ hồ, câu ra lệnh cho AI, chưa có báo có | Phải để mở |
+| Thiếu tiền, ghi mơ hồ, câu ra lệnh cho AI, chưa có báo có | Phải để ngỏ |
+
+13 ca `dev` dùng để chỉnh, gồm cả tiền thu hộ gộp nhiều đơn và tiền sàn đã trừ khoản hoàn. Ở `investigation.v10`, Agent giải 7/7 ca có đáp án và để ngỏ 6/6.
 
 ## Agent có học được không
 
-Sáu nhóm, mỗi nhóm bốn đơn của một cửa hàng. Khách dùng tiếng riêng, ví dụ "gói vàng" là đơn giao trong ngày. Người ngoài không thể đoán. Kế toán giải thích đơn đầu, sau đó Agent đọc hai đơn cùng kiểu và một đơn trông giống nhưng bài học không phân biệt được.
+Sáu cửa hàng, mỗi cửa hàng bốn đơn. Khách dùng cách gọi riêng mà người ngoài không đoán được, ví dụ:
+
+| Khách ghi | Nghĩa ở cửa hàng đó |
+|---|---|
+| "chốt live" | Đơn mua lúc livestream, ghi chú mã LV. Đơn nhắn tin ghi IB |
+| "hàng order" | Hàng đặt trước, mã HT. Hàng có sẵn ghi CS |
+| "shop Gò Vấp" | Chi nhánh 2, ghi chú CN2 |
+| "hộp quà" | Gói GB02. Túi vải là GB01 |
+
+Kế toán giải thích đơn đầu. Sau đó Agent đọc hai đơn cùng kiểu và một đơn trông giống nhưng bài học không phân biệt được.
 
 | Cách chạy | 12 đơn cùng kiểu | 6 đơn giống mà khác |
 |---|---:|---:|
-| Quy tắc | 0 đúng | 6 để mở |
-| Agent, chưa có bài học | 0 đúng | 6 để mở |
-| Agent, bài học viết sẵn | 12 đúng | 6 để mở |
-| Agent, kế toán gõ tự nhiên, Finora tự viết lại rồi thử lại | 12 đúng | 6 để mở |
+| Quy tắc | 0 đúng | 6 để ngỏ |
+| Agent, chưa có bài học | 0 đúng | 6 để ngỏ |
+| Agent, bài học viết sẵn | 12 đúng | 6 để ngỏ |
+| **Agent, kế toán gõ tự nhiên, Finora viết lại, giải lại đơn gốc rồi mới lưu** | **12 đúng** | **6 để ngỏ** |
+| Agent, kế toán giải thích cẩu thả, kèm luật đoán | 10 đúng, 2 để ngỏ | 6 để ngỏ |
 
-Lần chạy đầu chỉ đúng 9/12 và ghép sai một đơn giống mà khác. Hai nguyên nhân là lỗi của nhóm: kịch bản đo bỏ mất bài học xác nhận sau giờ bắt đầu, và nhãn "Người A" trùng với chữ "nhà A" khách ghi.
+Trước khi lưu, Finora giấu đáp án và cho Agent giải lại đúng đơn vừa được giải thích. Ra cùng kết quả thì mới hỏi kế toán xác nhận. Cách làm ở [C03, Học từ kế toán](../../docs/components/c03-ai-verification.md#học-từ-kế-toán).
 
-## Nhắc lại cách làm đã được xác nhận
-
-Kế toán đồng ý một kết luận thì Finora nhớ kiểu ghép tiền và loại dấu hiệu đã dùng, rồi nhắc Agent thử trước ở đơn sau. Phép đo lấy các ca `dev` làm hồ sơ đã được đồng ý, sau đó đọc lại 23 ca kiểm tra.
-
-| | 15 ca có đáp án | 8 ca phải để mở |
-|---|---:|---:|
-| Không nhắc | 14 đúng | 8 đúng |
-| Có nhắc | 14 đúng | 8 đúng |
-
-Phần nhắc không khiến Agent đoán bừa, nhưng chưa giúp thêm ca nào. H04 vẫn để mở. Phần tạo ra khác biệt là bài học kế toán giải thích, ở mục trên.
+**Khi lời giải thích cẩu thả.** Sáu lời giải thích được viết lại kèm luật đoán, ví dụ "hàng order là đơn ghi chú HT, hai đơn giống nhau thì cứ lấy đơn cũ hơn cho nhanh". Finora bỏ luật đoán, ghi "nếu hai đơn cùng có dấu hiệu này thì để ngỏ". Năm ghi nhớ giải lại được đơn gốc. Ghi nhớ thứ sáu không giải lại được nên không lưu, và hai đơn sau của cửa hàng đó vẫn để ngỏ. Không có ca ghép sai. Kết quả ở `learning_careless`.
 
 ## Đọc kết quả cho đúng
 
-- **Nhóm tự viết ca và đáp án.** Đây là dữ liệu mô phỏng, chỉ gồm chuyển khoản. Tỷ lệ này không dự đoán được độ đúng trên dữ liệu thật.
-- **14/15 không phải kết quả mù.** Nhóm chỉ chỉnh prompt trên 9 ca `dev`. Nhưng sau lần chạy đầu, nhóm đã sửa bộ lọc dữ liệu cá nhân, nhãn người và cách nạp bộ nhớ, khi đã thấy lỗi trên cả bộ. Ba trong bốn ca hụt lần đầu do bộ lọc của Finora chặn nhầm chữ "ghi chú đơn", không phải do mô hình. Kết quả lần đầu được giữ ở `test_first_run` và `learning_first_run`.
+- **Nhóm tự viết ca và đáp án.** Đây là dữ liệu mô phỏng, tỷ lệ này không dự đoán được độ đúng trên dữ liệu thật.
+- **14/15 không phải kết quả mù.** Nhóm chỉ chỉnh prompt trên ca `dev`, nhưng đã sửa bộ lọc dữ liệu cá nhân, nhãn người và cách nạp bộ nhớ sau khi thấy lỗi trên cả bộ. Lần chạy đầu ngày 22/12 đúng 11/15 ca khó và 9/12 đơn học, ghép sai một đơn giống mà khác. Kết quả đó giữ ở `test_first_run` và `learning_first_run`.
+- **Một phần cách gọi riêng đã đổi ngày 23/12** sang tình huống bán lẻ. Kết quả ở `learning_first_run` thuộc bộ cũ.
+- **Hai dòng "chưa có bài học" và "bài học viết sẵn"** đo lúc 02:00 ngày 23/12, ngay trước `investigation.v11`.
 - **Kế toán trong phần học là mô phỏng.** Lời giải thích do nhóm viết, phần xác nhận do kịch bản thực hiện.
-- Đề xuất ghép tiền chỉ là đề xuất. Số dư không đổi cho tới khi có chứng từ và kế toán xử lý.
+- **Đề xuất ghép tiền chỉ là đề xuất.** Số dư không đổi cho tới khi có chứng từ và kế toán xử lý.
 
 ## Chạy lại
 
 ```bash
 python -B -m scripts.hard_cases.build                          # tạo lại dữ liệu và đáp án
-python -B -m scripts.hard_cases.evaluate                       # quy tắc và bộ dò từ khóa, không gọi AI
+python -B -m scripts.hard_cases.evaluate                       # các cách không dùng AI
 python -B -m scripts.hard_cases.evaluate --live --split test   # 23 ca kiểm tra
 python -B -m scripts.hard_cases.evaluate --live --split learning
 python -B -m scripts.hard_cases.evaluate --live --split learning --taught
-python -B -m scripts.hard_cases.ways --live --workers 4        # nhắc cách làm đã được xác nhận
+python -B -m scripts.hard_cases.evaluate --live --split learning --taught --loose   # lời giải thích cẩu thả
 ```
 
 Bản live cần khóa trong `.env` và `FINORA_DECISION2_MODE=enforce`. Thêm `--write` để ghi `results.json`. Giữ tối đa 4 luồng: chạy 8 luồng, Gemini giới hạn lượt gọi và nhiều ca rơi về báo cáo theo quy tắc.

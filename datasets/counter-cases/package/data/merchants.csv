@@ -1,0 +1,13 @@
+﻿merchant_id,legal_name,trade_name,business_type,mst,industry_code,industry_name,city,district,address,vat_registered,size_band,bank_name,bank_account_no,bank_account_name,contact_email,onboarded_date,channels
+MCH-901,Ca khó 901,Ca khó 901,household,TEST-901,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST901,Ca khó 901,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-902,Ca khó 902,Ca khó 902,household,TEST-902,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST902,Ca khó 902,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-903,Ca khó 903,Ca khó 903,household,TEST-903,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST903,Ca khó 903,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-904,Ca khó 904,Ca khó 904,household,TEST-904,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST904,Ca khó 904,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-905,Ca khó 905,Ca khó 905,household,TEST-905,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST905,Ca khó 905,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-906,Ca khó 906,Ca khó 906,household,TEST-906,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST906,Ca khó 906,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-907,Ca khó 907,Ca khó 907,household,TEST-907,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST907,Ca khó 907,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-908,Ca khó 908,Ca khó 908,household,TEST-908,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST908,Ca khó 908,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-909,Ca khó 909,Ca khó 909,household,TEST-909,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST909,Ca khó 909,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-910,Ca khó 910,Ca khó 910,household,TEST-910,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST910,Ca khó 910,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-911,Ca khó 911,Ca khó 911,household,TEST-911,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST911,Ca khó 911,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-912,Ca khó 912,Ca khó 912,household,TEST-912,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST912,Ca khó 912,,2026-08-01,POS|WEB|SHOPEE|TIKTOK

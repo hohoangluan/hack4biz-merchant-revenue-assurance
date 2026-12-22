@@ -75,7 +75,7 @@ Ba lớp năng lực là Understand, Resolve và Prevention & Improvement, trên
 
 Ví dụ ORD-00047: đơn vị vận chuyển đã thu 436.000 đồng, phí 17.540 đồng. Số ròng 418.460 đồng đến hạn 14/9, hết ân hạn 15/9. ORD-02186 còn 120.990 đồng chưa hết ân hạn, nên chỉ hẹn kiểm ngày 4/12.
 
-**Simulation Tool** trả lời câu hỏi: nếu ghép theo cách này thì có mâu thuẫn không? [Công cụ](../src/backend/investigation/simulation.py) dùng lại đúng bộ ghép R04 trên bản sao, trả về duy nhất, mơ hồ, không khả thi hoặc đã khớp. Mỗi giả thuyết thử tối đa 8 cặp. Kết quả mang nhãn "Phép thử, không phải bằng chứng", không ghi số dư và không được dùng để chứng minh một nhận định.
+**Simulation Tool** coi mỗi cách ghép là một giả thuyết. [Công cụ](../src/backend/investigation/simulation.py) tìm các cách ghép đủ tiền trên bản sao, rồi [đối soát lại cả cửa hàng](../src/backend/investigation/recheck.py) như thể cách đó đúng. Đơn chưa khép, phí lệch hợp đồng hoặc đơn khác xấu đi thì cách đó bị bác. Hai cách cùng khép thì chữ trong chứng từ hoặc giờ giao dịch phải phân định, không có thì để ngỏ. Mỗi giả thuyết thử tối đa 8 cặp. Kết quả mang nhãn "Phép thử, không phải bằng chứng", không ghi số dư và không được dùng để chứng minh một nhận định.
 
 ![Trang 3: điều tra, kiểm đầu ra AI và cổng R13](architecture/page-3.png)
 
@@ -182,7 +182,7 @@ Máy chủ web gắn header an toàn vào mọi phản hồi và giới hạn 1.
 
 Mỗi lượt chạy có 75 giây theo mặc định, mỗi lần gọi tối đa 45 giây. Xem [tài liệu prompt](submission/prompt-engineering.md).
 
-**Investigation Agent được nạp nghề trước khi đọc hồ sơ.** System prompt của mỗi lượt chạy có bài học kế toán đã xác nhận, cách làm đã được đồng ý, điều khoản đang áp dụng và cẩm nang của loại chênh lệch đó. Lời kế toán không vào thẳng bộ nhớ: Finora viết lại thành quy tắc chung, lọc bài trùng hoặc trái, thử lại trên đơn vừa giải, rồi chờ người có tên xác nhận. Kế toán bác kết luận thì bài học đã dùng tạm ngừng. Chi tiết ở [C03](components/c03-ai-verification.md#học-từ-kế-toán) và [C14](components/c14-business-knowledge.md).
+**Investigation Agent được nạp nghề trước khi đọc hồ sơ.** System prompt của mỗi lượt chạy có bài học kế toán đã xác nhận, cách làm đã được đồng ý, điều khoản đang áp dụng và cẩm nang của loại chênh lệch đó. Lời kế toán không vào thẳng bộ nhớ: Finora viết lại thành quy tắc chung, lọc bài trùng hoặc trái, giải lại đúng đơn đó với đáp án được giấu, đạt mới chờ người có tên xác nhận. Kế toán bác kết luận thì bài học đã dùng tạm ngừng. Chi tiết ở [C03](components/c03-ai-verification.md#học-từ-kế-toán) và [C14](components/c14-business-knowledge.md).
 
 **Kiểm đầu ra có hai bước.**
 
@@ -253,8 +253,8 @@ Số liệu để quyết định: [năng lực xử lý](quality/capacity.md), 
 - **Phép tính.** [50 ca dự báo](../tests/backend/financial_intelligence/test_forecast_practice.py), [bất biến trên toàn bộ dataset](../tests/backend/financial_intelligence/test_full_dataset_invariants.py) và [bốn tình huống demo](../tests/backend/financial_intelligence/test_demo_situations.py).
 - **Ký và R13.** [Xác nhận nguyên nhân](../tests/backend/api/test_finding_confirmation.py), [ngưỡng ký](../tests/backend/governance/test_governance.py), [luồng đầu cuối](../tests/backend/e2e/test_demo_workflow.py).
 - **An toàn thông tin.** [Niêm nhật ký](../tests/database/test_audit_chain.py), [sao lưu mã hóa và khôi phục](../tests/database/test_backup.py), [header và giới hạn tần suất](../tests/frontend/security.test.mjs), [mất điện giữa giao dịch](../scripts/check_service_resilience.py).
-- **AI thật, 22/12/2026.** Bốn hồ sơ demo, prompt `investigation.v9` và `recovery.v6`. Hai agent đều trả kết quả AI ở 4/4 hồ sơ. Không có số tiền nào bị đổi và không lộ dữ liệu người mua. Trung vị 21 giây cho điều tra và 18 giây cho đề xuất. ORD-00655 hiện đề xuất theo quy tắc vì phạt là nhóm nhạy cảm.
-- **Ca khó, AI thật, 22/12/2026.** 15 khoản chuyển mà quy tắc giải 0, Investigation Agent giải 14. 8 khoản thiếu căn cứ đều để mở. Sau khi kế toán giải thích cách ghi riêng của cửa hàng, 12/12 đơn sau được giải, trước đó 0/12. Ca do nhóm viết, xem [datasets/hard-cases](../datasets/hard-cases/README.md).
+- **AI thật, 23/12/2026.** Bốn hồ sơ demo, prompt `investigation.v11` và `recovery.v6`. Hai agent đều trả kết quả AI ở 4/4 hồ sơ. Không có số tiền nào bị đổi và không lộ dữ liệu người mua. Trung vị 12 giây cho điều tra và 16 giây cho đề xuất. ORD-00655 hiện đề xuất theo quy tắc vì phạt là nhóm nhạy cảm.
+- **Ca khó, AI thật, 23/12/2026.** 80 ca tiền về, prompt `investigation.v11`. Trong 38 ca đủ căn cứ, quy tắc giải 0, Investigation Agent giải 35. 42/42 ca thiếu căn cứ được để ngỏ, không ghép sai ca nào. Sau khi kế toán giải thích cách ghi riêng của cửa hàng, 12/12 đơn sau được giải, trước đó 0/12. Xem [ca từ nguồn đã công bố](../datasets/sourced-cases/README.md), [ca tại quầy](../datasets/counter-cases/README.md) và [ca nhóm viết](../datasets/hard-cases/README.md).
 
 Mẫu bốn hồ sơ không đủ để kết luận về độ chính xác ngoài thực tế. Xem thêm [báo cáo đánh giá](submission/evaluation.md).
 

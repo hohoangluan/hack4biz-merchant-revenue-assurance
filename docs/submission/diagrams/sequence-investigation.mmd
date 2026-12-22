@@ -6,7 +6,7 @@ sequenceDiagram
  participant W as Web
  participant A as API
  end
- box rgb(255,231,194) Luật bằng mã
+ box rgb(255,231,194) Quy tắc tự động
  participant C as Financial Core
  participant P as Policy Engine
  participant S as Simulation Tool
@@ -26,24 +26,30 @@ sequenceDiagram
  A->>P: Tra điều khoản đang có hiệu lực
  P-->>A: Tìm thấy, thiếu hoặc mâu thuẫn
  A->>I: Giao một hồ sơ, công cụ chỉ đọc
- loop Tối đa 8 lần gọi công cụ
+ loop Mỗi lượt điều tra, tối đa 8 lần gọi công cụ thành công
   I->>M: Dữ kiện đã che<br/>tên, số điện thoại
   M-->>I: Xin đọc chứng từ<br/>hoặc thử ghép
   opt Có nhiều cách ghép tiền
    I->>S: simulate_<br/>allocation
    S->>C: Dùng đúng bộ ghép R04
    C-->>S: Cách ghép hợp lệ hay không
-   S-->>I: Phép thử, không<br/>phải bằng chứng
+   Note over S: Thử cả gộp, tách,<br/>trừ phí, trừ hoàn
+   S-->>I: Mọi cách ghép đủ tiền,<br/>chưa phải bằng chứng
   end
  end
  M-->>I: Nhận định<br/>và mã chứng từ
- Note over I: Mã kiểm số tiền,<br/>nguồn, phản chứng
- I->>G: Gửi lời giải thích để chấm độc lập
+ Note over I: Quy tắc kiểm số tiền,<br/>câu trích, phản chứng
+ I->>G: Gửi lập luận, câu trích và các cách ghép khác
  G-->>I: Điểm rủi ro của từng tiêu chí
+ opt Lần đầu bị yêu cầu xem lại
+  I->>M: Điều tra lại một lần<br/>theo góp ý
+  M-->>I: Nhận định mới
+  I->>G: Chấm lại
+ end
  alt Đạt
   I-->>A: Báo cáo, source = ai
- else Chưa đạt hoặc mô hình lỗi
-  I-->>A: Báo cáo theo luật, source = fallback
+ else Bị chặn, vẫn chưa đạt hoặc mô hình lỗi
+  I-->>A: Báo cáo theo quy tắc, source = fallback
  end
  A->>D: Lưu báo cáo theo phiên bản
  A-->>W: Nguyên nhân<br/>và nguồn

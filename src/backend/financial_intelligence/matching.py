@@ -177,7 +177,8 @@ def _index_refunds(ix: MatchIndex, snapshot: NormalizedDataSnapshot) -> None:
 
 
 def build_index(snapshot: NormalizedDataSnapshot, contracted_providers: frozenset[str],
-                config: EngineConfig) -> MatchIndex:
+                config: EngineConfig, assumed: Mapping[str, str] | None = None) -> MatchIndex:
+    """``assumed`` pairs credits with transfers for a what-if run. A published release never passes it."""
     mid = snapshot.merchant_id
     merchants = [m for m in snapshot.records("merchants") if _mine(m, mid)]
     orders = {o.key: o for o in snapshot.records("sales_orders") if _mine(o, mid)}
@@ -275,7 +276,7 @@ def build_index(snapshot: NormalizedDataSnapshot, contracted_providers: frozense
             ix.unbalanced_settlements.add(s.key)
 
     _classify_bank(ix, contracted_providers)
-    _match_transfers(ix, config)
+    _match_transfers(ix, config, assumed or {})
     _match_provider_debits(ix)
 
     # 5. other per-order evidence
@@ -420,9 +421,18 @@ def batch_gaps(lines: int | None, header: int | None, bank: int | None) -> dict[
                                       if total is not None and total != header}
 
 
-def _match_transfers(ix: MatchIndex, config: EngineConfig) -> None:
+def _match_transfers(ix: MatchIndex, config: EngineConfig, assumed: Mapping[str, str]) -> None:
     """Incoming credits -> pending TRANSFER payments by hard constraints; payer name discriminates."""
-    for m in resolve_transfers(transfer_credits(ix), open_transfers(ix), config.transfer_window_days):
+    for credit, payment in sorted(assumed.items()):
+        b, p = ix.bank_lines[credit], ix.payments[payment]
+        ix.bank_payment[credit] = payment
+        ix.links.append(Link("bank->payment", r(b), r(p), "assumed for a what-if run", "MT-WHATIF"))
+        if oid := ix.pay_order.get(payment):
+            ix.bank_order[credit] = oid
+            ix.transfers_by_order[oid].append(b)
+    taken = set(assumed.values())
+    for m in resolve_transfers([b for b in transfer_credits(ix) if b.key not in assumed],
+                               [p for p in open_transfers(ix) if p.key not in taken], config.transfer_window_days):
         b, p = m.credit, m.payment
         if p is None:
             found, reason = (("payments", "amount+date window match several payments" if len(m.candidates) > 1 else

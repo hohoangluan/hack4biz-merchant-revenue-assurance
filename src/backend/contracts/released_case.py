@@ -17,7 +17,7 @@ RECORD_FIELDS = {
                      'remittance_status remitted_at',
     'settlements': 'provider_code settlement_date status gross_credit_vnd gross_debit_vnd net_vnd paid_out_at',
     'settlement_lines': 'provider_code line_type amount_vnd',
-    'bank_statement': 'booking_date value_date amount_vnd',
+    'bank_statement': 'booking_date value_date transaction_at amount_vnd',
     'ar_subledger': 'bank_booked_vnd cash_booked_vnd',
     'gl_journal': 'posted_at account_code debit_vnd credit_vnd',
 }

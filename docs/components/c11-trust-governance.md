@@ -73,7 +73,7 @@ Quyền gắn với từng cửa hàng. Nhật ký chỉ thêm, đã che thông 
 ## Lỗi và dự phòng
 
 - Sai quyền trả HTTP 403. Bản cũ trả 409 `stale_version`. Decision 2 chặn trả 409 `review_blocked`.
-- Decision 2 bỏ qua địa chỉ máy chủ không kết nối được trong 2 giây và dùng địa chỉ kế tiếp. Khi mất kết nối giữa chừng, thử lại một lần, sau đó chặn. Kế toán vẫn xem được số tiền và chứng từ.
+- Decision 2 bỏ qua địa chỉ máy chủ không kết nối được trong 2 giây và dùng địa chỉ kế tiếp. Khi mất kết nối giữa chừng, thử lại một lần, sau đó chặn. Khi dịch vụ báo quá tải (429), chờ 1, 2 rồi 3 giây và thử lại trong hạn 10 giây. Kế toán vẫn xem được số tiền và chứng từ.
 - Người ký đầu mất quyền: chữ ký hai bị từ chối, nhật ký giữ chữ ký cũ.
 
 ## Kiểm thử
@@ -89,4 +89,6 @@ Quyền gắn với từng cửa hàng. Nhật ký chỉ thêm, đã che thông 
 
 ## Lịch sử thay đổi
 
+- 23/12/2026: `agent-output.v7`, câu `match` nhận giờ hóa đơn và giờ tiền về làm căn cứ, kèm kết quả đối soát lại.
+- 23/12/2026: bộ câu hỏi `agent-output.v6` thêm câu `match` cho báo cáo điều tra. Thử lại khi dịch vụ báo quá tải.
 - 22/12/2026: viết lại, gom quy tắc số chữ ký về một nơi.

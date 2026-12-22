@@ -1,0 +1,13 @@
+﻿ticket_id,merchant_id,order_id,opened_at,updated_at,status,priority,assigned_team,symptom,amount_claimed_vnd,latest_note
+TKT-70008,MCH-604,ORD-70008,2026-10-16T09:00:00+07:00,2026-10-16T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,"Khach gui anh bao chuyen thanh cong, da tru tien"
+TKT-70010,MCH-605,ORD-70010,2026-10-16T09:00:00+07:00,2026-10-16T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,"Khach quet ma tai quay, so tai khoan nhan tren may khach khong phai cua shop"
+TKT-70022,MCH-609,ORD-70022,2026-10-12T09:00:00+07:00,2026-10-12T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,Khach goi lai xac nhan da tra bang tai khoan vo la TA HONG NHUNG
+TKT-70033,MCH-616,ORD-70033,2026-10-17T09:00:00+07:00,2026-10-17T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,"May POS bao timeout, khach dua tin nhan da bi tru tien"
+TKT-70036,MCH-617,ORD-70036,2026-10-17T09:00:00+07:00,2026-10-17T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,"May POS loi, khach hen ve chuyen khoan lai"
+TKT-70038,MCH-619,ORD-70038,2026-10-09T09:00:00+07:00,2026-10-09T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,"Khach co bien lai the va ma chuan chi, shop chua thay tien"
+TKT-70041,MCH-620,ORD-70041,2026-10-09T09:00:00+07:00,2026-10-09T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,"Giao dich the khong thanh cong, khach se chuyen khoan thay"
+TKT-70052,MCH-626,ORD-70052,2026-10-09T09:00:00+07:00,2026-10-09T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,"Khach bao da nhan hang va tra tien mat, hang van ghi chua giao"
+TKT-70055,MCH-627,ORD-70055,2026-10-09T09:00:00+07:00,2026-10-09T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,"Hang xac nhan buu ta giu tien cua don nay, hen chuyen bu"
+TKT-70056,MCH-628,ORD-70056,2026-10-10T09:00:00+07:00,2026-10-10T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,Buu cuc noi tien da tra nhung chuyen nham sang tai khoan nguoi khac
+TKT-70059,MCH-629,ORD-70059,2026-10-10T09:00:00+07:00,2026-10-10T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,Buu cuc noi tien da tra nhung chuyen nham sang tai khoan nguoi khac
+TKT-70061,MCH-631,ORD-70061,2026-10-13T09:00:00+07:00,2026-10-13T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,Hang bao da doi soat nhung tam giu tien cho xu ly don khac

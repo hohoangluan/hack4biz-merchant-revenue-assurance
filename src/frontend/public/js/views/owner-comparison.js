@@ -20,7 +20,7 @@ export function railEvidence(rail) {
     ? `${match.numerator}/${match.denominator} đơn đủ điều kiện` : noSample;
   return `<dl class="oc-sample">
     <dt>Ngày đặt đơn</dt><dd>${rail.start && rail.end ? date(rail.start)+' – '+date(rail.end) : noSample}</dd>
-    <dt>Đã khớp</dt><dd>${fraction}</dd>
+    <dt>Nhận đủ tiền</dt><dd>${fraction}</dd>
     <dt>Phí ghi nhận</dt><dd>${cost}</dd>
     <dt>Tiền về</dt><dd>${delay}</dd>
     ${m.open_shortfall_vnd?.value > 0 ? `<dt>Thiếu cần rà</dt><dd>${money(m.open_shortfall_vnd.value)}</dd>` : ''}

@@ -59,15 +59,11 @@
             <mxPoint x="610.0" y="386" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="item-8" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#41657F;strokeWidth=2.6;endArrow=none;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;" edge="1" parent="1" source="reject">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1000.0" y="386" as="targetPoint" />
-          </mxGeometry>
-        </mxCell>
+        <mxCell id="item-8" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#B37424;strokeWidth=2.6;endArrow=block;endFill=1;endSize=5;dashed=1;dashPattern=5 4;fixDash=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;" edge="1" parent="1" source="reject"><mxGeometry relative="1" as="geometry"><mxPoint x="1215" y="324" as="targetPoint"/></mxGeometry></mxCell>
         <mxCell id="item-9" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#41657F;strokeWidth=2.6;endArrow=none;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="220.0" y="386" as="sourcePoint" />
-            <mxPoint x="1000.0" y="386" as="targetPoint" />
+            <mxPoint x="610.0" y="386" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="item-10" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=1;strokeColor=#41657F;strokeWidth=2.6;endArrow=block;endFill=1;endSize=5;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" target="valid">

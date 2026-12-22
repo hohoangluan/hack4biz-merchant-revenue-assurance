@@ -7,11 +7,11 @@ from backend.knowledge import digest
 from backend.shared_state.zones import InMemoryZoneStore
 
 ITEMS = [dict(item_id=key, version=2, statement=text, confirmed_uses=uses) for key, text, uses in (
-    ('K1', 'Khách của cửa hàng mình mà ghi "gói vàng" thì đó là đơn giao nhanh trong ngày nhé, xem ghi chú đơn.', 0),
-    ('K2', 'Còn nếu khách ghi "gói xanh" thì đó là đơn giao thường, cũng xem trong ghi chú đơn.', 1),
-    ('K3', 'Khách ghi "quầy hồng" là đơn do nhân viên NV07 nhập, trừ đơn sau 20 giờ.', 3))]
-SHORT = [dict(ids=['K1', 'K2'], statement='Ghi chú đơn: "gói vàng" giao nhanh trong ngày, "gói xanh" giao thường.'),
-         dict(ids=['K3'], statement='"quầy hồng": đơn NV07 nhập, trừ sau 20 giờ.')]
+    ('K1', 'Khách của cửa hàng mình mà ghi "công trình Phú Hữu" thì đó là đơn mã CT08 nhé, xem ghi chú đơn.', 0),
+    ('K2', 'Còn nếu khách ghi "công trình Phú Mỹ" thì đó là đơn mã CT05, cũng xem trong ghi chú đơn.', 1),
+    ('K3', 'Khách ghi "giá đại lý" là đơn tính theo bảng giá BG02, trừ đơn sau 20 giờ.', 3))]
+SHORT = [dict(ids=['K1', 'K2'], statement='Ghi chú đơn: "công trình Phú Hữu" mã CT08, "công trình Phú Mỹ" mã CT05.'),
+         dict(ids=['K3'], statement='"giá đại lý": bảng giá BG02, trừ sau 20 giờ.')]
 BUDGET = 200
 
 
@@ -43,9 +43,9 @@ def test_a_checked_digest_is_used_and_kept_for_the_next_case():
 
 @pytest.mark.parametrize('broken', [
     SHORT[:1],                                                                         # a lesson disappeared
-    [SHORT[0], dict(ids=['K3'], statement='Đơn do NV07 nhập, trừ sau 20 giờ.')],       # its sign disappeared
-    [SHORT[0], dict(ids=['K3'], statement='"quầy hồng": đơn NV07 nhập.')],             # its exception disappeared
-    [SHORT[0], dict(ids=['K3'], statement='"quầy hồng", "quầy đỏ": NV07, trừ 20 giờ.')],  # a sign was invented
+    [SHORT[0], dict(ids=['K3'], statement='Đơn theo bảng giá BG02, trừ sau 20 giờ.')],       # its sign disappeared
+    [SHORT[0], dict(ids=['K3'], statement='"giá đại lý": bảng giá BG02.')],             # its exception disappeared
+    [SHORT[0], dict(ids=['K3'], statement='"giá đại lý", "giá sỉ": BG02, trừ 20 giờ.')],  # a sign was invented
     [dict(ids=['K1', 'K3'], statement=SHORT[0]['statement']), dict(ids=['K2'], statement=SHORT[1]['statement'])],
 ])
 def test_a_digest_that_lost_or_moved_a_sign_is_dropped(broken):

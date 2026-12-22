@@ -1,5 +1,6 @@
 """An accountant solves a case, says why, and the investigator can use the reason on the next one."""
 import csv
+import json
 from datetime import datetime
 from pathlib import Path
 
@@ -18,8 +19,8 @@ from backend.shared_state.zones import InMemoryZoneStore
 ROOT = Path(__file__).resolve().parents[3] / 'datasets/hard-cases'
 AS_OF = datetime.fromisoformat('2026-12-02T23:59:59+07:00')
 
-NOTE = 'BNK là của đơn web, bên mình khách ghi hoa cúc tức là đặt trên web, hoa sen là mua ở quầy'
-LESSON = 'Nội dung chuyển khoản ghi "hoa cuc" là trả cho đơn có kênh bán web.'
+NOTE = 'BNK là của đơn Combo B, khách ghi nhuộm tóc là làm combo B, combo A chỉ gội với cắt, xem ghi chú đơn'
+LESSON = 'Nội dung chuyển khoản ghi "nhuom toc" là trả cho đơn có ghi chú Combo B.'
 
 
 @pytest.fixture(scope='module')
@@ -44,10 +45,10 @@ def pairs(row):
 
 
 def draft(**changes):
-    return dict(dict(usable=True, statement=LESSON, ask='', same_as=None, conflicts_with=None), **changes)
+    return dict(dict(usable=True, statement=LESSON, ask='', same_as=None, conflicts_with=None, missed=''), **changes)
 
 
-def solved(row, memo='hoa cuc'):
+def solved(row, memo='nhuom toc'):
     return dict(claims=[quote(f'bank_statement:{pairs(row)[0][0]}', memo)], proposed_links=link(pairs(row)))
 
 
@@ -72,14 +73,14 @@ def test_a_solved_case_becomes_a_lesson_for_the_next_one(shop):
     llm = ScriptedLLM({'investigation': [solved(rows['L1b'])]}, model='cx/gpt-6.1-terra')
     report = run_investigation(store, entry.context, entry.release, rows['L1b']['order_id'], llm,
                                entry.context.as_of, mode='live')
-    assert 'là trả cho đơn có kênh bán web' in llm.calls[0]['messages'][0]['content'], 'data closed before the lesson must still see it'
+    assert 'là trả cho đơn có ghi chú Combo B' in llm.calls[0]['messages'][0]['content'], 'data closed before the lesson must still see it'
     assert report.trace['proposed_links']
 
 
 @pytest.mark.parametrize(('reply', 'status'), [
     (draft(usable=False, statement='', ask='Bạn thấy chữ gì trong nội dung chuyển khoản?'), 'needs_sign'),
     (draft(statement='Báo có BNK-700001 trả cho đơn này.'), 'needs_sign'),
-    (draft(statement='Người A hay ghi "hoa cuc".'), 'needs_sign'),
+    (draft(statement='Người A hay ghi "nhuom toc".'), 'needs_sign'),
 ])
 def test_text_about_one_case_is_not_kept(shop, reply, status):
     store = InMemoryZoneStore()
@@ -90,14 +91,14 @@ def test_text_about_one_case_is_not_kept(shop, reply, status):
 
 def test_a_lesson_that_does_not_reproduce_the_answer_is_not_kept(shop):
     store = InMemoryZoneStore()
-    result = teach(shop, store, dict(claims=[quote(f"bank_statement:{pairs(shop[0]['L1a'])[0][0]}", 'hoa cuc')]))
+    result = teach(shop, store, dict(claims=[quote(f"bank_statement:{pairs(shop[0]['L1a'])[0][0]}", 'nhuom toc')]))
     assert (result['status'], result['check']) == ('not_helpful', 'still_open')
     assert not store.list('Z11', 'item', shop[1].merchant_id)
 
 
 def test_a_sign_nobody_wrote_falls_back_to_the_accountants_words(shop):
     store = InMemoryZoneStore()
-    result = teach(shop, store, solved(shop[0]['L1a']), lesson_reply=draft(statement='Khách ghi "hoa mai" là đơn web.'))
+    result = teach(shop, store, solved(shop[0]['L1a']), lesson_reply=draft(statement='Khách ghi "uon toc" là đơn Combo B.'))
     assert result['item']['statement'] == NOTE
 
 
@@ -180,7 +181,7 @@ def test_a_reading_the_accountant_confirmed_leads_the_next_briefing(shop):
 
 @pytest.mark.parametrize(('case', 'order', 'memo', 'clue'), [
     ('H02', 'ORD-70003', '07 va 09', 'order_code'), ('H04', 'ORD-70009', 'tien vay va tui', 'goods'),
-    ('L5a', 'ORD-70092', 'goi vang', None)])
+    ('L3a', 'ORD-70085', 'chot live', None)])
 def test_the_kind_of_sign_is_recognised_from_the_quote(shop, monkeypatch, case, order, memo, clue):
     monkeypatch.setattr(CaseScope, 'items_of', lambda *_: ['1 x Váy hoa nhí'])
     row = shop[0][case]
@@ -188,3 +189,19 @@ def test_the_kind_of_sign_is_recognised_from_the_quote(shop, monkeypatch, case, 
     llm = ScriptedLLM({'investigation': [solved(row, memo)]}, model='cx/gpt-6.1-terra')
     report = run_investigation(InMemoryZoneStore(), entry.context, entry.release, order, llm, entry.context.as_of, mode='live')
     assert report.trace['proposed_links'][0]['clues'] == ([clue] if clue else [])
+
+
+def test_the_investigators_own_miss_is_compared_with_the_accountants_answer(shop):
+    rows, entry, _ = shop
+    store, key = InMemoryZoneStore(), rows['L1a']['order_id']
+    open_case = ScriptedLLM({'investigation': [dict(claims=[quote(f"bank_statement:{pairs(rows['L1a'])[0][0]}", 'nhuom toc')])]},
+                            model='cx/gpt-6.1-terra')
+    before = run_investigation(store, entry.context, entry.release, key, open_case, entry.context.as_of, mode='live')
+    assert before.source == 'ai' and not before.trace['proposed_links']
+    rewrite = ScriptedLLM({'lesson': [draft(missed='AI thấy "nhuom toc" nhưng không biết đó là đơn Combo B.')],
+                           'investigation': [solved(rows['L1a'])]}, model='cx/gpt-6.1-terra')
+    result = lesson.teach(store, entry.context, entry.release, key, shop[2], rewrite, entry.context.as_of, note=NOTE,
+                          links=link(pairs(rows['L1a'])), mode='live')
+    sent = json.loads(rewrite.calls[0]['messages'][1]['content'])['earlier']
+    assert sent['did'] == 'left the money open' and sent['reasoning']
+    assert result['missed'].startswith('AI thấy')

@@ -19,11 +19,12 @@ SURVEY = {'Khó đối chiếu doanh thu hai sàn': 'khó đối chiếu doanh t
 
 
 def survey(text):
-    """Read the three published rates of source [14], without inferring counts from the sample size."""
-    paragraph, = [s for s in text.splitlines() if 'Trong 80 doanh nghiệp' in s and '[14]' in s]
+    """Read the three published rates of source [14]. The short body and Appendix F both quote them and must agree."""
+    paragraphs = [s for s in text.splitlines() if 'Trong 80 doanh nghiệp' in s and '[14]' in s]
     rows = {}
     for label, phrase in SURVEY.items():
-        literal, = re.findall(r'(\d+(?:,\d+)?)% ' + re.escape(phrase), paragraph)
+        literal, = {tuple(re.findall(r'(\d+(?:,\d+)?)% ' + re.escape(phrase), s)) for s in paragraphs}
+        literal, = literal
         rows[label] = Decimal(literal.replace(',', '.'))
         if not 0 < rows[label] <= 100:
             raise ValueError(f'Invalid survey rate for {label}')
@@ -39,9 +40,9 @@ def thresholds(text):
 
 
 def bank_npv(text):
-    """The three scenarios in million VND, low to high. Both tables that quote them must agree."""
+    """The three scenarios in million VND, low to high. Every table that quotes them must agree."""
     rows = {tuple(cell.strip() for cell in line.split('|')[2:5]) for line in text.splitlines()
-            if re.match(r'\| NPV(?: của VPBank|, triệu đồng) \|', line)}
+            if re.match(r'\| (?:NPV(?: của VPBank|, triệu đồng)|Giá trị hiện tại ròng \(NPV\)[^|]*) \|', line)}
     (low, base, high), = rows
     return low, base, high
 
@@ -57,7 +58,7 @@ def check_deck(source, rates, npv):
     assert len(re.findall(r'<section\b', source)) == 10, 'Expected 10 slides'
     assert f"{int(rates['Khó đối chiếu doanh thu hai sàn'])}%" in text, 'Survey rate'
     text = text.replace('.', ',').replace('-', '−')  # English and Vietnamese swap the two separators
-    for figure in (*(value.replace('.', ',') for value in npv), '14/15', '12/12'):
+    for figure in (*(value.replace('.', ',') for value in npv), '35/38', '42/42', '12/12'):
         assert figure in text, figure
 
 
@@ -81,7 +82,7 @@ def check_prompts():
     finally:
         sys.path.pop(0)
     text = (SUB / 'prompt-engineering.md').read_text(encoding='utf-8')
-    versions = [('investigation', 9), ('lesson', 1), ('memory', 1), ('recovery', 6), ('note', 2)]
+    versions = [('investigation', 11), ('lesson', 3), ('memory', 1), ('recovery', 6), ('note', 2)]
     for agent, version in versions:
         prompt = load_prompt(agent, version)
         if agent == 'recovery':

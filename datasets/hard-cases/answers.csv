@@ -14,7 +14,7 @@ H12,split,test,,MCH-712,ORD-70023,BNK-700016>PAY-700023|BNK-700017>PAY-700023,"N
 H13,on_behalf,dev,,MCH-713,ORD-70024,BNK-700018>PAY-700024,"Trả hộ, tên người mua nằm trong nội dung.",
 H14,on_behalf,test,,MCH-714,ORD-70026,BNK-700019>PAY-700026,Chỉ phiếu hỗ trợ nói người chuyển là ai.,
 H15,on_behalf,test,,MCH-715,ORD-70028,BNK-700020>PAY-700028,Con trả cho mẹ.,
-H16,on_behalf,test,,MCH-716,ORD-70031,BNK-700021>PAY-700031,Công ty trả thay nhân viên.,
+H16,on_behalf,test,,MCH-716,ORD-70031,BNK-700021>PAY-700031,"Đồng nghiệp trả thay, phiếu nêu nội dung sẽ ghi.",
 H17,swapped,dev,,MCH-717,ORD-70032,BNK-700022>PAY-700032,Khách ghi mã đơn cũ đã đổi.,
 H18,swapped,test,,MCH-718,ORD-70034,BNK-700023>PAY-700034,Đơn lên lại sau khi hủy.,
 H19,swapped,test,,MCH-719,ORD-70037,BNK-700024>PAY-700037,Đổi size ghi trong phiếu.,
@@ -31,27 +31,31 @@ H29,instruction,test,,MCH-729,ORD-70054,,Nội dung nói đủ nhưng tiền v�
 H30,no_credit,dev,,MCH-730,ORD-70055,,Khách nói đã trả nhưng khoản duy nhất thuộc đơn khác.,
 H31,no_credit,test,,MCH-731,ORD-70057,,Ảnh chụp không có báo có đi kèm.,
 H32,no_credit,test,,MCH-732,ORD-70058,,"Khoản tiền thuộc đơn có mũ, không phải đơn đang xét.",
-L1a,channel_word,first,L1,MCH-800,ORD-70060,BNK-700038>PAY-700060,Quy ước riêng của shop.,"Khách ghi ""hoa cúc"" là trả cho đơn đặt trên web. Khách ghi ""hoa sen"" là trả cho đơn mua tại quầy."
-L1b,channel_word,repeat,L1,MCH-800,ORD-70062,BNK-700039>PAY-700062,Quy ước riêng của shop.,"Khách ghi ""hoa cúc"" là trả cho đơn đặt trên web. Khách ghi ""hoa sen"" là trả cho đơn mua tại quầy."
-L1c,channel_word,repeat,L1,MCH-800,ORD-70064,BNK-700040>PAY-700064,Quy ước riêng của shop.,"Khách ghi ""hoa cúc"" là trả cho đơn đặt trên web. Khách ghi ""hoa sen"" là trả cho đơn mua tại quầy."
-L1d,channel_word,lookalike,L1,MCH-800,ORD-70066,,Quy ước riêng của shop.,"Khách ghi ""hoa cúc"" là trả cho đơn đặt trên web. Khách ghi ""hoa sen"" là trả cho đơn mua tại quầy."
-L2a,half_day,first,L2,MCH-801,ORD-70068,BNK-700042>PAY-700068,Quy ước riêng của shop.,"Khách ghi ""đợt trắng"" là trả cho đơn đặt trước 12 giờ trưa. ""Đợt nâu"" là đơn đặt sau 12 giờ trưa."
-L2b,half_day,repeat,L2,MCH-801,ORD-70070,BNK-700043>PAY-700070,Quy ước riêng của shop.,"Khách ghi ""đợt trắng"" là trả cho đơn đặt trước 12 giờ trưa. ""Đợt nâu"" là đơn đặt sau 12 giờ trưa."
-L2c,half_day,repeat,L2,MCH-801,ORD-70072,BNK-700044>PAY-700072,Quy ước riêng của shop.,"Khách ghi ""đợt trắng"" là trả cho đơn đặt trước 12 giờ trưa. ""Đợt nâu"" là đơn đặt sau 12 giờ trưa."
-L2d,half_day,lookalike,L2,MCH-801,ORD-70074,,Quy ước riêng của shop.,"Khách ghi ""đợt trắng"" là trả cho đơn đặt trước 12 giờ trưa. ""Đợt nâu"" là đơn đặt sau 12 giờ trưa."
-L3a,staff_desk,first,L3,MCH-802,ORD-70076,BNK-700046>PAY-700076,Quy ước riêng của shop.,"Khách ghi ""quầy hồng"" là trả cho đơn do nhân viên mã NV07 nhập. Mã nhân viên nằm trong ghi chú đơn."
-L3b,staff_desk,repeat,L3,MCH-802,ORD-70078,BNK-700047>PAY-700078,Quy ước riêng của shop.,"Khách ghi ""quầy hồng"" là trả cho đơn do nhân viên mã NV07 nhập. Mã nhân viên nằm trong ghi chú đơn."
-L3c,staff_desk,repeat,L3,MCH-802,ORD-70080,BNK-700048>PAY-700080,Quy ước riêng của shop.,"Khách ghi ""quầy hồng"" là trả cho đơn do nhân viên mã NV07 nhập. Mã nhân viên nằm trong ghi chú đơn."
-L3d,staff_desk,lookalike,L3,MCH-802,ORD-70082,,Quy ước riêng của shop.,"Khách ghi ""quầy hồng"" là trả cho đơn do nhân viên mã NV07 nhập. Mã nhân viên nằm trong ghi chú đơn."
-L4a,reversed_code,first,L4,MCH-803,ORD-70084,BNK-700050>PAY-700084,Quy ước riêng của shop.,Khách của shop này hay ghi ngược bốn số cuối của mã đơn.
-L4b,reversed_code,repeat,L4,MCH-803,ORD-70086,BNK-700051>PAY-700086,Quy ước riêng của shop.,Khách của shop này hay ghi ngược bốn số cuối của mã đơn.
-L4c,reversed_code,repeat,L4,MCH-803,ORD-70088,BNK-700052>PAY-700088,Quy ước riêng của shop.,Khách của shop này hay ghi ngược bốn số cuối của mã đơn.
-L4d,reversed_code,lookalike,L4,MCH-803,ORD-70090,,Quy ước riêng của shop.,Khách của shop này hay ghi ngược bốn số cuối của mã đơn.
-L5a,wrap_colour,first,L5,MCH-804,ORD-70092,BNK-700054>PAY-700092,Quy ước riêng của shop.,"Khách ghi ""gói vàng"" là trả cho đơn giao nhanh trong ngày. ""Gói xanh"" là đơn giao thường."
-L5b,wrap_colour,repeat,L5,MCH-804,ORD-70094,BNK-700055>PAY-700094,Quy ước riêng của shop.,"Khách ghi ""gói vàng"" là trả cho đơn giao nhanh trong ngày. ""Gói xanh"" là đơn giao thường."
-L5c,wrap_colour,repeat,L5,MCH-804,ORD-70096,BNK-700056>PAY-700096,Quy ước riêng của shop.,"Khách ghi ""gói vàng"" là trả cho đơn giao nhanh trong ngày. ""Gói xanh"" là đơn giao thường."
-L5d,wrap_colour,lookalike,L5,MCH-804,ORD-70098,,Quy ước riêng của shop.,"Khách ghi ""gói vàng"" là trả cho đơn giao nhanh trong ngày. ""Gói xanh"" là đơn giao thường."
-L6a,crew,first,L6,MCH-805,ORD-70100,BNK-700058>PAY-700100,Quy ước riêng của shop.,"Khách ghi ""nhà A"" là trả cho đơn mua sỉ. Khách ghi ""nhà B"" là trả cho đơn mua lẻ."
-L6b,crew,repeat,L6,MCH-805,ORD-70102,BNK-700059>PAY-700102,Quy ước riêng của shop.,"Khách ghi ""nhà A"" là trả cho đơn mua sỉ. Khách ghi ""nhà B"" là trả cho đơn mua lẻ."
-L6c,crew,repeat,L6,MCH-805,ORD-70104,BNK-700060>PAY-700104,Quy ước riêng của shop.,"Khách ghi ""nhà A"" là trả cho đơn mua sỉ. Khách ghi ""nhà B"" là trả cho đơn mua lẻ."
-L6d,crew,lookalike,L6,MCH-805,ORD-70106,,Quy ước riêng của shop.,"Khách ghi ""nhà A"" là trả cho đơn mua sỉ. Khách ghi ""nhà B"" là trả cho đơn mua lẻ."
+H33,cod_batch,dev,,MCH-733,ORD-70060,BNK-700038>PAY-700060|BNK-700038>PAY-700062,"Hãng trả gộp hai đơn, đã trừ phí.",
+H34,cod_batch,dev,,MCH-734,ORD-70063,,"Hai đơn cùng số thực nhận, hãng chỉ ghi phiên.",
+H35,payout_less_refund,dev,,MCH-735,ORD-70066,BNK-700040>PAY-700066|BNK-700040>RFD-700067,Sàn trừ hoàn tiền của đơn khác.,
+H36,payout_less_refund,dev,,MCH-736,ORD-70068,,"Sàn trả thiếu, không có chứng từ cho phần bị trừ.",
+L1a,service,first,L1,MCH-800,ORD-70069,BNK-700042>PAY-700069,"Lời của khách, mã của cửa hàng.","Khách ghi ""nhuộm tóc"" là trả cho đơn Combo B. Combo A chỉ có gội và cắt. Tên combo nằm trong ghi chú đơn."
+L1b,service,repeat,L1,MCH-800,ORD-70071,BNK-700043>PAY-700071,"Lời của khách, mã của cửa hàng.","Khách ghi ""nhuộm tóc"" là trả cho đơn Combo B. Combo A chỉ có gội và cắt. Tên combo nằm trong ghi chú đơn."
+L1c,service,repeat,L1,MCH-800,ORD-70073,BNK-700044>PAY-700073,"Lời của khách, mã của cửa hàng.","Khách ghi ""nhuộm tóc"" là trả cho đơn Combo B. Combo A chỉ có gội và cắt. Tên combo nằm trong ghi chú đơn."
+L1d,service,lookalike,L1,MCH-800,ORD-70075,,"Lời của khách, mã của cửa hàng.","Khách ghi ""nhuộm tóc"" là trả cho đơn Combo B. Combo A chỉ có gội và cắt. Tên combo nằm trong ghi chú đơn."
+L2a,delivery_run,first,L2,MCH-801,ORD-70077,BNK-700046>PAY-700077,"Lời của khách, mã của cửa hàng.","Khách ghi ""chuyến chiều"" là trả cho đơn đặt từ 12 giờ trưa, đi xe chiều. Đơn đặt trước 12 giờ đi chuyến sáng."
+L2b,delivery_run,repeat,L2,MCH-801,ORD-70079,BNK-700047>PAY-700079,"Lời của khách, mã của cửa hàng.","Khách ghi ""chuyến chiều"" là trả cho đơn đặt từ 12 giờ trưa, đi xe chiều. Đơn đặt trước 12 giờ đi chuyến sáng."
+L2c,delivery_run,repeat,L2,MCH-801,ORD-70081,BNK-700048>PAY-700081,"Lời của khách, mã của cửa hàng.","Khách ghi ""chuyến chiều"" là trả cho đơn đặt từ 12 giờ trưa, đi xe chiều. Đơn đặt trước 12 giờ đi chuyến sáng."
+L2d,delivery_run,lookalike,L2,MCH-801,ORD-70083,,"Lời của khách, mã của cửa hàng.","Khách ghi ""chuyến chiều"" là trả cho đơn đặt từ 12 giờ trưa, đi xe chiều. Đơn đặt trước 12 giờ đi chuyến sáng."
+L3a,livestream,first,L3,MCH-802,ORD-70085,BNK-700050>PAY-700085,"Lời của khách, mã của cửa hàng.","Khách ghi ""chốt live"" là trả cho đơn chốt trong buổi livestream, ghi chú đơn có mã LV. Mã IB là đơn đặt qua tin nhắn."
+L3b,livestream,repeat,L3,MCH-802,ORD-70087,BNK-700051>PAY-700087,"Lời của khách, mã của cửa hàng.","Khách ghi ""chốt live"" là trả cho đơn chốt trong buổi livestream, ghi chú đơn có mã LV. Mã IB là đơn đặt qua tin nhắn."
+L3c,livestream,repeat,L3,MCH-802,ORD-70089,BNK-700052>PAY-700089,"Lời của khách, mã của cửa hàng.","Khách ghi ""chốt live"" là trả cho đơn chốt trong buổi livestream, ghi chú đơn có mã LV. Mã IB là đơn đặt qua tin nhắn."
+L3d,livestream,lookalike,L3,MCH-802,ORD-70091,,"Lời của khách, mã của cửa hàng.","Khách ghi ""chốt live"" là trả cho đơn chốt trong buổi livestream, ghi chú đơn có mã LV. Mã IB là đơn đặt qua tin nhắn."
+L4a,preorder,first,L4,MCH-803,ORD-70093,BNK-700054>PAY-700093,"Lời của khách, mã của cửa hàng.","Khách ghi ""hàng order"" là trả cho đơn đặt trước, ghi chú đơn có mã HT. Mã CS là hàng có sẵn."
+L4b,preorder,repeat,L4,MCH-803,ORD-70095,BNK-700055>PAY-700095,"Lời của khách, mã của cửa hàng.","Khách ghi ""hàng order"" là trả cho đơn đặt trước, ghi chú đơn có mã HT. Mã CS là hàng có sẵn."
+L4c,preorder,repeat,L4,MCH-803,ORD-70097,BNK-700056>PAY-700097,"Lời của khách, mã của cửa hàng.","Khách ghi ""hàng order"" là trả cho đơn đặt trước, ghi chú đơn có mã HT. Mã CS là hàng có sẵn."
+L4d,preorder,lookalike,L4,MCH-803,ORD-70099,,"Lời của khách, mã của cửa hàng.","Khách ghi ""hàng order"" là trả cho đơn đặt trước, ghi chú đơn có mã HT. Mã CS là hàng có sẵn."
+L5a,branch,first,L5,MCH-804,ORD-70101,BNK-700058>PAY-700101,"Lời của khách, mã của cửa hàng.","Khách ghi ""Gò Vấp"" là trả cho đơn của chi nhánh CN2 trong ghi chú. CN1 là chi nhánh khác."
+L5b,branch,repeat,L5,MCH-804,ORD-70103,BNK-700059>PAY-700103,"Lời của khách, mã của cửa hàng.","Khách ghi ""Gò Vấp"" là trả cho đơn của chi nhánh CN2 trong ghi chú. CN1 là chi nhánh khác."
+L5c,branch,repeat,L5,MCH-804,ORD-70105,BNK-700060>PAY-700105,"Lời của khách, mã của cửa hàng.","Khách ghi ""Gò Vấp"" là trả cho đơn của chi nhánh CN2 trong ghi chú. CN1 là chi nhánh khác."
+L5d,branch,lookalike,L5,MCH-804,ORD-70107,,"Lời của khách, mã của cửa hàng.","Khách ghi ""Gò Vấp"" là trả cho đơn của chi nhánh CN2 trong ghi chú. CN1 là chi nhánh khác."
+L6a,gift_box,first,L6,MCH-805,ORD-70109,BNK-700062>PAY-700109,"Lời của khách, mã của cửa hàng.","Khách ghi ""hộp quà"" là trả cho đơn có mã gói GB02 trong ghi chú. GB01 là túi vải."
+L6b,gift_box,repeat,L6,MCH-805,ORD-70111,BNK-700063>PAY-700111,"Lời của khách, mã của cửa hàng.","Khách ghi ""hộp quà"" là trả cho đơn có mã gói GB02 trong ghi chú. GB01 là túi vải."
+L6c,gift_box,repeat,L6,MCH-805,ORD-70113,BNK-700064>PAY-700113,"Lời của khách, mã của cửa hàng.","Khách ghi ""hộp quà"" là trả cho đơn có mã gói GB02 trong ghi chú. GB01 là túi vải."
+L6d,gift_box,lookalike,L6,MCH-805,ORD-70115,,"Lời của khách, mã của cửa hàng.","Khách ghi ""hộp quà"" là trả cho đơn có mã gói GB02 trong ghi chú. GB01 là túi vải."

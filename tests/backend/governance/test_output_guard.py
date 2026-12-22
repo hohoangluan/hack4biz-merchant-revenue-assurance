@@ -30,7 +30,7 @@ def test_guard_drops_private_fields_and_fails_closed(agent, scripted_guard, monk
 
 @pytest.mark.parametrize('agent,role,checks', [
     ('source_mapping', 'accounting import reviewer', {'meaning'}),
-    ('investigation', 'reconciliation investigator', {'cause', 'state'}),
+    ('investigation', 'reconciliation investigator', {'cause', 'state', 'match'}),
     ('knowledge', 'knowledge note', {'scope'}),
 ])
 def test_each_question_has_its_own_role_and_untrusted_input_stays_in_data(

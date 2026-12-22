@@ -23,9 +23,10 @@ TEXT_FIELD = 'source_text'
 MAX_RECORDS, MAX_BYTES, MAX_TEXT = 32, 14_000, 300
 # Search range around a pending transfer. These are leads to read, not a matching rule.
 LEAD_DAYS_BEFORE, LEAD_DAYS_AFTER, MAX_CREDITS, MAX_RIVALS = 1, 10, 10, 10
+PAYOUT_DAYS_AFTER, MAX_TAKEN_OFF = 45, 6   # carriers and platforms pay out in batches, later than a customer
 
 
-def related_records(index, records: Mapping[str, Record], snapshot, merchant_id: str) -> dict[str, Record]:
+def related_records(scope, index, records: Mapping[str, Record], snapshot, merchant_id: str) -> dict[str, Record]:
     """Unallocated credits and open payments around this case, its tickets, and the orders behind those payments."""
     from backend.financial_intelligence.matching import open_transfers, transfer_credits
     leads: dict[str, Record] = {}
@@ -42,6 +43,7 @@ def related_records(index, records: Mapping[str, Record], snapshot, merchant_id:
                         key=lambda q: (abs((q.get('initiated_at').date() - start).days), q.key))
         for row in (*near[:MAX_CREDITS], *rivals[:MAX_RIVALS]):
             leads[row.ref.short()] = row
+    leads.update(_payout_leads(scope, index, records, snapshot, free))
     orders = {row.get('order_id') for row in (*records.values(), *leads.values())} | {
         row.key for row in records.values() if row.collection == 'sales_orders'}
     for row in snapshot.records('sales_orders'):
@@ -51,6 +53,31 @@ def related_records(index, records: Mapping[str, Record], snapshot, merchant_id:
     for row in snapshot.records('ops_tickets'):
         if row.merchant_id == merchant_id and row.get('order_id') in own:
             leads[row.ref.short()] = row
+    return leads
+
+
+def _payout_leads(scope, index, records: Mapping[str, Record], snapshot, free: list[Record]) -> dict[str, Record]:
+    """For a sale a carrier or platform still has to pay out: its credits, other sales it owes, and what it takes off."""
+    leads: dict[str, Record] = {}
+    owed = [p for p in index.payments.values() if scope.partner_of(p) and scope.part(p)]
+    for payment in (p for p in owed if p.ref.short() in records):
+        partner, start = scope.partner_of(payment), payment.get('initiated_at').date()
+
+        def near(row: Record) -> tuple:
+            return abs((row.get('initiated_at').date() - start).days), row.key
+
+        credits = sorted((b for b in free if scope.partner_of(b) == partner
+                          and start <= b.get('booking_date') <= start + timedelta(days=PAYOUT_DAYS_AFTER)),
+                         key=lambda b: (b.get('booking_date'), b.key))
+        rivals = sorted((q for q in owed if scope.partner_of(q) == partner and near(q)[0] <= LEAD_DAYS_AFTER), key=near)
+        taken = [row for name in ('refunds', 'cod_shipments') for row in snapshot.records(name)
+                 if row.merchant_id == payment.merchant_id and scope.partner_of(row) == partner and scope.part(row)]
+        taken = sorted((row for row in taken if row.get('order_id') in index.orders and abs(
+            (index.orders[row.get('order_id')].get('order_time').date() - start).days) <= PAYOUT_DAYS_AFTER), key=lambda row: row.key)
+        leads.update((row.ref.short(), row) for row in (*credits[:MAX_CREDITS], *rivals[:MAX_RIVALS], *taken[:MAX_TAKEN_OFF]))
+    sales = {row.get('order_id') for row in leads.values() if row.collection == 'payments'}
+    leads.update((row.ref.short(), row) for row in snapshot.records('cod_shipments')
+                 if row.get('order_id') in sales and leads and row.merchant_id == next(iter(leads.values())).merchant_id)
     return leads
 
 
@@ -71,7 +98,8 @@ def people_of(scope) -> People:
 
 def _person(row: Record, scope) -> str | None:
     field = PERSON.get(row.collection)
-    if field is None or row.collection == 'bank_statement' and not scope.is_customer_credit(row.key):
+    if field is None or row.collection == 'bank_statement' and (
+            not scope.is_customer_credit(row.key) or scope.partner_of(row)):
         return None
     name = row.get(field)
     return None if name and _COMPANY.match(fold(name)) else name
@@ -96,6 +124,9 @@ def case_file(scope, people: People) -> dict[str, dict]:
             entry['city'] = row.get('ship_city')
         elif row.get('order_id'):
             entry['order'] = f"sales_orders:{row.get('order_id')}"
+        if scope.partner_of(row) and row.collection != 'bank_statement' and (part := scope.part(row)):
+            # What the partner still has to pay for this sale, or takes off its next payout.
+            entry['due_vnd' if part > 0 else 'taken_off_vnd'] = abs(part)
         name = _person(row, scope)
         if name:
             entry['person'] = people.label(name)

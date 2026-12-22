@@ -104,7 +104,7 @@ Mẫu 12 SME quá nhỏ để đo tỷ lệ chuyển. Con số 7 điểm chỉ �
 
 ## Cách tính
 
-Mô hình lấy nguyên các đầu vào của [mô hình tài chính](../submission/financial-model.xlsx) và phải ra đúng NPV đã công bố, nếu không lệnh sẽ dừng.
+Mô hình lấy nguyên các đầu vào của [mô hình tài chính](../submission/financial-model.xlsx) và kiểm khớp NPV đã công bố ở kịch bản cơ sở của phương án 50 đối tác, nếu lệch thì lệnh dừng. Kịch bản cao trong mô phỏng này giữ 50 đối tác và tăng chi phí theo quy mô, nên khác cột High của phương án Start trong file Excel.
 
 | Giả định thêm | Thấp | Cơ sở | Cao |
 |---|---:|---:|---:|

@@ -134,6 +134,13 @@ paths:
                 corrected_code: {type: string, description: Bắt buộc khi sửa}
                 release_id: {$ref: "#/components/schemas/ReleaseId"}
                 note: {type: string, maxLength: 2000, description: Bắt buộc khi sửa hoặc bác}
+              allOf:
+                - if: {properties: {disposition: {const: confirmed}}}
+                  then: {required: [release_id]}
+                - if: {properties: {disposition: {const: corrected}}}
+                  then: {required: [corrected_code, note]}
+                - if: {properties: {disposition: {const: rejected}}}
+                  then: {required: [note]}
             example: {disposition: confirmed, release_id: REL-84e110266ae73a48a4c672cb, note: Đã đối chiếu hai mã giao dịch với cổng.}
       responses:
         "200": {description: Đã ghi quyết định cùng người và thời điểm., content: {application/json: {schema: {type: object}}}}
@@ -173,7 +180,7 @@ paths:
               properties:
                 version: {type: integer}
                 note: {type: string}
-                refund_verification: {type: object, description: Bắt buộc khi hoàn tiền}
+                refund_verification: {type: object, description: "Chỉ người ký bước 1 của đề xuất hoàn tiền gửi trường này. Thiếu hoặc gửi sai bước trả 400."}
             example:
               version: 1
               note: ""
@@ -183,6 +190,8 @@ paths:
                 transactions: [{payment_id: PAY-000369, provider_txn_id: TXN-000363, amount_vnd: 931000}]
       responses:
         "200": {description: Chữ ký đã ghi., content: {application/json: {schema: {type: object, properties: {approval: {$ref: "#/components/schemas/Approval"}}}}}}
+        "400": {$ref: "#/components/responses/InvalidInput"}
+        "404": {$ref: "#/components/responses/NotFound"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "409": {$ref: "#/components/responses/Conflict"}
   /api/owner/approvals:
@@ -269,7 +278,7 @@ paths:
       tags: [Chứng từ mới]
       operationId: previewReceipts
       summary: Xem trước chứng từ hoàn tiền, chưa ghi gì
-      requestBody: {$ref: "#/components/requestBodies/Receipts"}
+      requestBody: {$ref: "#/components/requestBodies/ReceiptsPreview"}
       responses:
         "200": {$ref: "#/components/responses/ReceiptResult"}
         "400": {$ref: "#/components/responses/InvalidInput"}
@@ -282,11 +291,12 @@ paths:
       operationId: applyReceipts
       summary: Ghi chứng từ rồi đối soát lại
       description: Gửi như bước xem trước, thêm `preview_id` và `confirm`. Gửi lại lần nữa trả `duplicate` và không cộng tiền hai lần.
-      requestBody: {$ref: "#/components/requestBodies/Receipts"}
+      requestBody: {$ref: "#/components/requestBodies/ReceiptsApply"}
       responses:
         "200": {$ref: "#/components/responses/ReceiptResult"}
         "400": {$ref: "#/components/responses/InvalidInput"}
         "409": {$ref: "#/components/responses/Conflict"}
+        "413": {$ref: "#/components/responses/TooLarge"}
 components:
   securitySchemes:
     session: {type: apiKey, in: cookie, name: finora_session, description: "Cookie ký HMAC-SHA256, HttpOnly, SameSite=Strict, tối đa 8 giờ."}
@@ -294,18 +304,30 @@ components:
     merchant: {name: merchant_id, in: path, required: true, schema: {type: string}, example: MCH-011}
     case: {name: case_key, in: path, required: true, schema: {type: string}, example: ORD-00373}
   requestBodies:
-    Receipts:
+    ReceiptsPreview:
       required: true
       content:
         application/json:
           schema:
             type: object
+            additionalProperties: false
             required: [release_id, csv]
             properties:
               release_id: {$ref: "#/components/schemas/ReleaseId"}
               csv: {type: string, description: "Bảy cột, tối đa 48 KiB"}
-              preview_id: {type: string, description: Chỉ khi ghi}
-              confirm: {type: boolean, description: Chỉ khi ghi}
+    ReceiptsApply:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [release_id, csv, preview_id, confirm]
+            properties:
+              release_id: {$ref: "#/components/schemas/ReleaseId"}
+              csv: {type: string, description: Đúng nội dung đã xem trước}
+              preview_id: {type: string, description: Mã nhận từ bước xem trước}
+              confirm: {const: true}
   schemas:
     ReleaseId: {type: string, description: Mã bản chốt dữ liệu. Giá trị cũ bị từ chối bằng 409., example: REL-84e110266ae73a48a4c672cb}
     MoneyVnd: {type: integer, description: Số nguyên VND, example: 931000}
@@ -321,12 +343,12 @@ components:
             amount_at_stake_vnd: {$ref: "#/components/schemas/MoneyVnd"}
             cause_status: {type: string, enum: [verified, suspected]}
         status: {type: string}
-        trace: {type: object}
-        evidence: {type: array, items: {type: object}}
-        report: {$ref: "#/components/schemas/Report"}
+        trace: {type: array, items: {type: object}, description: Các chặng của đường tiền}
+        evidence: {type: object, additionalProperties: {type: object}, description: Khóa là mã chứng từ}
+        report: {anyOf: [{$ref: "#/components/schemas/Report"}, {type: "null"}]}
         confirmation: {type: object}
         approvers_required: {type: integer, enum: [0, 1, 2]}
-        proposal: {$ref: "#/components/schemas/Proposal"}
+        proposal: {anyOf: [{$ref: "#/components/schemas/Proposal"}, {type: "null"}]}
     Report:
       type: object
       properties:
