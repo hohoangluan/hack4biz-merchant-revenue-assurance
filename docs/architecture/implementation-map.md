@@ -255,7 +255,7 @@ Các ô 3 đến 11 và Monitoring trùng với trang 1. Bảng dưới chỉ gh
 | Restore Test | [`backup_store.py: check`](../../scripts/backup_store.py) | [`test_a_backup_restores_one_moment_with_its_audit_log_and_contracts`](../../tests/database/test_backup.py) | Chạy bằng tay |
 | Bốn điểm nối VPBank | Không có mã | Không áp dụng | Ngoài MVP |
 
-Ô "Kế toán xác nhận" là bước 5 của [trang 3](#trang-3-điều-tra-và-kiểm-chứng). Đối chiếu tiêu chuẩn và phần còn thiếu nằm ở [an toàn thông tin](../quality/security.md).
+Ô "Kế toán xác nhận" là bước 9 ở [trang 3](#trang-3-điều-tra-và-xác-minh). Đối chiếu tiêu chuẩn và phần còn thiếu nằm ở [an toàn thông tin](../quality/security.md).
 
 <a id="policy-now"></a>
 

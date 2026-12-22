@@ -233,6 +233,10 @@ def reader(files, sha, media):
         extra[location] = frame(source, f'<h2>{html.escape(source)}</h2><pre>' + "\n".join(lines) + "</pre>",
                                 location, source)
     for original, dest, anchor in refs:
+        # The deck opens a slide by its number: finora-deck-v2.html#7
+        slides = files[DECK + ".html"].count(b'<section class="slide') if dest == f"source/{DECK}.html" else 0
+        if anchor.isdigit() and 1 <= int(anchor) <= slides:
+            continue
         if f'id="{anchor}"'.encode() not in extra.get(dest, files.get(dest.removeprefix("source/"), b"")):
             errors.append(f"{original} -> {dest}#{anchor}")
     require(not errors, "Unresolved judge links:\n" + "\n".join(errors))
