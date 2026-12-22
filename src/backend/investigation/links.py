@@ -52,22 +52,24 @@ def _payment_of(scope, target: str) -> str | None:
 
 def _checks(scope, sources: list[str], payments: list[str]) -> dict:
     """What code compared besides the wording, so an accountant sees more than a quote. Facts only, no verdict."""
+    # A key called "payer" would hold a person and be redacted on the way out.
     credits = [scope.records[ref] for ref in sources]
     sales = [scope.records[ref] for ref in payments if scope.part(scope.records[ref]) > 0]
     placed = sorted(row.get('initiated_at') for row in sales if row.get('initiated_at'))
     booked = sorted(row.get('booking_date') for row in credits)
     if any(scope.partner_of(row) for row in sales):
-        payer = 'partner'
+        name_check = 'partner'
     else:
         names = [norm_name(row.get('counterparty')) for row in credits]
         buyers = {norm_name(row.get('payer_name')) for row in sales} - {''}
-        payer = 'unnamed' if not all(names) or not buyers else 'same' if set(names) <= buyers else 'other'
+        name_check = 'unnamed' if not all(names) or not buyers else 'same' if set(names) <= buyers else 'other'
     amounts = {scope.part(row) for row in sales}
     rivals = sorted({f"sales_orders:{row.get('order_id')}" for ref, row in scope.records.items()
                      if row.collection == 'payments' and ref not in payments and scope.part(row) in amounts
                      and any(scope.can_pay(credit, row) for credit in credits)})
     return dict(placed=[at.isoformat() for at in placed], booked=[day.isoformat() for day in booked],
-                days=(booked[-1] - placed[0].date()).days if placed else None, payer=payer, rivals=rivals)
+                days=(booked[-1] - placed[0].date()).days if placed else None, name_check=name_check,
+                rivals=rivals)
 
 
 def _clues(scope, orders: set[str], support: list[dict]) -> list[str]:

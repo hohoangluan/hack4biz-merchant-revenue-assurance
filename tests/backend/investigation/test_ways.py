@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from backend.agents.pii import mask_pii
 from backend.api.pipeline import run_pipeline
 from backend.investigation.agent import _reasons
 from backend.investigation.case_file import case_file
@@ -126,6 +127,15 @@ def test_the_reviewer_reads_a_deadline_as_a_deadline_and_not_as_the_delivery_tim
 
 def accepted(scope, case):
     return propose(scope, answer(case))[0]
+
+
+def test_what_code_compared_reaches_the_screen_unmasked(scopes):
+    kinds = set()
+    for case in (case for case, row in CASES.items() if row['answer']):
+        for row in accepted(scopes(case), case):
+            assert mask_pii(row['checks']) == row['checks']
+            kinds.add(row['checks']['name_check'])
+    assert 'partner' in kinds and len(kinds) > 1
 
 
 def test_an_open_choice_shows_every_way_and_names_the_record_that_settles_it(scopes):

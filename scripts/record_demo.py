@@ -51,7 +51,7 @@ TAUGHT, LATER = ("MCH-802", "ORD-70085"), ("MCH-802", "ORD-70087")
 EXPECTED = {UNCLEAR: set(), TICKET: {("BNK-700042", "PAY-700078"), ("BNK-700042", "SHP-700081")},
             BILL: {("BNK-700007", "PAY-700033")}, TAUGHT: set(), LATER: {("BNK-700051", "PAY-700087")}}
 VOICES = Path(tempfile.gettempdir()) / "finora-voices"  # Speech is kept between runs.
-LIMIT = 285  # BTC asks for three to five minutes.
+LIMIT = 295  # BTC asks for three to five minutes.
 
 SHELL = f"""<!doctype html><meta charset=utf-8><style>
 @font-face{{font-family:Fin;src:url(/assets/font/Regular.ttf)}}@font-face{{font-family:Fin;src:url(/assets/font/Bold.ttf);font-weight:700}}

@@ -168,6 +168,7 @@ Sao kê không có giờ thì phần này không chạy. Giờ và chữ trái n
 ## Lịch sử thay đổi
 
 - 23/12/2026: lập luận gửi Decision 2 kèm phép so sánh (`relation`) bên cạnh giá trị. Trước đó câu "giao trước 10:51" chỉ gửi đi mốc 10:51, nên lớp kiểm hiểu là giờ giao sai và giữ nhầm báo cáo ORD-00655 đúng.
+- 23/12/2026: `checks.payer` đổi tên thành `checks.name_check`. Tên cũ trùng quy tắc che thông tin người mua nên bị che trên đường ra, làm trang chứng từ không mở được khi có đề xuất ghép. Khoản bị trừ hiện ở dòng "Trừ của", tách khỏi "Trả cho".
 - 23/12/2026, `investigation.v11`, `recheck-v3`, `settle-v2`, `timing-v1`, `lesson.v3`: mỗi cách ghép là giả thuyết, phải đối soát lại cả cửa hàng trên bản sao. Thêm so giờ bill với giờ nhận tiền. Bỏ ca luyện tập, `practice.v1` và `refine.v1`. Phản hồi của `POST .../lesson` bỏ `learned`, `practice`, thêm `not_tested`. Các dòng cũ hơn dưới đây nói về bản trước.
 - 23/12/2026, `settle-v1`: khi chưa chọn được, báo cáo đặt mọi cách ghép đủ tiền cạnh nhau, nêu chứng từ phân định và người đang giữ (`trace.settling`). Bộ ca nguồn mở rộng lên 45 ca, chỉ giữ cửa hàng bán lẻ.
 - 23/12/2026, `investigation.v10`, `ways-v2`: đề xuất được cả khoản COD và khoản sàn sau phí, trả gộp, trừ hoàn tiền và cước hàng trả của đơn khác. Decision 2 nhận thêm lập luận và câu hỏi `match`. Đã thử cho mô hình đọc lại lần hai mà không thấy đề xuất cũ: không bắt thêm lỗi nào, làm mất ca giải đúng, nên bỏ.

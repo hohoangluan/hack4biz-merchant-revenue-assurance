@@ -17,7 +17,7 @@ Gemini nhận cả lập luận, không chỉ câu kết luận. Mọi thứ đ�
 | Phần | Nội dung |
 |---|---|
 | Kết luận | Lời viết cho kế toán, câu hỏi còn mở, đề xuất ghép tiền |
-| Lập luận | Từng nhận định, chứng từ và trường đã dẫn, câu trích làm lý do ghép |
+| Lập luận | Từng nhận định, chứng từ, trường và phép so sánh đã dẫn, câu trích làm lý do ghép |
 | Khả năng khác | Mọi cách ghép khác cũng đủ tiền |
 | Dữ kiện | Bản ghi của đơn, kết quả của quy tắc, bài học kế toán đã xác nhận |
 
@@ -40,6 +40,8 @@ Lấy 25 báo cáo thật của Agent trên ca dựng từ nguồn đã công b�
 
 - **Đo với bộ câu hỏi v6.** Bản v7 chỉ thêm hai dữ kiện trên, chưa chạy lại phép thử cài lỗi này.
 - **Lỗi do nhóm cài,** không phải lỗi Agent thật sự mắc. Trên 80 ca chạy thật ngày 23/12, Agent không ghép sai ca nào, nên lớp kiểm chưa có dịp chặn một lỗi thật ở bộ đó. Nó chặn hai báo cáo: S45 vẫn để ngỏ đúng, còn T09 mất một ca đáng ra giải được. Đó là giá của việc kiểm.
+- **Lớp kiểm chỉ tốt bằng dữ kiện nó nhận.** Khi quay ca ORD-00655, nó giữ nhầm một báo cáo đúng nhiều lần liền. Báo cáo viết "giao trước 10:51", nhưng hệ thống chỉ gửi sang mốc 10:51, thiếu chữ "trước", nên Gemini hiểu là giờ giao bị ghi sai. Sau khi gửi kèm phép so sánh, cùng sáu báo cáo đó đều qua, điểm trái dữ liệu giảm từ 0,72–0,87 xuống 0,02–0,04.
+- **Chạy lại 80 ca sau bản sửa này:** vẫn giải 35/38, để ngỏ đúng 42/42, ghép sai 0. T09 nay giải được, còn S17 để ngỏ và S43 bị giữ. Kết quả từng ca có xê dịch giữa các lần chạy.
 - **Báo cáo lấy từ bộ ca nguồn bản đầu,** 25 ca chuyển khoản, trước khi bộ mở rộng lên 45 ca bán lẻ.
 - **Đã thử cách khác và bỏ.** Cho một mô hình đọc lại lần hai mà không thấy đề xuất cũ thì không bắt thêm lỗi nào mà làm mất ca giải đúng.
 - **Có cái giá.** Dịch vụ giới hạn số lần gọi mỗi phút. Khi quá tải hoặc lỗi, Finora không hiện lời của AI mà dùng văn bản theo quy tắc, và khóa ký nếu là đề xuất chuyển tiền.

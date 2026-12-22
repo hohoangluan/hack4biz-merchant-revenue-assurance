@@ -404,21 +404,22 @@
   function compared(checks, target) {
     if (!checks) return '';
     const row = (title, ok, words) => `<dt>${title}</dt><dd${ok ? '' : ' class="ac-unsure"'}><span>${words}</span></dd>`;
-    const { placed, booked, days, payer, rivals, clock, recheck } = checks;
+    const { placed, booked, days, name_check: name, rivals, clock, recheck } = checks;
     const mine = clock?.bills.find((bill) => bill.payment === target);
     const time = !placed.length ? '' : mine ? row('Thời gian', true, `In bill lúc ${text(placed[0].slice(11, 16))}, tiền về sau ${mine.minutes} phút`) : row('Thời gian', days <= 5, `Đặt ${date(placed[0])} ${text(placed[0].slice(11, 16))}, tiền về ${date(booked.at(-1))}${
       days > 5 ? `. Sau ${days} ngày, lâu hơn thường lệ` : ''}`);
     const people = { same: [true, 'Tên người chuyển trùng người mua'], partner: [true, 'Đúng đối tác đã thu tiền của đơn'],
-      other: [false, 'Tên người chuyển khác người mua. Hỏi lại nếu chưa chắc'], unnamed: [false, 'Sao kê không ghi tên người chuyển'] }[payer];
+      other: [false, 'Tên người chuyển khác người mua. Hỏi lại nếu chưa chắc'], unnamed: [false, 'Sao kê không ghi tên người chuyển'] }[name];
+    const payer = people ? row('Người trả', ...people) : '';
     const why = { before_bill: () => 'in sau khi tiền đã về', fits: (bill) => `cũng hợp giờ, đã chờ ${bill.minutes} phút`,
       slower_than_ever: (bill) => `đã chờ ${bill.minutes} phút, chậm hơn mọi lần khách từng trả ở đây (${clock.pace.payments} lần, chậm nhất ${clock.pace.slowest} phút)` };
     const others = mine ? clock.bills.filter((bill) => bill !== mine) : [];
     const rerun = !recheck ? '' : recheck.status !== 'closes' ? row('Đối soát lại', false, 'Chưa chạy lại được vì thiếu điều khoản hợp đồng')
       : row('Đối soát lại', true, `${recheck.orders.length > 1 ? `Cả ${recheck.orders.length} đơn nhận` : 'Đơn nhận'} đủ tiền, đơn khác không đổi${
         recheck.others_close ? `. Còn ${recheck.others_close} cách khác cũng đủ tiền, nên phải xem căn cứ bên trên` : ''}`);
-    if (others.length) return time + row('Người trả', ...people) + row('Đơn khác', others.every((bill) => bill.fit !== 'fits'),
+    if (others.length) return time + payer + row('Đơn khác', others.every((bill) => bill.fit !== 'fits'),
       others.map((bill) => `${refLink(bill.order)} ${why[bill.fit](bill)}`).join('<br>')) + rerun;
-    return time + row('Người trả', ...people) + row('Đơn khác', !rivals.length, rivals.length
+    return time + payer + row('Đơn khác', !rivals.length, rivals.length
       ? `${rivals.length} đơn khác cùng số tiền còn chờ: ${rivals.map((ref) => refLink(ref)).join(' ')}` : 'Không còn đơn nào khác cùng số tiền') + rerun;
   }
 
@@ -426,12 +427,14 @@
   function allocations(report) {
     const groups = report?.trace?.proposed_links || [];
     if (!groups.length) return '';
+    const paid = (item) => item.target.startsWith('payments:');
     const refsOf = (rows) => [...new Set(rows)].map((ref) => `<span>${refLink(ref)}</span>`).join('');
     return groups.map((group) => `<div class="ac-match"><h5>Đề xuất ghép tiền ${chip('Chờ kế toán xác nhận')}</h5>
       <dl><dt>Tiền vào</dt><dd>${refsOf(group.links.map((item) => item.source))}</dd>
-        <dt>Trả cho</dt><dd>${refsOf(group.links.map((item) => item.order))}</dd>
+        <dt>Trả cho</dt><dd>${refsOf(group.links.filter(paid).map((item) => item.order))}</dd>
+        ${group.links.every(paid) ? '' : `<dt>Trừ của</dt><dd>${refsOf(group.links.filter((item) => !paid(item)).map((item) => item.order))}</dd>`}
         <dt>Số tiền</dt><dd><b class="num">${money(group.total_vnd)}</b> <span class="ac-muted">hai bên bằng nhau${group.after_fee ? ' sau phí của đối tác' : ''}${group.taken_off_vnd ? `, đã trừ ${money(group.taken_off_vnd)} hoàn tiền hoặc cước hàng trả` : ''}</span></dd>
-        ${group.support.length ? `<dt>Lời ghi</dt><dd class="ac-quotes">${group.support.map((item) => `<span>“${text(item.quote)}” ${refLink(item.ref)}</span>`).join('')}</dd>` : ''}${compared(group.checks, group.links[0].target)}</dl>
+        ${group.support.length ? `<dt>Lời ghi</dt><dd class="ac-quotes">${group.support.map((item) => `<span>“${text(item.quote)}” ${refLink(item.ref)}</span>`).join('')}</dd>` : ''}${compared(group.checks, group.links.find(paid)?.target)}</dl>
       <p class="ac-muted">Số dư và sổ chưa thay đổi.</p></div>`).join('');
   }
 

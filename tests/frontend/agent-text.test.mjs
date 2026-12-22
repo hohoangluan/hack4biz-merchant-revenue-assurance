@@ -67,7 +67,7 @@ test('a checked allocation waits for the accountant, and names appear only in th
     links:[{source:'bank_statement:B1',target:'payments:P1',order:'sales_orders:O1'},
       {source:'bank_statement:B1',target:'payments:P2',order:'sales_orders:O2'}],
     support:[{ref:'bank_statement:B1',quote:'tt 2 don <b>'}],
-    checks:{placed:['2026-09-08T10:20:00+07:00'],booked:['2026-09-17'],days:9,payer:'other',rivals:['sales_orders:O3']}}]};
+    checks:{placed:['2026-09-08T10:20:00+07:00'],booked:['2026-09-17'],days:9,name_check:'other',rivals:['sales_orders:O3']}}]};
   const report = {source:'ai',trace,explanation:{accountant:'Người A trả hai đơn.'},claims:[],
     questions_for_accountant:[],missing_data:[]};
   const data = {case:{case_key:'CASE-A',release_id:'R',money_state:'unknown'},status:'open',approvals:[],evidence:{},
@@ -80,6 +80,13 @@ test('a checked allocation waits for the accountant, and names appear only in th
   assert.match(html,/Đặt 08\/09\/2026 10:20, tiền về 17\/09\/2026\. Sau 9 ngày/);
   assert.match(html,/Tên người chuyển khác người mua[\s\S]*1 đơn khác cùng số tiền còn chờ[\s\S]*sales_orders:O3/);
   assert.match(html,/Người A: Lan &lt;i&gt;/);
+  trace.proposed_links[0].checks.name_check = '[redacted]';
+  const older = finora.views.accountantCase.render(data,'proof');
+  assert.match(older,/1 đơn khác cùng số tiền còn chờ/);
+  assert.doesNotMatch(older,/Người trả/);
+  assert.doesNotMatch(older,/Trừ của/);
+  trace.proposed_links[0].links[1].target = 'cod_shipments:S2';
+  assert.match(finora.views.accountantCase.render(data,'proof'),/Trả cho<\/dt>(?:(?!O2)[\s\S])*Trừ của<\/dt><dd>[\s\S]*sales_orders:O2/);
   const blocked = {...data,people:[],report:{...report,source:'fallback'}};
   assert.doesNotMatch(finora.views.accountantCase.render(blocked,'proof'),/Đề xuất ghép tiền|là ai/);
 });
@@ -105,7 +112,7 @@ test('a match by the clock says why each other bill was ruled out', () => {
   const bill = (id, minutes, fit) => ({payment:`payments:${id}`,order:`sales_orders:O${id}`,minutes,fit});
   const trace = {decision_review:{verdict:'pass',blocking:false},proposed_links:[{total_vnd:85000,status:'needs_accountant',
     links:[{source:'bank_statement:B1',target:'payments:1',order:'sales_orders:O1'}],support:[],
-    checks:{placed:['2026-10-06T18:44:00+07:00'],booked:['2026-10-06'],days:0,payer:'other',rivals:['sales_orders:O2'],
+    checks:{placed:['2026-10-06T18:44:00+07:00'],booked:['2026-10-06'],days:0,name_check:'other',rivals:['sales_orders:O2'],
       clock:{settled:'payments:1',basis:'shop_pace',pace:{payments:24,slowest:9},
         bills:[bill('1',3,'fits'),bill('2',47,'slower_than_ever'),bill('3',-20,'before_bill')]},
       recheck:{status:'closes',problems:[],orders:[{order:'sales_orders:O1'}],touched:[],others_tried:2,others_close:2}}}]};
