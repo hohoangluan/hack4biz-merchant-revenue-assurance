@@ -111,9 +111,17 @@ def test_a_refund_is_taken_off_once_and_only_by_the_partner_that_paid_the_sale(s
 
 def test_reasoning_that_looks_personal_is_left_out_of_the_review():
     def claim(statement):
-        return SimpleNamespace(statement=statement, ref='bank_statement:B1', field='source_text', value='tt don 5102', stance='supporting')
+        return SimpleNamespace(statement=statement, ref='bank_statement:B1', field='source_text', value='tt don 5102',
+                               relation='mentions', stance='supporting')
     report = SimpleNamespace(claims=[claim('Nội dung ghi mã đơn 5102.'), claim('Khách gọi từ số 0912345678.')])
     assert [row['statement'] for row in _reasons(report, set())] == ['Nội dung ghi mã đơn 5102.']
+
+
+def test_the_reviewer_reads_a_deadline_as_a_deadline_and_not_as_the_delivery_time():
+    late = SimpleNamespace(statement='Đơn giao trước hạn.', ref='sales_orders:O1', field='delivered_at', relation='before',
+                           value='2026-09-25T10:51:44+07:00', stance='supporting')
+    row, = _reasons(SimpleNamespace(claims=[late]), set())
+    assert (row['field'], row['relation'], row['value']) == ('delivered_at', 'before', '2026-09-25T10:51:44+07:00')
 
 
 def accepted(scope, case):

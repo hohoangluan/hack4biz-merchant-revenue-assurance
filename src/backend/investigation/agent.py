@@ -52,7 +52,9 @@ def _first_reads(tools, *, wording: bool):
 
 def _reasons(report, known) -> list[dict]:
     """The claims behind the conclusion. One that looks personal is left out, so it cannot stop the whole review."""
-    rows = [dict(statement=c.statement, record=c.ref, field=c.field, quoted_value=c.value, stance=c.stance) for c in report.claims]
+    # The relation travels with the value: "delivered before 10:51" without "before" reads as a wrong delivery time.
+    rows = [dict(statement=c.statement, record=c.ref, field=c.field, relation=c.relation, value=c.value, stance=c.stance)
+            for c in report.claims]
     return [row for row in rows if REDACTED not in json.dumps(mask_pii(row, known_values=known, authored='guard'), ensure_ascii=False)]
 
 
