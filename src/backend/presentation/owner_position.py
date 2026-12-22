@@ -2,7 +2,7 @@
 from collections import defaultdict
 from datetime import timedelta
 
-from backend.contracts.cases import cause_status
+from backend.contracts.cases import cause_status, contested_refs
 from backend.financial_intelligence.matching import CAPTURE_OK
 from backend.financial_intelligence.model import Dim
 from backend.financial_intelligence.owner_metrics import dashboard_amounts
@@ -59,12 +59,12 @@ def _open_impacts(release, outcomes):
     impacts = {item.impact_key: item for item in release.impact_items
                if item.merchant_id == mid and item.dimension in KINDS and item.certainty == 'record_backed'
                and item.amount_vnd and item.amount_vnd > 0}
-    competing = {task.target for task in release.verification_tasks if len(task.candidates) > 1}
+    contested = contested_refs(release)
     for finding in release.findings:
         order = orders.get(finding.scope_id)
         if (finding.scope_type != 'order' or finding.merchant_id != mid or not order
                 or finding.verification_status != 'record_backed'
-                or cause_status(finding, f'sales_orders:{order.order_id}' in competing) != 'verified'):
+                or cause_status(finding, contested) != 'verified'):
             continue
         for key in finding.impact_keys:
             impact, obligation = impacts.get(key), obligations.get(key)

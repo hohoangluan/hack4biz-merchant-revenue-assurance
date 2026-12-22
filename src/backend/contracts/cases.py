@@ -13,15 +13,27 @@ from .trace import case_trace, trace_orders
 BOOKS_CODES = frozenset({
     'FEE_NOT_ACCRUED', 'STALE_FEE_SCHEDULE', 'COMMISSION_NOT_ACCRUED', 'WITHHOLDING_NOT_ACCRUED',
     'PLATFORM_SUBSIDY_MISSING', 'REFUND_NOT_SYNCED', 'ORDER_MAPPING_ERROR', 'TRANSFER_UNMATCHED',
+    'ENG_BOOKS_MISMATCH',
 })
 
 
-def cause_status(finding: Finding | None, competing: Collection[object] | bool) -> CauseStatus:
+def contested_refs(release: FinancialStateRelease) -> frozenset[str]:
+    """Records with several possible matches. A finding that rests on one of them is not proven (R13).
+
+    Other tasks also list several records, but those records are not rivals for the same match.
+    """
+    return frozenset(ref for task in release.verification_tasks
+                     if task.kind == 'ambiguous_match' and len(task.candidates) > 1
+                     for ref in (task.target, *task.candidates))
+
+
+def cause_status(finding: Finding | None, contested: Collection[str]) -> CauseStatus:
     """Read predicate certainty without treating amount assumptions as causes."""
     if finding is None or finding.code in {'NONE', 'ENG_COVERAGE_UNKNOWN', 'ENG_UNEXPLAINED_RESIDUAL'}:
         return 'unknown'
-    if (competing or not finding.evidence or finding.verification_status not in {'record_backed', 'verified'}
-            or finding.details.get('predicate_assumed') or any(
+    refs = {f'sales_orders:{finding.scope_id}', *finding.evidence}
+    if (not finding.evidence or not refs.isdisjoint(contested)
+            or finding.verification_status not in {'record_backed', 'verified'} or finding.details.get('predicate_assumed') or any(
                 assumption.startswith(('predicate:', 'cause:')) for assumption in finding.assumptions)):
         return 'suspected'
     return 'verified'
@@ -49,7 +61,7 @@ def case_refs(release: FinancialStateRelease, ctx: EvaluationContext | None = No
     findings = {item.finding_key: item for item in release.findings}
     obligations = {item.obligation_id: item for item in release.obligations}
     impacts = {item.impact_key: item for item in release.impact_items}
-    competing = {task.target for task in release.verification_tasks if len(task.candidates) > 1}
+    contested = contested_refs(release)
     groups: dict[str, list[Finding]] = defaultdict(list)
     orders = {state.order_id: state for state in release.orders}
     traces = trace_orders(ctx, release) if ctx else {}
@@ -88,12 +100,13 @@ def case_refs(release: FinancialStateRelease, ctx: EvaluationContext | None = No
             amount = state.transit_vnd
         elif state.customer_refund_gross_vnd:
             amount = state.customer_refund_gross_vnd
+        elif primary and primary.code == 'ENG_AMBIGUOUS_MATCH':
+            amount = primary.details.get('payable_vnd')  # Still receivable from this order, not a proven loss.
         else:
             amount = abs(state.open_exposure_vnd) if state.open_exposure_vnd is not None else None
         order_ids = [key] if state else sorted({item.scope_id for item in matches})
         step = next((step.step for oid in order_ids for step in traces.get(oid, ()) if step.status == 'diverged'), None)
-        group_status = [cause_status(item, f'sales_orders:{item.scope_id}' in competing)
-                        for item in (ranked[:1] if state else ranked)]
+        group_status = [cause_status(item, contested) for item in (ranked[:1] if state else ranked)]
         status = ('unknown' if not group_status or 'unknown' in group_status else
                   'suspected' if 'suspected' in group_status else 'verified')
         result.append(CaseRef(key, release.merchant_id, release.release_id, sorted(item.finding_key for item in relevant),
@@ -103,4 +116,4 @@ def case_refs(release: FinancialStateRelease, ctx: EvaluationContext | None = No
     return result
 
 
-__all__ = ['BOOKS_CODES', 'case_refs', 'case_trace', 'cause_status']
+__all__ = ['BOOKS_CODES', 'case_refs', 'case_trace', 'cause_status', 'contested_refs']

@@ -4,8 +4,6 @@ from backend.governance.consent import ConsentRequired, require_active
 from backend.shared_state.locking import merchant_lock
 from backend.governance.audit import record_audit
 from backend.knowledge.bank_credits import classify_credit
-from backend.prevention.advice import advise
-from backend.orchestrator.strategy import strategy_version
 from backend.presentation import owner
 from backend.shared_state.errors import VersionConflict
 
@@ -66,16 +64,11 @@ def routes(api):
                 raise HttpError(400, 'invalid expected version')
             try:
                 if operation == 'context':
-                    result = api.workflow.change_context(ctx, release, principal, expected, body.get('answers'))
-                    jobs = api.workflow.preparation
-                    if jobs.status(jobs.key(release))[0]:
-                        result['preparing'] = True
-                    return result
+                    return api.workflow.change_context(ctx, release, principal, expected, body.get('answers'))
                 return api.workflow.select_strategy(ctx, release, principal, expected, body.get('channel'),
                                                     body.get('decision'))
             except ValueError as exc:
                 raise HttpError(400, 'invalid strategy input') from exc
-        write.model_work = operation == 'context'
         return write
 
     def consent_read(match, query, body, principal):
@@ -93,7 +86,7 @@ def routes(api):
                 history.append(dict(purpose=name, actor=api.principal(actor).name if actor else None,
                                     action='revoke' if record['revoked_at'] else 'grant',
                                     at=record['revoked_at'] or record['granted_at']))
-        head = api.db.active_release(mid) if hasattr(api.db, 'active_release') else None
+        head = api.db.active_release(mid)
         return dict(merchant_id=mid, purposes=purposes, release_id=head['release_id'] if head else None,
                     history=sorted(history, key=lambda row: row['at'], reverse=True))
 
@@ -129,39 +122,15 @@ def routes(api):
                               shared=False, simulated=True)
                 require_active(store, mid, principal, purpose, version)
                 store.require_active_release(mid, rid)
-            except ConsentRequired as exc:
+            except (ConsentRequired, VersionConflict) as exc:
+                reason = 'no_consent' if isinstance(exc, ConsentRequired) else 'stale_version'
+                record_audit(store, mid, principal, 'consent_preview_refused', purpose,
+                             dict(version=version, release_id=rid, reason=reason))
+                if reason == 'stale_version':
+                    raise
                 raise HttpError(403, 'consent_required') from exc
             record_audit(store, mid, principal, 'consent_preview', purpose, dict(version=version, release_id=rid))
             return result
-
-    def advice(match, query, body, principal):
-        mid, = match
-        if principal is None or principal.roles.get(mid) != 'owner':
-            raise PermissionError('owner required')
-        require(principal, mid, 'read')
-        brief = body.get('brief', '')
-        expected = body.get('expected_version')
-        if (query or set(body) - {'brief', 'release_id', 'expected_version'} or
-                not isinstance(brief, str) or len(brief) > 4000 or type(expected) is not int or
-                not isinstance(body.get('release_id'), str)):
-            raise HttpError(400, 'invalid owner brief')
-
-        def snapshot():
-            ctx, release = api.binding(mid)
-            if release.release_id != body['release_id'] or strategy_version(store, mid) != expected:
-                raise VersionConflict('owner context changed')
-            return ctx, release
-
-        with api._lock:
-            ctx, release = snapshot()
-        result = advise(store, ctx, release, api.workflow.llm, brief.strip(), expected_version=expected)
-        with api._lock:
-            snapshot()
-            record_audit(store, mid, principal, 'owner_advice_requested', release.release_id,
-                         dict(source=result['source'], plan_count=len(result['plans']), advisory_only=True))
-        return dict(result, version=expected)
-
-    advice.snapshot_read = True
 
     def credit_source(match, query, body, principal):
         mid, statement_id = match
@@ -188,7 +157,6 @@ def routes(api):
     return [('GET', '/api/owner/dashboard', dashboard_or_inbox('dashboard')),
             ('GET', '/api/owner/approvals', dashboard_or_inbox('inbox')),
             ('GET', f'{prefix}/owner-history', history),
-            ('POST', f'{prefix}/owner-advice', advice),
             ('POST', f'{prefix}/bank-credits/([^/]+)/source', credit_source),
             ('POST', f'{prefix}/cases/([^/]+)/approvals/step-2', step_two),
             ('POST', f'{prefix}/context', strategy('context')),

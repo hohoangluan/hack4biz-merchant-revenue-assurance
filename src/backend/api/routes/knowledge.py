@@ -56,7 +56,7 @@ def routes(api: FinoraApi) -> list[Route]:
         rows = list_items(store, mid, _cutoff(query), status=status, tier=tier, degraded=degraded)
         return {"items": [knowledge_view(item, names) for item in rows
                           if role in {"owner", "accountant"} or item["usable_as_context"]],
-                "degraded": degraded}
+                "degraded": degraded, "ai_record": knowledge.ai_record(store, mid)}
 
     def decision(match, query, body, principal) -> dict:
         mid, item_id, command = match

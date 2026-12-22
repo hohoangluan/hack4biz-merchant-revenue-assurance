@@ -3,13 +3,14 @@ from datetime import datetime
 from pathlib import Path
 
 from backend.agents.llm import ai_mode
+from backend.channel_review.api import recommend
+from backend.channel_review.owner import apply_owner_context, validate_owner_context
 from backend.governance import consent
 from backend.governance.authz import require
 from backend.investigation.api import REPORT_KIND, get_report, run_investigation
-from backend.investigation.human import DISPOSITION_KIND
+from backend.investigation.human import DISPOSITION_KIND, finding_basis, record_disposition
+from backend.investigation.lesson import teach
 from backend.knowledge import api as knowledge
-from backend.prevention.api import recommend
-from backend.prevention.owner import apply_owner_context, recommendation_options, validate_owner_context
 from backend.recovery.api import propose, revise
 from backend.resolution import api as resolution
 from backend.shared_state.errors import VersionConflict
@@ -18,7 +19,6 @@ from backend.shared_state.zones import ZoneStore
 
 
 from .events import EVENTS
-from .preparation import Preparation
 from .progress import Progress
 from .strategy import strategy_version
 
@@ -36,7 +36,6 @@ class Orchestrator:
         self.cases = demo_cases() if demo else {}
         self.degraded = {}
         self.progress = Progress()
-        self.preparation = Preparation(self)
         self._projected = {}
 
     def seed_pending(self, roles):
@@ -77,14 +76,11 @@ class Orchestrator:
                 self.degraded[mid].add('knowledge')
             resolution.evaluate_outcomes(store, release, ctx=ctx)
             self.ensure_cases(release)
-            cases = resolution.queue(store, mid)
+            cases = [row for row in resolution.queue(store, mid) if not row.get('check_and_close')]
         configured = self.cases.get(mid, ())
         priorities = [row['case_ref']['case_key'] for row in cases[:1]]
         active = {row['case_ref']['case_key']: row for row in cases}
         keys = [key for key in dict.fromkeys((*configured, *priorities)) if key in active]
-        # Prevention resolves its own recurring cohorts through C03 and C12.
-        # Recovery can prepare individual cases in parallel.
-        early = self.preparation.start(ctx, release) if ai_mode() == 'live' else None
         for key in keys:
             # The foreground may have completed this case since the worker started.
             try:
@@ -102,14 +98,7 @@ class Orchestrator:
                 store.require_active_release(mid, release.release_id)
                 continue
         self.drain(ctx, release)
-        try:
-            if early:
-                early.result()
-            else:
-                self.recommend(ctx, release)
-        except VersionConflict:
-            store.require_active_release(mid, release.release_id)
-            self.preparation.start(ctx, release).result()
+        self.recommend(ctx, release)
 
     def investigate(self, ctx, release, key, *, mode=None):
         with self.progress.operation(release, 'investigation', key) as job:
@@ -132,6 +121,14 @@ class Orchestrator:
             self.degraded.setdefault(mid, set()).add('investigation_ai')
         return report
 
+    def teach(self, ctx, release, key, principal, **lesson):
+        """Turn an accountant's solution into a tested lesson. Nothing is reused before a named confirmation."""
+        with self.progress.operation(release, 'investigation', key) as job:
+            result = teach(self.store, ctx, release, key, principal, self.llm, ctx.as_of, **lesson)
+            job['source'] = 'ai' if result.get('check') == 'solved' else 'fallback'
+        self.drain(ctx, release)
+        return result
+
     def propose(self, ctx, release, key, **kwargs):
         with self.progress.operation(release, 'case', key) as job:
             proposal = self._propose(ctx, release, key, **kwargs)
@@ -152,26 +149,17 @@ class Orchestrator:
             job['source'] = proposal.source
             return proposal
 
-    def recommend(self, ctx, release, *, retry=False, generation=None):
-        with self.progress.operation(release, 'channels', generation) as job:
-            from .prevention_evidence import collect, policy_reader
-            rows = recommend(self.store, ctx, release, self.llm, dataset=self.dataset, retry=retry, collect=collect,
-                             ask_policy=policy_reader(ctx, release))
-            mid = release.merchant_id
-            with merchant_lock(mid):
-                self.store.require_active_release(mid, release.release_id)
-                if generation and generation != self.preparation.key(release):
-                    raise VersionConflict('owner inputs changed during preparation')
-                flags = self.degraded.setdefault(mid, set())
-                all_reviewed = all(issue['source'] == 'ai' for row in rows
-                                   for issue in [row, *row.get('related_issues', ())])
-                if ai_mode() != 'off' and not all_reviewed:
-                    flags.add('prevention_ai')
-                else:
-                    flags.discard('prevention_ai')
-            if rows:
-                job['source'] = 'ai' if all_reviewed else 'fallback'
-            return rows
+    def dispose(self, ctx, release, case, principal, disposition, **review):
+        """Record the accountant's review and open or close the drafted plan with it, without a model call."""
+        with self.store.transaction(release.merchant_id):
+            record = record_disposition(self.store, principal, case.case_key, disposition, case=case,
+                                        basis=finding_basis(ctx, release, case), **review)
+            resolution.apply_disposition(self.store, release, case.case_key)
+        self.drain(ctx, release)
+        return record
+
+    def recommend(self, ctx, release):
+        return recommend(self.store, ctx, release, dataset=self.dataset)
 
     def decide_step_two(self, release, principal, key, proposal_id, version, decision, note, *, resolve_approver=None):
         record = resolution.decide_step_two(self.store, release, principal, key, proposal_id, version, decision, note,
@@ -191,9 +179,9 @@ class Orchestrator:
         require(principal, mid, 'select_strategy')
         with merchant_lock(mid):
             store.require_active_release(mid, release.release_id)
+            options = {row['channel']: row['valid_actions'] for row in self.recommend(ctx, release)}
             if expected != strategy_version(store, mid):
                 raise VersionConflict('recommendations changed')
-            options = recommendation_options(store, release)
             if answers is not None:
                 if not answers or set(answers) - options.keys():
                     raise ValueError('unknown channel')
@@ -226,29 +214,56 @@ class Orchestrator:
             self.drain(ctx, release)
             return dict(version=expected + 1, record=record)
 
+    def settle(self, ctx, release):
+        """Move every case to the active release in one commit. Repeating it on the same data writes nothing."""
+        mid, store, moved = release.merchant_id, self.store, []
+        with store.transaction(mid):
+            store.require_active_release(mid, release.release_id)
+            # A case can close on its old plan and reopen for a reversal in the same evidence.
+            for _ in range(3):
+                step = resolution.evaluate_outcomes(store, release, ctx=ctx)
+                if not step:
+                    break
+                moved += step
+            resolution.sync_cases(store, release)
+            if not self.settled(mid, release.release_id):
+                store.put('Z10', 'case_settlement', mid, 'current', {'release_id': release.release_id}, 'orchestrator')
+        return moved
+
+    def settled(self, mid, release_id):
+        """Whether every case has already been moved to this release."""
+        marker = self.store.get('Z10', 'case_settlement', mid, 'current')
+        return bool(marker and marker['release_id'] == release_id)
+
+    def pending_events(self, mid):
+        """Undelivered outbox events, oldest first."""
+        handled = {row['key'] for row in self.store.list('Z10', 'event_receipt', mid)}
+        return [event for event in self.store.outbox(mid) if event['event_id'] not in handled
+                and (route := EVENTS.get(event['event'])) and route.delivery == 'outbox']
+
+    def deliver(self, ctx, release, event):
+        """Run the consumer once."""
+        getattr(self, EVENTS[event['event']].handler)(ctx, release, event)
+        self.store.put('Z10', 'event_receipt', release.merchant_id, event['event_id'], {'event': event['event']},
+                       'orchestrator', 0)
+
+    @staticmethod
+    def optional(event):
+        """Business memory only: later events do not depend on it."""
+        return EVENTS[event['event']].consumers == ('C14',)
+
     def drain(self, ctx, release):
-        mid, store = release.merchant_id, self.store
+        mid = release.merchant_id
         with merchant_lock(mid):
             if ctx is not None:
-                store.require_active_release(mid, release.release_id)
-            handled = {row['key'] for row in store.list('Z10', 'event_receipt', mid)}
-            for event in store.outbox(mid):
-                name, event_id = event['event'], event['event_id']
-                route = EVENTS.get(name)
-                if not route or route.delivery != 'outbox' or event_id in handled:
-                    continue
+                self.store.require_active_release(mid, release.release_id)
+            for event in self.pending_events(mid):
                 try:
-                    self._route(ctx, release, event)
-                    store.put('Z10', 'event_receipt', mid, event_id, {'event': name}, 'orchestrator', 0)
+                    self.deliver(ctx, release, event)
                 except Exception:
-                    if route.consumers == ('C14',):
-                        self.degraded.setdefault(mid, set()).add('knowledge')
-                        continue
-                    raise
-
-    def _route(self, ctx, release, event):
-        route = EVENTS[event['event']]
-        return getattr(self, route.handler)(ctx, release, event)
+                    if not self.optional(event):
+                        raise
+                    self.degraded.setdefault(mid, set()).add('knowledge')
 
     def _bind_plan(self, ctx, release, event):
         if event['attributes']['release_id'] == release.release_id:
@@ -272,24 +287,23 @@ class Orchestrator:
 
     def _harvest_disposition(self, ctx, release, event):
         fields, mid = event['attributes'], release.merchant_id
-        if (fields['release_id'] != release.release_id or fields['role'] != 'accountant'
-                or (not fields['save_as_knowledge'] and fields['disposition'] != 'corrected')):
+        if fields['release_id'] != release.release_id or fields['role'] != 'accountant':
             return
         key = event['subject_refs'][0]
         disposition = self.store.get('Z4b', DISPOSITION_KIND, mid, key, fields['version'])
         if (not disposition or disposition['case_key'] != key or disposition['actor'] != fields['actor']
-                or disposition['release_id'] != release.release_id or disposition['disposition'] == 'rejected'):
+                or disposition['release_id'] != release.release_id):
             return
-        if disposition['disposition'] == 'corrected':
-            # A delayed event must not flag a report generated after the human correction.
-            reports = self.store.history('Z4a', REPORT_KIND, mid, key)
-            cutoff = datetime.fromisoformat(disposition['at'])
-            report = next((row['payload'] for row in reversed(reports)
-                           if datetime.fromisoformat(row['created_at']) <= cutoff
-                           and row['payload']['release_id'] == release.release_id), None)
-            if report:
-                knowledge.record_correction(self.store, mid, disposition, report['knowledge_used'])
-        if not fields['save_as_knowledge'] or not disposition['save_as_knowledge'] or not disposition['note']:
+        # A delayed event must not judge a report generated after the human review.
+        reports = self.store.history('Z4a', REPORT_KIND, mid, key)
+        cutoff = datetime.fromisoformat(disposition['at'])
+        report = next((row['payload'] for row in reversed(reports)
+                       if datetime.fromisoformat(row['created_at']) <= cutoff
+                       and row['payload']['release_id'] == release.release_id), None)
+        if report:
+            knowledge.record_review(self.store, mid, disposition, report)
+        if (disposition['disposition'] == 'rejected' or not fields['save_as_knowledge']
+                or not disposition['save_as_knowledge'] or not disposition['note']):
             return
         subject = knowledge.case_subject(ctx, release, key)
         if not subject:
@@ -310,10 +324,7 @@ class Orchestrator:
             merged = apply_owner_context(store, mid, fields['answers'])
             store.put('Z8', 'owner_context', mid, 'current', {**fields, 'answers': merged, 'event_id': event['event_id']},
                       'orchestrator', state['version'] if state else 0)
-        if ai_mode() == 'live':
-            self.preparation.start(ctx, release)
-        else:
-            self.recommend(ctx, release)
+        self.recommend(ctx, release)
 
     def _project_selection(self, ctx, release, event):
         store, mid = self.store, release.merchant_id

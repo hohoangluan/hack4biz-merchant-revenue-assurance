@@ -6,7 +6,7 @@ from zipfile import ZipFile
 
 from openpyxl import load_workbook
 
-from test_case_flow import call
+from test_case_flow import call, confirm
 from test_refund_receipts import MID, ORDER, baseline, refund_check, stack  # noqa: F401
 from backend.presentation.export_files import render_export
 
@@ -65,6 +65,7 @@ def test_signed_export_rechecks_both_signatures_and_preserves_approved_template(
     path, args = _case(stack)
     proposal = call(stack.url, path + '/propose', {})[1]['proposal']
     approve = f"/api/merchants/{MID}/proposals/{proposal['proposal_id']}/approve"
+    confirm(stack.url, path)
     _, draft = _case(stack)
     stale = path + '/export?' + urlencode(dict(draft, format='print'))
     assert call(stack.url, approve, dict(version=draft['version'], refund_verification=refund_check(args['release_id'])))[0] == 200

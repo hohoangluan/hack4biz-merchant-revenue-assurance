@@ -5,15 +5,11 @@ import { createOwnerFixture } from '../../src/frontend/public/js/data/mock-api/o
 import { dashboard } from '../../src/frontend/public/js/views/owner-dashboard.js';
 import { priority, schedule } from '../../src/frontend/public/js/views/owner-position.js';
 import { storeDetail, rankedStores, storeMix, shortfallMix } from '../../src/frontend/public/js/views/owner-stores.js';
-import { actionSteps } from '../../src/frontend/public/js/views/owner-ui.js';
-import { verifiedPlan, reviewedResponse } from '../../src/frontend/public/js/components/verified-plan.js';
+import { verifiedPlan } from '../../src/frontend/public/js/components/verified-plan.js';
 import { approvals } from '../../src/frontend/public/js/views/owner-approvals.js';
 import { prevention } from '../../src/frontend/public/js/views/owner-channels.js';
 import { consent } from '../../src/frontend/public/js/views/owner-consent.js';
 import { accessList, confirmAccess } from '../../src/frontend/public/js/views/owner-access.js';
-import {
-  projectRecommendations,
-} from '../../src/frontend/public/js/views/owner-projections.js';
 const mid = 'MCH-018',
   mock = () =>
     createOwnerApi({
@@ -132,27 +128,16 @@ test('source breakdown combines method and provider without counting a payment t
   }
 });
 
-test('only checked AI steps are eligible for the plan and rendered as text', () => {
+test('only a current rule-based plan is eligible, never a saved AI answer', () => {
   const focus = {method:'CARD',partner:'ONEPAY'};
-  const item = {source:'ai', channel:'WEB', focus_segment:focus, decision:'add',
-    plan_vi:{owner:'Unverified',accountant:'Unverified'},
+  const item = {source:'rules', rule_version:'v1', channel:'WEB', focus_segment:focus, decision:'add',
     verified_plan:{...focus, channel:'WEB', code:null, current_title:'Now',current:'Fact',
       current_effect:'Effect',comparison:'Change',tradeoff:'Cost',title:'Title', owner:'<img>', impact:'Impact',measure:'Measure'}};
   assert.equal(verifiedPlan({...item, stale:true}), null);
-  assert.equal(verifiedPlan({...item, source:'fallback'}), null);
+  for (const patch of [{source:'ai'},{source:'fallback'},{rule_version:''},{freshness:'needs_recheck'}])
+    assert.equal(verifiedPlan({...item, ...patch}), null);
   assert.equal(verifiedPlan({...item, verified_plan:null}), null);
-  const {html,copy} = actionSteps(verifiedPlan(item));
-  assert.match(html, /&lt;img&gt;/);
-  assert.doesNotMatch(html + copy, /Unverified/);
-});
-
-test('an owner advice reply requires a passing review for that agent', () => {
-  const receipt = {agent:'advice', mode:'enforce', verdict:'pass', blocking:false};
-  const check = patch => reviewedResponse({source:'ai',trace:{decision_review:{...receipt,...patch}}},'advice');
-  assert.ok(check({}));
-  for (const patch of [{agent:'improvement'},{mode:'audit'},{error:'timeout'},{blocking:true},{verdict:'block'}])
-    assert.equal(check(patch),false);
-  assert.equal(reviewedResponse({source:'ai'},'advice'),false);
+  assert.equal(verifiedPlan(item).owner, '<img>');
 });
 
 test('dashboard period and merchant scope change actual totals, cohorts and decisions', async () => {
@@ -230,6 +215,7 @@ test('second signature binds proposal and exact revision; rejection needs a note
       note: '',
     };
   assert.match(approvals(list, 0), /MÔ PHỎNG/);
+  assert.match(approvals(list, 0), /Nguyễn Thu Mai<\/strong>\s*<small>Xác nhận nguyên nhân · 09:05/);
   await assert.rejects(api.approve(mid, item.case_key, args), status(400));
   await assert.rejects(
     api.approve(mid, item.case_key, { ...args, decision: 'approve', proposal_version: 0 }),
@@ -355,9 +341,6 @@ test('live adapter sends identity and body without hiding errors behind fixtures
   await assert.rejects(api.consent(mid), status(403));
   assert.equal(api.previewFor('consent', mid), false);
   await assert.rejects(api.setConsent(mid, body), status(404));
-});
-test('owner recommendations compatibility preserves read-only state', () => {
-  assert.deepEqual(projectRecommendations({ recommendations: [] }), { version: null, items: [] });
 });
 test('templates escape untrusted copy and do not represent unknown money as zero', () => {
   const data = createOwnerFixture()('/api/owner/dashboard?period=28d');

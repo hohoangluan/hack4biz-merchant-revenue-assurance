@@ -14,7 +14,7 @@ from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-from backend.policy_agent.second_reader import FILES, MODEL, REVISION, available, model_dir
+from backend.policy_intake.second_reader import FILES, MODEL, REVISION, available, model_dir
 
 
 def main():

@@ -78,6 +78,7 @@ class MatchIndex:
     refunds_by_order: dict[str, list[Record]] = field(default_factory=lambda: defaultdict(list))
     shipments_by_order: dict[str, list[Record]] = field(default_factory=lambda: defaultdict(list))
     ar_by_order: dict[str, Record] = field(default_factory=dict)
+    journal_by_order: dict[str, list[Record]] = field(default_factory=lambda: defaultdict(list))
     cash_days: dict[date, Record] = field(default_factory=dict)
     links: list[Link] = field(default_factory=list)
     allocations: list[Allocation] = field(default_factory=list)
@@ -256,9 +257,7 @@ def build_index(snapshot: NormalizedDataSnapshot, contracted_providers: frozense
     for s in sorted(ix.settlements.values(), key=lambda x: x.key):
         ref = s.get("bank_reference")
         hits = sorted(e2e.get(ref, ()), key=lambda b: (b.get("booking_date") or date.min, b.key))
-        if hits and (len(headers[ref]) != 1 or any(
-                b.get("account_no") and s.get("bank_account_no") and b.get("account_no") != s.get("bank_account_no")
-                for b in hits)):
+        if hits and payout_conflict(s, hits, len(headers[ref])):
             ix.ambiguous_settlements.add(s.key)
             ix.ambiguities.append(Ambiguity("ambiguous_match", f"settlements:{s.key}",
                                             "bank reference shared by batches or conflicting account",
@@ -272,8 +271,7 @@ def build_index(snapshot: NormalizedDataSnapshot, contracted_providers: frozense
         lines, header, bank_total = ix.settlement_amounts(s.key)
         if not ref and lines == header == 0 and s.get("status") == "paid":
             ix.netted_settlements.add(s.key)
-        if (header is not None and ((lines is not None and lines != header)
-                                    or (bank_total is not None and bank_total != header))):
+        if batch_gaps(lines, header, bank_total):
             ix.unbalanced_settlements.add(s.key)
 
     _classify_bank(ix, contracted_providers)
@@ -288,6 +286,9 @@ def build_index(snapshot: NormalizedDataSnapshot, contracted_providers: frozense
     for a in snapshot.records("ar_subledger"):
         if _mine(a, mid) and a.get("order_id") in orders:
             ix.ar_by_order[a.get("order_id")] = a
+    for line in snapshot.records("gl_journal"):
+        if _mine(line, mid) and line.get("order_id") in orders:
+            ix.journal_by_order[line.get("order_id")].append(line)
     for c in snapshot.records("cash_drawer_daily"):
         if _mine(c, mid):
             ix.cash_days[c.get("business_date")] = c
@@ -326,45 +327,113 @@ def _classify_bank(ix: MatchIndex, contracted_providers: frozenset[str]) -> None
         ix.bank_class[b.key] = BankLineClass(r(b), label, basis, rule, amt, sales)
 
 
-def _match_transfers(ix: MatchIndex, config: EngineConfig) -> None:
-    """Incoming credits -> pending TRANSFER payments by hard constraints; payer name discriminates."""
-    credits = [ix.bank_lines[k] for k, c in ix.bank_class.items() if c.label == "customer_transfer"]
-    pays = [p for p in ix.payments.values()
-            if p.get("method_code") == "TRANSFER" and p.get("status") not in CAPTURE_OK
-            and not ix.lines_by_payment.get(p.key) and p.get("amount_vnd")]
-    win = timedelta(days=config.transfer_window_days)
+# ---------------------------------------------------------------------- R04, shared with the investigation trial
+@dataclass(frozen=True)
+class TransferMatch:
+    credit: Record
+    payment: Record | None                    # set only when the pair is unique in both directions
+    contested: Record | None = None           # the side that has several candidates
+    candidates: tuple[Record, ...] = ()
+    named: bool = False                       # payer name equal; it can only narrow existing candidates
 
-    def ok(b: Record, p: Record) -> bool:
-        start = p.get("initiated_at").date()
-        return b.get("amount_vnd") == p.get("amount_vnd") and start <= b.get("booking_date") <= start + win
 
-    def name_ok(b: Record, p: Record) -> bool:
-        return bool(norm_name(b.get("counterparty"))) and norm_name(b.get("counterparty")) == norm_name(p.get("payer_name"))
+def transfer_credits(ix: MatchIndex) -> list[Record]:
+    return [ix.bank_lines[k] for k, c in ix.bank_class.items() if c.label == "customer_transfer"]
 
-    cand_b = {b.key: [p for p in pays if ok(b, p)] for b in credits}
-    cand_p = {p.key: [b for b in credits if ok(b, p)] for p in pays}
+
+def transfer_block(ix: MatchIndex, p: Record) -> str | None:
+    """Why a payment cannot take a direct bank credit; None while the transfer is still open."""
+    if p.get("method_code") != "TRANSFER":
+        return "not_direct_transfer"
+    if p.get("status") in CAPTURE_OK:
+        return "payment_captured"
+    if ix.lines_by_payment.get(p.key):
+        return "settled_by_partner"
+    return None if p.get("amount_vnd") else "no_amount"
+
+
+def open_transfers(ix: MatchIndex) -> list[Record]:
+    return [p for p in ix.payments.values() if transfer_block(ix, p) is None]
+
+
+def transfer_gaps(b: Record, p: Record, window_days: int) -> tuple[str, ...]:
+    """R04 constraints this credit fails for this transfer. Tolerance is 0 VND, the window is D..D+window_days."""
+    start = p.get("initiated_at").date()
+    return (*(() if b.get("amount_vnd") == p.get("amount_vnd") else ("amount_differs",)),
+            *(() if start <= b.get("booking_date") <= start + timedelta(days=window_days) else ("outside_window",)))
+
+
+def _same_payer(b: Record, p: Record) -> bool:
+    return bool(norm_name(b.get("counterparty"))) and norm_name(b.get("counterparty")) == norm_name(p.get("payer_name"))
+
+
+# What banks print when they do not know the sender. It names nobody, so it contradicts nobody.
+_NO_NAME = frozenset("chuyen khoan tien ck ct khach hang le vang lai thanh toan tt napas ibft".split())
+
+
+def _other_payer(b: Record, p: Record) -> bool:
+    """Both sides name somebody and the names differ. The amount alone must not book one person's money to another."""
+    sender = set(norm_name(b.get("counterparty")).casefold().split()) - _NO_NAME
+    return bool(sender and norm_name(p.get("payer_name"))) and not _same_payer(b, p)
+
+
+def resolve_transfers(credits: list[Record], pays: list[Record], window_days: int) -> list[TransferMatch]:
+    """Decide every credit that has a candidate: matched one-to-one, or contested and left unallocated."""
+    by_credit, by_payment = defaultdict(list), defaultdict(list)
+    for b in credits:
+        for p in pays:
+            if not transfer_gaps(b, p, window_days):
+                by_credit[b.key].append(p)
+                by_payment[p.key].append(b)
+    out = []
     for b in sorted(credits, key=lambda x: x.key):
-        cs = cand_b[b.key]
-        if len(cs) > 1:
-            cs = [p for p in cs if name_ok(b, p)]
+        found = by_credit.get(b.key)
+        if not found:
+            continue
+        cs = [p for p in found if _same_payer(b, p)] if len(found) > 1 else [p for p in found if not _other_payer(b, p)]
         if len(cs) != 1:
-            if cand_b[b.key]:
-                ix.ambiguities.append(Ambiguity("ambiguous_match", f"bank_statement:{b.key}",
-                                                "amount+date window match several payments",
-                                                tuple(f"payments:{p.key}" for p in cand_b[b.key])))
+            out.append(TransferMatch(b, None, b, tuple(found)))
             continue
         p = cs[0]
-        back = cand_p[p.key]
+        back = by_payment[p.key]
         if len(back) > 1:
-            back = [x for x in back if name_ok(x, p)]
+            back = [x for x in back if _same_payer(x, p)]
         if len(back) != 1 or back[0].key != b.key:
-            ix.ambiguities.append(Ambiguity("ambiguous_match", f"payments:{p.key}",
-                                            "several credits satisfy the payment constraints",
-                                            tuple(f"bank_statement:{x.key}" for x in cand_p[p.key])))
+            out.append(TransferMatch(b, None, p, tuple(by_payment[p.key])))
+            continue
+        out.append(TransferMatch(b, p, named=_same_payer(b, p)))
+    return out
+
+
+def payout_conflict(settlement: Record, credits: list[Record], headers_sharing_ref: int) -> str | None:
+    """Why credits carrying a batch reference still cannot be tied to that batch."""
+    if headers_sharing_ref != 1:
+        return "reference_shared"
+    account = settlement.get("bank_account_no")
+    return "wrong_account" if account and any(b.get("account_no") and b.get("account_no") != account
+                                              for b in credits) else None
+
+
+def batch_gaps(lines: int | None, header: int | None, bank: int | None) -> dict[str, int]:
+    """Signed differences against the batch header; both totals must agree exactly."""
+    return {} if header is None else {name: total - header for name, total in (("lines", lines), ("bank", bank))
+                                      if total is not None and total != header}
+
+
+def _match_transfers(ix: MatchIndex, config: EngineConfig) -> None:
+    """Incoming credits -> pending TRANSFER payments by hard constraints; payer name discriminates."""
+    for m in resolve_transfers(transfer_credits(ix), open_transfers(ix), config.transfer_window_days):
+        b, p = m.credit, m.payment
+        if p is None:
+            found, reason = (("payments", "amount+date window match several payments" if len(m.candidates) > 1 else
+                              "amount and date fit one payment, but the payer name differs") if m.contested is b else
+                             ("bank_statement", "several credits satisfy the payment constraints"))
+            ix.ambiguities.append(Ambiguity("ambiguous_match", str(r(m.contested)), reason,
+                                            tuple(f"{found}:{x.key}" for x in m.candidates)))
             continue
         oid = ix.pay_order.get(p.key)
         ix.bank_payment[b.key] = p.key
-        basis = "amount=payment, booking within window" + (", payer name equal" if name_ok(b, p) else "")
+        basis = "amount=payment, booking within window" + (", payer name equal" if m.named else "")
         ix.links.append(Link("bank->payment", r(b), r(p), basis, "MT-TRF-01"))
         if oid:
             ix.bank_order[b.key] = oid

@@ -20,6 +20,9 @@ def verification_message(checks) -> str | None:
         return 'Vui lòng cung cấp biên bản bàn giao và giờ hẹn tương ứng để kiểm tra khoản phạt.'
     if 'check_late_exception' in checks:
         return 'Hạn phản hồi đã qua. Vui lòng xác nhận có thể tiếp nhận hồ sơ theo ngoại lệ nào.'
+    if 'verify_claim_deadline' in checks:
+        return ('Chưa rõ hạn khiếu nại của khoản khấu trừ này. Vui lòng xác nhận hạn tiếp nhận, mốc bắt đầu tính hạn '
+                'và chứng từ cần nộp.')
     return None
 
 
@@ -51,7 +54,7 @@ def render(context: RecoveryContext, option: Option, known_pii: Iterable[str]) -
                      f'Bên phụ trách: {party}.' if party else '',
                      f'Chứng từ tham chiếu: {", ".join(option.evidence_refs)}.' if option.evidence_refs else '',
                      f'{request} Đây là bản nháp, chưa được gửi.'] if item)
-    return mask_pii(dict(subject=subject, recipient=party or 'merchant_finance',
+    return mask_pii(dict(subject=subject, partner=party or 'merchant_finance',
                          channel=option.contact or 'Chưa có kênh liên hệ trong dữ liệu thử nghiệm', body=body),
                     known_values=known_pii)
 

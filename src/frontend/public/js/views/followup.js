@@ -19,7 +19,7 @@
   };
   const books = { consistent: 'Sổ khớp', mismatch: 'Lệch sổ', pending_expected: 'Sổ chờ tiền', unknown: 'Chưa rõ sổ' };
   const statuses = {
-    open: 'Đang mở', proposed: 'Có bản nháp', awaiting_approval: 'Chờ duyệt', approved: 'Đã duyệt phương án',
+    open: 'Đang mở', proposed: 'Có bản nháp', awaiting_confirmation: 'Chờ xác nhận nguyên nhân', awaiting_approval: 'Chờ duyệt', approved: 'Đã duyệt phương án',
     rejected: 'Cần sửa', reopened: 'Mở lại', watching: 'Đang theo dõi', handed_off: 'Đã bàn giao',
     sent_simulated: 'Đã gửi mô phỏng', awaiting_response: 'Chờ phản hồi', resolved: 'Đã đóng', no_action: 'Không xử lý',
   };

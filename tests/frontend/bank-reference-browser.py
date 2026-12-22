@@ -18,11 +18,12 @@ def check_opportunity(board, mid):
     current = board.locator('.rb-main')
     solution = board.locator('.rb-improve')
     expect(solution).to_be_visible()
-    expect(solution).to_contain_text('Chưa có đề xuất đã duyệt')
-    expect(solution).not_to_contain_text(re.compile('Ngăn bỏ sót phí giao hàng|Tự cập nhật biểu phí|Đề xuất AI'))
-    expect(board.locator('[data-verified-plan], .oc-goal')).to_have_count(0)
+    expect(solution).to_contain_text('Đề xuất theo quy tắc')
+    expect(solution).not_to_contain_text('Đề xuất AI')
+    # The public tariff stays out of the plan. Only the incumbent's own fee is a figure to beat.
+    expect(board.locator('[data-plan-vpbank]')).to_contain_text('Cần báo giá')
     expect(board.locator('.rb-bank, .oc-cost-comparison, .vp-strip, [data-vp-sample]')).to_have_count(0)
-    expect(board).not_to_contain_text(re.compile(r'VPBank|EcomPay|17\.653|27\.064'))
+    expect(board).not_to_contain_text(re.compile(r'17\.653|27\.064'))
     if mid == 'MCH-018':
         expect(current).to_contain_text('OnePay')
         expect(current).to_contain_text('70.000 ₫ ở 2/8 đơn')
@@ -71,7 +72,7 @@ def check(browser, mid, channels):
             fees = plan.locator('.oc-cost-comparison')
             expect(fees).to_have_count(1 if slug == 'ONEPAY' else 0)
             if channel == 'WEB':
-                issue = plan.locator('.oc-opportunity')
+                issue = plan.locator('[data-verified-plan]')
                 check_opportunity(issue, mid)
                 check_pair_layout(issue, '.rb-improve', 1366)
                 if slug == 'ONEPAY':
@@ -79,8 +80,8 @@ def check(browser, mid, channels):
                     plan.locator('[data-section=compare] > summary').click()
                 board = fees if slug == 'ONEPAY' else issue
             else:
-                expect(plan.locator('.rb-channel')).to_have_count(0)
-                expect(plan).to_contain_text('Chưa có cải tiến đủ căn cứ')
+                expect(plan.locator('[data-verified-plan]')).to_have_count(0)
+                expect(plan.locator('[data-keep-review] [data-plan-vpbank]')).to_be_visible()
                 plan.locator('[data-section=compare] > summary').click()
                 board = plan.locator('details.oc-rail').filter(has_text='Shopee' if channel == 'SHOPEE' else 'SmartPOS').first
                 board.locator('summary').first.click()

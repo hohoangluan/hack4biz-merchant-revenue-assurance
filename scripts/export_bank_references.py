@@ -5,7 +5,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-from backend.prevention.vpbank import fee_reference
+from backend.channel_review.vpbank import fee_reference
 
 TARGET = ROOT / 'src/frontend/public/js/data/bank-references.js'
 

@@ -2,16 +2,22 @@
 from __future__ import annotations
 
 from datetime import datetime
+from functools import cached_property
 
 from backend.contracts.released_case import RECORD_FIELDS, ReleasedCase
 from backend.financial_intelligence.context import EvaluationContext
+from backend.financial_intelligence.engine import index_context
+from backend.financial_intelligence.matching import transfer_block
 from backend.financial_intelligence.model import FinancialStateRelease
 from .remittance import scan_cod
+from .case_file import people_of, related_records
+from .simulation import AllocationTrial, batch_leads, transfer_leads
 
 
 class CaseScope(ReleasedCase):
     def __init__(self, ctx: EvaluationContext, release: FinancialStateRelease, case_key: str) -> None:
         super().__init__(ctx, release, case_key)
+        self._ctx = ctx
         self.review_binding = {}
         self.policy_paths = {}
         self.hypothesis_tests = []
@@ -21,6 +27,47 @@ class CaseScope(ReleasedCase):
         # Do not expand a possible credit into unrelated transactions via the link graph.
         self.records.update({ref: merchant_records[ref] for check in self.cod_checks.values()
                              for ref in check['source_refs'] if ref in merchant_records})
+        if any(row.get('method_code') == 'TRANSFER' or row.collection == 'settlement_lines'
+               for row in self.records.values()):
+            leads = transfer_leads(self._index, self.records, ctx.engine_config.transfer_window_days)
+            self.records.update(sorted({**leads, **batch_leads(self._index, self.records)}.items()))
+
+    @cached_property
+    def _index(self):
+        return index_context(self._ctx)
+
+    @cached_property
+    def trial(self) -> AllocationTrial:
+        """A private copy of the matching state, limited to what this case may show."""
+        return AllocationTrial(self._index, self.records,
+                               {order.order_id: order.expected.investigation_net_vnd for order in self.orders},
+                               self._ctx.engine_config.transfer_window_days)
+
+    def widen(self) -> None:
+        """Add the leads an investigator may read. Call before the first tool use; findings and links stay as released."""
+        extra = related_records(self._index, self.records, self._ctx.snapshot, self.case.merchant_id)
+        self.records.update(sorted((ref, row) for ref, row in extra.items() if ref not in self.records))
+
+    @cached_property
+    def people(self):
+        return people_of(self)
+
+    def items_of(self, order_id: str) -> list[str]:
+        """What was bought. Payers often name the goods instead of the order code."""
+        return [f"{row.get('qty') or 1} x {row.get('product_name')}" for row in self._ctx.snapshot.records('order_lines')
+                if row.get('order_id') == order_id and row.get('product_name')][:8]
+
+    def is_customer_credit(self, key: str) -> bool:
+        line = self._index.bank_class.get(key)
+        return line is not None and line.label == 'customer_transfer'
+
+    def is_free_credit(self, key: str) -> bool:
+        return self.is_customer_credit(key) and key not in self._index.bank_payment
+
+    def is_open_transfer(self, key: str) -> bool:
+        payment = self._index.payments.get(key)
+        return (payment is not None and transfer_block(self._index, payment) is None
+                and key not in self._index.bank_payment.values())
 
     def check_hypotheses(self, tests: list[dict], as_of: datetime) -> None:
         """Compare like events on the released transaction. Never infer handover from delivery."""

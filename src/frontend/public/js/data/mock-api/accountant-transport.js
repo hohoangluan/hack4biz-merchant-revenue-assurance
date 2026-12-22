@@ -1,10 +1,11 @@
 (function (Finora) {
   'use strict';
-  const { seed, principals } = Finora.data.accountantSeed;
+  const { seed, principals, needsConfirmation } = Finora.data.accountantSeed;
+  const unconfirmed = (detail) => needsConfirmation(detail.proposal) && detail.confirmation.state !== 'confirmed';
   const files = new Map(),
     sessions = new Map();
   const fail = (status, message) => {
-    throw Object.assign(new Error(message), { status });
+    throw Object.assign(new Error(message), { status, code: message });
   };
   async function file(name) {
     if (!files.has(name)) {
@@ -52,7 +53,7 @@
     if (!sessions.has(mid)) {
       const initial = seed(mid, await file(mid), await file(`${mid}-orders`));
       try {
-        const saved = JSON.parse(sessionStorage.getItem(`finora-p3a:6:${mid}`));
+        const saved = JSON.parse(sessionStorage.getItem(`finora-p3a:7:${mid}`));
         sessions.set(mid, saved || initial);
       } catch {
         sessions.set(mid, initial);
@@ -74,7 +75,7 @@
     };
     const save = (result) => {
       try {
-        sessionStorage.setItem(`finora-p3a:6:${mid}`, JSON.stringify(session));
+        sessionStorage.setItem(`finora-p3a:7:${mid}`, JSON.stringify(session));
       } catch {}
       return structuredClone(result);
     };
@@ -126,6 +127,8 @@
       const matches = items.filter(item => item.status === 'active' && matchesCase(item));
       return structuredClone({
         ...detail,
+        cause_options: [...new Map(Object.values(cases).map((row) => [row.case.primary_code, row.case.title]))]
+          .map(([code, name]) => ({ code, name })),
         knowledge: matches,
         similar_cases: Object.values(cases)
           .filter((other) => other !== detail && other.case.primary_code === detail.case.primary_code
@@ -205,21 +208,49 @@
         (payload.disposition === 'corrected' && !/^[A-Z0-9_]+$/.test(payload.corrected_code || ''))
       )
         fail(400, 'invalid_input');
+      const confirms = payload.disposition === 'confirmed';
+      if (confirms && principal.roles[mid] !== 'accountant') fail(403, 'forbidden');
+      if (confirms && !payload.release_id) fail(400, 'invalid_input');
+      if (payload.release_id && payload.release_id !== detail.case.release_id) fail(409, 'stale_version');
+      if (!confirms && !clean(payload.note)) fail(400, 'reason_required');
+      const held = detail.confirmation.state === 'held', lifts = payload.evidence_status === 'reviewed_original';
+      if (lifts && (!confirms || !held || !clean(payload.note))) fail(400, 'invalid_input');
       if (payload.save_as_knowledge === true && payload.disposition !== 'rejected' && clean(payload.note))
         addNote(payload.note, detail.case, payload.corrected_code);
       detail.human_disposition = { ...payload, note: clean(payload.note), case_key: caseKey, actor, at };
+      const state = confirms && (!held || lifts) ? 'confirmed' : 'held';
+      detail.confirmation = { ...detail.confirmation, state, disposition: payload.disposition, actor, actor_name: principal.name, at };
+      // Bác bỏ hoặc sửa sẽ đóng bản nháp. Bản sau chỉ xin chứng từ, không kèm số tiền yêu cầu.
+      if (state === 'held' && !held) {
+        detail.human_review = { status: payload.evidence_status || 'disputed', version: 1 };
+        detail.case.evidence_hold = true;
+        detail.money_proposal = prop;
+        detail.proposal = { ...prop, version: prop.version + 1, action_code: 'request_evidence', action_kind: 'request_data',
+          recoverable_vnd: 0, amount_basis: 'none', involves_books: false, valid_actions: ['request_evidence'],
+          approval_requirement: { approvers_required: 1, reason: 'named_approver_required' } };
+      } else if (lifts) {
+        detail.human_review = { status: 'reviewed_original', version: 2 };
+        detail.case.evidence_hold = false;
+        detail.proposal = { ...detail.money_proposal, version: prop.version + 1 };
+      }
+      detail.confirmation.required = needsConfirmation(detail.proposal);
+      if (state === 'held' && !held || lifts) {
+        detail.approvals = [];
+        if (['proposed', 'awaiting_confirmation', 'awaiting_approval', 'approved'].includes(detail.status)) setStatus('reopened');
+      } else if (state === 'confirmed' && detail.status === 'awaiting_confirmation') setStatus('awaiting_approval');
       return save({ disposition: detail.human_disposition, cause_status: detail.case.cause_status });
     }
     if (op === 'propose') {
-      if (!['proposed', 'rejected', 'open', 'reopened'].includes(detail.status)) fail(409, 'stale_version');
+      if (!['proposed', 'awaiting_confirmation', 'rejected', 'open', 'reopened'].includes(detail.status)) fail(409, 'stale_version');
       if (detail.status === 'rejected') prop.version++;
       detail.approvals = [];
-      setStatus(prop.action_kind === 'wait_and_recheck' ? 'watching' : 'awaiting_approval');
+      setStatus(prop.action_kind === 'wait_and_recheck' ? 'watching' : unconfirmed(detail) ? 'awaiting_confirmation' : 'awaiting_approval');
       return save({ proposal: prop });
     }
     if (group === 'proposals' && ['approve', 'reject'].includes(op)) {
-      if (payload.version !== prop.version || detail.status !== 'awaiting_approval')
-        fail(409, 'stale_version');
+      if (payload.version !== prop.version) fail(409, 'stale_version');
+      if (op === 'approve' && unconfirmed(detail)) fail(409, 'confirmation_required');
+      if (detail.status !== 'awaiting_approval') fail(409, 'stale_version');
       if (
         detail.approvals.some((row) => row.actor === actor) ||
         (!detail.approvals.length &&
@@ -246,6 +277,7 @@
       if (!prop || prop.proposal_id !== payload.proposal_id || prop.version !== payload.version)
         fail(409, 'stale_version');
       if (detail.handoff) return save({ handoff: detail.handoff });
+      if (unconfirmed(detail)) fail(409, 'confirmation_required');
       if (detail.status !== 'approved') fail(409, 'invalid_transition');
       setStatus('sent_simulated');
       detail.handoff = {

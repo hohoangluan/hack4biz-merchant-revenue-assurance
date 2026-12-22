@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright, expect
 BASE = os.environ.get('FINORA_WEB_URL', 'http://127.0.0.1:8080').rstrip('/') + '/'
 
 
-def check_remedy(page, issue, merchant, drivers=None):
+def check_remedy(page, issue, merchant):
     solution = issue.locator('.rb-improve')
     source = solution.locator('.rb-kicker')
     expect(source).to_be_visible()
@@ -14,17 +14,9 @@ def check_remedy(page, issue, merchant, drivers=None):
     assert response.ok
     snapshot = response.json()
     web = next(row for row in snapshot['items'] if row['channel'] == 'WEB')
-    plan = web.get('verified_plan')
-    if not plan:
-        assert issue.get_attribute('data-verified-plan') is None
-        expect(solution).not_to_contain_text(re.compile('Ngăn bỏ sót phí giao hàng|Tự cập nhật biểu phí'))
-        if web.get('decision') == 'keep' and web.get('approved_rationale'):
-            expect(page.locator('#oc-plan') if drivers is not None else solution).to_contain_text(web['approved_rationale'])
-        else:
-            expect(source).to_contain_text('Chưa có đề xuất đã duyệt')
-        return
-    expect(source).to_contain_text('Đề xuất AI')
-    assert plan and plan['code'] == ('SHIPPING_OMITTED' if merchant == '018' else 'STALE_FEE_SCHEDULE')
+    plan = web['verified_plan']
+    expect(source).to_contain_text('Đề xuất theo quy tắc')
+    assert plan['code'] == ('SHIPPING_OMITTED' if merchant == '018' else 'STALE_FEE_SCHEDULE')
     assert plan['partner'] == ('ONEPAY' if merchant == '018' else 'MOMO')
     expect(issue.locator('[data-plan-current] h3')).to_have_text(plan['current_title'])
     trial = web['process_trial']
@@ -36,10 +28,7 @@ def check_remedy(page, issue, merchant, drivers=None):
         expect(issue.locator('[data-plan-current]')).to_contain_text(plan[field])
     for field in ('title', 'owner', 'impact', 'comparison', 'tradeoff', 'measure'):
         expect(solution).to_contain_text(plan[field])
-    if plan.get('vpbank'):
-        expect(issue.locator('[data-plan-vpbank]')).to_contain_text(plan['vpbank'])
-    else:
-        expect(issue.locator('[data-plan-vpbank]')).to_have_count(0)
+    expect(issue.locator('[data-plan-vpbank]')).to_contain_text(plan['vpbank'])
 
 
 def check(browser, width):
@@ -107,7 +96,7 @@ def check(browser, width):
         page.locator('.oc-plan-link[href*="/WEB/"]').click()
         drivers = page.locator('#oc-plan .oc-drivers')
         expect(drivers).to_be_visible()
-        check_remedy(page, page.locator('#oc-plan .oc-opportunity'), merchant, drivers)
+        check_remedy(page, page.locator('#oc-plan [data-verified-plan]'), merchant)
         expect(page.locator('#oc-plan .oc-opportunity .rb-bank')).to_have_count(0)
         fees = page.locator('#oc-plan .oc-cost-comparison')
         if merchant == '018':

@@ -9,7 +9,7 @@ from backend.financial_intelligence.model import FinancialStateRelease
 from backend.governance.authz import require
 from backend.governance.identity import Principal
 from backend.investigation.api import get_report
-from backend.investigation.human import get_disposition, get_questions, record_disposition
+from backend.investigation.human import ReasonRequired, get_disposition, get_questions
 from backend.investigation.scope import CaseScope
 from backend.investigation.tools import snapshot_pii
 from backend.shared_state.zones import ZoneStore
@@ -61,31 +61,45 @@ def routes(api: FinoraApi) -> list[Route]:
                          for step in scope.trace]
                 return {'case_key': case_key, 'release_id': release.release_id,
                         'trace': mask_pii(trace, known_values=snapshot_pii(scope, ctx.snapshot))}
+            if operation == 'lesson':
+                if not isinstance(body, dict) or set(body) - {'note', 'links', 'reach', 'release_id'}:
+                    raise HttpError(400, 'invalid lesson fields')
+                if body.get('release_id') != release.release_id:
+                    raise HttpError(409, 'case changed')
+                try:
+                    return api.workflow.teach(ctx, release, case_key, principal, note=body.get('note', ''),
+                                              links=body.get('links'), reach=body.get('reach', 'shop'))
+                except ValueError as exc:
+                    raise HttpError(400, 'invalid_lesson', public=dict(error='invalid_lesson', message=str(exc))) from exc
             if not isinstance(body, dict) or set(body) - {'disposition', 'corrected_code', 'note', 'save_as_knowledge',
                                                           'evidence_status', 'reviewed_version', 'release_id'}:
                 raise HttpError(400, 'invalid disposition fields')
             if body.get('release_id', release.release_id) != release.release_id:
                 raise HttpError(409, 'case changed')
+            if body.get('disposition') == 'confirmed' and 'release_id' not in body:
+                raise HttpError(400, 'name the release whose finding is confirmed')
             try:
-                result = record_disposition(store, principal, case_key, body.get('disposition'),
-                                            body.get('corrected_code'), body.get('note', ''),
-                                            body.get('save_as_knowledge', False), case=scope.case,
-                                            allowed_codes=ctx.policy.root_causes.keys() | set(scope.codes),
-                                            evidence_status=body.get('evidence_status'),
-                                            reviewed_version=body.get('reviewed_version'),
-                                            known_pii=snapshot_pii(scope, ctx.snapshot))
+                result = api.workflow.dispose(ctx, release, scope.case, principal, body.get('disposition'),
+                                              corrected_code=body.get('corrected_code'), note=body.get('note', ''),
+                                              save_as_knowledge=body.get('save_as_knowledge', False),
+                                              allowed_codes=ctx.policy.root_causes.keys() | set(scope.codes),
+                                              evidence_status=body.get('evidence_status'),
+                                              reviewed_version=body.get('reviewed_version'),
+                                              known_pii=snapshot_pii(scope, ctx.snapshot))
+            except ReasonRequired as exc:
+                raise HttpError(400, 'reason_required', public=dict(error='reason_required', message=str(exc))) from exc
             except ValueError as exc:
                 raise HttpError(400, str(exc)) from exc
-            api.workflow.drain(ctx, release)
             return {'disposition': result.to_dict(), 'cause_status': scope.case.cause_status}
 
-        request.model_work = operation == 'run'
+        request.model_work = operation in ('run', 'lesson')
         return request
 
     return [
         ('GET', f'{prefix}/investigation', handle('report', 'read')),
         ('POST', f'{prefix}/investigation/run', handle('run', 'investigate')),
         ('GET', f'{prefix}/questions', handle('questions', 'read')),
+        ('POST', f'{prefix}/lesson', handle('lesson', 'dispose')),
         ('POST', f'{prefix}/disposition', handle('disposition', 'dispose')),
         ('GET', f'{prefix}/trace', handle('trace', 'read')),
     ]

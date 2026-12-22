@@ -8,7 +8,7 @@ from threading import BoundedSemaphore
 
 from backend.governance import policy_sources as ledger
 from backend.governance.authz import require
-from backend.policy_agent import cloudflare_ocr, document_review, library, external, originals, transcription, vision
+from backend.policy_intake import cloudflare_ocr, document_review, library, external, originals, transcription, vision
 from backend.policy_catalog.pdf_reader import preview
 from backend.shared_state.errors import VersionConflict
 from backend.shared_state.locking import merchant_lock

@@ -16,7 +16,7 @@
 .case-row .row-copy small { overflow-wrap: anywhere; }
 .empty { padding: 26px 16px; color: var(--muted); text-align: center; }
 .callout { color: var(--charcoal); background: var(--surface); padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
-.case-grid, .prevention-grid { display: grid; grid-template-columns: minmax(0, 1.58fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+.case-grid { display: grid; grid-template-columns: minmax(0, 1.58fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
 .case-grid > * { min-width: 0; }
 .tab-panel { padding: 0 1px; }
 .scenario-controls { display: grid; gap: 14px; }
@@ -32,7 +32,6 @@ input[type=range] { accent-color: var(--green); width: 100%; min-height: 36px; m
 .comparison tr:last-child td { border-bottom: 0; }
 .benefit { padding: 10px 12px; margin-top: 9px; border: 1px solid var(--benefit-line); background: var(--benefit-bg); border-radius: 9px; color: var(--green); font-size: 14px; }
 .benefit strong { display: block; font-size: 20px; letter-spacing: -.045em; }
-.prevention-grid .panel-pad { padding: 18px; }
 .result-text { margin: 8px 0; font-size: 14px; color: var(--muted); }
 .plan-actions, .drawer-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 .channel-table { overflow-x: auto; }

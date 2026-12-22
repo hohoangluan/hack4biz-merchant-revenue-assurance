@@ -9,7 +9,7 @@ from typing import Literal, TypedDict
 from .actions import actions_for
 
 ROOT_CAUSES_SOURCE = 'reference/root_causes.csv'
-RECOVERY_SOURCE = 'docs/plans/2026-12-12-recovery-real-process-design.md#6-7'
+RECOVERY_SOURCE = 'docs/components/c12-policy-engine.md#playbook'
 StepKind = Literal['decide', 'send', 'do_elsewhere', 'provide', 'auto']
 
 
@@ -130,12 +130,18 @@ _PLANS = {
          _step('decide', 'correct_books', 'Choose reimbursement or recognize the shortfall.'),
          _step('do_elsewhere', 'correct_books', 'Record the confirmed difference outside Finora.')),
         'cash_count report_of_shortfall ledger_entries', 'cash_count_verified', 'no_partner_claim'),
+    'ENG_BOOKS_MISMATCH': _books('ledger_entries', '',
+                                 'Compare the posted accounts with the source and correct the wrong entry.'),
 }
+# Causes the engine names itself. The case catalog has no row for them.
+_ENGINE_CAUSES = (dict(root_cause_code='ENG_BOOKS_MISMATCH', is_exception='1', loss_stage='accounting',
+                       default_owner='merchant_finance',
+                       default_action_vi='Đối chiếu bút toán với chứng từ gốc, sửa bút toán sai trên phần mềm kế toán.'),)
 
 
 def load_playbooks(dataset: str | Path) -> dict[str, Playbook]:
     with (Path(dataset) / ROOT_CAUSES_SOURCE).open(encoding='utf-8-sig', newline='') as stream:
-        return {_row['root_cause_code']: _playbook(_row) for _row in csv.DictReader(stream)}
+        return {row['root_cause_code']: _playbook(row) for row in (*_ENGINE_CAUSES, *csv.DictReader(stream))}
 
 
 def _playbook(row: dict[str, str]) -> Playbook:

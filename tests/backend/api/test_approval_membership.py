@@ -1,5 +1,5 @@
 """A former accountant's signature remains historical, never permission for a second signature."""
-from test_case_flow import call
+from test_case_flow import call, confirm
 from test_refund_receipts import MID, ORDER, baseline, refund_check, stack  # noqa: F401
 
 
@@ -10,6 +10,7 @@ def test_membership_revoked_after_signature_blocks_both_paths(stack, monkeypatch
     release_id = stack.api.binding(MID)[1].release_id
     proposal = call(stack.url, case + '/propose', {})[1]['proposal']
     version = proposal['version']
+    confirm(stack.url, case)
     sign = f"{base}/proposals/{proposal['proposal_id']}/approve"
     proof = refund_check(release_id)
     assert call(stack.url, sign, dict(version=version, refund_verification=proof))[0] == 200

@@ -11,10 +11,10 @@ from backend.api.pipeline import DEFAULT_DATASET, run_pipeline
 from backend.financial_intelligence.engine import evaluate
 from backend.governance import agreements
 from backend.governance.identity import Principal
-from backend.investigation import policy_agent
 from backend.investigation.api import get_report, run_investigation
 from backend.investigation.human import get_questions
 from backend.investigation.scope import CaseScope
+from backend.policy_engine import service as policy_engine
 from backend.shared_state.zones import InMemoryZoneStore
 
 CUT = datetime.fromisoformat('2026-12-02T23:59:59+07:00')
@@ -162,14 +162,14 @@ def test_policy_selects_the_test_while_investigation_checks_actual_evidence(case
     maker = Principal('maker', 'Kế toán', {mid: 'accountant'})
     owner = Principal('owner', 'Chủ cửa hàng', {mid: 'owner'})
     store = InMemoryZoneStore()
-    policy = policy_agent.resolve_policy(ctx, release, key)
+    policy = policy_engine.resolve_policy(ctx, release, key)
     for event in (['delivery', 'handover'] if basis == 'conflict' else [basis] if basis else []):
         terms = dict(release_id=release.release_id, contract_id='CTR-0128', document='Phụ lục riêng',
                      reference='Điều riêng ' + event, excerpt='Nội dung dành riêng cho người thẩm định.',
                      effective_from='2026-09-01', penalty_basis=event)
         row = agreements.submit(store, mid, maker, policy, terms)
         agreements.decide(store, mid, owner, row['agreement_id'], 1, 'approve')
-    response = policy_agent.test_hypothesis(store, ctx, release, key)
+    response = policy_engine.test_hypothesis(store, ctx, release, key)
     rules = response['hypothesis_tests']
     assert {rule['hypothesis'] for rule in rules} == {'late_delivery', 'late_handover'}
     assert all('source_refs' not in rule and 'observed' not in rule for rule in rules)
@@ -209,7 +209,7 @@ def test_delivery_test_requires_a_recorded_event_up_to_the_cut(cases, actual, ex
     ctx, release = cases['MCH-011']
     key = 'ORD-00655'
     scope = CaseScope(ctx, release, key)
-    rules = policy_agent.test_hypothesis(InMemoryZoneStore(), ctx, release, key)['hypothesis_tests']
+    rules = policy_engine.test_hypothesis(InMemoryZoneStore(), ctx, release, key)['hypothesis_tests']
     delivery = next(rule for rule in rules if rule['hypothesis'] == 'late_delivery')
     ref = 'sales_orders:' + key
     order = scope.records[ref]

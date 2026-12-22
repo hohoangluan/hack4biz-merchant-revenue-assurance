@@ -1,5 +1,4 @@
 import { esc, date, icon } from './owner-ui.js';
-import { agentText } from '../components/agent-text.js';
 import { citations, mountPolicySources } from './policy-sources.js';
 import { amendment, amendmentBody, amendmentCodes, amendmentForm, cause, channel, financialTerms, referenceCard, validity } from './amendments.js';
 
@@ -9,6 +8,7 @@ const button = (action, title, symbol) =>
 const states = {
   resolved: 'Có căn cứ', insufficient: 'Còn thiếu', conflict: 'Mâu thuẫn', candidate: 'Cần xác minh',
 };
+const outOfDate = { expired: 'Hết hiệu lực', not_effective: 'Chưa hiệu lực' };
 const documents = {
   'reference/merchant_provider_contracts.csv': 'Hợp đồng', 'reference/sla_policies.csv': 'Quy định ân hạn',
   'reference/root_causes.csv': 'Hướng dẫn đối soát', 'data/sales_orders.csv': 'Đơn hàng',
@@ -16,14 +16,15 @@ const documents = {
 };
 
 function source(item, prefix = '') {
-  const title = Object.hasOwn(documents, item.document) && !item.effective_from && documents[item.document];
+  const title = Object.hasOwn(documents, item.document) && !item.approved_at && documents[item.document];
   return `<div class="pc-source"><b>${prefix}${title || esc(item.document)} · ${esc(item.reference)}</b>
     <p>${esc(item.excerpt)}</p>
     <small>${title ? esc(item.document) + ' · ' : ''}${item.effective_from ? validity(item) + ' · ' : ''}Bản ${esc(item.version)}${item.locator ? ' · ' + esc(item.locator).replace(/^row:/, 'dòng ') : ''}</small></div>`;
 }
 
 function claim(item) {
-  const label = Object.hasOwn(states, item.status) ? states[item.status] : states.candidate;
+  const label = Object.hasOwn(outOfDate, item.lookup) ? outOfDate[item.lookup] :
+    Object.hasOwn(states, item.status) ? states[item.status] : states.candidate;
   return `<article class="pc-claim">
     <div class="pc-line"><b>${item.path_code ? esc(cause(item.path_code)) + ' · ' : ''}${esc(item.title)}</b><span class="pc-state" data-status="${esc(item.status)}">${label}</span></div>
     <p>${esc(item.answer)}</p>
@@ -58,26 +59,16 @@ function pathCard(path, cases, asOf) {
   </section>`;
 }
 
-function explanation(answer) {
-  const guard = answer.guard;
-  const checked = guard?.verdict === 'pass' && !guard.blocking;
-  if (answer.source === 'ai' && checked)
-    return `<aside class="pc-ai"><b>AI giải thích</b><p class="ai-prose">${agentText(answer.summary)}</p><small>Policy Quality Gate đã kiểm tra diễn giải.</small></aside>`;
-  const note = guard ? 'Policy Quality Gate chưa xác nhận diễn giải.' : 'Chưa có diễn giải AI đã kiểm tra.';
-  return `<aside class="pc-warning"><b>${note}</b>${list(guard?.reasons)}<p>Tiếp tục đối chiếu theo các căn cứ trong hồ sơ.</p></aside>`;
-}
-
-export function policyPanel(answer, explained = false) {
+export function policyPanel(answer) {
   const { contracts = [], changes = [], resolution_paths: paths = [], amendments = [], claims = [] } = answer;
   const canAdd = answer.can_propose_amendment && contracts.length === 1;
   const active = new Set(paths.filter(path => path.agreement_status === 'resolved').flatMap(path => path.agreement_ids || []));
   return `<div class="pc-tools">
     <button type="button" class="ac-btn" data-policy-action="sources" aria-haspopup="dialog">${icon('doc')}Nguồn chính sách</button>
     ${canAdd ? button('add', 'Bổ sung phụ lục', 'plus') : ''}
-    ${button('explain', 'Nhờ AI giải thích', 'spark')}
     <button type="button" class="ac-btn pc-reload" data-cmd="reload" aria-label="Tải lại hồ sơ và hợp đồng">Tải lại</button>
   </div>
-  <div role="status" data-policy-status>${explained ? explanation(answer) : ''}</div>
+  <div role="status" data-policy-status></div>
   ${citations(answer.policy_citations)}
   <div class="pc-grid">
     <div class="pc-steps">
@@ -270,26 +261,24 @@ export function mountPolicy(slot, { path, request, row, modal }) {
     slot.setAttribute('aria-busy', String(value));
     for (const control of slot.querySelectorAll('button')) control.disabled = value;
   }
-  async function load(explain = false, focus = '') {
+  async function load(focus = '') {
     if (busy) return;
     lock(true);
-    const progress = explain ? 'AI đang đối chiếu diễn giải với hợp đồng…' : 'Đang tra hợp đồng…';
+    const progress = 'Đang tra hợp đồng…';
     if (status()) status().textContent = progress;
     else slot.innerHTML = `<p role="status">${progress}</p>`;
     try {
-      const answer = await (explain ? request(path + '/explain', {}) : request(path));
+      const answer = await request(path);
       if (!slot.isConnected) return;
       if (answer.case_key !== row.case_key || answer.release_id !== row.release_id)
         throw Object.assign(new Error(), { status: 409 });
       data = answer;
-      slot.innerHTML = policyPanel(answer, explain);
+      slot.innerHTML = policyPanel(answer);
     } catch (error) {
       if (!slot.isConnected) return;
       if (error.status === 409) {
         data = null;
         slot.innerHTML = '<p class="pc-warning" role="alert">Hồ sơ hoặc phụ lục đã thay đổi. Tải lại hồ sơ trước khi tiếp tục.</p><button type="button" class="ac-btn" data-cmd="reload">Tải lại hồ sơ</button>';
-      } else if (explain && data && status() && error.status !== 403) {
-        status().textContent = 'Chưa kết nối được AI. Vẫn có thể xem căn cứ đã tải.';
       } else {
         data = null;
         slot.innerHTML = `<p role="alert">${error.status === 403 ? 'Bạn không có quyền xem hợp đồng của cửa hàng này.' : 'Chưa tải được căn cứ hợp đồng.'}</p>${button('retry', 'Thử lại')}`;
@@ -371,7 +360,7 @@ export function mountPolicy(slot, { path, request, row, modal }) {
         await request(path + '/amendments', {...body, release_id:answer.release_id});
       } finally { lock(false); }
       dialog.close();
-      if (slot.isConnected) await load(false, 'add');
+      if (slot.isConnected) await load('add');
     }, initial);
     dialog.addEventListener('close', () => slot.querySelector('[data-policy-action="add"]')?.focus({preventScroll:true}));
   }
@@ -390,7 +379,7 @@ export function mountPolicy(slot, { path, request, row, modal }) {
     dialog.onclose = async () => {
       dialog.remove();
       if (!slot.isConnected || data !== answer) return;
-      if (changed || selection) await load(false, 'sources');
+      if (changed || selection) await load('sources');
       else trigger.focus({preventScroll:true});
       if (selection && slot.isConnected && data && !busy) propose(selection);
     };
@@ -415,7 +404,7 @@ export function mountPolicy(slot, { path, request, row, modal }) {
       showSources(trigger);
     }
     if (action === 'add' && data?.can_propose_amendment && data.contracts?.length === 1) propose();
-    if (action === 'retry' || action === 'explain') load(action === 'explain', 'explain');
+    if (action === 'retry') load('sources');
   });
   load();
 }

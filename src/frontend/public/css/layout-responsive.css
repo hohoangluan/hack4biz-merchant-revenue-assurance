@@ -21,7 +21,7 @@
   .quick-search kbd, .top-tools .screen-tool { display: none; }
 }
 @media (max-width: 900px) {
-  .prevention-grid, .case-grid { grid-template-columns: 1fr; }
+  .case-grid { grid-template-columns: 1fr; }
   .table-head, .case-row { grid-template-columns: minmax(130px, 2fr) minmax(85px, 1fr) minmax(102px, 1fr) 14px; }
   .table-head > :nth-child(3), .case-row > :nth-child(3) { display: none; }
   .page-head { align-items: start; }

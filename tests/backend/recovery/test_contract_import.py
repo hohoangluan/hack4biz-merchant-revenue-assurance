@@ -9,7 +9,7 @@ from backend.api.routes import HttpError
 from backend.api.routes.policy import routes
 from backend.governance import agreements
 from backend.governance.identity import Principal
-from backend.investigation.policy_agent import resolve_policy
+from backend.policy_engine.service import resolve_policy
 from backend.policy_catalog.documents import extract
 from backend.shared_state.zones import InMemoryZoneStore
 
@@ -63,7 +63,7 @@ def test_preview_is_not_authority_or_evidence_of_retroactivity(demo):
     ctx, release = demo[MID]
     store = InMemoryZoneStore()
     scope = (MID, KEY)
-    get, _, submit, _, decide, preview = [r[-1] for r in routes(SimpleNamespace(
+    get, submit, _, decide, preview = [r[-1] for r in routes(SimpleNamespace(
         binding=lambda mid: (ctx, release), workflow=SimpleNamespace(store=store, llm=None)))]
     data = dict(format='text', content=TEXT, source_kind='private_contract', release_id=release.release_id)
     public = preview(scope, {}, dict(data, source_kind='public_policy'), AUTHOR)
@@ -137,7 +137,7 @@ def test_references_visible_to_both_roles_without_affecting_workflow_or_fees(dem
     ctx, release = demo[MID]
     store = InMemoryZoneStore()
     scope = (MID, KEY)
-    get, _, submit, _, _, preview = [r[-1] for r in routes(SimpleNamespace(
+    get, submit, _, _, preview = [r[-1] for r in routes(SimpleNamespace(
         binding=lambda mid: (ctx, release), workflow=SimpleNamespace(store=store, llm=None)))]
     data = dict(format='text', content=FEES, source_kind='private_contract', release_id=release.release_id)
     before = get(scope, {}, {}, AUTHOR)

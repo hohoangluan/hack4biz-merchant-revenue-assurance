@@ -7,7 +7,7 @@ from backend.agents.pii import REDACTED
 from backend.agents.schema import check_schema
 from backend.common.canonical import to_plain
 from backend.financial_intelligence.context import EvaluationContext
-from backend.governance.validation import NarrativeReview, grounded_facts
+from backend.governance.validation import NarrativeReview, grounded_facts, group_money
 
 from .actions import Option
 from .context import RecoveryContext
@@ -125,7 +125,7 @@ def review_sections(rows: object, safe: dict, option: Option, review: NarrativeR
         if reason:
             checks.append({'index': index, 'reason': reason})
             continue
-        kept.append(dict(title=section['title'].strip(), body=section['body'].strip(),
+        kept.append(dict(title=section['title'].strip(), body=group_money(section['body'].strip()),
                          refs=list(dict.fromkeys(section['refs']))))
         if len(kept) == 6:
             break

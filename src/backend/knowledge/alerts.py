@@ -152,8 +152,9 @@ def escalate(store: ZoneStore, principal: Principal, alert_id: str, *,
         existing = store.get(ZONE, "alert_escalation", mid, alert_id)
         if existing:
             return PatternAlert.from_dict({**alert, "escalated_to_owner_by": existing["actor"]})
-        save(store, "alert_escalation", mid, alert_id,
-             {"actor": principal.account_id, "_effective_at": datetime.now(timezone.utc).isoformat()}, 0)
-        record_audit(store, mid, principal, "EscalateAlert", alert_id, {"type": alert["type"]})
+        with store.transaction(mid):
+            save(store, "alert_escalation", mid, alert_id,
+                 {"actor": principal.account_id, "_effective_at": datetime.now(timezone.utc).isoformat()}, 0)
+            record_audit(store, mid, principal, "EscalateAlert", alert_id, {"type": alert["type"]})
         return PatternAlert.from_dict({**alert, "escalated_to_owner_by": principal.account_id})
     raise KeyError("active alert not found")

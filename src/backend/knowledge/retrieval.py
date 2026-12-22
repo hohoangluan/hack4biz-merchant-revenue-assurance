@@ -1,6 +1,7 @@
 """Time-fenced merchant-local knowledge and nearest cases."""
 from collections import Counter
 from collections.abc import Mapping
+from datetime import datetime, timezone
 
 from backend.contracts import CaseRef, PatternAlert, SimilarCase
 from backend.governance.agreements import records
@@ -8,6 +9,7 @@ from .amendments import relevant_versions
 from backend.shared_state.errors import DatabaseUnavailable
 from backend.shared_state.zones import ZoneStore
 
+from .feedback import right_uses
 from .settings import parameter
 from .storage import AsOf, ZONE, at_time, effective_at, expired_at, instant, public, starts_after
 
@@ -20,6 +22,24 @@ def search_knowledge(store: ZoneStore, merchant_id: str, subject: Mapping[str, s
                      as_of: AsOf, limit: int, *, degraded: list[str] | None = None) -> list[dict]:
     """Return usable items only; artifacts are context, never claim evidence."""
     return _search(store, merchant_id, subject, as_of, limit, usable_only=True, degraded=degraded)
+
+
+def current_knowledge(store: ZoneStore, merchant_id: str, subject: Mapping[str, str | None],
+                      as_of: AsOf, limit: int, *, degraded: list[str] | None = None) -> list[dict]:
+    """What the shop knows today about data closed at ``as_of``.
+
+    A person confirms or withdraws a lesson after the data was closed, so its state is read at the present moment.
+    Its expiry, terms and observed patterns keep the closing date, because they describe that data.
+    """
+    now = datetime.now(timezone.utc)
+    if instant(as_of) >= now:
+        return search_knowledge(store, merchant_id, subject, as_of, limit, degraded=degraded)
+    rows = [row for row in _search(store, merchant_id, subject, as_of, None, usable_only=True, degraded=degraded)
+            if row["tier"] != "verified"]
+    rows += _search(store, merchant_id, subject, now, None, usable_only=True, tier="verified", degraded=degraded,
+                    expiry_at=instant(as_of))
+    return sorted(rows, key=lambda row: (_TIER_RANK[row["tier"]], -row.get("confirmed_uses", 0),
+                                             -len(row["subject"]), row["item_id"]))[:max(0, limit)]
 
 
 def list_items(store: ZoneStore, merchant_id: str, as_of: AsOf, *, status: str | None = None,
@@ -53,7 +73,7 @@ def _readable(item: dict, key: str) -> bool:
 
 def _search(store: ZoneStore, merchant_id: str, subject: Mapping | None, as_of: AsOf, limit: int | None, *,
             usable_only: bool = False, status: str | None = None, tier: str | None = None,
-            degraded: list[str] | None = None) -> list[dict]:
+            degraded: list[str] | None = None, expiry_at: datetime | None = None) -> list[dict]:
     cutoff = instant(as_of)
     ranked = []
     requested = {key: value for key, value in (subject or {}).items() if value}
@@ -72,6 +92,7 @@ def _search(store: ZoneStore, merchant_id: str, subject: Mapping | None, as_of: 
             if stamp <= cutoff:
                 feedback[row["item_id"], row["item_version"]] += 1
         entries = store.list(ZONE, "item", merchant_id)
+        right = right_uses(store, merchant_id, cutoff)
         clauses = records(store, merchant_id) if any(e['payload'].get('tier') == 'verified' for e in entries) else []
     except _READ_ERRORS:
         _unavailable(degraded)
@@ -87,7 +108,7 @@ def _search(store: ZoneStore, merchant_id: str, subject: Mapping | None, as_of: 
             if not _readable(item, entry["key"]):
                 _unavailable(degraded)
                 continue
-            if expired_at(item.get("valid_to"), cutoff) and item["status"] in {"active", "pending"}:
+            if expired_at(item.get("valid_to"), expiry_at or cutoff) and item["status"] in {"active", "pending"}:
                 item = {**item, "status": "expired", "invalidated_by": "valid_to"}
         except _READ_ERRORS:
             _unavailable(degraded)
@@ -112,11 +133,13 @@ def _search(store: ZoneStore, merchant_id: str, subject: Mapping | None, as_of: 
             continue
         output = {**public(item), "usable_as_context": usable, "needs_review": review,
                   "negative_transfer_count": count}
+        if uses := right[item["item_id"], item["version"]]:
+            output["confirmed_uses"] = uses
         if changed:
             output['review_reason'] = 'contract_amended'
         if item.get("can_suggest_wait") and (item["tier"] != "observed" or not item.get("independent_receipt_count")):
             output["can_suggest_wait"] = False
-        ranked.append((_TIER_RANK.get(item["tier"], len(_TIER_RANK)), -len(fields), item["item_id"], output))
+        ranked.append((_TIER_RANK.get(item["tier"], len(_TIER_RANK)), -uses, -len(fields), item["item_id"], output))
     return [row[-1] for row in sorted(ranked)][:None if limit is None else max(0, limit)]
 
 

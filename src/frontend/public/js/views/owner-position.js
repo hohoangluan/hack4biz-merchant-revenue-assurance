@@ -106,7 +106,7 @@ export const causes = {
   CANCEL_NOT_REFUNDED: 'Đơn hủy chưa hoàn tiền',
 };
 const stages = {
-  open: 'Cần xác minh', proposed: 'Đã có đề xuất', awaiting_approval: 'Chờ duyệt nội bộ, chưa cần bạn ký',
+  open: 'Cần xác minh', proposed: 'Đã có đề xuất', awaiting_confirmation: 'Chờ kế toán xác nhận nguyên nhân', awaiting_approval: 'Chờ duyệt nội bộ, chưa cần bạn ký',
   rejected: 'Cần xem lại', approved: 'Đã đủ chữ ký', sent_simulated: 'Đã bàn giao mô phỏng',
   awaiting_response: 'Chờ phản hồi', watching: 'Đang theo dõi', reopened: 'Đã mở lại',
   handed_off: 'Đã bàn giao', resolved_simulated: 'Đã xử lý mô phỏng', monitoring: 'Đang theo dõi', resolved: 'Đã xác minh kết quả', no_action: 'Không cần can thiệp',

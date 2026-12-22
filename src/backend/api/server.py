@@ -1,10 +1,11 @@
-"""Backend service: HTTP JSON API for the frontend. Reads and writes state only through the database service.
+"""Finora application: HTTP JSON API for the frontend, all modules and the embedded database in one process.
 
 Run:  python -B -m backend.api.server
-Env:  FINORA_API_PORT=8000  FINORA_DB_URL=http://127.0.0.1:8100  FINORA_DATASET=<package dir>
+Env:  FINORA_API_PORT=8000  FINORA_DB_PATH=var/finora.sqlite  FINORA_DATASET=<package dir>
       FINORA_AS_OF=2026-12-02T23:59:59+07:00  FINORA_REFRESH=1 (recompute on start even if views are current)
       FINORA_FEATURED=<comma-separated merchant ids listed first in the picker>
       FINORA_ACCOUNT_STORES=<id:owner,id:manager,…> stores of the demo account (seeded once)
+      FINORA_MONITOR_SECONDS=300 (interval of the case scheduler; 0 turns it off)
 """
 from __future__ import annotations
 
@@ -24,21 +25,22 @@ from backend.cli import DEFAULT_AS_OF
 from backend.governance.authz import require
 from backend.governance.approval import DuplicateSigner
 from backend.governance.decision_review import ReviewBlocked
+from backend.governance.evidence import ConfirmationRequired
 from backend.governance.identity import PRINCIPAL_HEADER, Principal, resolve_principal
 from backend.presentation.view_model import SCHEMA, merchant_order
 from backend.presentation.order_status import order_facts, search_terms
 from backend.presentation.evidence import source_summary
 from backend.orchestrator.service import Orchestrator
-from backend.prevention.artifacts import latest_run
+from backend.shared_state.errors import DatabaseUnavailable, VersionConflict
 from backend.shared_state.locking import merchant_lock
 from backend.financial_intelligence.context import EvaluationContext
 from backend.policy_catalog import build_policy
+from database.store import DEFAULT_PATH, Store
 
 from . import session
 from .account import ACCOUNT_ID, DEMO_PROFILES, DEMO_STORES, clean_contact, parse_stores
-from .db_client import DatabaseClient, DatabaseUnavailable, VersionConflict
 from .pipeline import (DEFAULT_DATASET, ENGINE_VERSION, committed_snapshot, evaluate_snapshot, publication_body,
-                       release_body, run_pipeline, snapshot_body, view_body)
+                       run_pipeline)
 from .receipts import _project, restore_imports
 from .routes import HttpError, load_routes
 
@@ -51,7 +53,7 @@ MAX_BODY = 64 * 1024
 class FinoraApi:
     """Application service behind the HTTP handler; usable in-process by tests."""
 
-    def __init__(self, db: DatabaseClient, dataset: str | Path = DEFAULT_DATASET, as_of: str = DEFAULT_AS_OF,
+    def __init__(self, db: Store, dataset: str | Path = DEFAULT_DATASET, as_of: str = DEFAULT_AS_OF,
                  featured: tuple[str, ...] = (), account_stores: tuple[tuple[str, str], ...] = (), *,
                  llm=None, demo: bool = False, background: bool = False) -> None:
         self.db = db
@@ -70,6 +72,7 @@ class FinoraApi:
         self.workflow = Orchestrator(db, self.dataset, llm, demo=demo)
         self._workers = ThreadPoolExecutor(2, thread_name_prefix='demo') if demo and background else None
         self.last_run: dict = {}
+        self.monitor = None   # Set when the process starts the case scheduler.
 
     # ------------------------------------------------------------------------------------------- lifecycle
     def sync(self, force: bool = False) -> dict:
@@ -98,12 +101,9 @@ class FinoraApi:
                     with merchant_lock(mid):
                         _project(self, mid, *self.binding(mid))
             if self._workers:
-                # Channel recommendations can finish before the case investigations.
                 for mid in self._demo_order():
-                    run = latest_run(self.workflow.store, mid)
                     marker = self.workflow.store.get('Z10', 'demo_preparation', mid, 'current') or {}
-                    if (not run or run['release_id'] != index[mid]['releaseId']
-                            or marker.get('release_id') == index[mid]['releaseId'] and marker.get('pending')):
+                    if marker.get('release_id') != index[mid]['releaseId'] or marker.get('pending'):
                         self.binding(mid)
                         self._enqueue(self._releases[mid])
             self.last_run = {"mode": "loaded", "merchants": len(self._index)}
@@ -128,22 +128,15 @@ class FinoraApi:
             if first_boot and priority and r.merchant_id not in priority:
                 deferred.append(r)
                 continue
-            if hasattr(self.db, 'publish'):
-                head = self.db.active_release(r.merchant_id)
-                if head and head['has_receipts']:
-                    r = restore_imports(self.db, r, head)
-                with merchant_lock(r.merchant_id):
-                    published = self.db.publish(r.merchant_id, publication_body(r, head))
-                if not published:
-                    raise DatabaseUnavailable('publication unavailable')
-                created += bool(published['created'])
-            else:  # In-process test doubles without the transactional database service.
-                created += bool(self.db.put_snapshot(r.merchant_id, snapshot_body(r.snapshot))["created"])
-                self.db.put_release(r.release.release_id, release_body(r.release))
-                self.db.put_view(r.merchant_id, view_body(r))
+            head = self.db.active_release(r.merchant_id)
+            if head and head['has_receipts']:
+                r = restore_imports(self.db, r, head)
+            with merchant_lock(r.merchant_id):
+                published = self.db.publish(r.merchant_id, publication_body(r, head))
+            created += bool(published['created'])
             index[r.merchant_id] = self._entry(r.view)
             entries[r.merchant_id] = r
-            if hasattr(self.db, 'publish') and head and head.get('has_receipts'):
+            if head and head.get('has_receipts'):
                 with merchant_lock(r.merchant_id):
                     _project(self, r.merchant_id, r.context, r.release)
         self._releases = entries
@@ -242,7 +235,11 @@ class FinoraApi:
         except DatabaseUnavailable:
             db = "unavailable"
         return {"status": "ok" if db == "ok" else "degraded", "service": "backend", "database": db,
-                "engine_version": ENGINE_VERSION, "merchants": len(self._index), "last_run": self.last_run}
+                "engine_version": ENGINE_VERSION, "merchants": len(self._index), "last_run": self.last_run,
+                "monitoring": self.monitor.schedule() if self.monitor else {"enabled": False}}
+
+    def monitoring(self, mid: str) -> dict:
+        return self.monitor.status(mid) if self.monitor else {"enabled": False}
 
     def merchants(self, principal: Principal) -> dict:
         self._ready()
@@ -284,6 +281,8 @@ class FinoraApi:
 
     # ------------------------------------------------------------------------------------- account and profile
     def seed_identities(self) -> None:
+        if self._identity_seeded:   # Signing resolves accounts inside a transaction: take no lock once seeded.
+            return
         with self._identity_lock:
             if self._identity_seeded:
                 return
@@ -434,6 +433,7 @@ def make_handler(api: FinoraApi, quiet: bool = False):
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
             self.end_headers()
             try:
                 self.wfile.write(data)
@@ -522,13 +522,15 @@ def make_handler(api: FinoraApi, quiet: bool = False):
                 self._send(exc.status, exc.public or {"error": code})
             except DuplicateSigner:
                 self._send(403, {'error': 'duplicate_signer'})
-            except PermissionError as exc:
+            except PermissionError:
                 self._send(403, {'error': 'forbidden'})
             except ReviewBlocked:
                 self._send(409, {'error': 'review_blocked'})
-            except VersionConflict as exc:
+            except ConfirmationRequired as exc:
+                self._send(409, {'error': 'confirmation_required', 'message': str(exc)})
+            except VersionConflict:
                 self._send(409, {'error': 'stale_version'})
-            except DatabaseUnavailable as exc:
+            except DatabaseUnavailable:
                 self._send(503, {"error": "unavailable"})
             except Exception as exc:  # pragma: no cover - last-resort guard, keeps the service up
                 if not quiet:
@@ -554,13 +556,17 @@ def make_handler(api: FinoraApi, quiet: bool = False):
     return Handler
 
 
+class _Server(ThreadingHTTPServer):
+    request_queue_size = 128  # The default of 5 refuses connections when many people open Finora at once.
+
+
 def serve(api: FinoraApi, port: int, host: str = "127.0.0.1", quiet: bool = False) -> ThreadingHTTPServer:
-    return ThreadingHTTPServer((host, port), make_handler(api, quiet))
+    return _Server((host, port), make_handler(api, quiet))
 
 
 def main() -> None:
-    api = FinoraApi(DatabaseClient(os.environ.get("FINORA_DB_URL", "http://127.0.0.1:8100")),
-                    os.environ.get("FINORA_DATASET", str(DEFAULT_DATASET)), os.environ.get("FINORA_AS_OF", DEFAULT_AS_OF),
+    database = Store(os.environ.get('FINORA_DB_PATH') or DEFAULT_PATH)
+    api = FinoraApi(database, os.environ.get("FINORA_DATASET", str(DEFAULT_DATASET)), os.environ.get("FINORA_AS_OF", DEFAULT_AS_OF),
                     tuple(m for m in os.environ.get("FINORA_FEATURED", "").split(",") if m),
                     account_stores=parse_stores(os.environ.get("FINORA_ACCOUNT_STORES", "")),
                     demo=os.environ.get('FINORA_DEMO') == '1', background=True)
@@ -571,17 +577,19 @@ def main() -> None:
         print(f"[backend] sync deferred: {exc}", flush=True)
     httpd = serve(api, int(os.environ.get("FINORA_API_PORT", "8000")))
     print(f"[backend] listening on http://127.0.0.1:{httpd.server_address[1]}", flush=True)
-    from .policy_monitor import start_monitor
-    stop_monitor = start_monitor(api)
+    from . import case_monitor, policy_monitor
+    stop_monitors = [case_monitor.start_monitor(api), policy_monitor.start_monitor(api)]
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
-        stop_monitor()
+        for stop in stop_monitors:
+            stop()
         httpd.server_close()
         if api._workers:
             api._workers.shutdown(wait=False, cancel_futures=True)
+        database.close()
 
 
 if __name__ == "__main__":

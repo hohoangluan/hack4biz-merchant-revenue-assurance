@@ -5,9 +5,10 @@ from backend.shared_state.zones import ZoneStore
 from .alerts import escalate
 from .build import build_knowledge
 from .cohort import case_subject
+from .feedback import ai_record, proven_ways, record_review
 from .lifecycle import (add_business_note, confirm, record_correction, record_disposition, reject, revise,
                         submit_candidate, withdraw)
-from .retrieval import find_similar_cases, list_alerts, profile_at, search_knowledge
+from .retrieval import current_knowledge, find_similar_cases, list_alerts, profile_at, search_knowledge
 from .storage import AsOf, identity, instant, save
 
 
@@ -30,6 +31,6 @@ def record_case_outcome(store: ZoneStore, mid: str, key: str, fields: dict) -> N
     save(store, 'item', mid, item_id, {**payload, "_effective_at": stamp})
 
 
-__all__ = ["add_business_note", "build_knowledge", "case_subject", "confirm", "escalate", "find_similar_cases",
-           "list_alerts", "profile", "record_case_outcome", "record_correction", "record_disposition", "reject",
+__all__ = ["add_business_note", "ai_record", "build_knowledge", "case_subject", "confirm", "current_knowledge", "escalate", "find_similar_cases",
+           "list_alerts", "profile", "proven_ways", "record_case_outcome", "record_correction", "record_disposition", "record_review", "reject",
            "revise", "search_knowledge", "submit_candidate", "withdraw"]

@@ -64,3 +64,16 @@ def test_tool_round_limit_uses_fallback_and_skips_final_read():
     assert MAX_ROUNDS == len(llm.calls) == result.trace['rounds'] == 6
     assert len(reads) == MAX_ROUNDS - 1
     assert result.source == 'fallback' and result.payload == {'status': 'round_limit'}
+
+
+@pytest.mark.parametrize('bad', [{'status': 7}, {'note': 'bí mật'}, 'not json'])
+def test_one_format_mistake_gets_one_correction_without_quoting_the_answer(bad):
+    llm = ScriptedLLM({'test': [bad, {'status': 'ok'}]})
+    result = execute(llm)
+    assert result.source == 'ai' and result.payload == {'status': 'ok'}
+    assert result.trace['rounds'] == 2 and len(result.trace['format_issues']) == 1
+    repair = llm.calls[1]['messages'][-1]['content']
+    assert result.trace['format_issues'][0] in repair and 'bí mật' not in repair
+
+    twice = execute(ScriptedLLM({'test': [bad, bad, {'status': 'ok'}]}))
+    assert twice.source == 'fallback' and twice.trace['rounds'] == 2

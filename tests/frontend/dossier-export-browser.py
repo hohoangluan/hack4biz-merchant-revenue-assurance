@@ -24,6 +24,8 @@ def run():
         page.set_default_timeout(15000)
         errors, writes = [], []
         page.on('pageerror', lambda error: errors.append(str(error)))
+        login = page.request.post(url.split('?')[0] + 'api/session', data={'account_id': 'ACC-MAI'})
+        assert login.ok
         page.on('request', lambda r: writes.append(r.url) if r.method == 'POST' else None)
         page.goto(url)
         button = page.locator('[data-cmd=export]')

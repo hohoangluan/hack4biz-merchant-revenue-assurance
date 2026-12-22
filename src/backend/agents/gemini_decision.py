@@ -16,6 +16,7 @@ _PATH = '/v1beta/decisions'
 _CONFIG = ('GEMINI_DECISION_MODEL', 'GEMINI_API_KEY', 'GEMINI_API_KEY_BACKUP')
 _MAX_RESPONSE = 256 * 1024
 _RETRY_DELAY = 0.2
+_CONNECT_TIMEOUT = 2.0  # Per address: the host has many, and an unreachable one must not use up the whole budget.
 
 
 class DecisionError(Exception):
@@ -107,8 +108,11 @@ def _bad_key(status: int, raw: bytes) -> bool:
 
 def _exchange(body: bytes, key: str, remaining: float) -> tuple[int, bytes, bool]:
     # A direct TLS connection never follows redirects or sends the key via a URL.
-    conn = HTTPSConnection(_HOST, timeout=remaining)
+    deadline = monotonic() + remaining
+    conn = HTTPSConnection(_HOST, timeout=min(remaining, _CONNECT_TIMEOUT))
     try:
+        conn.connect()
+        conn.sock.settimeout(max(0.001, deadline - monotonic()))
         conn.request('POST', _PATH, body, {'Content-Type': 'application/json', 'x-goog-api-key': key})
         with conn.getresponse() as response:
             raw = response.read(_MAX_RESPONSE + 1)

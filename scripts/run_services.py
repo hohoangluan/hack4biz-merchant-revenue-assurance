@@ -1,15 +1,15 @@
-"""Start database, backend and frontend servers together (Ctrl+C stops all three).
+"""Start the Finora application and its web gateway together (Ctrl+C stops both).
 
 Usage (repo root):  python -B scripts/run_services.py [--refresh]
 
-Ports: database 8100, backend 8000, frontend 8080 (override with FINORA_DB_PORT, FINORA_API_PORT, FINORA_WEB_PORT).
+Ports: application 8000, web 8080 (override with FINORA_API_PORT, FINORA_WEB_PORT).
+The application owns the SQLite file var/finora.sqlite (override with FINORA_DB_PATH).
 Open http://127.0.0.1:8080/ (or ?shop=MCH-011 for another merchant).
-Each server can also run alone; see docs/plans/2026-12-12-service-split-plan.md.
 """
 from __future__ import annotations
 
+import argparse
 import os
-import secrets
 import shutil
 import subprocess
 import sys
@@ -21,14 +21,13 @@ ROOT = Path(__file__).resolve().parents[1]
 DEMO_MERCHANTS = "MCH-018,MCH-011"   # the case's demo merchants, listed first in the picker
 
 
-def wait_for(url: str, name: str, proc: subprocess.Popen, timeout: float = 180.0, *, token=None) -> None:
-    request = urllib.request.Request(url, headers={'Authorization': f'Bearer {token}'} if token else {})
+def wait_for(url: str, name: str, proc: subprocess.Popen, timeout: float = 180.0) -> None:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if proc.poll() is not None:
             raise SystemExit(f"{name} exited with code {proc.returncode}")
         try:
-            with urllib.request.urlopen(request, timeout=0.5) as resp:
+            with urllib.request.urlopen(url, timeout=0.5) as resp:
                 if resp.status == 200:
                     return
         except OSError:
@@ -37,11 +36,13 @@ def wait_for(url: str, name: str, proc: subprocess.Popen, timeout: float = 180.0
 
 
 def main() -> None:
-    db_port = os.environ.setdefault("FINORA_DB_PORT", "8100")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--refresh", action="store_true", help="read the data package again on start")
+    options = parser.parse_args()
     api_port = os.environ.setdefault("FINORA_API_PORT", "8000")
     web_port = os.environ.setdefault("FINORA_WEB_PORT", "8080")
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src"), "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8",
-           "FINORA_DB_URL": f"http://127.0.0.1:{db_port}", "FINORA_BACKEND_URL": f"http://127.0.0.1:{api_port}"}
+           "FINORA_BACKEND_URL": f"http://127.0.0.1:{api_port}"}
     env.setdefault("FINORA_FEATURED", DEMO_MERCHANTS)
     env.setdefault("FINORA_DEMO", "1")
     env.setdefault("FINORA_AI_MODE", "live")
@@ -51,24 +52,19 @@ def main() -> None:
         resource = ROOT / "var" / "policy-ocr" / folder
         if resource.is_dir():
             env.setdefault(name, str(resource))
-    if not env.get('FINORA_DB_TOKEN'):
-        env['FINORA_DB_TOKEN'] = secrets.token_urlsafe(32)
-    if "--refresh" in sys.argv:
+    if options.refresh:
         env["FINORA_REFRESH"] = "1"
     node = shutil.which("node")
     if node is None:
         raise SystemExit("node is required for the frontend server")
     procs: list[subprocess.Popen] = []
     try:
-        db = subprocess.Popen([sys.executable, "-B", "-m", "database.server"], cwd=ROOT, env=env)
-        procs.append(db)
-        wait_for(f"http://127.0.0.1:{db_port}/health", "database", db, token=env['FINORA_DB_TOKEN'])
         api = subprocess.Popen([sys.executable, "-B", "-m", "backend.api.server"], cwd=ROOT, env=env)
         procs.append(api)
-        wait_for(f"http://127.0.0.1:{api_port}/api/session/accounts", "backend", api, timeout=600)
+        wait_for(f"http://127.0.0.1:{api_port}/api/session/accounts", "application", api, timeout=600)
         web = subprocess.Popen([node, str(ROOT / "src" / "frontend" / "server.mjs")], cwd=ROOT, env=env)
         procs.append(web)
-        wait_for(f"http://127.0.0.1:{web_port}/", "frontend", web)
+        wait_for(f"http://127.0.0.1:{web_port}/", "web", web)
         print(f"\nFinora ready: http://127.0.0.1:{web_port}/\n", flush=True)
         while all(p.poll() is None for p in procs):
             time.sleep(0.5)

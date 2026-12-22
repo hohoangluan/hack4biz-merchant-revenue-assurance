@@ -7,15 +7,11 @@ from unittest.mock import patch
 
 from playwright.sync_api import expect, sync_playwright
 
-from backend.agents import gemini_decision
-from backend.agents.fake import ScriptedLLM
-from backend.prevention.api import recommend
-
 
 HERE = Path(__file__).resolve().parent
 SCREENS = HERE.parents[1] / '.cache' / 'improvement-review'
-fixtures = run_path(str(HERE / 'prevention-provenance-browser.py'))
-MID, PLAN = fixtures['MID'], fixtures['shipping']['plan_vi']
+service = run_path(str(HERE / 'receipts-browser.py'))['local_service']
+MID = 'MCH-018'
 SHIPPING = '[data-verified-plan][data-plan-partner="ONEPAY"][data-plan-code="SHIPPING_OMITTED"]'
 NOTE = 'Em đề xuất kiểm riêng phí giao hàng trên bảng kê OnePay trước khi chốt lô từ kỳ tới.'
 
@@ -38,16 +34,11 @@ def capture(page, target, name):
 
 def check(browser):
     with ExitStack() as stack:
-        api, url = fixtures['service'](stack, mid=MID)
+        api, url = service(stack, mid=MID)
         base = url.split('?')[0]
-        submissions = [fixtures['fixture']['KEEP'], fixtures['shipping']]
-        model = ScriptedLLM({'prevention': [fixtures['submit'](**s) for s in submissions]})
-        with patch.object(gemini_decision, 'score_checks', lambda data, q: dict.fromkeys(q, 0.01)):
-            rows = recommend(api.workflow.store, *api.binding(MID), model)
-        web = next(row for row in rows if row['channel'] == 'WEB')
-        assert web['trace']['decision_review']['verdict'] == 'pass'
-        assert web['process_trial']['amount_vnd'] == 70000
-        assert len(model.calls) == len(submissions)
+        web = next(row for row in api.workflow.recommend(*api.binding(MID)) if row['channel'] == 'WEB')
+        assert web['source'] == 'rules' and web['process_trial']['amount_vnd'] == 70000
+        plan = web['plan']
         errors = []
 
         def login(account, route):
@@ -66,8 +57,8 @@ def check(browser):
         expect(byline).to_have_count(0)
         clerk = login('ACC-MAI', 'improvements')
         card = clerk.locator('#ip-channels ' + SHIPPING)
-        expect(card).to_contain_text(PLAN['title'])
-        expect(card).to_contain_text(PLAN['accountant'])
+        expect(card).to_contain_text(plan['title'])
+        expect(card).to_contain_text(plan['accountant'])
         send = clerk.locator('button[data-suggest-open]:visible')
         expect(send).to_have_count(1)
         expect(send).to_contain_text('Gửi chủ cửa hàng xem')
@@ -89,8 +80,8 @@ def check(browser):
         note = owner.locator('[data-suggest-note]')
         expect(note).to_have_text(NOTE)
         suggested = owner.locator(SHIPPING)
-        expect(suggested).to_contain_text(PLAN['title'])
-        expect(suggested).not_to_contain_text(PLAN['accountant'])
+        expect(suggested).to_contain_text(plan['title'])
+        expect(suggested).not_to_contain_text(plan['accountant'])
         seen = owner.locator('button[data-suggest-seen]')
         expect(seen).to_contain_text('Đánh dấu đã xem')
         capture(owner, note, 'owner-inbox')
@@ -104,11 +95,11 @@ def check(browser):
         expect(status).to_contain_text('Chủ đã xem')
         capture(clerk, status, 'accountant-seen')
         assert not errors, errors
-        print('PASS scripted shipping suggestion, separate sessions, reload, acknowledgement and responsive layout')
+        print('PASS shipping suggestion, separate sessions, reload, acknowledgement and responsive layout')
 
 
 if __name__ == '__main__':
-    with patch.dict(os.environ, FINORA_AI_MODE='cached', FINORA_DECISION2_MODE='enforce'), sync_playwright() as pw:
+    with patch.dict(os.environ, FINORA_AI_MODE='off'), sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True, channel=os.getenv('FINORA_BROWSER', 'msedge'))
         try:
             check(browser)

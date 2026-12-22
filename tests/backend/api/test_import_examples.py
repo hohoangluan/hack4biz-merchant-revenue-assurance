@@ -4,11 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from backend.api.db_client import DatabaseClient
 from backend.api.pipeline import publication_body
 from backend.api.server import FinoraApi, serve
 from backend.data_integration.merchant_files import SOURCES
-from database.server import serve as serve_db
+from database.store import Store
 from test_case_flow import call
 from test_refund_receipts import MID, _start, baseline  # noqa: F401
 
@@ -32,8 +31,7 @@ EXPECTED_ROWS = {
 def import_api(tmp_path, baseline, monkeypatch):
     monkeypatch.setenv('FINORA_AI_MODE', 'live')
     monkeypatch.setenv('FINORA_DECISION2_MODE', 'enforce')
-    database = serve_db(0, tmp_path / 'imports.sqlite', quiet=True, token='test-only')
-    client = DatabaseClient(_start(database), token='test-only')
+    client = Store(tmp_path / 'imports.sqlite')
     server = None
     try:
         assert client.publish(MID, publication_body(baseline, None))
@@ -43,10 +41,10 @@ def import_api(tmp_path, baseline, monkeypatch):
         server = serve(api, 0, quiet=True)
         yield client, _start(server)
     finally:
-        for service in (server, database):
-            if service is not None:
-                service.shutdown()
-                service.server_close()
+        if server is not None:
+            server.shutdown()
+            server.server_close()
+        client.close()
 
 
 @pytest.mark.parametrize('file_format', ['csv', 'xlsx'])

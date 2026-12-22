@@ -3,8 +3,9 @@ from datetime import date, datetime
 
 import pytest
 
+from backend.api.pipeline import DEFAULT_DATASET, run_pipeline
 from backend.agents.fake import ScriptedLLM
-from backend.api.db_client import VersionConflict
+from backend.shared_state.errors import VersionConflict
 from backend.contracts.cases import case_refs
 from backend.governance.identity import Principal
 from backend.recovery import api as recovery
@@ -21,7 +22,7 @@ def propose_and_drain(store, ctx, release, key, llm):
     workflow.store = store
     return workflow.propose(ctx, release, key)
 
-def test_cod_overdue_uses_net_obligation(demo, monkeypatch):
+def test_cod_overdue_uses_net_obligation(demo, monkeypatch, confirm_finding):
     monkeypatch.setenv('FINORA_AI_MODE', 'off')
     store = InMemoryZoneStore()
     ctx, release = demo['MCH-018']
@@ -38,6 +39,9 @@ def test_cod_overdue_uses_net_obligation(demo, monkeypatch):
     assert result.recoverable_vnd == obligation.amount_vnd == 418_460
     assert result.responsible_party == obligation.counterparty
     assert result.approval_requirement['approvers_required'] == 1
+    assert resolution.get_case(store, ctx.merchant_id, result.case_key)['status'] == 'awaiting_confirmation'
+    accountant = Principal('acc', 'Accountant', {ctx.merchant_id: 'accountant'})
+    confirm_finding(store, ctx, release, result.case_key, accountant)
     assert resolution.get_case(store, ctx.merchant_id, result.case_key)['status'] == 'awaiting_approval'
     assert len(store.outbox(ctx.merchant_id, 'ResolutionPlanProposed')) == 1
 
@@ -75,16 +79,16 @@ def test_agent_cannot_select_unlisted_action_or_change_amount(demo, monkeypatch,
     output = dict(action_code='invalid' if invalid_action else baseline.action_code,
                   recoverable_vnd=amount, amount_basis='net',
                   knowledge_cited=[])
-    llm = ScriptedLLM({'recovery': [output]})
+    llm = ScriptedLLM({'recovery': [output, output]})   # One correction turn, then the rule-based plan.
     result = propose_and_drain(store, ctx, release, 'ORD-00047', llm)
-    assert len(llm.calls) == 1
+    assert len(llm.calls) == 2
     assert result.source == 'fallback'
     assert result.action_code == baseline.action_code and result.recoverable_vnd == 418_460
     assert result.version == baseline.version + 1
     assert len(resolution.queue(store, ctx.merchant_id)) == 1
 
 
-def test_exact_active_version_two_distinct_signers_and_simulated_progress(demo, monkeypatch):
+def test_exact_active_version_two_distinct_signers_and_simulated_progress(demo, monkeypatch, confirm_finding):
     monkeypatch.setenv('FINORA_AI_MODE', 'off')
     monkeypatch.setenv('FINORA_DECISION2_MODE', 'off')
     store = InMemoryZoneStore()
@@ -99,6 +103,7 @@ def test_exact_active_version_two_distinct_signers_and_simulated_progress(demo, 
     other = Principal('acc-other', 'Other Store', {'elsewhere': 'accountant'})
     first = propose_and_drain(store, ctx, release, key, None)
     assert first.approval_requirement['approvers_required'] == 2
+    confirm_finding(store, ctx, release, key, maker)
     resolution.approve(store, mid, maker, key, first.version)
     second = propose_and_drain(store, ctx, release, key, None)
     with pytest.raises(VersionConflict):
@@ -123,7 +128,7 @@ def test_exact_active_version_two_distinct_signers_and_simulated_progress(demo, 
     assert case['status'] == 'awaiting_response' and len(case['approvals']) == 2 and case['outcome'] is None
 
 
-def test_simulated_outcome_cannot_close_real_case(demo, monkeypatch):
+def test_simulated_outcome_cannot_close_real_case(demo, monkeypatch, confirm_finding):
     monkeypatch.setenv('FINORA_AI_MODE', 'off')
     monkeypatch.setenv('FINORA_DECISION2_MODE', 'off')
     store = InMemoryZoneStore()
@@ -131,6 +136,7 @@ def test_simulated_outcome_cannot_close_real_case(demo, monkeypatch):
     mid, key = ctx.merchant_id, 'ORD-00047'
     maker = Principal('acc', 'Accountant', {mid: 'accountant'})
     proposal = propose_and_drain(store, ctx, release, key, None)
+    confirm_finding(store, ctx, release, key, maker)
     resolution.approve(store, mid, maker, key, proposal.version)
     handed = resolution.handoff(store, mid, maker, key, release,
                                 at=datetime.fromisoformat('2026-12-05T10:00:00+07:00'))
@@ -173,7 +179,7 @@ def test_due_watch_reopens_without_recording_a_recovery(demo, monkeypatch):
     assert not store.outbox(ctx.merchant_id, 'CaseOutcomeRecorded')
 
 @pytest.mark.parametrize('failure', ['approval_recorded', 'ApprovalRecorded', 'case_transition', 'advance'])
-def test_approval_retry_repairs_durable_interruption(demo, monkeypatch, failure):
+def test_approval_retry_repairs_durable_interruption(demo, monkeypatch, failure, confirm_finding):
     monkeypatch.setenv('FINORA_AI_MODE', 'off')
     monkeypatch.setenv('FINORA_DECISION2_MODE', 'off')
 
@@ -203,6 +209,7 @@ def test_approval_retry_repairs_durable_interruption(demo, monkeypatch, failure)
     mid, key = ctx.merchant_id, 'ORD-00047'
     maker = Principal('demo-maker', 'Accountant', {mid: 'accountant'})
     proposal = propose_and_drain(store, ctx, release, key, None)
+    confirm_finding(store, ctx, release, key, maker)
     store.stage = failure
     with pytest.raises(RuntimeError, match='interrupted'):
         resolution.approve(store, mid, maker, key, proposal.version)
@@ -251,3 +258,25 @@ def test_c02_outcome_requires_full_dated_refund_on_bound_capture(demo):
     [outcome] = close_outcomes(ctx, current, diag)
     assert outcome['obligation_ids'] == [obligation.obligation_id] and outcome['amount_vnd'] == 100
     assert outcome['previous_release_id'] == before.release_id and not outcome['simulated']
+
+
+@pytest.mark.parametrize('mid,key,code,amount', [('MCH-012', 'ORD-00658', 'FEE_OVERCHARGE', 31_000),
+                                                 ('MCH-016', 'ORD-00825', 'SHIPPING_OMITTED', 30_000)])
+def test_a_deduction_is_claimed_only_inside_a_known_window(demo, monkeypatch, agree_window, mid, key, code, amount):
+    # R13.3. Late COD and late payouts are owed without a window: see test_cod_overdue_uses_net_obligation.
+    monkeypatch.setenv('FINORA_AI_MODE', 'off')
+    monkeypatch.setenv('FINORA_DECISION2_MODE', 'off')
+    cut = demo['MCH-011'][0].as_of
+    entry, = run_pipeline(DEFAULT_DATASET, cut, {mid}).results
+    ctx, release = entry.context, entry.release
+    store = InMemoryZoneStore()
+    question = recovery.propose(store, ctx, release, key, None, cut)
+    assert (question.action_code, question.action_kind, question.recoverable_vnd) == ('request_evidence', 'request_data', 0)
+    assert question.valid_actions == ['request_evidence'] and question.responsible_party
+    assert 'hạn khiếu nại' in question.draft_package['body'] and 'hạn khiếu nại' in question.rationale
+    plan = store.get('Z5', 'proposal', mid, key)
+    assert plan['deadline'] is None and plan['deadline_risk'] and not plan['obligation_ids']
+    agree_window(store, ctx, release, key, code)
+    claim = recovery.propose(store, ctx, release, key, None, cut)
+    assert (claim.action_code, claim.recoverable_vnd) == ('claim_payout', amount)
+    assert store.get('Z5', 'proposal', mid, key)['deadline'] >= cut.date().isoformat()

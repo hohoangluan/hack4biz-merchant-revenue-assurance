@@ -26,7 +26,7 @@ from backend.knowledge.quality import coverage, precision_at_k
 from backend.knowledge.retrieval import find_similar_cases, list_alerts, list_items, profile_at, search_knowledge
 from backend.orchestrator.service import Orchestrator
 from backend.policy_catalog import build_policy
-from backend.prevention.owner import owner_context
+from backend.channel_review.owner import owner_context
 from backend.resolution.api import sync_cases
 from backend.shared_state.zones import InMemoryZoneStore
 
@@ -287,7 +287,8 @@ def _workspace(ctx, release):
     sync_cases(store, release)
     actor = Principal("acct", "Accountant", {ctx.merchant_id: "accountant"})
     workflow = Orchestrator(store._db, PKG)
-    api = SimpleNamespace(db=store._db, binding=lambda _: (ctx, release), workflow=workflow)
+    api = SimpleNamespace(db=store._db, binding=lambda _: (ctx, release), workflow=workflow,
+                          monitoring=lambda _: {"enabled": False})
     return store, api, actor
 
 

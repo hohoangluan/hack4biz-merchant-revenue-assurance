@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from threading import RLock
 from types import MappingProxyType
@@ -10,11 +11,12 @@ from typing import TypedDict
 from uuid import uuid4
 
 from .errors import VersionConflict
+from .locking import merchant_lock
 
 ZONE_OWNERS = MappingProxyType({
     'Z1': 'data_integration', 'Z2': 'policy_catalog', 'Z3': 'financial_intelligence',
     'Z4a': 'investigation', 'Z4b': 'investigation', 'Z5': 'recovery', 'Z6': 'resolution',
-    'Z7a': 'prevention', 'Z7b': 'prevention', 'Z7c': 'orchestrator', 'Z8': 'orchestrator',
+    'Z7a': 'channel_review', 'Z7b': 'channel_review', 'Z7c': 'orchestrator', 'Z8': 'orchestrator',
     'Z9': 'governance', 'Z10': 'orchestrator', 'Z11': 'knowledge',
 })
 
@@ -49,10 +51,20 @@ def _now() -> str:
 
 
 class ZoneStore:
-    """Artifact API backed by the database service."""
+    """Artifact API over the application's embedded database."""
 
     def __init__(self, db) -> None:
         self._db = db
+
+    @contextmanager
+    def transaction(self, merchant_id: str):
+        """Commit state, audit and event together for one merchant. Any exception rolls all of them back.
+
+        The merchant lock is always taken before the database. Never call a model, a provider or
+        anything that takes the API lock inside the block.
+        """
+        with merchant_lock(merchant_id), self._db.transaction():
+            yield self
 
     def archived_release(self, mid: str, release_id: str) -> dict | None:
         read = getattr(self._db, 'get_release', None)
@@ -63,13 +75,15 @@ class ZoneStore:
                 return data
         return None
 
+    def is_active_release(self, mid: str, release_id: str) -> bool:
+        read_head = getattr(self._db, 'active_release', None)
+        head = read_head(mid) if read_head else {'release_id': release_id}
+        return bool(head and head['release_id'] == release_id)
+
     def require_active_release(self, mid: str, release_id: str) -> None:
         """Check the committed financial head under the same merchant lock as the write."""
-        read_head = getattr(self._db, 'active_release', None)
-        if read_head is not None:
-            head = read_head(mid)
-            if not head or head['release_id'] != release_id:
-                raise VersionConflict('financial evidence changed, reload the case')
+        if not self.is_active_release(mid, release_id):
+            raise VersionConflict('financial evidence changed, reload the case')
 
     def put(self, zone: str, kind: str, merchant_id: str, key: str, payload: dict, author: str,
             expected_version: int | None = None, *, expected_revision: int | None = None,
@@ -121,6 +135,27 @@ class _MemoryDatabase:
         self.audit_log: list[dict] = []
         self.events: list[dict] = []
         self.lock = RLock()
+        self._undo: list | None = None
+
+    @contextmanager
+    def transaction(self):
+        with self.lock:
+            if self._undo is not None:
+                yield self
+                return
+            self._undo = []
+            try:
+                yield self
+            except BaseException:
+                for revert in reversed(self._undo):
+                    revert()
+                raise
+            finally:
+                self._undo = None
+
+    def _record_undo(self, revert) -> None:
+        if self._undo is not None:
+            self._undo.append(revert)
 
     def put_artifact(self, mid: str, zone: str, kind: str, key: str, body: dict) -> dict:
         with self.lock:
@@ -140,6 +175,7 @@ class _MemoryDatabase:
                                  digest=hashlib.sha256(raw.encode()).hexdigest(), author=body['author'],
                                  payload=json.loads(raw), created_at=_now(), supersedes=previous or None))
             self.entries[identity] = versions
+            self._record_undo(versions.pop if previous else lambda: self.entries.pop(identity))
             return receipt
 
     def get_artifact(self, mid: str, zone: str, kind: str, key: str, version: int | None = None) -> dict | None:
@@ -157,6 +193,7 @@ class _MemoryDatabase:
         with self.lock:
             record = json.loads(json.dumps({**body, **metadata}))
             records.append(record)
+            self._record_undo(records.pop)
             return json.loads(json.dumps(record))
 
     def append_audit(self, body: dict) -> dict:

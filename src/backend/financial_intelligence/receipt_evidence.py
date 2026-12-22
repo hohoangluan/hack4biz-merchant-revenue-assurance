@@ -5,15 +5,33 @@ from .context import EvaluationContext
 from .model import FinancialStateRelease
 
 
-def batch_credits(release: FinancialStateRelease, sid: str) -> dict[str, int]:
-    """Return only unique positive bank allocations. Never remove a reversal from a total."""
-    credits = {}
+def batch_credits(release: FinancialStateRelease, sid: str, days: dict[str, date] | None = None) -> dict[str, int]:
+    """Return only unique positive bank allocations.
+
+    With booking days, a reversal cancels one equal credit booked no later. Never net it against a total.
+    """
+    rows = {}
     for item in release.allocations:
         if item.layer == 'bank->settlement' and item.target and item.target.key == sid:
-            if type(item.amount_vnd) is not int or item.amount_vnd <= 0 or item.source.key in credits:
+            if type(item.amount_vnd) is not int or not item.amount_vnd or item.source.key in rows:
                 return {}
-            credits[item.source.key] = item.amount_vnd
+            rows[item.source.key] = item.amount_vnd
+    credits = {key: amount for key, amount in rows.items() if amount > 0}
+    if len(credits) == len(rows):
+        return credits
+    if not days or not rows.keys() <= days.keys():
+        return {}
+    for day, key in sorted((days[key], key) for key in rows.keys() - credits.keys()):
+        cancelled = [(days[other], other) for other, amount in credits.items()
+                     if amount == -rows[key] and days[other] <= day]
+        if not cancelled:
+            return {}
+        del credits[max(cancelled)[1]]
     return credits
+
+
+def _booking_days(rows) -> dict[str, date]:
+    return {row.key: row.get('booking_date') for row in rows if row and type(row.get('booking_date')) is date}
 
 
 def verified_batch(ctx, release, origin):
@@ -29,7 +47,7 @@ def verified_batch(ctx, release, origin):
             or header.get('net_vnd') != origin['header_vnd'] or lines != origin['line_amounts']
             or not all(type(value) is int for value in lines.values()) or sum(lines.values()) != origin['header_vnd']):
         return None
-    credits = batch_credits(release, sid)
+    credits = batch_credits(release, sid, _booking_days(records('bank_statement')))
     prior = origin['credits']
     if (not prior.items() < credits.items() or sum(credits.values()) != origin['header_vnd']
             or sum(credits.values()) - sum(prior.values()) != origin['recoverable_vnd']):
@@ -46,8 +64,13 @@ def verified_batch(ctx, release, origin):
 
 def incremental_receipts(ctx: EvaluationContext, release: FinancialStateRelease, order_ids: set[str],
                          since: date, through: date, partner: str | None, *,
-                         historical: bool = False) -> tuple[int, set[date], tuple[str, ...]]:
-    """Only historical observations may use a single allocation without underlying amounts."""
+                         historical: bool = False,
+                         known: frozenset[str] | None = None) -> tuple[int, set[date], tuple[str, ...]]:
+    """Only historical observations may use a single allocation without underlying amounts.
+
+    ``known`` lists the bank lines the plan was based on. A statement can arrive after its booking day, so a
+    line outside that list is new whatever its date. Without the list, only the dates can tell.
+    """
     banks = {}
     for row in ctx.snapshot.records('bank_statement'):
         if row.merchant_id == release.merchant_id:
@@ -56,6 +79,7 @@ def incremental_receipts(ctx: EvaluationContext, release: FinancialStateRelease,
              if row.merchant_id == release.merchant_id}
     headers = {row.key: row for row in ctx.snapshot.records('settlements')
                if row.merchant_id == release.merchant_id}
+    days = _booking_days(banks.values())
     batches = {}
     total, dates, refs, seen = 0, set(), set(), set()
     for item in release.allocations:
@@ -74,7 +98,7 @@ def incremental_receipts(ctx: EvaluationContext, release: FinancialStateRelease,
             if not historical and line.get('amount_vnd') != item.amount_vnd:
                 return 0, set(), ()
             if batch not in batches:
-                credits = batch_credits(release, batch)
+                credits = batch_credits(release, batch, days)
                 expected = headers[batch].get('net_vnd')
                 detail = [r.get('amount_vnd') for r in lines.values() if r.get('settlement_id') == batch]
                 # Multiple credits can establish receipt only when all belong to
@@ -92,7 +116,8 @@ def incremental_receipts(ctx: EvaluationContext, release: FinancialStateRelease,
         else:
             continue
         if keys and all((row := banks.get(key)) and type(row.get('booking_date')) is date
-                        and since < row.get('booking_date') <= through
+                        and (since < row.get('booking_date') if known is None else key not in known)
+                        and row.get('booking_date') <= through
                         and ((historical and len(keys) == 1 and row.get('amount_vnd') is None)
                              or (type(row.get('amount_vnd')) is int and row.get('amount_vnd') == credits[key]))
                         for key in keys):

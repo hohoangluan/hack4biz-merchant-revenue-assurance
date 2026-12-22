@@ -1,12 +1,8 @@
 """Đổi mã máy và câu mẫu tiếng Anh thành lời người dùng đọc được. Chỉ dùng khi hiển thị; dữ liệu gốc giữ nguyên."""
 import re
 
-METHOD_VI = {'COD': 'Thu hộ khi giao hàng', 'CARD': 'Thẻ', 'EWALLET': 'Ví điện tử', 'QR_GATEWAY': 'Quét QR qua cổng',
-             'VIETQR': 'Chuyển khoản QR', 'TRANSFER': 'Chuyển khoản', 'CASH': 'Tiền mặt', 'ESCROW': 'Sàn thu hộ', 'BANK_TRANSFER': 'Chuyển khoản'}
-PARTNER_VI = {'JNT': 'J&T', 'VIETTELPOST': 'Viettel Post', 'SHOPEE': 'Shopee', 'TIKTOK': 'TikTok',
-              'SHOPEEFOOD': 'ShopeeFood', 'GRABFOOD': 'GrabFood', 'CASH': 'Tiền mặt tại quầy',
-              'BANK_TRANSFER': 'Ngân hàng', 'customer': 'Khách hàng', 'merchant_finance': 'Kế toán cửa hàng', 'store': 'Cửa hàng',
-              'POS': 'Tại quầy', 'pos': 'Máy bán hàng', 'WEB': 'Website'}
+from backend.common.labels import METHOD_VI, PARTNER_VI
+
 CAUSE_TITLES = {
     'IN_TRANSIT': 'Tiền đang trên đường về',
     'COD_NOT_REMITTED': 'Đơn vị giao hàng chưa chuyển tiền thu hộ',
@@ -42,6 +38,7 @@ PROSE_VI = dict(FIELD_VI, remitted_at='thời điểm chuyển tiền', remittan
                 payout='tiền đối tác trả', settlement='bảng kê')
 RECORD_VI = {'sales_orders': 'đơn hàng', 'bank_statement': 'sao kê', 'payments': 'giao dịch',
              'settlement_lines': 'dòng bảng kê', 'cod_shipments': 'vận đơn', 'ar_subledger': 'bút toán',
+             'gl_journal': 'bút toán sổ cái',
              'refunds': 'khoản hoàn', 'contracts': 'hợp đồng', 'cash_drawer_daily': 'sổ két'}
 
 _RECORD = re.compile(r'\b(' + '|'.join(RECORD_VI) + r'):([\w|.-]*\w)')

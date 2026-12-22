@@ -5,11 +5,12 @@ from types import SimpleNamespace
 import pytest
 
 from backend.agents.fake import ScriptedLLM
-from backend.recovery.actions import Action, Option, eligible_options, permitted
+from backend.recovery.actions import Action, Option, eligible_options, overlaps, permitted
 from backend.recovery.agent import select
 from backend.recovery.checks import unique_options, verify
 from backend.recovery.context import RecoveryContext
 from backend.recovery.policy import _prerequisites
+from backend.resolution.queries import blocked_scopes
 from backend.shared_state.zones import InMemoryZoneStore
 
 
@@ -19,7 +20,7 @@ def context(**values):
                             'customer_money': False, 'first_divergence_step': 'bank', **values})
     ref.to_dict = lambda: {key: value for key, value in vars(ref).items() if key != 'to_dict'}
     return RecoveryContext(ref, (), (), (SimpleNamespace(order_id='ORD-DEMO', channel_code='WEB', expected=SimpleNamespace(
-        due_with_grace=date(2026, 12, 4))),), (),
+        expected_payout_date=date(2026, 12, 3), due_with_grace=date(2026, 12, 4))),), (),
                            datetime.fromisoformat('2026-12-05T12:00:00+07:00'), None, frozenset())
 
 
@@ -63,9 +64,9 @@ def test_customer_obligation_blocks_merchant_claim_even_without_refund():
     assert eligible_options(context(customer_money=True), [Option(CLAIM), review], set()) == [review]
 
 
-def test_chargeback_allows_unknown_but_not_expired_deadline():
+def test_chargeback_response_needs_a_known_and_open_deadline():
     action = Action('dispute', 'chargeback_response', 'dispute', 'net', False)
-    assert permitted(action, 'dispute_debit', context(), 'net', None)
+    assert not permitted(action, 'dispute_debit', context(), 'net', None)
     assert not permitted(action, 'dispute_debit', context(), 'net', date(2026, 12, 4))
     assert permitted(action, 'dispute_debit', context(), 'net', date(2026, 12, 5))
 
@@ -156,3 +157,36 @@ def test_unsafe_recovery_rationale_falls_back_per_field(monkeypatch, text, reaso
     assert result.payload['rationale_vi'].startswith('Khoản tiền vẫn trong hạn')
     assert result.trace['narrative']['rationale_vi'] == {'source': 'fallback', 'reason': reason}
     assert result.payload['rejected_vi'][0]['reason_vi'] == comparison
+
+
+def test_rationale_may_quote_the_due_dates_the_engine_computed(monkeypatch):
+    monkeypatch.setenv('FINORA_AI_MODE', 'live')
+    wait = Option(Action('wait', 'wait_and_recheck', 'watch', 'none', False))
+    text = 'Hạn dự kiến là 03/12/2026, gia hạn đến 04/12/2026, nên chờ kiểm tra lại.'
+    model = ScriptedLLM({'recovery': [dict(option_id=wait.selection_id('release'), action_code='wait',
+        recoverable_vnd=0, amount_basis='none', knowledge_cited=[], rationale_vi=text)]})
+    _, result = select(InMemoryZoneStore(), context(money_state='in_transit'), [wait], model, 'policy', None, [], [], ())
+    assert result.payload['rationale_vi'] == text
+
+
+@pytest.mark.parametrize('status,live', [('awaiting_confirmation', True), ('awaiting_approval', True),
+                                         ('handed_off', True), ('reopened', False)])
+def test_an_obligation_takes_one_direction_at_a_time(status, live):
+    store = InMemoryZoneStore()
+
+    def bind(key, oids, family, kind):
+        store.put('Z5', 'proposal', 'M', key, dict(action_kind=kind, family=family, obligation_ids=oids,
+                                                   scope_subjects=oids or [key]), 'recovery', 0)
+        store.put('Z6', 'CaseLifecycle', 'M', key, dict(status=status, handoff_id=None, proposal_version=1),
+                  'resolution', 0)
+
+    bind('A', ['OBL-1'], 'partner_claim', 'claim')
+    bind('B', [], 'evidence_review', 'request_data')
+    blocked = blocked_scopes(store, 'M', 'C')
+    books = Action('correct', 'book_correction', 'books', 'net', True)
+    assert overlaps(books, ['OBL-1'], blocked) is live
+    assert not overlaps(books, ['OBL-2'], blocked)
+    assert not overlaps(books, ['B'], blocked)  # asking for documents does not claim the obligation
+    assert not overlaps(Action('wait_and_recheck', 'wait_and_recheck', 'watch', 'none', False), ['OBL-1'], blocked)
+    if status == 'awaiting_confirmation':
+        assert not overlaps(books, ['OBL-1'], blocked_scopes(store, 'M', 'A'))  # a draft may be replaced

@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from backend.policy_agent import second_reader as second
+from backend.policy_intake import second_reader as second
 from backend.policy_catalog import pdf_reader
 
 

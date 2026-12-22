@@ -7,12 +7,10 @@ from hashlib import sha256
 import json
 
 from backend.shared_state.errors import VersionConflict
-from backend.shared_state.locking import merchant_lock
 from .authz import require
-from .policy_gate import is_procedure
+from .policy_gate import is_procedure, requires_recheck
 
 KIND = 'policy_source'
-VERIFIED = {'auto_verified', 'reviewed'}
 
 
 def utcnow():
@@ -39,7 +37,10 @@ def eligible(row, clause, scope):
 
 
 def guidance(rows, scope):
-    """Only checked procedural labels. No unpublished amounts, dates or free text."""
+    """Only procedural labels a named owner approved. An automatic read is a proposal, however well it scored.
+
+    No unpublished amounts, dates or free text.
+    """
     if not scope:
         return []
     results = []
@@ -50,7 +51,7 @@ def guidance(rows, scope):
         if row['source_kind'] != 'private_contract' or not row['scope_verified'] or row['id'] in disputed:
             continue
         for c in row['clauses']:
-            if (c['status'] not in VERIFIED or not eligible(row, c, scope) or c.get('conflicts')
+            if (c['status'] != 'reviewed' or not c.get('reviewed_by') or not eligible(row, c, scope) or c.get('conflicts')
                     or not c['period_verified'] or not c['terms'].get('effective_from') or c['financial_terms']
                     or set(c['terms']) - {'evidence', 'contact', 'effective_from', 'effective_to', 'signed_on'}):
                 continue
@@ -69,9 +70,11 @@ def stamp(rows, scope):
 
 
 def can_review(row, clause, principal, release_id):
+    # A scanned or disputed PDF needs the full transcript review. A checked native quote can be approved alone.
+    pending = (clause['status'] == 'auto_verified' and not requires_recheck(clause)
+               or clause['status'] == 'needs_review' and row.get('format') != 'pdf')
     return (principal.explicit and principal.roles.get(row['merchant_id']) == 'owner'
-            and row.get('format') != 'pdf'
-            and row['added_by'] != principal.account_id and clause['status'] == 'needs_review'
+            and row['added_by'] != principal.account_id and pending
             and principal.account_id not in row.get('authors', ())
             and row['release_id'] == release_id and row['source_kind'] == 'private_contract')
 
@@ -123,7 +126,7 @@ def publish(store, mid, principal, row, observed):
     require(principal, mid, 'propose')
     if not principal.explicit or row['merchant_id'] != mid or row['added_by'] != principal.account_id:
         raise PermissionError('source author outside scope')
-    with merchant_lock(mid):
+    with store.transaction(mid):
         if state(records(store, mid), row['contract_id']) != observed:
             raise VersionConflict('source set changed during processing')
         return _save(store, mid, principal, row, 'policy_source_indexed',
@@ -137,7 +140,7 @@ def review(store, mid, principal, source_id, body, *, proof=None):
         from .agreements import _text
         if set(body)-{'checked'} != {'release_id','version','sha256','decision','compared','note'} or type(body['version']) is not int:
             raise ValueError('invalid review')
-        with merchant_lock(mid):
+        with store.transaction(mid):
             row = deepcopy(store.get('Z9',KIND,mid,source_id))
             if not row or row['source_kind']!='private_contract' or row['format']!='pdf':
                 raise KeyError(source_id)
@@ -167,7 +170,7 @@ def review(store, mid, principal, source_id, body, *, proof=None):
     if (set(body) - {'sha256', 'compared'} != {'release_id', 'version', 'clause_id', 'decision'} or type(body['version']) is not int
             or body['decision'] not in ('approve', 'reject')):
         raise ValueError('invalid review')
-    with merchant_lock(mid):
+    with store.transaction(mid):
         row = deepcopy(store.get('Z9', KIND, mid, source_id))
         if not row:
             raise KeyError(source_id)
@@ -179,7 +182,7 @@ def review(store, mid, principal, source_id, body, *, proof=None):
         if not can_review(row, clause, principal, body['release_id']):
             raise PermissionError('independent review required')
         approved = body['decision'] == 'approve'
-        if approved and (clause['method'] == 'ocr' or clause.get('edited_by')):
+        if approved and (clause['method'] == 'ocr' or clause.get('edited_by') or row['format'] == 'pdf'):
             if body.get('compared') is not True or body.get('sha256') != row['sha256'] or not row['contract_id']:
                 raise ValueError('review the original and confirm the contract first')
         clause.update(status='reviewed' if approved else 'rejected', reviewed_by=principal.account_id,

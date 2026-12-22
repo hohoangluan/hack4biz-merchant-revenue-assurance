@@ -5,16 +5,17 @@ from contextlib import nullcontext
 import logging
 from math import isfinite
 import os
-from threading import Event, Thread, TIMEOUT_MAX
+from threading import TIMEOUT_MAX
 
 from backend.governance import policy_sources as ledger
 from backend.governance.audit import record_audit
 from backend.governance.authz import require
 from backend.governance.identity import Principal
-from backend.policy_agent import external, library
+from backend.policy_intake import external, library
 from backend.shared_state.errors import VersionConflict
 from backend.shared_state.locking import merchant_lock
 from .account import ACCOUNT_ID
+from .background import run_every
 
 
 SYSTEM = 'SYSTEM-POLICY-MONITOR'
@@ -128,23 +129,10 @@ def start_monitor(api):
         hours = 0
     if not isfinite(hours) or hours <= 0:
         return lambda: None
-    interval = min(TIMEOUT_MAX, max(1, hours) * 3600)
-    stopping = Event()
 
-    def run():
-        while not stopping.wait(interval):
-            try:
-                counts = refresh_registered(api, None, _stop=stopping)
-                if counts['failed']:
-                    _LOG.warning('Public policy refresh failures: %d', counts['failed'])
-            except Exception:
-                _LOG.warning('Public policy refresh unavailable')
+    def refresh(stopping):
+        counts = refresh_registered(api, None, _stop=stopping)
+        if counts['failed']:
+            _LOG.warning('Public policy refresh failures: %d', counts['failed'])
 
-    thread = Thread(target=run, name='policy-monitor', daemon=True)
-    thread.start()
-
-    def stop():
-        stopping.set()
-        thread.join(timeout=1)
-
-    return stop
+    return run_every('policy-monitor', min(TIMEOUT_MAX, max(1, hours) * 3600), refresh)

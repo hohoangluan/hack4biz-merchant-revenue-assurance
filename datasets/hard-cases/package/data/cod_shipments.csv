@@ -1,0 +1,1 @@
+﻿shipment_id,order_id,merchant_id,carrier,tracking_no,picked_at,delivered_at,cod_amount_vnd,carrier_fee_vnd,expected_remit_date,remittance_status,remitted_at

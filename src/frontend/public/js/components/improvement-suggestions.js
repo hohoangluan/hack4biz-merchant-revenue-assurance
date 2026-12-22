@@ -1,9 +1,9 @@
 import { date, esc, icon, paymentLabel } from '../views/owner-ui.js';
 import { segmentName } from '../views/owner-impact.js';
-import { issueRows, trialFigure, verifiedPlan } from './verified-plan.js';
+import { issueRows, ruleLabel, trialFigure, verifiedPlan } from './verified-plan.js';
 import { planText } from './agent-text.js';
 
-// The API binds each id to one release and reviewed plan. A channel alone can
+// The API binds each id to one release and plan. A channel alone can
 // have several plans, even for the same payment partner.
 export function suggestionFor(suggestions, plan, decision) {
   if (!plan) return null;
@@ -15,6 +15,7 @@ export function suggestionFor(suggestions, plan, decision) {
 export function ownerQuestion(plan, decision) {
   const partner = paymentLabel(plan.partner,'partner');
   const questions = {
+    ENG_BOOKS_MISMATCH: `Bút toán nào đang ghi khác chứng từ?`,
     STALE_FEE_SCHEDULE: `Có nên chốt lãi kênh này khi phí ${partner} còn lệch?`,
     FEE_NOT_ACCRUED: `Làm sao để báo cáo lãi tính đủ phí ${partner}?`,
     COMMISSION_NOT_ACCRUED: 'Làm sao để tính đủ hoa hồng khi xem lãi từng đơn?',
@@ -64,7 +65,7 @@ function preview(plan, row, shop, channel) {
     <div class="is-preview">
       <small>${esc(scope)}</small><h3>${esc(ownerQuestion(plan,row.decision))}</h3>
       ${figure ? `<strong>${esc(figure)}</strong>` : ''}
-      <p>${planText(plan,'current_effect')}</p><p><b>Đề xuất AI</b> · ${planText(plan,'title')}</p>
+      <p>${planText(plan,'current_effect')}</p><p><b>${ruleLabel}</b> · ${planText(plan,'title')}</p>
       <p>${planText(plan,'owner')}</p>
       <label for="is-note">Lời nhắn cho chủ <span>Không bắt buộc · Tối đa 500 ký tự</span></label>
       <textarea id="is-note" name="note" rows="3" maxlength="500" placeholder="Bạn muốn chủ cân nhắc điều gì cho kỳ tới?"></textarea>

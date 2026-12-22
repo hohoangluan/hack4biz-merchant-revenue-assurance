@@ -14,7 +14,7 @@ async function request(path, { method = 'GET', payload } = {}) {
   if (response.status === 204) return null;
   let body = null;
   try { body = await response.json(); } catch { /* body không phải JSON */ }
-  if (!response.ok) throw Object.assign(new Error(response.status === 403 ? 'Bạn không có quyền trên cửa hàng hoặc thao tác này.' : response.status === 409 ? 'Hồ sơ vừa thay đổi. Tải lại trước khi xử lý tiếp.' : `Không thể tải dữ liệu (HTTP ${response.status}).`), {status:response.status, code:body?.error});
+  if (!response.ok) throw Object.assign(new Error(response.status === 403 ? 'Bạn không có quyền trên cửa hàng hoặc thao tác này.' : response.status === 409 ? 'Hồ sơ vừa thay đổi. Tải lại trước khi xử lý tiếp.' : `Không thể tải dữ liệu (HTTP ${response.status}).`), {status:response.status, code:body?.error, detail:body?.message});
   return body;
 }
 

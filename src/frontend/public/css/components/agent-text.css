@@ -9,17 +9,6 @@
 .ai-list li + li { margin-block-start:5px; }
 .ai-list li::marker { color:var(--pine); }
 .ai-list.ai-conflict li::marker, .rb-tradeoff b, .rb-tradeoff li::marker, .os-analysis.os-conflict summary { color:var(--red); }
-.ai-strong, .ai-risk { font-size:inherit; font-weight:750; }
-.ai-risk { color:var(--red); }
-.ai-note { font-size:inherit; font-style:italic; }
-.ai-highlight {
-  color:var(--accent-ink);
-  background:#d9edd9;
-  font-size:inherit;
-  font-weight:650;
-  border-radius:.18em;
-  box-decoration-break:clone;
-}
 .ai-prose { margin-block:6px; line-height:1.55; }
 .os-analysis.os-agent summary { font-size:15px; line-height:1.35; }
 .os-analysis.os-agent .os-pre, .os-analysis .ai-list { font-size:14px; }

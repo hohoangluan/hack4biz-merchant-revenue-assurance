@@ -3,7 +3,8 @@ from threading import Barrier
 
 import pytest
 
-from database.store import Conflict, Store
+from backend.shared_state.errors import VersionConflict
+from database.store import Store
 
 
 def account(*members):
@@ -74,7 +75,7 @@ def test_changed_owner_scope_invalidates_the_whole_matrix(db):
     db.put_account('owner', account(('A', 'owner')))
     with pytest.raises(PermissionError):
         db.store_access('owner', TEAM, grant(before['version'], mid='B'))
-    with pytest.raises(Conflict):
+    with pytest.raises(VersionConflict):
         db.store_access('owner', TEAM, grant(before['version']))
     assert db.list_audit('A') == []
 
@@ -88,7 +89,7 @@ def test_concurrent_connections_cannot_apply_the_same_version(db, tmp_path):
         race.wait(timeout=5)
         try:
             store.store_access('owner', TEAM, grant(version, target))
-        except Conflict:
+        except VersionConflict:
             return False
         return True
 

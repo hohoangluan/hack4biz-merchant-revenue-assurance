@@ -1,8 +1,7 @@
-"""Minimal C12 stand-in: builds a pinned ``PolicySnapshot`` from C01 reference inputs.
+"""Builds the pinned ``PolicySnapshot`` of C12 from the reference tables of a merchant.
 
-C12 owns effective-date resolution and precedence (C02 A02.2, C12 §4 S03).
-C02 chooses the rail and computes money. This module is deliberately small; it is
-not the C12 implementation, only the contract C02 needs.
+This package resolves which contract, fee and calendar applies on a date, and in which order of precedence.
+The core engine (C02) then chooses the payment rail and computes the money.
 """
 from __future__ import annotations
 
@@ -56,9 +55,10 @@ class RootCause:
 
 @dataclass(frozen=True)
 class Resolution:
-    status: str                      # resolved | not_found | conflict
+    status: str                      # resolved | not_found | expired | not_effective | conflict
     candidates: tuple[ContractTerm, ...]
     reason: str = ""
+    nearest: tuple[ContractTerm, ...] = ()       # closest version outside the date, for explanation only
 
 
 @dataclass(frozen=True)
@@ -75,11 +75,22 @@ class PolicySnapshot:
     params: dict = field(default_factory=dict)
 
     def resolve(self, merchant_id: str, provider: str, method: str, on: date) -> Resolution:
-        """Effective contract rows; several rails are candidates, same rail twice is a conflict."""
-        cands = tuple(c for c in self.contracts if c.merchant_id == merchant_id and c.provider_code == provider
-                      and c.method_code == method and c.effective_on(on))
+        """Effective contract rows; several rails are candidates, same rail twice is a conflict.
+
+        A version outside the date is named but never a candidate, however recent it is.
+        """
+        route = tuple(c for c in self.contracts if c.merchant_id == merchant_id and c.provider_code == provider
+                      and c.method_code == method)
+        cands = tuple(c for c in route if c.effective_on(on))
         if not cands:
-            return Resolution("not_found", (), f"no effective contract for {provider}/{method} on {on}")
+            reason = f"no effective contract for {provider}/{method} on {on}"
+            if ended := [c for c in route if c.effective_to and c.effective_to < on]:
+                last = max(c.effective_to for c in ended)
+                return Resolution("expired", (), reason, tuple(c for c in ended if c.effective_to == last))
+            if future := [c for c in route if c.effective_from > on]:
+                first = min(c.effective_from for c in future)
+                return Resolution("not_effective", (), reason, tuple(c for c in future if c.effective_from == first))
+            return Resolution("not_found", (), reason)
         rails = [c.rail_code for c in cands]
         if len(rails) != len(set(rails)):
             return Resolution("conflict", cands, "overlapping effective rows for the same rail")

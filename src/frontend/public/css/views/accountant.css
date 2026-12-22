@@ -122,6 +122,10 @@ body:has(.ac-inspecting) .toast { bottom: auto; top: 14px; pointer-events: none;
 .ac-return b { color:var(--amber); }
 .ac-transfer, .os-fee { background:var(--surface); border:1px solid var(--line); }
 .ac-return p, .ac-transfer p, .os-fee p { margin:4px 0; white-space:pre-wrap; }
+.ac-finding { border-left:3px solid var(--accent-ink); margin-bottom:12px; }
+.ac-finding small { color:var(--muted); font-size:13px; }
+.ac-finding .ac-actions { margin:10px 0 8px; }
+.ac-finding .ac-btn { min-height:44px; }
 .ac-transfer article { border-top:1px solid var(--line); margin-top:8px; padding-top:6px; }
 .ac-progress-evidence summary { color:var(--green); font-weight:600; cursor:pointer; }
 .ac-progress-evidence > div { padding:6px 8px; border-left:2px solid var(--line); margin-top:6px; }
@@ -260,6 +264,18 @@ body:has(.ac-inspecting) .toast { bottom: auto; top: 14px; pointer-events: none;
 .ac-btn.ac-ref { padding: 3px 0; border: 0; color: var(--accent-ink); font-size: 12px; font-weight: 500; background: transparent; text-align: left; }
 .ac-btn.ac-ref:hover { text-decoration: underline; }
 .ac-btn.ac-ref .i { width: 14px; }
+/* Dẫn chứng nằm trong câu: cùng dòng chữ, vùng bấm nới bằng padding nên không đẩy dòng. */
+:is(.ac-section, .ac-match) :is(li, p, dd span) > .ac-btn.ac-ref { display: inline; min-height: 0; margin-block: -10px; padding-block: 10px; font-size: inherit; line-height: inherit; vertical-align: baseline; white-space: nowrap; }
+:is(.ac-section, .ac-match) :is(li, p, dd span) > .ac-btn.ac-ref .i { display: inline-block; height: 14px; margin-right: 4px; vertical-align: -2px; }
+.ac-section[data-section='evidence'] > .ac-meta { display: flex; flex-wrap: wrap; gap: 0 16px; margin-bottom: 6px; }
+.ac-match { margin: 14px 0; padding: 14px 16px; border-radius: 14px; background: var(--surface); }
+.ac-match h5 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; color: var(--ink); }
+.ac-match h5 .ac-chip { background: var(--paper); }
+.ac-match dl { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px 12px; margin: 0; font-size: 13px; line-height: 1.6; }
+.ac-match dt { color: var(--muted); }
+.ac-match dd { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.ac-match dd.ac-quotes { flex-direction: column; }
+.ac-match > p { margin: 10px 0 0; font-size: 12px; }
 .rv-side-foot .ac-btn { width: 100%; min-height: 44px; font-size: 14px; border-radius: 24px; }
 .ac-empty, .ac-error { padding: 20px; color: var(--muted); }
 .ac-card { background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); }
@@ -285,7 +301,17 @@ body:has(.ac-inspecting) .toast { bottom: auto; top: 14px; pointer-events: none;
 .ac-dialog h3 { margin: 14px 0 5px; }
 .ac-dialog p { margin: 12px 0; font-size: 13px; color: var(--muted); }
 .ac-dialog label { display: block; font-size: 13px; font-weight: 600; margin: 13px 0; }
-.ac-dialog label.ac-check { display: flex; align-items: center; gap: 8px; }
+.ac-dialog label[hidden] { display: none; }
+.ac-dialog label.ac-check:not([hidden]) { display: flex; align-items: center; gap: 8px; }
+.ac-pick { margin: 13px 0; padding: 0; border: 0; min-width: 0; }
+.ac-pick legend { padding: 0; font-size: 13px; font-weight: 600; }
+.ac-dialog .ac-pick label.ac-check { min-height: 44px; margin: 0; font-weight: 500; }
+.ac-pick small { display: block; color: var(--muted); font-weight: 400; }
+.ac-pick input { accent-color: var(--green); width: 18px; height: 18px; flex: none; }
+.ac-pick summary { min-height: 44px; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; cursor: pointer; }
+.ac-pick summary::before { content: '+'; } .ac-pick details[open] > summary::before { content: '−'; }
+.ac-pick summary::-webkit-details-marker { display: none; }
+.ac-dialog textarea[name='note'] { margin-top: 8px; }
 .ac-dialog :is(input:not([type='checkbox']), textarea, select) { display: block; width: 100%; margin-top: 5px; padding: 9px 12px; min-height: 42px; border: 1px solid var(--ac-rule); border-radius: 10px; background: var(--paper); color: var(--ink); }
 .ac-dialog label select[name] { display: flex; align-items: center; min-width: 0; text-overflow: ellipsis; }
 .ac-dialog:has(.ac-sign-review) { width: min(720px, calc(100vw - 26px)); }

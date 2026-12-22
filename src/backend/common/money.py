@@ -22,9 +22,3 @@ def opt_sum(values) -> int | None:
             return None
         total += v
     return total
-
-
-def fmt_vnd(v: int | None) -> str:
-    if v is None:
-        return "unknown"
-    return f"{v:,}".replace(",", ".") + " VND"

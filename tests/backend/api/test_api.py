@@ -1,4 +1,4 @@
-"""Backend API against a real database service over HTTP (ephemeral ports, temporary SQLite file)."""
+"""Backend API over HTTP with the embedded SQLite store (ephemeral port, temporary file)."""
 from __future__ import annotations
 
 import json
@@ -9,14 +9,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from backend.api.db_client import DatabaseClient
 from backend.api.pipeline import DEFAULT_DATASET
 from backend.api import routes as registry
 from backend.api.server import FinoraApi, serve
 from backend.contracts import ResolutionProposal
 from backend.governance.approval import record_approval
 from backend.shared_state.zones import ZoneStore
-from database.server import serve as serve_database
+from database.store import Store
 
 
 def _start(httpd):
@@ -42,16 +41,14 @@ def get(base, path, method="GET"):
 def stack(tmp_path_factory):
     if not DEFAULT_DATASET.exists():
         pytest.skip("BTC dataset is not present")
-    db = serve_database(0, tmp_path_factory.mktemp("db") / "finora.sqlite", quiet=True, token='test-only')
-    db_url = _start(db)
-    api = FinoraApi(DatabaseClient(db_url, token='test-only'), featured=("MCH-018", "MCH-011"), account_stores=tuple(ACCOUNT_STORES))
+    db = Store(tmp_path_factory.mktemp("db") / "finora.sqlite")
+    api = FinoraApi(db, featured=("MCH-018", "MCH-011"), account_stores=tuple(ACCOUNT_STORES))
     api.seed_identities()
     first = api.sync()
     web = serve(api, 0, quiet=True)
-    yield {"api": api, "url": _start(web), "db_url": db_url, "first": first}
+    yield {"api": api, "url": _start(web), "first": first}
     _stop(web)
-    _stop(db)
-    db.store.close()
+    db.close()
 
 
 def test_first_sync_computes_and_persists_every_merchant(stack):
@@ -139,8 +136,10 @@ def test_unknown_routes_and_methods(stack):
     assert get(stack["url"], "/api/merchants", method="POST")[0] == 405
 
 
-def test_database_down_gives_503_not_a_crash():
-    api = FinoraApi(DatabaseClient("http://127.0.0.1:9", timeout=2))
+def test_database_down_gives_503_not_a_crash(tmp_path):
+    db = Store(tmp_path / 'down.sqlite')
+    api = FinoraApi(db)
+    db.close()   # every later statement fails, like a lost disk
     web = serve(api, 0, quiet=True)
     url = _start(web)
     try:
@@ -246,8 +245,11 @@ def test_discovered_post_enforces_body_limit_and_maps_stale_approval_to_409(stac
     for version in (1, 2):
         proposal = ResolutionProposal('PROP-P0-HTTP', case_key, version, 'claim_cod', 'claim', None,
                                       '', [], 'carrier', [], 500, 'net', 1, [], {}, None, 'fallback', ['claim_cod'])
-        fixture = dict(proposal.to_dict(), release_id=api.binding(mid)[1].release_id)
+        fixture = dict(proposal.to_dict(), release_id=api.binding(mid)[1].release_id, finding_basis='facts')
         store.put('Z5', 'proposal', mid, case_key, fixture, 'recovery', version - 1)
+    store.put('Z4b', 'HumanDisposition', mid, case_key,
+              dict(disposition='confirmed', actor='ACC-MAI', role='accountant', at='2026-12-01', finding_basis='facts'),
+              'investigation', 0)
 
     def approve(match, query, body, principal):
         return record_approval(store, mid, principal, case_key, body['version'], 'approve').to_dict()
@@ -281,8 +283,7 @@ def test_discovered_post_enforces_body_limit_and_maps_stale_approval_to_409(stac
 
 
 def test_views_without_profile_are_recomputed(stack, tmp_path):
-    db = serve_database(0, tmp_path / "old.sqlite", quiet=True, token='test-only')
-    client = DatabaseClient(_start(db), token='test-only')
+    client = Store(tmp_path / "old.sqlite")
     try:
         payload = stack['api'].db.get_view("MCH-018")["payload"]
         payload["store"].pop("profile")
@@ -291,5 +292,4 @@ def test_views_without_profile_are_recomputed(stack, tmp_path):
         assert FinoraApi(client).sync()["mode"] == "computed"
         assert client.get_view("MCH-018")["payload"]["store"]["profile"]["taxId"] == "0401100018"
     finally:
-        _stop(db)
-        db.store.close()
+        client.close()

@@ -1,18 +1,23 @@
 """Apply C12 descriptors without promoting policy hints to financial facts."""
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 
 from backend.data_integration.models import Record
 from backend.financial_intelligence.context import EvaluationContext
 from backend.financial_intelligence.model import Finding, Obligation
-from backend.policy_agent.service import recovery_procedures
-from backend.policy_agent.projections import ActionSpec, policy_day as _day, response_deadline, allowed_actions
+from backend.policy_engine.service import recovery_procedures
+from backend.policy_engine.projections import (ActionSpec, allowed_actions, deadline_at_risk, investigation_playbook,
+                                               policy_day as _day, response_deadline)
+from backend.resolution.queries import REFUND
 
-from .actions import Action, Basis, Option, deadline_at_risk, eligible_options, obligation_groups, permitted
+from .actions import Action, Basis, Option, eligible_options, obligation_groups, permitted
 from .checks import unique_options
 from .context import RecoveryContext
+
+# R13.3: the right to claim these deductions lapses. Late COD and late payouts stay owed without a window.
+_WINDOWED = frozenset({'FEE_OVERCHARGE', 'SHIPPING_OMITTED', 'PAYOUT_NETTING'})
 
 
 def _action(spec: ActionSpec) -> Action:
@@ -26,11 +31,6 @@ def _basis(kind: str) -> Basis:
 def _steps(playbook: dict | None, action_code: str) -> tuple[dict, ...]:
     return tuple(dict(step) for step in playbook['steps'] if step['action_code'] == action_code) if playbook else ()
 
-
-def deadline_review(code: str) -> str:
-    return ('Hạn phản hồi của ngân hàng chưa xác minh — xác nhận hạn với ngân hàng và trình hồ sơ sớm.'
-            if code == 'CHARGEBACK' else
-            'Hạn khiếu nại của sàn chưa xác minh — xác nhận hạn với sàn và trình hồ sơ sớm.')
 
 def _prerequisites(code: str, action: Action, context: RecoveryContext, findings: tuple[Finding, ...],
                    records: tuple[Record, ...], obligations: tuple[Obligation, ...]) -> bool:
@@ -80,8 +80,14 @@ def options_for(ctx: EvaluationContext, context: RecoveryContext, blocked: set[t
     signal = (human_review or {}).get('status')
     if (reported or signal in ('reported_remittance', 'disputed')) and case.money_state != 'in_transit':
         remittance = bool(reported or signal == 'reported_remittance')
+        corrected = (human_review or {}).get('corrected_code') if not remittance else None
+        cause = investigation_playbook(corrected) if corrected else None
         checklist = ('Mã lô nộp tiền và vận đơn', 'Biên nhận chuyển tiền của hãng', 'Báo có ngân hàng khớp lô'
                      ) if remittance else ('Ý kiến đối chiếu của kế toán', 'Chứng từ gốc và kết quả kiểm tra lại')
+        if cause:
+            # The accountant named another cause. Ask for the records that would prove it; the money stays as computed.
+            checklist += tuple(cause['evidence_checklist'])
+            team = cause['responsible_party']
         review = Option(Action('request_evidence', 'request_data', 'evidence_review', 'none', False),
                         recheck_on=tomorrow, checklist=checklist, workflow_owner=team,
                         evidence_refs=tuple(sorted(set(scoped_records).union(
@@ -122,7 +128,11 @@ def options_for(ctx: EvaluationContext, context: RecoveryContext, blocked: set[t
         return [wait] if context.recheck_on else [Option(no_action, watch)]
 
     choices: list[Option] = []
-    if case.customer_money:
+    undated: dict[str, set[str]] = {}
+    # A refund handed off before the case reopened must not be requested again.
+    sent = tuple(item for item in context.obligations if item.kind == 'refund_customer' and item.status == 'open'
+                 and (REFUND, case.case_key) in blocked)
+    if case.customer_money and not sent:
         choices.append(Option(Action('review_customer_refund_evidence', 'request_data', 'customer_evidence_review',
                                      'none', False), recheck_on=tomorrow, checklist=('confirmed_customer_capture', 'refund_status',
                                                                 'customer_amount_to_return'),
@@ -131,7 +141,10 @@ def options_for(ctx: EvaluationContext, context: RecoveryContext, blocked: set[t
                                             for item in context.findings)):
         choices.append(Option(Action('verify_chargeback_deadline', 'request_data', 'chargeback_review', 'none', False),
                               recheck_on=review, deadline_risk=True, workflow_owner='accountant',
-                              checklist=('dated_acquirer_notice', 'verified_response_deadline')))
+                              checklist=('dated_acquirer_notice', 'verified_response_deadline',
+                                         'Hạn phản hồi của ngân hàng chưa xác minh — xác nhận hạn với ngân hàng và '
+                                         'trình hồ sơ sớm.'),
+                              preconditions=('review_deadline_unknown',)))
     channel_by_order = {order.order_id: order.channel_code for order in context.orders}
     rails_by_order = {order.order_id: order.expected.rail_code for order in context.orders}
     for code, kind, obligations in obligation_groups(context):
@@ -162,6 +175,9 @@ def options_for(ctx: EvaluationContext, context: RecoveryContext, blocked: set[t
         if code == 'ORDER_MAPPING_ERROR' and sum(ref.startswith('payments:') for ref in refs) < len(obligations):
             continue
         records = tuple(scoped_records[ref] for ref in refs)
+        if code in _WINDOWED and action_deadline is None:
+            undated.setdefault(obligations[0].counterparty, set()).update(refs)
+            continue
         edges = {(rails_by_order.get(item.scope_id), channel_by_order.get(item.scope_id)) for item in findings}
         party = obligations[0].counterparty
         method_codes = {row.get('method_code') for row in records if row.collection == 'payments'
@@ -186,12 +202,9 @@ def options_for(ctx: EvaluationContext, context: RecoveryContext, blocked: set[t
             checklist = tuple(dict.fromkeys([*playbook['evidence_checklist'], *identifiers_needed]))
             if decision:
                 checklist += tuple(decision['checklist'])
-            deadline_checks = ('review_deadline_unknown',) if action_tracked and action_deadline is None else ()
-            if deadline_checks:
-                checklist += (deadline_review(code),)
+            checks = tuple(playbook['preconditions'])
             if review:
-                deadline_checks += ('recheck_on_is_assumption_not_partner_deadline',)
-            checks = tuple(playbook['preconditions']) + deadline_checks
+                checks += ('recheck_on_is_assumption_not_partner_deadline',)
             identifiers = tuple(sorted({(field, str(value)) for row in records for field in
                                         ('tracking_no', 'expected_remit_date', 'provider_txn_id', 'settlement_id')
                                         if (value := row.get(field)) is not None}))
@@ -215,6 +228,19 @@ def options_for(ctx: EvaluationContext, context: RecoveryContext, blocked: set[t
                         steps=(dict(kind='provide', action_code='request_evidence', instruction=decision['instruction']),),
                         workflow_owner=team, policy_instruction=decision['instruction'])
         return eligible_options(context, [verify], blocked) or [no_action_option]
+    if undated:
+        questions = [Option(_action(get_action('request_evidence')), (), party, recheck_on=tomorrow, deadline_risk=True,
+                            checklist=('Hạn khiếu nại và mốc bắt đầu tính hạn', 'Chứng từ cần nộp khi khiếu nại'),
+                            preconditions=('verify_claim_deadline', 'review_deadline_unknown'),
+                            evidence_refs=tuple(sorted(refs)), sources=primary['sources'] if primary else (),
+                            steps=(dict(kind='provide', action_code='request_evidence',
+                                        instruction='Hỏi hạn khiếu nại trước khi yêu cầu hoàn khoản khấu trừ.'),),
+                            workflow_owner=team) for party, refs in sorted(undated.items())]
+        return eligible_options(context, questions, blocked) or [no_action_option]
+    if sent:
+        return [Option(_action(get_action('wait_and_recheck')), sent, recheck_on=tomorrow,
+                       checklist=('Mã yêu cầu hoàn đã bàn giao', 'Kết quả hoàn từ bên thanh toán'),
+                       preconditions=('refund_pending',), workflow_owner='accountant')]
     if case.primary_code.startswith('ENG_') or case.money_state == 'unknown' or applied or (
             case.amount_at_stake_vnd and not choices):
         path = applied.get(case.primary_code, {})
@@ -223,6 +249,7 @@ def options_for(ctx: EvaluationContext, context: RecoveryContext, blocked: set[t
             'FEE_OVERCHARGE': ('Xác nhận loại thẻ từ cổng', 'Biểu phí có hiệu lực và phí trên bảng kê'),
             'ORDER_MAPPING_ERROR': ('Chứng từ thu gốc', 'Mã thanh toán và hai đơn liên quan'),
             'ENG_CASH_DRAWER_EXCESS': ('Biên bản kiểm quỹ', 'Phiếu thu và nhật ký ca bán hàng'),
+            'ENG_AMBIGUOUS_MATCH': ('Nội dung chuyển khoản trên sao kê gốc', 'Biên nhận chuyển tiền của khách từng đơn'),
             'ENG_PAYOUT_REVERSAL': ('Báo có gốc', 'Báo nợ đảo giao dịch', 'Xác nhận từ bên thanh toán'),
         }.get(case.primary_code, ('Bảng kê chi tiết', 'Tổng quyết toán', 'Sao kê tài khoản nhận tiền')
               if case.case_key.startswith('BATCH-') else ('Chứng từ gốc', 'Xác nhận trạng thái thanh toán'))

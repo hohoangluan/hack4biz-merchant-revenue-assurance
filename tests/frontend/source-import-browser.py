@@ -67,6 +67,10 @@ def run():
         raw = run_path(str(ROOT / 'tests/backend/api/test_policy_originals.py'))['_pdf']()
         library.locator('[name=document]').set_input_files(
             dict(name='Hop-dong.pdf', mimeType='application/pdf', buffer=raw))
+        # The side-by-side reader opens by itself after an upload.
+        reader = page.locator('dialog.pt-dialog')
+        expect(reader).to_be_visible(timeout=25000)
+        reader.locator('[data-close]').click()
         original = library.get_by_role('button', name='Tải PDF gốc')
         expect(original).to_be_visible(timeout=25000)
         with page.expect_download() as downloading:

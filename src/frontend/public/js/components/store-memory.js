@@ -53,7 +53,7 @@
   function noteCard(item, owner, mid, index) {
     const subject = item.subject || {};
     const scope = [topics[subject.topic], subject.partner, subject.channel, subject.method, subject.code, subject.case_key].filter(Boolean).join(' · ');
-    const key = (item.source_refs || []).find(ref => ref.startsWith('case:'))?.slice(5).split('@')[0];
+    const key = (item.source_refs || []).find(ref => /^(case|lesson):/.test(ref))?.split(':')[1].split('@')[0];
     const group = category(item);
     const allowed = owner === !!topics[subject.topic || subject.category];
     const buttons = !allowed ? '' : group === 'pending' ?
@@ -66,6 +66,8 @@
       ${item.review_reason === 'contract_amended' ? '<p class="wm-help">Phụ lục đã thay đổi. Ghi nhớ này tạm ngừng dùng cho đến khi bạn đối chiếu lại điều khoản.</p>' : ''}
       <small>${esc(categories[group])} · Người ghi ${esc(item.created_by)}${item.confirmed_by ? ' · Xác nhận bởi ' + esc(item.confirmed_by) : ''}
         · ${esc(date(item.valid_from))} → ${esc(date(item.valid_to))}</small>
+      ${item.confirmed_uses ? `<p class="wm-help">Đã giúp AI đọc đúng ${Number(item.confirmed_uses)} hồ sơ bạn đã duyệt.</p>` : ''}
+      ${item.negative_transfer_count ? '<p class="wm-help">AI đã dùng ghi nhớ này và đọc sai một hồ sơ. Đã tạm ngừng, hãy sửa cho rõ rồi xác nhận lại.</p>' : ''}
       <details><summary>Nguồn và phiên bản ${Number(item.version)}</summary><small>${(item.source_refs || []).map(esc).join(' · ')}</small>${link}</details>
       ${buttons ? `<form data-form="review" data-index="${index}" class="wm-controls">${buttons}</form>` : ''}
       ${allowed && item.status === 'active' && item.tier === 'verified' ? `<details><summary>Đính chính ghi nhớ</summary>
@@ -104,6 +106,7 @@
         <p role="status">${esc(notice)}</p>
         <details class="wm-notes" ${open ? 'open' : ''}><summary>Ghi nhớ của cửa hàng · ${waiting ? waiting + ' cần xem' : count('active') + ' đang dùng'}</summary>
           <p class="wm-help">Chỉ dùng làm bối cảnh sau khi đúng người xác nhận. Luôn đối chiếu lại hợp đồng và chứng từ của từng hồ sơ.</p>
+          ${notes.ai_record?.reviewed ? `<p class="wm-help">AI điều tra đúng ${Number(notes.ai_record.right)}/${Number(notes.ai_record.reviewed)} hồ sơ kế toán đã đánh giá.</p>` : ''}
           ${notes.degraded?.length ? '<p role="alert">Một số ghi nhớ chưa đọc được. Hãy tải lại trước khi xử lý.</p>' : noteForm(record.profile, owner)}
           <div class="wm-controls">
             <label>Trạng thái<select data-category>${options(Object.entries(categories).map(([id, name]) => [id, name + ' (' + count(id) + ')']), filter)}</select></label>

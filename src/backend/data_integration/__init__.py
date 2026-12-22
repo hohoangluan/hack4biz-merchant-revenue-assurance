@@ -1,4 +1,4 @@
-"""C01 Data Integration (L3 implementation of docs/components/c01-data-integration.md)."""
+"""C01 Data Integration (see docs/components/c01-data-integration.md)."""
 from .service import PackageResult, apply_batch, ingest_package
 from .models import (CollectionCoverage, CoverageStatus, IngestionMode, IntakeIssue, NormalizedDataSnapshot, Record,
                      Retryability, Severity, SourceRef, Window)

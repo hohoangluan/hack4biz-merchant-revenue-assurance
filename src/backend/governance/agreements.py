@@ -11,7 +11,6 @@ from uuid import uuid4
 
 from backend.agents.pii import looks_personal
 from backend.shared_state.errors import VersionConflict
-from backend.shared_state.locking import merchant_lock
 
 from . import evidence, policy_sources
 from .authz import require
@@ -194,7 +193,7 @@ def save_reference(store, mid, principal, answer, body):
                 proposed_at=datetime.now(timezone.utc).isoformat(), proposed_by=principal.account_id,
                 release_id=answer['release_id'], document=_text(body['document']), can_decide=False)
     key = 'REF-' + sha256(json.dumps([data, passage], sort_keys=True).encode()).hexdigest()
-    with merchant_lock(mid):
+    with store.transaction(mid):
         store.require_active_release(mid, item['release_id'])
         store.put('Z9', REFERENCE_KIND, mid, key, item, 'governance', expected_version=0,
                   expected_release_id=item['release_id'])
@@ -260,7 +259,7 @@ def submit(store, mid, principal, answer, body, *, affected_cases=None):
     terms = _terms(body, contract, code)
     origin = _verified_origin(body, mid, answer, terms)
     impacted = affected_cases(contract, code, terms) if affected_cases else [answer['case_key']]
-    with merchant_lock(mid):
+    with store.transaction(mid):
         for row in records(store, mid):
             current = row['status'] == 'approved' or (row['status'] == 'pending' and
                                                        row.get('release_id') == answer['release_id'])
@@ -281,7 +280,7 @@ def decide(store, mid, principal, key, version, decision, note='', *, release_id
         raise PermissionError('Chỉ chủ cửa hàng được duyệt điều khoản.')
     if type(version) is not int or version < 1 or decision not in ('approve', 'reject', 'retire'):
         raise ValueError('Cần phiên bản và quyết định hợp lệ.')
-    with merchant_lock(mid):
+    with store.transaction(mid):
         item = store.get('Z9', KIND, mid, key)
         if not item:
             raise KeyError(key)

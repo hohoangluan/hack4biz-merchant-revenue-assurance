@@ -1,4 +1,3 @@
-import { projectRecommendations } from './owner-projections.js';
 const segment = encodeURIComponent;
 export function createOwnerApi({
   mock = false,
@@ -77,19 +76,14 @@ export function createOwnerApi({
     history: (mid) => request(`${shop(mid)}/owner-history`),
     classifyCredit: (mid, statementId, body) =>
       request(`${shop(mid)}/bank-credits/${segment(statementId)}/source`, body),
-    advice: (mid, body) => request(`${shop(mid)}/owner-advice`, body),
     approve: (mid, caseKey, body) =>
       request(`${shop(mid)}/cases/${segment(caseKey)}/approvals/step-2`, body),
     handoff: async (mid, caseKey, { proposal_id, version }) =>
       mock ? {} : request(`${shop(mid)}/cases/${segment(caseKey)}/handoff`, { proposal_id, version }),
     channels: (mid, signal) =>
       request(`${shop(mid)}/channels?view=owner`, null, {signal}),
-    recommendationStatus: (mid, signal) =>
-      request(`${shop(mid)}/recommendations?view=owner&status=1`, null, {signal}),
-    recommendations: (mid, {signal, retry = false} = {}) =>
-      request(`${shop(mid)}/recommendations?view=owner${retry ? '&retry=1' : ''}`, null, {signal}).then(
-        projectRecommendations,
-      ),
+    recommendations: (mid, signal) =>
+      request(`${shop(mid)}/recommendations?view=owner`, null, {signal}),
     acknowledgeSuggestion: (mid, release_id, id) =>
       request(`${shop(mid)}/recommendations/suggest`, {action:'seen', release_id, id}),
     context: (mid, body) => request(`${shop(mid)}/context`, body),

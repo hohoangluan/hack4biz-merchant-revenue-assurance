@@ -1,6 +1,7 @@
 """Evaluate positive C02 evidence; progress notes cannot settle a case."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from typing import Literal
@@ -71,14 +72,47 @@ def _settled_refund(ctx, release, case, proposal, cut):
                            evidence_refs=tuple(sorted(f'refunds:{r.key}' for r in receipts)), upper_bound=cut)
 
 
+def _corrected_books(ctx, release, case, proposal, cut):
+    """The ledger rows the plan named now agree with settlement lines that did not change."""
+    orders, named = set(case['order_ids']), set(proposal['evidence_refs'])
+    states = [row for row in release.orders if row.order_id in orders]
+    ledger = [row for row in ctx.snapshot.records('ar_subledger') if row.merchant_id == release.merchant_id
+              and row.get('order_id') in orders]
+    refs = {str(row.source) for row in release.allocations if row.layer == 'settlement->order'
+            and row.target and row.target.key in orders} | {f'ar_subledger:{row.key}' for row in ledger}
+    days = [row.get('updated_at') for row in ledger]
+    if (len(states) != len(orders) or any(row.books_state != 'consistent' for row in states)
+            or len(ledger) != len(orders) or not refs <= named or not all(day and day <= cut for day in days)):
+        return None
+    return VerifiedOutcome(proposal['recoverable_vnd'], max(days), evidence_refs=tuple(sorted(refs)), upper_bound=cut)
+
+
+def _paying_partner(ctx, release, order_ids):
+    """The one provider whose settlement lines carry these orders. A request for documents names none."""
+    lines = {str(row.source).partition(':')[2] for row in release.allocations if row.layer == 'settlement->order'
+             and row.target and row.target.key in order_ids}
+    headers = {row.get('settlement_id') for row in ctx.snapshot.records('settlement_lines')
+               if row.merchant_id == release.merchant_id and row.key in lines}
+    partners = {row.get('provider_code') for row in ctx.snapshot.records('settlements')
+                if row.merchant_id == release.merchant_id and row.key in headers}
+    return partners.pop() if len(partners) == 1 else None
+
+
 def verified_outcome(release: FinancialStateRelease, case: dict, proposal: dict, *,
-                     ctx: EvaluationContext | None = None) -> VerifiedOutcome | None:
-    """Use explicit exact-binding evaluations or positive, settled bank allocations."""
+                     ctx: EvaluationContext | None = None,
+                     base_lines: Callable[[str], frozenset[str] | None] = lambda _: None) -> VerifiedOutcome | None:
+    """Use explicit exact-binding evaluations or positive, settled bank allocations.
+
+    ``base_lines`` gives the bank lines of the release a plan was made on, when that release is archived.
+    """
     case_ref = case['case_ref']
     if case_ref['merchant_id'] != release.merchant_id:
         raise PermissionError('outcome outside merchant scope')
     order_ids = set(case['order_ids'])
-    obligation_ids = set(proposal.get('obligation_ids', case_ref['obligation_ids']))
+    # A request for documents binds no obligation. The money it asks about is the money of the case.
+    request = proposal.get('action_kind') == 'request_data' and not proposal.get('obligation_ids')
+    obligation_ids = set(case_ref['obligation_ids'] if request else
+                         proposal.get('obligation_ids', case_ref['obligation_ids']))
     cut = datetime.fromisoformat(release.as_of)
     prior = datetime.fromisoformat(proposal.get('release_as_of', release.as_of))
     if (ctx is None or ctx.merchant_id != release.merchant_id
@@ -96,8 +130,6 @@ def verified_outcome(release: FinancialStateRelease, case: dict, proposal: dict,
         last_day, refs = matched
         upper = min(cut, datetime.combine(last_day + timedelta(days=1), time.min, cut.tzinfo))
         return VerifiedOutcome(proposal['recoverable_vnd'], None, evidence_refs=refs, upper_bound=upper)
-    if cut == prior:
-        return None
     findings = {item.finding_key: item for item in release.findings}
     if any(item.status == 'open' and item.amount_vnd != 0 and
            (item.obligation_id in obligation_ids or (
@@ -121,9 +153,13 @@ def verified_outcome(release: FinancialStateRelease, case: dict, proposal: dict,
             continue
         return VerifiedOutcome(event['amount_vnd'], effective, event.get('request_ref'), event.get('scope_key'),
                                bool(event.get('simulated')), tuple(event['evidence_refs']), cut)
-    if proposal.get('obligation_kind') not in {'collect_from_partner', 'watch'} or len(order_ids) != 1:
+    if proposal.get('obligation_kind') == 'correct_books':
+        return _corrected_books(ctx, release, case, proposal, cut)
+    known = base_lines(proposal['release_id']) if proposal.get('release_id') else None
+    if len(order_ids) != 1 or (cut == prior and known is None):
         return None
-    if proposal.get('action_kind') not in {'wait_and_recheck', 'no_action', 'claim'}:
+    if not request and (proposal.get('obligation_kind') not in {'collect_from_partner', 'watch'}
+                        or proposal.get('action_kind') not in {'wait_and_recheck', 'no_action', 'claim'}):
         return None
     state = next((item for item in release.orders if item.order_id in order_ids), None)
     if state is None or state.merchant_id != release.merchant_id or state.money_state != 'received':
@@ -132,7 +168,8 @@ def verified_outcome(release: FinancialStateRelease, case: dict, proposal: dict,
     if not minimum or state.attributed_receipt_vnd is None or state.attributed_receipt_vnd < minimum:
         return None
     amount, dates, refs = incremental_receipts(ctx, release, order_ids, prior.date(), cut.date(),
-                                               proposal.get('responsible_party'))
+                                               _paying_partner(ctx, release, order_ids) if request
+                                               else proposal.get('responsible_party'), known=known)
     if amount < minimum or not dates:
         return None
     upper = min(cut, datetime.combine(max(dates) + timedelta(days=1), time.min, cut.tzinfo))

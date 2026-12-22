@@ -38,7 +38,7 @@ function late(rail) {
     title:`${t.first_late_orders}/${t.due_orders} đơn có tiền về trễ`};
 }
 
-// A public tariff alone does not establish a net improvement. C07 has already
+// A public tariff alone does not establish a net improvement. The channel review has already
 // checked the release, permission, service equivalence and exit constraints.
 function economic(item, metric) {
   const choices = (item.alternatives || []).filter(a => ['change_provider','add','drop'].includes(a.decision) &&
@@ -48,7 +48,7 @@ function economic(item, metric) {
     (a.decision !== 'change_provider' || a.from_partner && a.to_partner && a.from_partner !== a.to_partner &&
       positive(a.count) && metric.rails?.some(r=>r.method===a.method && r.partner===a.from_partner)));
   const focus = metric.rails?.find(r => same(r,item.focus_segment));
-  // The agent chooses a strategy. Each other eligible scenario stays a separate
+  // The review picks one strategy. Each other eligible scenario stays a separate
   // set of figures for the owner's manual comparison, even if amounts tie.
   return choices.map(scenario => {
     const {decision, net_benefit_vnd:amount} = scenario;

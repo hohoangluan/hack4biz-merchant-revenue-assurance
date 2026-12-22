@@ -9,7 +9,7 @@ from urllib.error import HTTPError
 
 import pytest
 
-from backend.policy_agent import cloudflare_ocr as ocr
+from backend.policy_intake import cloudflare_ocr as ocr
 
 
 @pytest.fixture(autouse=True)

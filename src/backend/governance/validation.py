@@ -20,10 +20,13 @@ _COUNT_RATIO = re.compile(r'(?<![\w/\-.,])(\d+)/(\d+)(?=\s+(?:đơn|giao dịch)
 _ACTIONS_DONE = ('đã thu hồi', 'đã duyệt', 'đã gửi yêu cầu', 'đã gửi hồ sơ', 'đã ghi sổ', 'đã xóa nợ',
                  'finora đã', 'đã được duyệt', 'recovered', 'approved', 'has been sent')
 _LOSS_WORDS = ('thất thoát', 'mất tiền', 'bị mất', 'lost money')
-_PAID_WORDS = ('đã nhận đủ', 'đã trả đủ', 'đã nộp đủ', 'paid in full', 'paid everything')
+# "chưa xác nhận đã nhận đủ" reports an open question. Only a plain statement of payment contradicts the engine.
+_PAID = re.compile(r'(?<!chưa )(?<!không )(?<!chưa xác nhận )(?<!chưa thể xác nhận )(?<!chưa kết luận )'
+                   r'(?:đã (?:nhận|trả|nộp) đủ|paid in full|paid everything)')
 _EXTRA_ACTION = re.compile(r'\b(?:đã (?:hoàn (?:tiền|trả|khoản)|gửi|nộp hồ sơ|khiếu nại|hạch toán|'
                            r'chuyển đổi|đổi nhà cung cấp|triển khai|thực thi|thực hiện)|'
                            r'bỏ qua (?:phê duyệt|bước duyệt)|refund issued|already refunded)\b', re.I)
+_PLAIN_MONEY = re.compile(r'(?<![\w.,-])(\d{4,})(?=\s*(?:đồng|vnd|vnđ|đ|₫)(?!\w))', re.I)
 NumberFacts = set[int | float]
 DateFacts = set[tuple[int, int, int | None]]
 
@@ -93,6 +96,11 @@ def _quantity_value(raw: str) -> float:
         return float(re.sub(r'[.,]', '', raw))
     return float(raw.replace(',', '.'))
 
+def group_money(text: str) -> str:
+    """Write verified amounts the way the rest of the page does: 418460 đồng -> 418.460 đồng."""
+    return _PLAIN_MONEY.sub(lambda match: f'{int(match[1]):,}'.replace(',', '.'), text)
+
+
 def text_facts(*statements: str) -> tuple[NumberFacts, DateFacts]:
     """Extract quantities from scoped knowledge statements shown to the model."""
     numbers: NumberFacts = set()
@@ -160,7 +168,7 @@ def _wording_issue(text: str, *, in_transit: bool, settled: bool) -> str | None:
         return 'labels_in_transit_as_loss'
     if in_transit and _PREMATURE.search(lowered):
         return 'premature_collection'
-    if not settled and any(word in lowered for word in _PAID_WORDS):
+    if not settled and _PAID.search(lowered):
         return 'contradicts_engine_money_state'
     return None
 
@@ -211,7 +219,7 @@ class NarrativeReview:
             else:
                 reason = self._grounded(value) or (self.case_check and self.case_check(value)) or extra_issue
         self.record(slot, reason)
-        return fallback if reason else value.strip()
+        return fallback if reason else group_money(value.strip())
 
     def _grounded(self, value: str) -> str | None:
         if any((int(match[1]), int(match[2])) not in self.count_ratios for match in _COUNT_RATIO.finditer(value)):
@@ -246,6 +254,10 @@ def _temporal(value: object) -> date | datetime:
     return date.fromisoformat(value) if len(value) == 10 else datetime.fromisoformat(value)
 
 
+def _wording(text: str) -> str:
+    return ' '.join(unicodedata.normalize('NFC', text).casefold().split())
+
+
 def _matches(actual: object, relation: str, value: object) -> bool:
     if relation == 'missing':
         return actual is None
@@ -260,6 +272,9 @@ def _matches(actual: object, relation: str, value: object) -> bool:
     if relation in ('before', 'after'):
         left, right = _temporal(actual), _temporal(value)
         return left < right if relation == 'before' else left > right
+    if relation == 'mentions' and isinstance(actual, str) and isinstance(value, str):
+        quote = _wording(value)
+        return len(quote) >= 2 and re.search(rf'(?<!\w){re.escape(quote)}(?!\w)', _wording(actual)) is not None
     return False
 
 

@@ -172,7 +172,7 @@ def test_unrelated_capture_cannot_refute_overdue_remittance_or_supply_owner_pros
                      'ai_assessment': 'alternative_suspected',
                      'explanation': {'owner': 'The carrier already paid everything.', 'accountant': 'No gap.'}})
     assert result.cause_status == 'verified' and result.ai_assessment == 'insufficient'
-    assert result.prompt_version == 'v6'
+    assert result.prompt_version == 'v9'
     assert 'paid everything' not in result.explanation['owner']
     assert {issue['reason'] for issue in result.rejected_claims} == {
         'no_validated_conflicting_proposition', 'engine_status_mismatch'}
@@ -248,9 +248,12 @@ def test_in_process_routes(btc, monkeypatch):
     status, body = _dispatch(handler, 'GET', prefix + '/trace', 'accountant')
     assert status == 200 and body['trace'][0]['step'] == 'order'
     assert _dispatch(handler, 'GET', prefix + '/questions', 'accountant')[0] == 200
+    review = {'disposition': 'confirmed', 'release_id': release.release_id}
     for principal in ('owner', 'manager'):
-        assert _dispatch(handler, 'POST', prefix + '/disposition', principal, {'disposition': 'confirmed'})[0] == 403
-    assert _dispatch(handler, 'POST', prefix + '/disposition', 'accountant', {'disposition': 'confirmed'})[0] == 200
+        assert _dispatch(handler, 'POST', prefix + '/disposition', principal, review)[0] == 403
+    assert _dispatch(handler, 'POST', prefix + '/disposition', 'accountant', {'disposition': 'confirmed'})[0] == 400
+    assert _dispatch(handler, 'POST', prefix + '/disposition', 'accountant', dict(review, release_id='old'))[0] == 409
+    assert _dispatch(handler, 'POST', prefix + '/disposition', 'accountant', review)[0] == 200
     status, body = _dispatch(handler, 'GET', prefix + '/investigation', 'accountant')
     assert status == 200 and body['disposition']['disposition'] == 'confirmed'
     assert body['report']['cause_status'] == CaseScope(ctx, release, key).case.cause_status

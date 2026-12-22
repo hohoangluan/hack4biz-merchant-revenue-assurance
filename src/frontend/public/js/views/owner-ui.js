@@ -17,6 +17,10 @@ export const date = (value) =>
         timeZone: 'Asia/Ho_Chi_Minh',
       }).format(new Date(value))
     : '—';
+export const dateTime = (value) =>
+  value
+    ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(value))
+    : '—';
 const paths = {
   plus: 'M12 5v14M5 12h14',
   basket: 'M3 10h18l-2 10H5z M7 10l4-6m6 6-4-6M9 14v3m6-3v3',
@@ -92,16 +96,6 @@ export function paymentLabel(code, field = 'method') {
   if (!code || code === 'unknown') return 'Chưa phân loại';
   const names = field === 'partner' ? partners : methods;
   return Object.hasOwn(names,code) ? names[code] : code;
-}
-
-export function actionSteps(steps,render = esc) {
-  const labels = { owner:'Chủ cửa hàng', accountant:'Kế toán', measure:'Cách đánh giá', stop:'Khi nào dừng hoặc báo chủ' };
-  const rows = Object.entries(labels).filter(([key]) => typeof steps?.[key] === 'string' && steps[key].trim());
-  return {
-    html: rows.length ? `<dl class="oa-steps">${rows.map(([k,label]) =>
-      `<div><dt>${label}</dt><dd>${render(steps[k])}</dd></div>`).join('')}</dl>` : '',
-    copy: rows.map(([k,label]) => label + ' · ' + steps[k]).join('\n'),
-  };
 }
 
 export const empty = (text) => `<p class="ow-empty">${esc(text)}</p>`;

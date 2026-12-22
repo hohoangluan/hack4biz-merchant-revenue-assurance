@@ -10,6 +10,9 @@
   const fold = Finora.lib.stores.fold;
   const err = (error) => {
     if (error.code === 'review_blocked') return 'Tạm dừng ký và bàn giao. Xem lại chứng từ rồi lập lại đề xuất.';
+    if (error.code === 'confirmation_required') return 'Cần xác nhận nguyên nhân theo chứng từ hiện tại trước khi ký hoặc bàn giao.';
+    if (error.code === 'invalid_lesson') return text(error.detail);
+    if (error.code === 'reason_required') return 'Ghi lý do khi sửa hoặc bác bỏ nguyên nhân.';
     if (error.code === 'fixture_transition') return 'API thao tác chưa sẵn sàng. Chưa ghi thay đổi. Tải lại để xem dữ liệu mẫu.';
     return {
       400: 'Nội dung chưa hợp lệ. Kiểm tra các trường rồi thử lại.',
@@ -21,12 +24,13 @@
   // Trạng thái xử lý và trạng thái tiền là hai chiều khác nhau.
   function phase(row) {
     if (['resolved', 'no_action'].includes(row.status)) return 'closed';
+    if (row.reminder_due_on) return 'todo';
     if (row.refund_balance?.pending_vnd || row.money_state === 'in_transit' || ['watching', 'handed_off', 'sent_simulated', 'awaiting_response'].includes(row.status))
       return 'follow';
     if (row.review_blocked || row.policy_stale) return 'todo';
     if (row.status === 'awaiting_approval' && row.approvers_required !== 1)
       return row.approvalPhase || 'unknown';
-    return ['open', 'reopened', 'proposed', 'rejected', 'approved', 'awaiting_approval'].includes(row.status) ? 'todo' : 'unknown';
+    return ['open', 'reopened', 'proposed', 'rejected', 'approved', 'awaiting_confirmation', 'awaiting_approval'].includes(row.status) ? 'todo' : 'unknown';
   }
   const filters = {
     all: ['Tất cả', () => true],
@@ -70,10 +74,12 @@
   function statusText(row) {
     if (phase(row) === 'owner') return 'Chờ chủ duyệt';
     if (phase(row) === 'closed') return row.status === 'resolved' ? 'Đã đóng' : 'Không cần xử lý';
+    if (row.reminder_due_on) return 'Nhắc đối tác';
     if (row.refund_balance?.pending_vnd) return 'Chờ hoàn';
     if (phase(row) === 'follow') return row.money_state === 'in_transit' ? 'Trong hạn' : 'Theo dõi';
     if (row.policy_stale) return 'Đổi điều khoản';
     if (row.review_blocked) return 'Đang kiểm tra';
+    if (row.status === 'awaiting_confirmation') return 'Cần xác nhận';
     if (row.status === 'awaiting_approval') return phase(row) === 'todo' ? 'Chờ bạn duyệt' : 'Chờ duyệt';
     if (row.status === 'approved') return 'Bàn giao';
     if (row.status === 'rejected') return 'Cần sửa';
@@ -89,6 +95,13 @@
     if (row.status === 'reopened') return 'Kiểm tra lại';
     return '';
   }
+  function monitoringText(monitoring) {
+    if (monitoring?.failures?.some(item => item.gave_up)) return 'Kiểm lại tự động gặp lỗi, cần tải lại dữ liệu';
+    const due = monitoring?.waiting_evidence;
+    return Number.isSafeInteger(due) && due > 0 && monitoring.evidence_needed_on
+      ? `${due.toLocaleString('vi-VN')} hồ sơ đến hẹn kiểm lại, cần sao kê và bảng kê đến ${date(monitoring.evidence_needed_on)}`
+      : '';
+  }
   function progressText(status) {
     const label = status.failed ? 'Không thể hoàn tất phân tích' :
       status.unavailable && status.pending ? 'AI chưa phản hồi, vẫn đang thử' :
@@ -100,7 +113,8 @@
       count(status.ai, 'kết quả AI'), count(status.rules, 'chỉ dùng quy tắc'),
       count(status.review?.passed, 'đề xuất đã qua kiểm duyệt'),
       count(status.review?.held, 'đề xuất đang giữ ký'),
-      count(status.projection_pending_count, 'bản chốt cần đồng bộ kết quả')].filter(Boolean).join(' · ');
+      count(status.projection_pending_count, 'bản chốt cần đồng bộ kết quả'),
+      monitoringText(status.monitoring)].filter(Boolean).join(' · ');
   }
   function mount(root) {
     const state = Finora.state.store.state,
@@ -194,7 +208,7 @@
         if (!filters.todo[1](row)) return phase(row) === 'owner' ? 4 : phase(row) === 'closed' ? 6 : 5;
         if (row.customer_money) return 0;
         if (row.deadline) return 1;
-        if (row.status === 'awaiting_approval' || row.status === 'approved') return 2;
+        if (['awaiting_confirmation', 'awaiting_approval', 'approved'].includes(row.status)) return 2;
         return 3;
       };
       return filtered(snapshot.queue, query, filter).sort((a,b) => rank(a) - rank(b)
@@ -236,7 +250,9 @@
     function priorityCase(row) {
       if (!row) return '';
       const reason = row.review_blocked || row.policy_stale ? 'Tạm dừng ký. Kiểm tra chứng từ và lập lại đề xuất.' :
+        row.reminder_due_on ? `Đối tác chưa phản hồi. Nhắc lại${row.escalate_to ? `, chuyển cấp cho ${text(row.escalate_to)} nếu vẫn im lặng` : ''}.` :
         row.status === 'approved' ? 'Đã đủ chữ ký. Kiểm tra nội dung trước khi bàn giao.' :
+        row.status === 'awaiting_confirmation' ? 'Đối chiếu chứng từ và xác nhận nguyên nhân để mở bước ký.' :
         row.status === 'awaiting_approval' ? 'Kiểm tra số tiền và chứng từ trước khi ký.' :
         row.customer_money ? 'Ưu tiên tiền khách. Đối chiếu từng lần thu với yêu cầu hoàn tại cổng.' :
         row.deadline ? `Hạn xử lý ${date(row.deadline)}. Kiểm tra mốc thời gian và điều khoản áp dụng.` :
@@ -303,6 +319,7 @@
       const foot = todo.length
         ? `${btn('execute-group', title, 'ac-primary ac-wide')}<p class="rv-note">${toOwner ? `${toOwner} đơn cần chủ cửa hàng duyệt. ` : ''}${preparing ? 'Lập nháp chưa ký hay bàn giao.' : 'Bàn giao mô phỏng, không gửi cho đối tác.'}</p>`
         : blocked ? '<p class="rv-note">Mở từng hồ sơ cần xem lại để lập đề xuất mới.</p>'
+          : loaded.some(pieces.unconfirmed) ? '<p class="rv-note">Mở từng đơn để xác nhận nguyên nhân trước khi ký.</p>'
           : '<p class="rv-note">Cả cụm đã xử lý hoặc đang chờ chủ cửa hàng duyệt.</p>';
       const reviews = reviewed.map(data => `<section class="rv-sec"><h4>${pieces.caseName(data.case.case_key)}</h4>
         ${Finora.components.decisionReview(data.proposal.decision_review, text)}</section>`).join('');
@@ -591,8 +608,17 @@
         }
       }
     }
+    function syncFinding(form) {
+      const { disposition, corrected_code: code, note } = form.elements;
+      code.disabled = disposition.value !== 'corrected';
+      code.required = !code.disabled;
+      code.closest('label').hidden = code.disabled;
+      note.required = disposition.value !== 'confirmed';
+      form.querySelector('[data-learn]').hidden = !['corrected', 'rejected'].includes(disposition.value);
+      form.querySelector('[data-note-label]').textContent = note.required ? 'Lý do' : 'Ghi chú (nếu có)';
+    }
     const noteInput = (required = true) =>
-      `<label>Ghi chú<textarea name="note" rows="3" maxlength="2000" ${required ? 'required' : ''} placeholder="Không nhập tên, số điện thoại hay địa chỉ người mua"></textarea></label>`;
+      `<label><span data-note-label>Ghi chú</span><textarea name="note" rows="3" maxlength="2000" ${required ? 'required' : ''} placeholder="Không nhập tên, số điện thoại hay địa chỉ người mua"></textarea></label>`;
     function modal(title, html, submit, handler, progressText = '') {
       const dialog = document.createElement('dialog');
       dialog.className = 'ac-dialog';
@@ -632,6 +658,28 @@
       };
       dialog.showModal();
       return dialog;
+    }
+    // Bài học đã viết lại chỉ được dùng sau khi kế toán đọc và xác nhận.
+    function keepLesson(result) {
+      if (!active()) return;
+      modal('Ghi nhớ này đúng chưa?',
+        `<div class="ac-sign-step"><b>${text(result.item.statement)}</b></div>
+        <p>${result.check === 'solved' ? 'Đã thử lại: với ghi nhớ này, AI tìm ra cùng kết quả với bạn.'
+          : 'Chưa thử được trên đơn này. Hãy đọc kỹ trước khi xác nhận.'}</p>
+        <p>AI chỉ dùng làm gợi ý cho đơn sau. Mỗi đơn vẫn chờ kế toán xác nhận.</p>`,
+        'Xác nhận dùng cho đơn sau',
+        () => write(`${base}/knowledge/${encode(result.item.item_id)}/confirm`, { version: result.item.version },
+          'Đã ghi nhớ. AI sẽ dùng từ đơn sau.'));
+    }
+    // Lý do sửa hoặc bác bỏ là phản hồi: viết lại thành ghi nhớ chung rồi hỏi kế toán, không chặn việc đang làm.
+    async function learnFrom(path, release_id, note) {
+      try {
+        const result = await api.request(path, { release_id, note });
+        if (result.status === 'ready') keepLesson(result);
+        else if (active() && result.status !== 'already_solved') toast(pieces.LESSON_SAYS[result.status](result));
+      } catch {
+        if (active()) toast('Đã lưu đánh giá. Chưa rút được ghi nhớ từ lý do này.');
+      }
     }
     async function write(path, body, message) {
       if (busy) return;
@@ -777,6 +825,7 @@
       modal(title, `<div class="ac-sign-review">
         <div class="ac-sign-step"><b>${pieces.caseName(key)} · Bản ${text(detail.proposal.version)}${amount ? ' · ' + amount : ''}</b>
         <p>${effect} Finora không gửi yêu cầu ra ngoài hay chuyển tiền.</p></div>
+        ${pieces.confirmedBy(detail) ? `<p class="ac-signed">${ic('check')}${pieces.confirmedBy(detail)}</p>` : ''}
         ${instructions}
         ${Finora.components.decisionReview(detail.proposal?.decision_review, text)}
         ${Finora.components.boards?.narrativeSources?.(detail.proposal, detail.report) || ''}
@@ -839,11 +888,7 @@
         pinned = true;
         find('[data-cmd="refund-preview"]').textContent = Finora.views.accountantProposal.decisions[event.target.value][1];
       }
-      if (event.target.name === 'disposition') {
-        const field = event.target.form.elements.corrected_code;
-        field.disabled = event.target.value !== 'corrected';
-        field.required = !field.disabled;
-      }
+      if (event.target.name === 'disposition') syncFinding(event.target.form);
     });
     root.addEventListener('click', async (event) => {
       const button = event.target.closest('button');
@@ -931,7 +976,7 @@
             }
           };
           return modal('Lập đề xuất cho ' + pieces.caseName(key),
-            `<p>Finora sẽ lưu bản nháp từ chứng từ và kết quả điều tra. Recovery Quality Gate chỉ kiểm tra nội dung.</p>
+            `<p>Finora sẽ lưu bản nháp từ chứng từ và kết quả điều tra. Lớp kiểm tra đầu ra AI chỉ xét nội dung.</p>
              <p>${pieces.required(detail) > 1 ? 'Trên web, kế toán ký trước, chủ cửa hàng duyệt sau.' : 'Kế toán cần kiểm tra và ký.'} Lập nháp không ký, gửi yêu cầu hay chuyển tiền.</p>
              ${detail.proposal || drafts.has(draftKey()) ? '<p>Bản mới thay nội dung hiện tại và cần được duyệt lại. Hãy lưu riêng phần chỉnh sửa cần giữ.</p>' : ''}`,
             'Lập đề xuất', propose, 'Đang đối chiếu chứng từ và lập đề xuất. Chưa có thao tác ký hoặc bàn giao.');
@@ -1020,18 +1065,24 @@
         if (cmd === 'disposition') {
           const hold = ['disputed', 'reported_remittance'].includes(detail.human_review?.status);
           const cod = detail.case.primary_code === 'COD_NOT_REMITTED';
-          modal(
-            'Ghi ý kiến kế toán',
-            `<p>Hiệu chỉnh hoặc bác bỏ sẽ tạm dừng yêu cầu thanh toán và vô hiệu hóa bản nháp cũ. Ý kiến không làm thay đổi số tiền trên sổ.</p>
-              <label>Kết luận<select name="disposition">
-              <option value="confirmed">${hold ? 'Giữ tạm dừng, bổ sung ghi chú' : 'Xác nhận kết luận ban đầu'}</option>
+          const opens = pieces.unconfirmed(detail);
+          const causes = (detail.cause_options || []).filter(row => row.code !== detail.case.primary_code);
+          const dialog = modal(
+            'Xác nhận nguyên nhân',
+            `<div class="ac-sign-step"><b>${text(detail.case.title)}</b>
+              <p>${pieces.caseName(detail.case.case_key)}${detail.case.amount_at_stake_vnd == null ? '' : ' · ' + money(detail.case.amount_at_stake_vnd)}</p></div>
+              <p>Sửa hoặc bác bỏ sẽ đóng bản nháp, chỉ còn yêu cầu chứng từ 0 đồng hoặc hẹn kiểm lại. Đánh giá này không đổi số tiền.</p>
+              <label>Đánh giá<select name="disposition">
+              <option value="confirmed">${hold ? 'Giữ tạm dừng, bổ sung ghi chú' : 'Xác nhận nguyên nhân'}</option>
               ${cod ? '<option value="reported_remittance">Hãng báo đã chuyển COD, cần khớp sao kê</option>' : ''}
-              <option value="corrected">Hiệu chỉnh</option><option value="rejected">Bác bỏ</option>
+              ${causes.length ? '<option value="corrected">Sửa nguyên nhân</option>' : ''}<option value="rejected">Bác bỏ</option>
               ${hold ? '<option value="reviewed_original">Đã đối chiếu lại, giữ kết luận ban đầu và nêu căn cứ</option>' : ''}
-              </select></label><label>Mã nguyên nhân thay thế<input name="corrected_code" disabled pattern="[A-Z0-9_]+"></label>${noteInput()}<label class="ac-check"><input type="checkbox" name="save_as_knowledge">Lưu thành ghi chú chờ xác nhận</label>`,
-            'Lưu ý kiến',
-            (values) =>
-              write(
+              </select></label><label>Nguyên nhân đúng<select name="corrected_code"><option value="">Chọn nguyên nhân</option>${
+                causes.map(row => `<option value="${text(row.code)}">${text(row.name)}</option>`).join('')}</select></label>${noteInput()}<label class="ac-check" data-learn><input type="checkbox" name="learn" checked>Rút kinh nghiệm cho đơn sau</label>`,
+            'Lưu đánh giá',
+            async ({ learn, ...values }) => {
+              const path = casePath() + '/lesson', release = detail.case.release_id;
+              await write(
                 casePath() + '/disposition',
                 {
                   ...values,
@@ -1039,11 +1090,33 @@
                   ...(values.disposition === 'reported_remittance' ? { disposition: 'rejected', evidence_status: 'reported_remittance' } : {}),
                   ...(values.disposition === 'reviewed_original' ? { disposition: 'confirmed', evidence_status: 'reviewed_original', reviewed_version: detail.human_review.version } : {}),
                   corrected_code: values.disposition === 'corrected' ? values.corrected_code : null,
-                  save_as_knowledge: !!values.save_as_knowledge,
+                  save_as_knowledge: false,
                 },
-                'Đã lưu ý kiến kế toán.',
-              ),
+                opens && values.disposition === 'confirmed' ? 'Đã xác nhận nguyên nhân. Kiểm tra đề nghị rồi ký.' : 'Đã lưu đánh giá nguyên nhân.',
+              );
+              if (learn && ['corrected', 'rejected'].includes(values.disposition)) learnFrom(path, release, values.note);
+            },
           );
+          const form = dialog.querySelector('form');
+          if (id && [...form.elements.disposition.options].some(option => option.value === id)) form.elements.disposition.value = id;
+          syncFinding(form);
+          return;
+        }
+        if (cmd === 'teach') {
+          const shown = detail;
+          const dialog = modal('Chỉ cho Finora cách nhận ra', pieces.lessonForm(shown), 'Thử bài học', async (values) => {
+            const picked = (name) => [...dialog.querySelectorAll(`[name="${name}"]:checked`)].map((input) => input.value);
+            const credits = picked('credit'), payments = picked('payment');
+            if (!credits.length || !payments.length)
+              throw Object.assign(new Error(), { policyMessage: 'Chọn ít nhất một khoản báo có và một đơn.' });
+            const result = await api.request(casePath() + '/lesson', {
+              release_id: shown.case.release_id, note: values.note, reach: values.reach,
+              links: credits.flatMap((source) => payments.map((target) => ({ source, target }))),
+            });
+            if (result.status !== 'ready')
+              throw Object.assign(new Error(), { policyMessage: pieces.LESSON_SAYS[result.status](result) });
+            keepLesson(result);
+          }, 'Đang viết lại và thử trên đơn này, khoảng một phút.');
           return;
         }
         if (cmd === 'note') {

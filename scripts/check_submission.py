@@ -1,73 +1,64 @@
-"""Read-only DOC01/02 checks against the submitted BRD, native PowerPoint and HTML."""
-import argparse
+"""Read-only checks of the submitted BRD, its Markdown reader, deck-v2 and prompt document."""
 from decimal import Decimal
 from hashlib import sha256
-from io import BytesIO
-import os
+import html
 from pathlib import Path
 import re
 from runpy import run_path
 import sys
-from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
+sys.stdout.reconfigure(encoding='utf-8')  # Vietnamese text also prints when Windows pipes the output
 DOCS = Path(__file__).resolve().parents[1] / 'docs'
 SUB = DOCS / 'submission'
-DECK = SUB / 'finora-deck.html'
-builder = run_path(str(SUB / 'deck/build.py'))
-survey = builder['survey']
+DECKS = tuple(SUB / 'deck-v2' / f'finora-deck-v2{suffix}.html' for suffix in ('',))
+brd = run_path(str(Path(__file__).with_name('sync_brd.py')))
+SURVEY = {'Khó đối chiếu doanh thu hai sàn': 'khó đối chiếu doanh thu Shopee, TikTok',
+          'Thiếu chứng từ từ sàn': 'thiếu chứng từ từ sàn',
+          'Thiếu quy trình kiểm soát hoàn': 'thiếu quy trình kiểm soát hoàn trả'}
 
 
-def xml_text(package, member):
-    doc = ET.fromstring(package.read(member))
-    return '\n'.join(''.join(t.text or '' for t in p.findall('.//{*}t')) for p in doc.findall('.//{*}p'))
-
-
-def ppt_chart(ppt):
-    rel = ET.fromstring(ppt.read('ppt/slides/_rels/slide2.xml.rels'))
-    assert any(n.get('Target') == '../charts/chart1.xml' for n in rel)
-    chart = ET.fromstring(ppt.read('ppt/charts/chart1.xml'))
-    series, = chart.findall('.//{*}barChart/{*}ser')
-    assert series.find('{*}dLbls/{*}showVal').get('val') == '1'
-    assert series.find('{*}dLbls/{*}numFmt').get('formatCode') == '0%'
-    assert series.findtext('{*}cat/{*}strRef/{*}f') == 'Sheet1!$A$2:$A$4'
-    assert series.findtext('{*}val/{*}numRef/{*}f') == 'Sheet1!$B$2:$B$4'
-    rel = ET.fromstring(ppt.read('ppt/charts/_rels/chart1.xml.rels'))
-    book, = [n.get('Target') for n in rel if n.get('Type').endswith('/package')]
-    with ZipFile(BytesIO(ppt.read('ppt/' + book.removeprefix('../')))) as embedded:
-        sheet = ET.fromstring(embedded.read('xl/worksheets/sheet1.xml'))
-        cells = {n.get('r'): ''.join(n.itertext()) for n in sheet.findall('.//{*}c')}
+def survey(text):
+    """Read the three published rates of source [14], without inferring counts from the sample size."""
+    paragraph, = [s for s in text.splitlines() if 'Trong 80 doanh nghiệp' in s and '[14]' in s]
     rows = {}
-    for i in range(3):
-        label = series.findtext(f"{{*}}cat//{{*}}pt[@idx='{i}']/{{*}}v")
-        value = Decimal(series.findtext(f"{{*}}val//{{*}}pt[@idx='{i}']/{{*}}v"))
-        assert cells[f'A{i + 2}'] == label and Decimal(cells[f'B{i + 2}']) == value, label
-        rows[label] = value * 100
+    for label, phrase in SURVEY.items():
+        literal, = re.findall(r'(\d+(?:,\d+)?)% ' + re.escape(phrase), paragraph)
+        rows[label] = Decimal(literal.replace(',', '.'))
+        if not 0 < rows[label] <= 100:
+            raise ValueError(f'Invalid survey rate for {label}')
     return rows
 
 
-def html_chart(source, expected):
-    rows = list(re.finditer(r'>([^<>]+)</div>\s*<div aria-hidden="true" [^>]*?width:(\d+)px;'
-                            r'height:32px;[^>]*></div>\s*<div [^>]*>(\d+(?:,\d+)?)%</div>', source))
-    assert len(rows) == len(expected) and '80 SME' in source and 'N18' in source
-    scale = Decimal(rows[0][2]) / Decimal(rows[0][3].replace(',', '.'))
-    for row, (label, value) in zip(rows, expected.items()):
-        assert row[1] == label and Decimal(row[3].replace(',', '.')) == value, label
-        assert abs(Decimal(row[2]) - scale * value) <= 1, f'Bar width for {label}'
-
-
-def thresholds(text, slide=False):
-    if slide:
-        pattern = r'giảm ≥(\d+)% thời gian trung vị cho 100 đơn và dùng lại ≥(\d+)%'
-        assert 'Độ chính xác phải giữ nguyên hoặc tăng' in text
-        assert 'Chưa đủ mẫu thì chưa kết luận' in text
-    else:
-        pattern = r'trung vị phút/100 đơn giảm ít nhất (\d+)%[^,]*, dùng lại ít nhất (\d+)%'
-        assert 'độ đúng không giảm' in text and 'Thiếu mẫu' in text
-        assert 'Giảm 19%, dùng lại 60%, độ đúng giữ nguyên vẫn chưa đạt' in text
-    assert 'Dừng nhánh vi phạm an toàn' in text
-    gate, = set(re.findall(pattern, text))
+def thresholds(text):
+    """Read the pilot gate: working-time reduction and share of freed hours reused, in percent."""
+    assert 'Độ đúng và tỷ lệ bàn giao đúng lần đầu không giảm' in text and 'Thiếu lô' in text
+    assert 'Một lỗi nghiêm trọng thì dừng nhánh' in text
+    gate, = set(re.findall(r'giảm trung vị phút/100 đơn ít nhất (\d+)%[^,]*, dùng lại ít nhất (\d+)%', text))
     return tuple(map(int, gate))
+
+
+def bank_npv(text):
+    """The three scenarios in million VND, low to high. Both tables that quote them must agree."""
+    rows = {tuple(cell.strip() for cell in line.split('|')[2:5]) for line in text.splitlines()
+            if re.match(r'\| NPV(?: của VPBank|, triệu đồng) \|', line)}
+    (low, base, high), = rows
+    return low, base, high
+
+
+def deck_text(source):
+    source = re.sub(r'<(style|script)\b.*?</\1>|data:[^"\')]+', '', source, flags=re.S)
+    return source, re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', source)))
+
+
+def check_deck(source, rates, npv):
+    """The deck quotes one survey rate, three bank NPVs, the pilot size and the measured AI result from the BRD."""
+    source, text = deck_text(source)
+    assert len(re.findall(r'<section\b', source)) == 10, 'Expected 10 slides'
+    assert f"{int(rates['Khó đối chiếu doanh thu hai sàn'])}%" in text, 'Survey rate'
+    text = text.replace('.', ',').replace('-', '−')  # English and Vietnamese swap the two separators
+    for figure in (*(value.replace('.', ',') for value in npv), '14/15', '12/12'):
+        assert figure in text, figure
 
 
 def decision(gate, reduction, reuse, accuracy_change, *, safe=True, adequate=True):
@@ -81,82 +72,41 @@ def decision(gate, reduction, reuse, accuracy_change, *, safe=True, adequate=Tru
 
 
 def check_prompts():
-    """Compare the rendered system messages, including the two board extensions."""
+    """Compare the rendered system messages, including the board extension."""
     sys.path.insert(0, str(DOCS.parent / 'src'))
     try:
         from backend.agents.prompts import load_prompt
         from backend.agents.board import board_prompt
-        from backend.policy_agent.contract_reader import _PROMPT
+        from backend.policy_intake.contract_reader import _PROMPT
     finally:
         sys.path.pop(0)
     text = (SUB / 'prompt-engineering.md').read_text(encoding='utf-8')
-    versions = [('investigation', 5), ('policy', 2), ('policy', 3), ('recovery', 5),
-                ('prevention', 6), ('note', None), ('owner_advice', 2)]
+    versions = [('investigation', 9), ('lesson', 1), ('memory', 1), ('recovery', 6), ('note', 2)]
     for agent, version in versions:
         prompt = load_prompt(agent, version)
-        if agent in ('prevention', 'recovery'):
-            prompt = board_prompt(prompt, channel=agent == 'prevention')
+        if agent == 'recovery':
+            prompt = board_prompt(prompt)
         fingerprint = sha256(prompt.system.encode()).hexdigest()
         assert f'| {agent} {prompt.prompt_version} | `{fingerprint}` |' in text, agent
     assert sha256(_PROMPT.encode()).hexdigest() in text, 'contract_reader'
-    print('Mục 8 · 7 system prompts + contract_reader OK')
+    print(f'Mục 8 · {len(versions)} system prompts + contract_reader OK')
 
 
 def check():
     check_prompts()
+    with ZipFile(SUB / 'finora-brd.docx') as word:
+        core = word.read('docProps/core.xml').decode('utf-8')
+    editor = re.search(r'<cp:lastModifiedBy>(.*?)</cp:lastModifiedBy>', core)
+    assert editor is None or editor[1] in ('', 'Finora'), 'Remove the personal name from the Word metadata'
     markdown = (DOCS / 'brd/brd.md').read_text(encoding='utf8')
-    with ZipFile(SUB / 'finora-brd.docx') as doc:
-        word = xml_text(doc, 'word/document.xml')
-    reference = survey(markdown)
-    assert survey(word) == reference, 'N18 Word vs Markdown'
-    with ZipFile(SUB / 'finora-project-overview.pptx') as ppt:
-        assert 'N18' in xml_text(ppt, 'ppt/slides/slide2.xml')
-        assert ppt_chart(ppt) == reference, 'N18 native PowerPoint chart vs BRD'
-        roadmap = xml_text(ppt, 'ppt/slides/slide10.xml')
-    rendered = DECK.read_text(encoding='utf8')
-    slides = []
-    for filename in ('02-users.html', '10-roadmap.html'):
-        section = builder['parse_slide'](SUB / 'deck/slides' / filename)['section']
-        assert section in rendered, f'HTML differs from {filename}'
-        slides.append(section)
-    html_chart(slides[0], reference)
-    gates = [thresholds(markdown), thresholds(word), thresholds(roadmap, True), thresholds(slides[1], True)]
-    for gate in gates:
-        assert gate == (20, 50) and decision(gate, 19, 60, 0) == 'chưa đạt'
-    print('DOC01 · N18 ·', ', '.join(f'{label} {value:g}%' for label, value in reference.items()))
-    print('DOC02 · Word, Markdown, PowerPoint, HTML · 19% / 60% / giữ nguyên → chưa đạt')
-
-
-def screen():
-    from playwright.sync_api import sync_playwright
-    with sync_playwright() as lib:
-        browser = lib.chromium.launch(channel=os.getenv('FINORA_BROWSER', 'msedge'))
-        for width in (1280, 1920):
-            page = browser.new_page(viewport=dict(width=width, height=width * 9 // 16), reduced_motion='reduce')
-            page.goto(DECK.as_uri() + '#2')
-            chart = page.locator('#s02.active')
-            chart.wait_for()
-            page.evaluate('document.fonts.ready')
-            result = chart.evaluate("""el => {
-              const scale = el.getBoundingClientRect().width / el.offsetWidth;
-              const nodes = [...el.children].filter(n => n.textContent.trim());
-              const problem = nodes.filter(n => n.scrollWidth > n.clientWidth + 1 ||
-                n.offsetLeft < 0 || n.offsetTop < 0 || n.offsetLeft + n.offsetWidth > el.clientWidth ||
-                n.offsetTop + n.offsetHeight > el.clientHeight).map(n => n.textContent);
-              const size = n => parseFloat(getComputedStyle(n).fontSize) * scale;
-              return {problem, label: size(nodes.find(n=>n.textContent.includes('Thiếu chứng từ'))),
-                percent: size(nodes.find(n=>/^\\d+%$/.test(n.textContent))), min: Math.min(...nodes.map(size))};
-            }""")
-            assert not result['problem'], result
-            print(width, 'px', result)
-            page.close()
-        browser.close()
+    assert markdown == brd['export'](), 'brd.md differs from finora-brd.docx, run scripts/sync_brd.py'
+    gate, rates, npv = thresholds(markdown), survey(markdown), bank_npv(markdown)
+    assert gate == (20, 50) and decision(gate, 19, 60, 0) == 'chưa đạt'
+    for deck in DECKS:
+        check_deck(deck.read_text(encoding='utf8'), rates, npv)
+    print('BRD · Word khớp Markdown · thử nghiệm 19% / 60% / giữ nguyên → chưa đạt')
+    print('Slide · bản tiếng Anh, 10 trang, số liệu khớp BRD')
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--screen', action='store_true')
-    args = parser.parse_args()
     check()
-    if args.screen:
-        screen()

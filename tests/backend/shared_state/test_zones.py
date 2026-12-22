@@ -1,6 +1,6 @@
 import pytest
 
-from backend.api.db_client import VersionConflict
+from backend.shared_state.errors import VersionConflict
 from backend.shared_state.zones import InMemoryZoneStore
 
 

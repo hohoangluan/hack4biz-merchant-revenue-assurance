@@ -3,7 +3,7 @@ from datetime import date, datetime, timezone
 
 from backend.financial_intelligence.trial_metrics import WINDOWS, cohorts, compare
 from backend.governance.authz import require
-from backend.prevention.monitor import publish_observation
+from backend.channel_review.monitor import publish_observation
 from backend.shared_state.errors import VersionConflict
 from backend.shared_state.locking import merchant_lock
 

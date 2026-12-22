@@ -1,43 +1,41 @@
 # Finora · Tình huống đối soát mở rộng
 
-**Kết quả sau khi sửa.** [Bản kiểm thử với AI và Gemini Decision 2](../../docs/reviews/finora-2026-12-17/product-upgrades.md) đạt 52/52 đáp án cố định. Bản `results.csv` ban đầu và các bảng dưới đây ghi lại những lỗi đã dùng để thiết kế bản sửa. Dùng `python -B -m scripts.merchant_scenarios.verify_ai --live` để kiểm tra lại mà vẫn giữ nguyên tệp gốc.
+**Mã hiện tại đạt 52/52 đáp án cố định khi tắt AI, chạy lại ngày 22/12/2026.** Lần chạy đầu ngày 14/12/2026 chỉ đạt 25/52. 27 ca còn lại đã chỉ ra lỗi nghiệp vụ và nhóm đã sửa. Dùng `python -B -m scripts.merchant_scenarios.verify_ai --live` để kiểm tra với mô hình đã cấu hình. Lệnh này không ghi đè `results.csv`.
 
 **52 tình huống, 56 đơn, 4 cửa hàng mô phỏng.** Bộ này kiểm tra những quyết định có thể khiến kế toán hoàn nhầm, đòi tiền hai lần, bỏ sót tiền đã thu hoặc quy sai chênh lệch cho một đơn. Mốc chốt là 23:59:59 ngày 02/12/2026, giờ Việt Nam. Số tiền trong CSV là VND nguyên.
 
-Mở [results.csv](results.csv) và lọc `REVIEW` hoặc `GAP`. Mỗi dòng có tình huống, mã đơn, mã lô, kỳ vọng, kết quả quan sát, đề xuất và số liệu từ chứng từ. Để xem trực tiếp tiền đến từ đâu, mở [chi tiết quyết toán](package/data/settlement_lines.csv), [lô](package/data/settlements.csv) và [sao kê](package/data/bank_statement.csv). Nối trong cùng cửa hàng bằng `settlement_id`, sau đó bằng `bank_reference` với `end_to_end_id`.
+Mở [results.csv](results.csv). Mỗi dòng có tình huống, mã đơn, mã lô, kỳ vọng, kết quả quan sát, đề xuất và số liệu từ chứng từ. Để xem trực tiếp tiền đến từ đâu, mở [chi tiết quyết toán](package/data/settlement_lines.csv), [lô](package/data/settlements.csv) và [sao kê](package/data/bank_statement.csv). Nối trong cùng cửa hàng bằng `settlement_id`, sau đó bằng `bank_reference` với `end_to_end_id`.
 
 ## Năm ca nên xem trước
 
-| Ca | Chứng từ và cách tính độc lập | Finora khi kiểm tra ngày 14/12/2026 |
-|---|---|---|
-| P01 · ORD-80001 | Hai giao dịch QR khác mã, 240.000 + 360.000 = 600.000 đ, vừa đủ giá đơn. | Ghi nhận đủ tiền về, đồng thời đề xuất hoàn nhầm 360.000 đ. |
-| R02 · ORD-80008 | Khách bị thu thừa 931.000 đ. Đã hoàn 300.000 đ cho đúng lần thu, còn 631.000 đ. | Vẫn đề xuất 931.000 đ. R03 đã hoàn đủ nhưng cũng gặp lỗi này. |
-| R08 · ORD-80014 | Đơn hủy đã thu 923.000 đ, hoàn 300.000 đ. Vẫn còn nghĩa vụ 623.000 đ với khách. | Không còn đề xuất hoàn. |
-| B06 · STL-80025 | Hai đơn 420.000 và 180.000 đ. Lô 600.000 đ chỉ nhận 573.000 đ. Cần xác minh 27.000 đ ở cấp lô. | Hai đơn đều khớp theo chi tiết. Thiếu kết quả chỉ rõ phần lệch ở cấp lô. |
-| C03 và C04 · ORD-80034 và ORD-80035 | Cả hai ticket đều đã đóng. C03 nhận 501.200 đ ngày 05/11, C04 vẫn chưa nhận 511.050 đ. | Phân biệt đúng khoản về sau với khoản còn mở. Chưa có bằng chứng hành động nào làm tiền về. |
-
-Ưu tiên sửa bước tính tiền còn phải hoàn trước khi tạo đề xuất. Tiếp đến là kiểm tra tổng chi tiết, tiêu đề lô và tổng sao kê có dấu. B10 có hai chênh lệch triệt tiêu nhau nên chỉ so tổng cuối sẽ bỏ sót. Với M03, C02 đã yêu cầu xác minh phần dư nhưng số còn thiếu vẫn bằng 0 thay vì 50.000 đ.
+| Ca | Chứng từ và cách tính độc lập | Lần chạy đầu 14/12/2026 | Hiện tại |
+|---|---|---|---|
+| P01 · ORD-80001 | Hai giao dịch QR khác mã, 240.000 + 360.000 = 600.000 đ, vừa đủ giá đơn. | Đề xuất hoàn nhầm 360.000 đ. | Khớp cả hai lần thu, không đề xuất hoàn. |
+| R02 · ORD-80008 | Khách bị thu thừa 931.000 đ. Đã hoàn 300.000 đ cho đúng lần thu, còn 631.000 đ. | Vẫn đề xuất 931.000 đ. | Đề xuất hoàn 631.000 đ. |
+| R08 · ORD-80014 | Đơn hủy đã thu 923.000 đ, hoàn 300.000 đ. Vẫn còn nghĩa vụ 623.000 đ với khách. | Không còn đề xuất hoàn. | Đề xuất hoàn 623.000 đ. |
+| B06 · STL-80025 | Hai đơn 420.000 và 180.000 đ. Lô 600.000 đ chỉ nhận 573.000 đ. Cần xác minh 27.000 đ ở cấp lô. | Không chỉ ra phần lệch ở cấp lô. | Ghi lệch lô 27.000 đ và không chia cho đơn nào. |
+| C03 và C04 · ORD-80034 và ORD-80035 | Cả hai ticket đều đã đóng. C03 nhận 501.200 đ ngày 05/11, C04 vẫn chưa nhận 511.050 đ. | Phân biệt đúng. | Phân biệt đúng. Chưa có bằng chứng hành động nào làm tiền về. |
 
 ## Độ phủ đo trên chứng từ
 
 [coverage.csv](coverage.csv) đếm riêng gói BTC và phần thêm. Có **16 điều kiện trước đây bằng 0** trong các chỉ tiêu đã đo. Các điều kiện có thể cùng xuất hiện trên một đơn. Ví dụ một đơn vừa hủy vừa có hai lần hoàn. Bộ này gồm 28 ca thử thách, 16 ca đối chứng hoặc kiểm tra biên, 5 ca lịch sử và 3 ca cơ sở. Một số ca cố ý lặp lại hành vi đã có để phát hiện lỗi sau khi sửa.
 
-| Nhóm | Mục đích | Đạt | Cần xem lại | Thiếu kết quả cấp lô |
+| Nhóm | Mục đích | Số ca | Đạt lần đầu 14/12 | Đạt hiện tại |
 |---|---|---:|---:|---:|
-| P01–P06 | Trả nhiều phần, nhiều phương thức, thông báo lặp, thu vượt | 2 | 4 | 0 |
-| R01–R12 | Thu trùng, hủy đơn, hoàn nhiều đợt, chờ, thất bại, bù trừ hết | 2 | 10 | 0 |
-| B01–B11 | Báo có thiếu hoặc dư, chia đợt, đảo giao dịch, khoản chung kỳ | 2 | 3 | 6 |
-| C01–C10 | Thu hộ, hạn trả, ticket, lịch sử và phí kỳ | 9 | 0 | 1 |
-| F01–F07 | Đổi biểu phí, phí kép, quỹ thừa, sai số kiểm kê, hai đơn đồng hạng | 5 | 2 | 0 |
-| M01–M04 | Phạt, hoa hồng, phí và trợ giá sàn | 3 | 1 | 0 |
-| A01–A02 | Một và hai người duyệt ở biên 1.000.000 đ | 2 | 0 | 0 |
-| **Tổng** | | **25** | **20** | **7** |
+| P01–P06 | Trả nhiều phần, nhiều phương thức, thông báo lặp, thu vượt | 6 | 2 | 6 |
+| R01–R12 | Thu trùng, hủy đơn, hoàn nhiều đợt, chờ, thất bại, bù trừ hết | 12 | 2 | 12 |
+| B01–B11 | Báo có thiếu hoặc dư, chia đợt, đảo giao dịch, khoản chung kỳ | 11 | 2 | 11 |
+| C01–C10 | Thu hộ, hạn trả, ticket, lịch sử và phí kỳ | 10 | 9 | 10 |
+| F01–F07 | Đổi biểu phí, phí kép, quỹ thừa, sai số kiểm kê, hai đơn đồng hạng | 7 | 5 | 7 |
+| M01–M04 | Phạt, hoa hồng, phí và trợ giá sàn | 4 | 3 | 4 |
+| A01–A02 | Một và hai người duyệt ở biên 1.000.000 đ | 2 | 2 | 2 |
+| **Tổng** | | **52** | **25** | **52** |
 
 Đây là các phép thử có chủ đích trên C02, đề xuất C05, yêu cầu duyệt và lịch sử C14, với AI tắt. Không suy ra độ chính xác toàn hệ thống, tần suất ngoài đời hoặc hiệu quả thu hồi. C14 được kiểm tra trên lịch sử 31/10 đối chiếu ngày 02/12. Chỉ dùng lịch sử trong phạm vi cửa hàng để gợi ý chứng từ và bước kiểm tra. Ticket đóng hay một khoản tiền về muộn đều chưa chứng minh hiệu quả can thiệp.
 
 - **PASS** khi đúng tiêu chí riêng trong [expected.csv](expected.csv). Ví dụ F03 đo hai nghĩa vụ ở C02. Đề xuất đầu tiên của C05 có thể chỉ xử lý một khoản.
 - **REVIEW** khi đầu ra khác kỳ vọng, kể cả trường hợp số tiền đúng nhưng giải thích sai như B08. Cần kiểm tra nghiệp vụ và giả định trước khi sửa.
-- **GAP** khi chưa có phát hiện thể hiện các chênh lệch ở cấp lô. Với B05, Finora đã gắn cờ ghép mơ hồ nhưng vẫn đề xuất truy cả 780.000 đ thay vì xác minh 30.000 đ. Phép trừ do bộ đánh giá tự tính được ghi riêng trong `observed`.
+- **GAP** khi chưa có phát hiện thể hiện các chênh lệch ở cấp lô. Phép trừ do bộ đánh giá tự tính được ghi riêng trong `observed`.
 
 ## Quy ước đọc đáp án
 
@@ -62,7 +60,7 @@ Không cộng các cột này để báo cáo thất thoát. Một số tiền l
 
 ## Chạy lại từ thư mục gốc
 
-Gói nhỏ đã có sẵn. Python 3.11 trở lên chạy được bộ đánh giá độc lập với ba máy chủ, dùng bộ nhớ tạm và tắt mô hình.
+Gói nhỏ đã có sẵn. Python 3.11 trở lên chạy được bộ đánh giá mà không cần khởi động ứng dụng. Bộ đánh giá dùng bộ nhớ tạm, tắt mô hình và ghi đè `results.csv`.
 
 ```powershell
 python -B -m scripts.merchant_scenarios.evaluate

@@ -1,16 +1,15 @@
 """Accountant-to-owner suggestions share a current plan, never an approval or a trial."""
-import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
 import pytest
 
-from backend.agents.fake import ScriptedLLM
 from backend.api.pipeline import DEFAULT_DATASET, run_pipeline
+from backend.channel_review.api import recommend
+from backend.channel_review.owner import apply_owner_context
 from backend.cli import DEFAULT_AS_OF
 from backend.governance.identity import Principal
 from backend.orchestrator.suggestions import KIND, suggest, suggestions
-from backend.prevention.api import apply_owner_context, get_recommendations, recommend
 from backend.shared_state.errors import VersionConflict
 from backend.shared_state.zones import InMemoryZoneStore
 from test_case_flow import call
@@ -20,25 +19,7 @@ OWNER = 'ACC-LEHA'
 URL = f'/api/merchants/{MID}/recommendations'
 
 
-def submission(code=None, fee='phí MoMo'):
-    data = dict(decision='keep', rationale_vi='Giữ cách thu hiện tại vì chưa có căn cứ để đổi.')
-    if code:
-        data = dict(decision='process_change', rationale_vi=f'{fee} trên sổ không khớp bảng kê.',
-                    plan_vi=dict(cause_code=code, current_title=f'Sai lệch {fee} trên sổ',
-                                 current=f'Số {fee} đã ghi khác với bảng kê.',
-                                 current_effect='Chi phí trên sổ có thể sai.',
-                                 title=f'Tách riêng {fee} khi chốt lô',
-                                 owner=f'Tách riêng {fee} từng đơn trước khi chốt lô.',
-                                 accountant='Ghép từng dòng phí với đúng mã đơn.',
-                                 impact='Giúp ghi đúng chi phí trên sổ.',
-                                 comparison='So với kiểm tổng lô, so từng đơn dễ tìm ra dòng phí sai.',
-                                 tradeoff='Kế toán cần thêm thời gian ghép phí.',
-                                 measure='So tỷ lệ đơn lệch phí giữa các lô tương tự.'))
-    return dict(tool_calls=[dict(id='test', type='function', function=dict(
-        name='submit_improvement', arguments=json.dumps(data, ensure_ascii=False)))])
-
-
-def test_send_and_seen_are_scoped_idempotent_and_non_financial(stack, monkeypatch, scripted_guard):
+def test_send_and_seen_are_scoped_idempotent_and_non_financial(stack):
     store = stack.api.workflow.store
     ctx, release = stack.api.binding(MID)
     url = stack.url
@@ -52,11 +33,6 @@ def test_send_and_seen_are_scoped_idempotent_and_non_financial(stack, monkeypatc
         assert status == 200
         return data['suggestions']
 
-    recommend(store, ctx, release, None)
-    assert read() == []  # Observations alone are not a reviewed plan.
-    monkeypatch.setenv('FINORA_AI_MODE', 'cached')
-    model = ScriptedLLM({'prevention': [submission(), submission(), submission('STALE_FEE_SCHEDULE')]})
-    recommend(store, ctx, release, model)
     candidate, = read()
     assert candidate == dict(id=candidate['id'], decision='process_change', channel='WEB', method='EWALLET',
                              partner='MOMO', code='STALE_FEE_SCHEDULE', sent=None)
@@ -74,8 +50,6 @@ def test_send_and_seen_are_scoped_idempotent_and_non_financial(stack, monkeypatc
         assert post(send | patch)[0] == 400, patch
     assert post(dict(send, id='missing'))[0] == post(dict(send, release_id='old'))[0] == 409
     assert post(dict(seen, note=''), OWNER)[0] == 400
-    # A fallback on a different channel cannot suppress a reviewed MoMo plan.
-    stack.api.workflow.degraded[MID] = {'prevention_ai'}
     with ThreadPoolExecutor(2) as pool:
         first, retry = pool.map(post, [send, send])
     assert first == retry and first[0] == 200
@@ -85,7 +59,6 @@ def test_send_and_seen_are_scoped_idempotent_and_non_financial(stack, monkeypatc
     assert post(send, 'ACC-KHOA')[0] == post(dict(send, note='Ghi đè'))[0] == 409
     assert read() == read(owner, OWNER) == [result]
     assert read(owner) == read(URL, OWNER) == []
-    assert 'suggestions' not in call(url, owner + '&status=1', actor=OWNER)[1]
     status, viewed = post(seen, OWNER)
     assert status == 200 and viewed['sent']['seen_at']
     assert viewed == dict(result, sent=dict(result['sent'], seen_at=viewed['sent']['seen_at']))
@@ -98,21 +71,25 @@ def test_send_and_seen_are_scoped_idempotent_and_non_financial(stack, monkeypatc
     assert not store.list('Z7c', 'selection', MID) and not store.list('Z7c', 'StrategyTrial', MID)
     _, command = stack.preview(PARTIAL)
     assert stack.post('apply', command)[1]['applied']
-    assert read() == read(owner, OWNER) == []
+    # The new release has its own plan. A note about the earlier figures does not carry over.
+    assert read(owner, OWNER) == [] and [row['sent'] for row in read()] == [None]
+    assert key not in str(read())
     assert post(send)[0] == post(seen, OWNER)[0] == 409
 
 
-def test_secondary_issue_is_independent_of_the_main_plan_and_checks_membership(monkeypatch, scripted_guard):
+def test_secondary_issue_is_independent_of_the_main_plan_and_checks_membership():
     if not DEFAULT_DATASET.exists():
         pytest.skip('BTC package required')
     mid = 'MCH-005'
     entry, = run_pipeline(DEFAULT_DATASET, datetime.fromisoformat(DEFAULT_AS_OF), {mid}).results
-    monkeypatch.setenv('FINORA_AI_MODE', 'cached')
     store = InMemoryZoneStore()
-    model = ScriptedLLM({'prevention': [submission(), submission('COMMISSION_NOT_ACCRUED', 'phí hoa hồng'),
-                                        submission('WITHHOLDING_NOT_ACCRUED', 'thuế khấu trừ')]})
-    rows = recommend(store, entry.context, entry.release, model)
-    primary, secondary = suggestions(store, entry.release, rows)
+
+    def review():
+        return recommend(store, entry.context, entry.release)
+
+    rows = review()
+    transfer, primary, secondary = suggestions(store, entry.release, rows)
+    assert transfer['channel'] == 'POS' and transfer['code'] == 'TRANSFER_UNMATCHED'
     assert primary['channel'] == secondary['channel'] == 'SFOOD'
     assert primary['partner'] == secondary['partner'] == 'SHOPEEFOOD'
     assert primary['id'] != secondary['id'] and secondary['code'] == 'WITHHOLDING_NOT_ACCRUED'
@@ -120,14 +97,14 @@ def test_secondary_issue_is_independent_of_the_main_plan_and_checks_membership(m
     for principal in (Principal('a', 'Mai', {mid: 'accountant'}, explicit=False),
                       Principal('a', 'Mai', {mid: 'manager'}), Principal('a', 'Mai', {MID: 'accountant'})):
         with pytest.raises(PermissionError):
-            suggest(store, entry.release, principal, body)
-    result = suggest(store, entry.release, Principal('a', 'Mai', {mid: 'accountant'}), body)
+            suggest(store, entry.release, principal, body, review)
+    result = suggest(store, entry.release, Principal('a', 'Mai', {mid: 'accountant'}), body, review)
     assert result['sent']['note'] == ''
     assert suggestions(store, entry.release, rows, sent_only=True) == [result]
-    assert suggestions(store, entry.release, rows) == [primary, result]
-    rows[-1]['related_issues'][0]['plan_vi']['title'] = 'Nội dung chưa được kiểm tra.'
+    assert suggestions(store, entry.release, rows) == [transfer, primary, result]
+    rows[-1]['related_issues'][0]['plan']['title'] = 'Nội dung đã bị đổi.'
     assert suggestions(store, entry.release, rows, sent_only=True) == []
     apply_owner_context(store, mid, {'SFOOD': {'allow_process_changes': False}})
-    assert suggestions(store, entry.release, get_recommendations(store, mid)) == []
+    assert suggestions(store, entry.release, review()) == [transfer]
     with pytest.raises(VersionConflict):
-        suggest(store, entry.release, Principal('a', 'Mai', {mid: 'accountant'}), body)
+        suggest(store, entry.release, Principal('a', 'Mai', {mid: 'accountant'}), body, review)

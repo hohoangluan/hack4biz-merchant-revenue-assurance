@@ -26,6 +26,7 @@ def test_work_assignment(stack):  # noqa: F811
         assert call(base, PATH, {**body, **patch})[0] == code, patch
     for actor in [None, 'ACC-LEHA']:
         assert call(base, PATH, body, actor=actor)[0] == (401 if actor is None else 403)
+    stack['api'].workflow.degraded['MCH-011'] = set()  # Every publish leaves this entry, empty when all went well.
     status, saved = call(base, PATH, body)
     assert status == 200 and saved['actor'] == 'ACC-MAI' and saved['version'] == 1
     assert call(base, PATH, body)[0] == 409

@@ -1,9 +1,9 @@
 from types import SimpleNamespace
 
+from backend.channel_review.owner import validate_owner_context
+from backend.channel_review.rules import GOALS
+from backend.channel_review.simulation import simulate
 from backend.financial_intelligence.owner_metrics import channel_summary
-from backend.prevention.owner import validate_owner_context
-from backend.prevention.recommend import GOALS
-from backend.prevention.simulation import simulate
 from backend.presentation import owner
 
 
@@ -32,12 +32,12 @@ def test_channel_comparison_preserves_eligible_counts_and_range_of_medians():
 def test_owner_can_select_every_supported_goal_and_reset_their_preference(monkeypatch):
     store = SimpleNamespace(list=lambda *_: [])
     release = SimpleNamespace(merchant_id='shop', release_id='v1', as_of='2026-12-02T12:00:00+07:00')
-    row = dict(channel='WEB', release_id='v1', decision='keep', source='fallback', rationale='OK', conditions=[])
-    monkeypatch.setattr(owner, 'get_recommendations', lambda *_: [row])
+    row = dict(channel='WEB', release_id='v1', status='blocked', decision=None, channel_decision=None, source='rules',
+               rule_version='v', rationale='Hãy nới một giới hạn.', plan=None, keep_review=None, vpbank_note=None,
+               questions=[], related_issues=[], channel_summary={}, alternatives=[], process_trial=None,
+               valid_actions=[], vpbank_comparisons=[], vpbank_alternative=None)
     monkeypatch.setattr(owner, 'owner_context', lambda *_: {'WEB': {'goal': 'faster_receipts'}})
-    monkeypatch.setattr(owner, 'recommendation_options', lambda *_: {'WEB': ['keep']})
-    monkeypatch.setattr(owner, 'strategy_version', lambda *_: 1)
-    model = owner.recommendations(store, release)
+    model = owner.recommendations(store, release, [row])
     assert model['as_of'] == '2026-12-02'
     questions = model['items'][0]['questions']
     goal = next(q for q in questions if q['field'] == 'goal')
@@ -47,21 +47,18 @@ def test_owner_can_select_every_supported_goal_and_reset_their_preference(monkey
     for value in choices:
         body = {'WEB': {'goal': value}}
         assert validate_owner_context(body) == body
-
-    row['freshness'] = 'needs_recheck'
-    stale = owner.recommendations(store, release)['items'][0]
-    assert stale['stale'] and not stale['options'] and stale['selected'] is None
-    assert 'scenarios' not in stale and 'metrics' not in stale
+    item, = model['items']
+    assert item['options'] == [] and item['selected'] is item['approved_rationale'] is item['focus_segment'] is None
+    assert item['rationale'] and item['scenarios'] == []
 
 
 def test_strategy_evidence_keeps_observed_counts_and_conditional_estimates_separate():
-    release = SimpleNamespace(release_id='v1')
     metrics = dict(match_rate=dict(value=.75, numerator=6, denominator=8, basis='observed', sample_size=8),
                    daily_eligible_receipts_vnd=dict(value=20289), settlement_calendar_days=dict(value=2),
                    processing_volume_vnd=dict(value=1907000), effective_fee_bps=dict(value=211.8773))
-    row = dict(release_id='v1', metrics=metrics, scenarios=simulate(metrics, 92),
-               focus_segment=dict(method='CARD', partner='ONEPAY', internal='private'))
-    evidence = owner._strategy_evidence(row, release)
+    row = dict(status='advisory', metrics=metrics, scenarios=simulate(metrics, 92), segments=[],
+               focus_segment=dict(method='CARD', partner='ONEPAY'))
+    evidence = owner._strategy_evidence(row)
     assert not evidence['stale']
     assert evidence['focus_segment'] == dict(method='CARD', partner='ONEPAY')
     assert evidence['metrics']['match_rate'] == metrics['match_rate']
@@ -76,9 +73,7 @@ def test_strategy_evidence_keeps_observed_counts_and_conditional_estimates_separ
     assert evidence['scenarios'][0]['metrics']['working_capital_released_vnd']['value'] == -20289
     assert evidence['scenarios'][1]['metrics']['annual_fee_savings_vnd']['value'] == 18915
 
-    stale = owner._strategy_evidence(row, SimpleNamespace(release_id='v2'))
-    assert stale == dict(stale=True, focus_segment=None)
     row['scenarios'] = simulate({}, 92)
-    assert owner._strategy_evidence(row, release)['scenarios'] == []
-    assert owner._strategy_evidence(dict(release_id='v1', status='blocked'), release) == dict(
+    assert owner._strategy_evidence(row)['scenarios'] == []
+    assert owner._strategy_evidence(dict(status='blocked')) == dict(
         stale=False, focus_segment=None, metrics={}, scenarios=[])

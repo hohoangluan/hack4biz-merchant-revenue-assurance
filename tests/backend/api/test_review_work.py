@@ -4,7 +4,6 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from backend.orchestrator import trials
-from backend.prevention.api import recommend
 from backend.shared_state.errors import DatabaseUnavailable
 from test_case_flow import call
 from test_refund_receipts import MID, PARTIAL, PENDING, baseline, stack  # noqa: F401
@@ -17,8 +16,6 @@ URL = ROOT + '/recommendations'
 def test_owner_assigns_current_priority_with_two_device_and_identity_checks(stack):
     api = stack.api
     store = api.workflow.store
-    ctx, release = api.binding(MID)
-    recommend(store, ctx, release, None)
 
     def read(actor=OWNER):
         status, response = call(stack.url, URL + '?view=owner', actor=actor)

@@ -45,6 +45,13 @@ def test_parse_values(raw, kind, expected):
     assert result == expected and type(result) is type(expected)
 
 
+def test_an_instant_is_dated_on_the_shop_clock():
+    # 17:30 UTC on 31 August is already 1 September in Vietnam, the first day of a new contract version.
+    parsed = parse_value("2026-08-31T17:30:00+00:00", INSTANT)
+    assert parsed.isoformat() == "2026-09-01T00:30:00+07:00"
+    assert parse_value("2026-09-01T00:30:00+07:00", INSTANT).isoformat() == parsed.isoformat()
+
+
 @pytest.mark.parametrize(("raw", "kind", "code"), [("2026-09-02T10:30:00", INSTANT, "INSTANT_WITHOUT_OFFSET"),
                                                     ("2026-02-30", DATE, "TYPE_NOT_DATE")])
 def test_reject_invalid_dates_and_instants(raw, kind, code):

@@ -5,7 +5,7 @@ from backend.governance import output_guard as guard
 from backend.agents.gemini_decision import DecisionError
 
 
-@pytest.mark.parametrize('agent', ['investigation', 'knowledge', 'policy', 'improvement', 'advice'])
+@pytest.mark.parametrize('agent', ['investigation', 'knowledge'])
 def test_guard_drops_private_fields_and_fails_closed(agent, scripted_guard, monkeypatch):
     calls = []
 
@@ -31,9 +31,7 @@ def test_guard_drops_private_fields_and_fails_closed(agent, scripted_guard, monk
 @pytest.mark.parametrize('agent,role,checks', [
     ('source_mapping', 'accounting import reviewer', {'meaning'}),
     ('investigation', 'reconciliation investigator', {'cause', 'state'}),
-    ('policy', 'merchant policy summary', {'coverage', 'certainty'}),
     ('knowledge', 'knowledge note', {'scope'}),
-    ('advice', 'business adviser', {'comparison', 'benefit', 'action_fit', 'measure_fit'}),
 ])
 def test_each_question_has_its_own_role_and_untrusted_input_stays_in_data(
         agent, role, checks, scripted_guard, monkeypatch):
@@ -51,9 +49,7 @@ def test_each_question_has_its_own_role_and_untrusted_input_stays_in_data(
     assert receipt['gate_name'] == {
         'source_mapping': 'Source Mapping Quality Gate',
         'investigation': 'Investigation Quality Gate',
-        'policy': 'Policy Quality Gate',
         'knowledge': 'Knowledge Quality Gate',
-        'advice': 'Owner Advice Quality Gate',
     }[agent]
     (data, questions), = submitted
     assert injected in data

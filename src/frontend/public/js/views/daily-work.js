@@ -17,6 +17,7 @@
       : 'Chứng từ mới giải thích đủ chênh lệch và số dư cần đối chiếu đã hết.';
     const next = pending ? 'Chờ kết quả hoàn ở kênh gốc, tránh lập lệnh trùng.'
       : item.review_blocked || item.policy_stale ? 'Tạm dừng ký. Kiểm tra chứng từ và lập lại đề xuất.'
+      : item.status === 'awaiting_confirmation' ? 'Đối chiếu chứng từ và xác nhận nguyên nhân để mở bước ký.'
       : item.status === 'awaiting_approval' ? 'Kiểm tra chữ ký còn thiếu trong hồ sơ.'
       : item.status === 'approved' ? 'Kiểm tra bản đã duyệt trước khi bàn giao mô phỏng.'
       : ['awaiting_response', 'sent_simulated'].includes(item.status) ? 'Kiểm tra và ghi nhận phản hồi của đối tác.'
@@ -62,7 +63,7 @@
       const flags = {
         all: true, overdue: payout || due < today, soon: !!due && due >= today && due <= offset(today, 2),
         risk: !transit && (item.customer_money || ['short', 'excess', 'unapplied', 'misallocated'].includes(item.money_state)),
-        internal: ['awaiting_approval', 'handed_off'].includes(item.status),
+        internal: ['awaiting_confirmation', 'awaiting_approval', 'handed_off'].includes(item.status),
         external: pending || ['sent_simulated', 'awaiting_response'].includes(item.status),
         recheck: !!recheck || transit || ['watching', 'reopened'].includes(item.status),
         carried: (!transit && first('ordered_at') < today) || assignment?.as_of < today,

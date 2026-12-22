@@ -18,28 +18,28 @@ ALLOWED = {
     'data_integration': {'common'},
     'financial_intelligence': {'common', 'contracts', 'data_integration', 'policy_catalog'},
     'investigation': {'agents', 'common', 'contracts', 'data_integration', 'financial_intelligence',
-                      'governance', 'knowledge', 'policy_agent', 'shared_state'},
+                      'governance', 'knowledge', 'policy_engine', 'shared_state'},
     'recovery': {'agents', 'common', 'contracts', 'data_integration', 'financial_intelligence',
-                 'governance', 'investigation', 'knowledge', 'policy_agent', 'resolution', 'shared_state'},
+                 'governance', 'investigation', 'knowledge', 'policy_engine', 'resolution', 'shared_state'},
     'resolution': {'agents', 'common', 'contracts', 'financial_intelligence', 'governance', 'policy_catalog', 'shared_state'},
-    # C11 S02 validates advisory AI output for C07 as well as C03 and C05.
-    'prevention': {'agents', 'common', 'contracts', 'financial_intelligence', 'governance',
-                     'knowledge', 'policy_catalog', 'shared_state'},
+    # A rule-based review. It has no path to a model.
+    'channel_review': {'common', 'contracts', 'financial_intelligence', 'governance', 'policy_catalog', 'shared_state'},
     'shared_state': {'common', 'data_integration'},
     'orchestrator': {'agents', 'common', 'data_integration', 'financial_intelligence', 'governance',
-                     'investigation', 'knowledge', 'prevention', 'recovery', 'resolution', 'shared_state'},
+                     'investigation', 'knowledge', 'channel_review', 'recovery', 'resolution', 'shared_state'},
     'governance': {'agents', 'contracts', 'shared_state'},
-    'policy_agent': {'agents', 'common', 'contracts', 'data_integration', 'financial_intelligence',
-                     'governance', 'policy_catalog', 'shared_state'},
+    # No 'agents' and no 'policy_intake': a lookup is code, and reads documents only as approved Z9 rows.
+    'policy_engine': {'common', 'contracts', 'financial_intelligence', 'governance', 'policy_catalog'},
+    'policy_intake': {'agents', 'common', 'governance', 'policy_catalog', 'shared_state'},
     'policy_catalog': {'common', 'contracts', 'data_integration'},
-    'presentation': {'policy_agent', 'agents', 'contracts', 'financial_intelligence', 'governance', 'investigation',
-                     'knowledge', 'prevention', 'orchestrator', 'resolution'},
+    'presentation': {'policy_engine', 'agents', 'common', 'contracts', 'financial_intelligence', 'governance',
+                     'investigation', 'knowledge', 'channel_review', 'orchestrator', 'resolution'},
     'knowledge': {'agents', 'common', 'contracts', 'data_integration', 'financial_intelligence',
                   'governance', 'policy_catalog', 'shared_state'},
     'contracts': {'data_integration', 'financial_intelligence'},
     'agents': {'contracts', 'shared_state'},
-    'api': {'policy_agent', 'agents', 'cli', 'common', 'data_integration', 'financial_intelligence', 'governance',
-            'investigation', 'knowledge', 'prevention', 'orchestrator', 'policy_catalog', 'presentation',
+    'api': {'policy_engine', 'policy_intake', 'agents', 'cli', 'common', 'data_integration', 'financial_intelligence',
+            'governance', 'investigation', 'knowledge', 'channel_review', 'orchestrator', 'policy_catalog', 'presentation',
             'recovery', 'resolution', 'shared_state'},
     'cli': {'common', 'data_integration', 'financial_intelligence', 'policy_catalog'},
     '__init__': set(),
@@ -49,7 +49,7 @@ L2_ZONE_OWNERS = {
     'Z1': ('C01', 'data_integration'), 'Z2': ('C12', 'policy_catalog'),
     'Z3': ('C02', 'financial_intelligence'), 'Z4a': ('C03', 'investigation'),
     'Z4b': ('C04', 'investigation'), 'Z5': ('C05', 'recovery'), 'Z6': ('C06', 'resolution'),
-    'Z7a': ('C07', 'prevention'), 'Z7b': ('C07', 'prevention'), 'Z7c': ('C10', 'orchestrator'),
+    'Z7a': ('C07', 'channel_review'), 'Z7b': ('C07', 'channel_review'), 'Z7c': ('C10', 'orchestrator'),
     'Z8': ('C13', 'orchestrator'), 'Z9': ('C11', 'governance'), 'Z10': ('C10', 'orchestrator'),
     'Z11': ('C14', 'knowledge'),
 }
@@ -88,15 +88,26 @@ def test_package_dependencies_follow_l2():
                 if not name or not name.startswith('backend.'):
                     continue
                 target = name.split('.')[1]
-                # C10 mediates only the read-only C07 question batch. No C12 writers or other internals.
-                if (source == 'orchestrator' and relative.name == 'prevention_evidence.py'
-                        and name == 'backend.policy_agent.improvement' and isinstance(node, ast.ImportFrom)
-                        and [entry.name for entry in node.names] == ['answer']):
-                    continue
                 if (target not in ALLOWED[source] | {source} or
                         source == 'recovery' and target == 'resolution' and name != 'backend.resolution.queries'):
                     violations.append(f'{relative}:{node.lineno} -> {name}')
     assert not violations, '\n'.join(violations)
+
+
+def test_policy_engine_imports_no_model_or_network_code():
+    banned = {'http', 'socket', 'urllib', 'requests', 'httpx', 'openai', 'google', 'anthropic'}
+    gates = {'policy_gate', 'output_guard', 'decision_review'}  # C11 modules that call a model.
+    found = []
+    for relative, source, tree in backend_trees():
+        if source not in ('policy_engine', 'policy_catalog'):
+            continue
+        for node in ast.walk(tree):
+            for name in imports(node):
+                parts = (name or '').split('.')
+                members = {item.name for item in node.names} if isinstance(node, ast.ImportFrom) else set()
+                if parts[0] in banned or parts[:2] == ['backend', 'agents'] or gates & {*parts, *members}:
+                    found.append(f'{relative}:{node.lineno} -> {name}')
+    assert not found, '\n'.join(found)
 
 
 def test_zone_owners_match_c09_and_literal_writes_respect_them():

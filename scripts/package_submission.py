@@ -24,16 +24,18 @@ from markdown_it import MarkdownIt
 ROOT = Path(__file__).resolve().parents[1]
 SUB = "docs/submission/"
 ENTRY = SUB + "index.html"
-OFFICE = ("finora-project-overview.pptx", "finora-brd.docx", "financial-model.xlsx")
-CORE = {"README.md", "docs/brd/brd.md", "docs/quality/role-gap-closure.md",
+OFFICE = ("finora-brd.docx", "financial-model.xlsx", "finora-project-overview.pptx")
+DECK = SUB + "deck-v2/finora-deck-v2"
+CORE = {"README.md", "docs/brd/brd.md", "docs/finora-system-overview.md", "docs/examples/showcase/README.md",
         *(SUB + f for f in ("README.md", "ui/README.md", "prompt-engineering.md",
-                           "api-spec.md", "evaluation.md"))}
+                           "api-spec.md", "evaluation.md", "video/script.md"))}
 # Do not include live video or build artefacts in the Git archive.
 BLOCK = re.compile(r"(?i)(?:^|/)(?:\.env(?!\.example$)[^/]*|\.git|\.venv|\.cache|var|__pycache__|"
                    r"node_modules|\.claude|\.codex|H4B S1_Round 2_Topic 2_dataset)(?:/|$)|"
                    r"\.(?:log|sqlite.*|db|pem|pfx|key|pyc|mp4|srt|webm|mov)$|"
-                   r"^docs/submission/(?:archive|deck-v2|deck/shots|video/frames|slides-preview|pitch)/|"
-                   r"^docs/submission/(?:ui/[^/]+\.png|evaluation/(?:outputs\.csv|run\.json))$")
+                   r"^docs/submission/(?:deck-v2/shots[^/]*|video/frames)/")
+# Tracked on purpose, but left out here: the film is passed in with --video, raw measurements stay in the repository.
+SKIP = re.compile(r"^docs/submission/(?:video/finora-demo\.(?:mp4|srt)|evaluation/(?:outputs\.csv|run\.json))$")
 SECRET = re.compile(rb"(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{55,}|"
                     rb"AIza[A-Za-z0-9_-]{32,}|sk-[A-Za-z0-9_-]{32,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|"
                     rb"(?i:[a-z]:[\\/]Users[\\/][^\\/\s]+[\\/]|file:/{3}home/[^/]+/))")
@@ -61,6 +63,8 @@ def snapshot(commit):
         fields, name = line.split(b"\t", 1)
         mode, kind, blob = fields.split()
         name = name.decode()
+        if SKIP.match(name):
+            continue
         require(kind == b"blob" and mode in (b"100644", b"100755"), f"Not a file: {name}")
         require(not BLOCK.search(name), f"Excluded path in Git snapshot: {name}")
         entries[name] = (mode, blob)
@@ -79,7 +83,7 @@ def snapshot(commit):
 
 
 def validate(files):
-    required = CORE | {ENTRY, SUB + "diagrams/index.html", SUB + "finora-deck.html",
+    required = CORE | {ENTRY, SUB + "diagrams/index.html", DECK + ".html",
                        "scripts/run_services.py", "pyproject.toml", ".env.example"}
     require(not required.difference(files), f"Missing: {sorted(required.difference(files))}")
     for name, data in files.items():
@@ -96,14 +100,9 @@ def validate(files):
             for n in z.namelist():
                 if n.endswith((".xml", ".rels")):
                     require(not SECRET.search(z.read(n)), f"Check paths in {file}/{n}")
-            if file.endswith("pptx"):
-                slides = ET.fromstring(z.read("ppt/presentation.xml")).findall(".//{*}sldId")
-                require(len(slides) == 10, "Expected 10 slides")
-                for i in range(1, 11):
-                    require(f"ppt/slides/slide{i}.xml" in z.namelist(), f"Missing slide {i}")
             if file.endswith("docx"):
                 text = "".join(ET.fromstring(z.read("word/document.xml")).itertext())
-                require(all(x in text for x in ("UC-A", "UC-B", "UC-C", "UC-D", "Không hành động",
+                require(all(x in text for x in ("US-M5", "US-M6", "US-M8", "US-M9", "No action, wait",
                                                "20%", "50%", "NPV")), "BRD coverage")
     for name in DIAGRAMS:
         base = SUB + "diagrams/" + name
@@ -142,7 +141,7 @@ def frame(title, content, location, original):
 
 
 def render_markdown(raw):
-    md = MarkdownIt("commonmark", {"html": False}).enable("table")
+    md = MarkdownIt("commonmark").enable("table")
     opts = {}
     tokens = md.parse(raw, opts)
     seen, toc = set(), []
@@ -169,9 +168,8 @@ def render_markdown(raw):
 def reader(files, sha, media):
     extra, source_pages = {}, set()
     markdown = CORE | {n for n in files if n.endswith(".md") and n.startswith("docs/quality/")}
-    markdown |= {n for n in ("docs/architecture/judges.md", "docs/architecture/implementation-map.md",
-                            "docs/examples/merchant-import/README.md", "docs/examples/policy/README.md")
-                 if n in files}
+    markdown |= {n for n in files if n.endswith(".md") and n.startswith(("docs/architecture/", "docs/components/",
+                                                                         "docs/examples/"))}
     directories = {p.as_posix() for n in files for p in PurePosixPath(n).parents}
     refs, errors = [], []
 
@@ -182,6 +180,8 @@ def reader(files, sha, media):
                 return m[0]
             target = (path.normpath(path.join(path.dirname(original), unquote(url.path)))
                       if url.path else original)
+            if SKIP.match(target) and "/video/" in target:  # The film sits beside the index in the package.
+                return m["start"] + quote(path.relpath("video/" + path.basename(target), path.dirname(location))) + m["end"]
             if target.startswith("../") or (target not in files and target not in directories):
                 errors.append(f"{original} -> {target}")
                 return m[0]
@@ -221,7 +221,7 @@ def reader(files, sha, media):
         index = re.sub("<!--VIDEO_LINK-->.*?<!--/VIDEO_LINK-->", '<a href="#video">Xem phim</a>'
                        '<a href="video/finora-demo.mp4">MP4</a><a href="video/finora-demo.srt">SRT</a>', index)
     else:
-        index = index.replace("Phim và phụ đề đi kèm gói nộp riêng.", "Bản kiểm tra tài liệu chưa kèm phim.")
+        index = re.sub("<!--VIDEO_LINK-->.*?<!--/VIDEO_LINK-->", "Bản kiểm tra tài liệu chưa kèm phim.", index)
     extra["index.html"] = index.encode()
     for source in sorted(source_pages):
         location = "reader/" + source + ".html"
@@ -252,7 +252,10 @@ def inspect_media(video, subtitles, sha):
     sub = subtitles.read_bytes()
     text = sub.decode("utf-8-sig")
     require(not SECRET.search(sub) and not re.search(r"\bH(?:12|40)\b|5be31de", text), "Check SRT")
-    require(sha[:12] in text.lower(), "SRT must identify this application build (first 12 characters or more)")
+    # A film cannot show the commit that contains it, so its script names the source tree it was recorded from.
+    tree = git("rev-parse", f"{sha}:src").decode().strip()
+    script = git("show", f"{sha}:{SUB}video/script.md").decode()
+    require(f"`{tree[:10]}`" in script, f"The film was not recorded from src {tree[:10]}")
     times = re.findall(r"(?m)^(\d\d:\d\d:\d\d,\d{3}) --> (\d\d:\d\d:\d\d,\d{3})\s*$", text)
 
     def to_seconds(value):

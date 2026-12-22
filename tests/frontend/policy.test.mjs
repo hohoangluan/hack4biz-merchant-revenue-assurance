@@ -110,18 +110,16 @@ test('Financial references keep both boundary conditions and never offer owner a
   assert.match(approvals({items:[], amendments:[reference]}, 0), /Từ 1\.000\.000 đ \(gồm mức này\)/);
 });
 
-test('Only a checked explanation is shown, without passing internal checks through to the user', () => {
-  const explained = { ...answer, source: 'ai', summary: 'Giải thích <AI>', guard: {verdict: 'pass', checks: ['private']} };
-  assert.doesNotMatch(policyPanel(explained), /Giải thích &lt;AI&gt;/);
-  assert.match(policyPanel(explained, true), /Giải thích &lt;AI&gt;[\s\S]*Policy Quality Gate/);
-  assert.match(policyPanel({...explained,summary:'Mức phí 3000 đ.'},true), /Mức phí <span class="rb-sum">3000 đ<\/span>\./);
-  for (const guard of [null, {verdict:'pass', blocking:true}, {verdict:'unavailable'}, {verdict:'review'},
-    {verdict:'block', blocking:true, reasons:['Tránh <x>'], checks:['private']}]) {
-    const html = policyPanel({...explained, guard}, true);
-    assert.doesNotMatch(html, /Giải thích &lt;AI&gt;|private|<x>/);
-    assert.match(html, /căn cứ trong hồ sơ/);
-  }
-  assert.doesNotMatch(policyPanel({...explained, source:'fallback'}, true), /Giải thích &lt;AI&gt;/);
+test('Expired and future terms are labelled as such, and the panel offers no AI explanation', () => {
+  const term = {document:'reference/merchant_provider_contracts.csv', reference:'CTR-0100', version:'abc', excerpt:'Phí 1%',
+    effective_from:'2026-01-01', effective_to:'2026-03-31'};
+  const claim = lookup => policyPanel({...answer, amendments:[],
+    claims:[{title:'Phí', status:'insufficient', lookup, answer:'Chưa có bản áp dụng.', sources:[term]}]});
+  assert.match(claim('expired'), /Hết hiệu lực/);
+  assert.match(claim('expired'), /Hợp đồng · CTR-0100[\s\S]*Từ 01\/01\/2026 đến hết 31\/03\/2026/);
+  assert.match(claim('not_effective'), /Chưa hiệu lực/);
+  for (const lookup of ['not_found','unknown',undefined]) assert.match(claim(lookup), /Còn thiếu/);
+  assert.doesNotMatch(policyPanel({...answer, summary:'Giải thích', source:'ai'}), /AI giải thích|data-policy-action="explain"|Giải thích/);
 });
 
 test('Input belongs to the released contract, restricts dates, allows day zero and never edits fees', () => {

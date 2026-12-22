@@ -112,6 +112,9 @@ test('P3a: active proposal, distinct signers, simulated handoff and progress are
   const binding = { proposal_id: proposal.proposal_id, version: proposal.version };
   await assert.rejects(read(path + '/handoff', binding), { status: 409 });
   await assert.rejects(read(approve, { version: 0, note: '' }), { status: 409 });
+  await assert.rejects(read(approve, { version: proposal.version, note: '' }), { status: 409, code: 'confirmation_required' });
+  const { release_id } = (await read(path + '/workspace')).case;
+  await read(path + '/disposition', { disposition: 'confirmed', release_id });
   await read(approve, { version: proposal.version, note: 'Đã kiểm tra' });
   await assert.rejects(read(approve, { version: proposal.version, note: '' }), { status: 403 });
   finora.identity.select('accountant2');
@@ -171,4 +174,59 @@ test('progress distinguishes slow, interrupted, unavailable and rules-only resul
   assert.equal(progressText({unavailable:true, rules:3}), 'AI không phản hồi · 3 chỉ dùng quy tắc');
   assert.equal(progressText({ai:1, rules:2}), '1 kết quả AI · 2 chỉ dùng quy tắc');
   assert.equal(progressText({ai:0, rules:0}), '');
+  assert.equal(progressText({monitoring:{enabled:false}}), '');
+  assert.equal(progressText({monitoring:{waiting_evidence:0, evidence_needed_on:null, failures:[]}}), '');
+  assert.match(progressText({monitoring:{waiting_evidence:2, evidence_needed_on:'2026-12-05', failures:[]}}),
+    /^2 hồ sơ đến hẹn kiểm lại, cần sao kê và bảng kê đến .*12/);
+  assert.equal(progressText({monitoring:{failures:[{gave_up:false}]}}), '');
+  assert.equal(progressText({monitoring:{failures:[{gave_up:true}]}}), 'Kiểm lại tự động gặp lỗi, cần tải lại dữ liệu');
+});
+
+test('R13: the signing step opens only after the accountant confirms the finding', async () => {
+  const { finora } = accountantFixture(), read = finora.accountantApi.request, view = finora.views.accountantCase;
+  const review = body => read(cod + '/disposition', body);
+  const draft = await read(cod + '/workspace');
+  assert.equal(draft.status, 'awaiting_confirmation');
+  assert.equal(finora.views.accountant.statusText(draft.case), 'Cần xác nhận');
+  assert.equal(finora.views.accountant.phase(draft.case), 'todo');
+  const html = view.render(draft);
+  assert.match(html, /Xác nhận nguyên nhân trước khi ký/);
+  assert.deepEqual([...html.matchAll(/data-cmd="disposition" data-id="(\w+)"/g)].map(m => m[1]).slice(0, 3),
+    ['confirmed', 'corrected', 'rejected']);
+  assert.ok(!html.includes('data-cmd="execute"'));
+  await assert.rejects(view.execute(read, 'MCH-018', 'ORD-00047', { me: 'ACC-MAI', reviewed: draft }),
+    { status: 409, code: 'confirmation_required' });
+
+  const { release_id } = draft.case;
+  await assert.rejects(review({ disposition: 'confirmed' }), { status: 400 });
+  await assert.rejects(review({ disposition: 'confirmed', release_id: 'old' }), { status: 409 });
+  await assert.rejects(review({ disposition: 'rejected', note: ' ' }), { status: 400, code: 'reason_required' });
+  finora.identity.select('owner');
+  await assert.rejects(review({ disposition: 'confirmed', release_id }), { status: 403 });
+  finora.identity.select('accountant');
+  await review({ disposition: 'confirmed', release_id });
+  const open = await read(cod + '/workspace');
+  assert.equal(open.status, 'awaiting_approval');
+  assert.equal(open.proposal.version, draft.proposal.version);
+  assert.equal(open.proposal.recoverable_vnd, draft.proposal.recoverable_vnd);
+  const ready = view.render(open);
+  assert.match(ready, /data-cmd="execute"/);
+  assert.match(ready, /Nguyễn Thu Mai đã xác nhận nguyên nhân/);
+  assert.ok(!ready.includes('Xác nhận nguyên nhân trước khi ký'));
+});
+
+test('R13: rejecting closes the draft and leaves a 0 VND request that needs no confirmation', async () => {
+  const { finora } = accountantFixture(), read = finora.accountantApi.request;
+  const before = await read(cod + '/workspace');
+  await read(cod + '/disposition', { disposition: 'rejected', note: 'Hãng báo đã chuyển theo lô' });
+  const held = await read(cod + '/workspace');
+  assert.equal(held.status, 'reopened');
+  assert.equal(held.confirmation.state, 'held');
+  assert.equal(held.case.amount_at_stake_vnd, before.case.amount_at_stake_vnd);
+  const { proposal } = await read(cod + '/propose', {});
+  assert.deepEqual([proposal.action_kind, proposal.recoverable_vnd], ['request_data', 0]);
+  await read(`${base}/proposals/${proposal.proposal_id}/approve`, { version: proposal.version });
+  assert.equal((await read(cod + '/workspace')).status, 'approved');
+  assert.match(finora.views.accountantCase.render({ ...before, confirmation: { state: 'stale', required: true,
+    actor_name: '<b>Mai</b>', at: '2026-12-02T02:00:00Z' } }), /thay đổi sau lần xác nhận của &lt;b&gt;Mai/);
 });

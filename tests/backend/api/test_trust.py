@@ -7,7 +7,7 @@ from urllib.request import HTTPCookieProcessor, Request, build_opener
 import pytest
 
 from test_api import stack  # noqa: F401
-from test_case_flow import call
+from test_case_flow import call, confirm
 
 MID = 'MCH-011'
 ROOT = '/api/merchants/' + MID
@@ -98,6 +98,8 @@ def test_consent_before_read(stack, monkeypatch):
     change(2, 'grant')
     assert preview(1)[0] == 409 and not calls
     assert preview(3)[0] == 200
+    logged = [row['action'] for row in api.workflow.store.audit_trail(MID, purpose)]
+    assert logged.count('consent_preview_refused') == 6 and logged.count('consent_preview') == 2
 
 
 @pytest.fixture
@@ -124,6 +126,7 @@ def test_errors_and_versioned_signature_sources(stack, passing_review):
     approve = ROOT + '/proposals/' + p['proposal_id'] + '/approve'
     handoff = CASE + '/handoff'
     assert call(url, handoff, dict(target, version=99)) == (409, {'error': 'stale_version'})
+    confirm(url, CASE)
     status, first = call(url, handoff, target)
     assert status == 409 and first['error'] == 'approval_required' and first['signed'] == 0
     balance = call(url, ROOT + '/view')[1]['stores'][MID]['orderFacts']['ORD-00373']['refund_balance']
@@ -181,15 +184,4 @@ def test_headers_and_notes_excluded(monkeypatch):
     monkeypatch.setattr(OpenAICompatibleLLM, 'from_env', lambda: Model())
     propose_columns('bank_statement', [marker, 'Số tham chiếu'], {})
     assert seen and marker not in str(seen)
-    from backend.prevention.advice import _brief_topics
-    assert _brief_topics('giảm phí ' + marker + ' 999999') == 'giảm phí'
     assert marker not in str(mask_pii(dict(note=marker, memo=marker, notes=[marker]), authored='guard'))
-
-
-def test_database_logs_exclude_path_and_query(capsys):
-    from database.server import make_handler
-    from types import SimpleNamespace
-    handler = make_handler(None, quiet=False, token='test-only')
-    handler.log_message(SimpleNamespace(command='GET'), '%s', 'GET /path/MCH-SECRET?note=PRIVATE')
-    output = capsys.readouterr().err
-    assert 'GET' in output and 'MCH-SECRET' not in output and 'PRIVATE' not in output

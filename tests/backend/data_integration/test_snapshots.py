@@ -1,16 +1,11 @@
-import sqlite3
-from contextlib import closing
 from copy import deepcopy
 from dataclasses import replace
 from datetime import date
-from pathlib import Path
 
 import pytest
 
 from backend.data_integration.models import CoverageStatus, IngestionMode, Window
 from backend.data_integration.service import apply_batch
-from backend.shared_state.snapshot_store import InMemorySnapshotStore, RevisionConflict
-from backend.shared_state.sqlite_store import SqliteSnapshotStore
 
 MERCHANT = "tenant-a"
 
@@ -127,8 +122,7 @@ def test_batch_cannot_publish_foreign_lineage(payment_batches):
         apply_batch(base, "payments", [forged], IngestionMode.APPEND, registry)
 
 
-@pytest.mark.parametrize("backend", ["memory", "sqlite"])
-def test_identity_commit_cas_and_outbox(package, tmp_path, backend):
+def test_snapshot_identity_follows_content_not_receipt(package):
     rows = [{"merchant_id": MERCHANT, "payment_id": key} for key in ("first", "second")]
     package.write("payments", rows)
     package.manifest()
@@ -143,37 +137,3 @@ def test_identity_commit_cas_and_outbox(package, tmp_path, backend):
     assert initial.semantic_digest == retry.semantic_digest == rewritten.semantic_digest != changed.semantic_digest
     assert initial.snapshot_digest == retry.snapshot_digest != rewritten.snapshot_digest
     assert rewritten.snapshot_digest != changed.snapshot_digest
-
-    schema = Path(__file__).resolve().parents[3] / "src" / "database" / "schema.sql"
-    db_path = tmp_path / "test.sqlite"
-    with closing(sqlite3.connect(db_path)) as writer, closing(sqlite3.connect(db_path)) as reader:
-        if backend == "memory":
-            store = InMemorySnapshotStore()
-
-            def events():
-                return [entry.event for entry in store.outbox]
-        else:
-            writer.executescript(schema.read_text(encoding="utf-8"))
-            store = SqliteSnapshotStore(writer)
-
-            def events():
-                return [row[0] for row in reader.execute("SELECT event FROM outbox")]
-
-        assert store.head(MERCHANT) is None and events() == []
-        first = store.commit(initial, None, ("original",))
-        assert first.created and first.snapshot_version == 1
-        assert [event.event for event in first.events] == ["DataSnapshotReady"]
-        assert events() == ["DataSnapshotReady"]
-        repeat = store.commit(retry, None, ("new-receipt",))
-        assert not repeat.created and repeat.snapshot_version == 1 and not repeat.events
-        provenance = store.commit(rewritten, 1)
-        assert provenance.created and provenance.snapshot_version == 2 and not provenance.events
-        with pytest.raises(RevisionConflict):
-            store.commit(changed, 1)
-        assert store.head(MERCHANT).snapshot_digest == rewritten.snapshot_digest
-        assert events() == ["DataSnapshotReady"]
-        business = store.commit(changed, 2)
-        assert business.created and business.snapshot_version == 3
-        assert [event.event for event in business.events] == ["DataSnapshotReady"]
-        assert events() == ["DataSnapshotReady", "DataSnapshotReady"]
-        assert store.head(MERCHANT).snapshot_digest == changed.snapshot_digest

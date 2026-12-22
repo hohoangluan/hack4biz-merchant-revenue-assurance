@@ -10,7 +10,7 @@ from backend.financial_intelligence.model import FinancialStateRelease
 
 RECORD_FIELDS = {
     'sales_orders': 'channel_code fulfillment_status oms_payment_status oms_settlement_status order_time '
-                    'cancelled_at customer_payable_vnd oms_paid_amount_vnd currency',
+                    'promise_deliver_by delivered_at cancelled_at customer_payable_vnd oms_paid_amount_vnd currency',
     'payments': 'provider_code method_code initiated_at completed_at status amount_vnd fee_vnd net_vnd',
     'refunds': 'requested_at completed_at status amount_vnd',
     'cod_shipments': 'carrier delivered_at cod_amount_vnd carrier_fee_vnd expected_remit_date '
@@ -19,6 +19,7 @@ RECORD_FIELDS = {
     'settlement_lines': 'provider_code line_type amount_vnd',
     'bank_statement': 'booking_date value_date amount_vnd',
     'ar_subledger': 'bank_booked_vnd cash_booked_vnd',
+    'gl_journal': 'posted_at account_code debit_vnd credit_vnd',
 }
 
 
@@ -61,6 +62,14 @@ class ReleasedCase:
         self.links = [link for link in links if str(link.source) in neighborhood and str(link.target) in neighborhood
                       and (link.status != 'confirmed' or str(link.source) in seeds or str(link.target) in seeds)]
         self.records = {ref: merchant_records[ref] for ref in sorted(neighborhood)}
+
+    @property
+    def open_matches(self) -> tuple[list[str], list[str]]:
+        """Unallocated credits that could be this case's money, and every payment they could belong to."""
+        refs = {ref for task in self.tasks if task.kind == 'ambiguous_match' and len(task.candidates) > 1
+                for ref in (task.target, *task.candidates)}
+        credits = sorted(ref for ref in refs if ref.startswith('bank_statement:'))
+        return credits, sorted(ref for ref in refs if ref.startswith('payments:')) if credits else []
 
     @property
     def codes(self) -> list[str]:

@@ -1,5 +1,5 @@
 """DOC04/05. Two real HTTP approval paths with a refund failure between versions."""
-from test_case_flow import call
+from test_case_flow import call, confirm
 from test_refund_receipts import (COMPLETED, MID, ORDER, PARTIAL, PENDING, baseline,  # noqa: F401
                                   refund_check, stack)
 
@@ -29,6 +29,7 @@ def test_two_handoffs_remain_independently_auditable(stack, monkeypatch):
         send = dict(proposal_id=proposal, version=version)
         if versions:
             assert call(url, handoff, versions[0][0])[0] == 409
+        confirm(url, case, maker)
         assert call(url, approve, dict(version=version), maker)[0] == 400
         proof = refund_check(release_id, amount)
         sign = dict(version=version, refund_verification=proof)

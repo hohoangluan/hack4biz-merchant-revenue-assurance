@@ -9,7 +9,6 @@ from backend.api.pipeline import run_pipeline
 from backend.governance import decision_review, output_guard
 from backend.governance.validation import NarrativeReview, case_wording_issue
 from backend.investigation.api import run_investigation
-from backend.policy_agent.service import explain_policy
 from backend.recovery.advisory import source_records
 from backend.recovery.api import propose
 from backend.recovery.context import bind_context
@@ -69,10 +68,6 @@ def main():
             entry, = run_pipeline(DATASET, CUT, {mid}).results
             ctx, release = entry.context, entry.release
             store = InMemoryZoneStore()
-            if key == 'ORD-80052':
-                policy = explain_policy(ctx, release, key, mode='live', llm=model)
-                show(key + '/policy', calls, source=policy['source'], stop=policy['trace'].get('stop_reason'),
-                     guard=outcome(policy.get('guard')), branches=len(policy['resolution_paths']))
             report = run_investigation(store, ctx, release, key, model, CUT, mode='live')
             show(key + '/investigation', calls, source=report.source, stop=report.trace.get('stop_reason'),
                  guard=outcome(report.trace.get('decision_review')), fields=report.trace.get('narrative'))

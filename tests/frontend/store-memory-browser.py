@@ -22,6 +22,10 @@ def run():
             if directory := os.environ.get('FINORA_TEST_SCREENS'):
                 page.screenshot(path=Path(directory)/f'finora-{name}.png', animations='disabled')
 
+        def sign_in(account):
+            assert page.request.post(url.split('?')[0] + 'api/session', data={'account_id': account}).ok
+
+        sign_in('ACC-MAI')
         profile = url.split('&case=')[0] + '#profile'
         page.goto(profile)
         box = page.locator('[data-store-memory]')
@@ -67,6 +71,7 @@ def run():
         expect(box.locator('[role=status]')).to_contain_text('Đã lưu')
         page.goto(url)
         expect(page.locator('#ac-panel-proof')).to_be_visible()
+        sign_in('ACC-LEHA')
         page.goto(url.split('?')[0]+'?principal=ACC-LEHA&shop=MCH-011#owner')
         page.locator('[data-owner-tool=profile]:visible').first.click()
         threshold = box.locator('[name=alert_vnd]')

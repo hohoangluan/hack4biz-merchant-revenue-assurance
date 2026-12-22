@@ -409,8 +409,7 @@ def publish_files(api,mid,principal,body,apply, *, automatic=False):
         if api.binding(mid)[1].release_id != release.release_id:
             raise VersionConflict('stale preview')
         try:
-            if not api.db.publish(mid,publication_body(result,head,receipt)):
-                raise DatabaseUnavailable('publication unavailable')
+            api.db.publish(mid, publication_body(result, head, receipt))
         except (VersionConflict,DatabaseUnavailable):
             api._releases.pop(mid,None)
             api._index.clear()

@@ -1,9 +1,8 @@
 
 import { esc, icon, date, decisions, head, money, card, empty } from './owner-ui.js';
 import { segmentName } from './owner-impact.js';
-import { preparationNotice } from './owner-preparation.js';
 import { opportunities, financialFacts } from './owner-improvement.js';
-import { approvedRationale, channelSummary, currentState, planAttributes, proposal } from '../components/verified-plan.js';
+import { approvedRationale, channelSummary, currentState, keepReview, planAttributes, proposal, ruleLabel } from '../components/verified-plan.js';
 import { agentText } from '../components/agent-text.js';
 import { byline, ownerQuestion, suggestionFor } from '../components/improvement-suggestions.js';
 
@@ -12,24 +11,14 @@ export const issueKey = plan => plan ? [plan.method,plan.partner,plan.code || 'c
 export const scope = (metric, analysis) => [metric.label,
   segmentName({channel:metric.channel,focus_segment:analysis?.rail || analysis?.group})].filter(Boolean).join(' · ');
 
-function matchesKeep(item, analysis) {
-  const focus = item?.focus_segment;
-  return item?.decision === 'keep' && focus && analysis.rail?.method === focus.method &&
-    analysis.rail?.partner === focus.partner;
-}
-
 // Pair each observed issue only with the remedy and outcome from its own analysis.
 export function analysisCard(metric, analysis, recs, link = '') {
   const facts = financialFacts(analysis);
   const { plan } = analysis;
-  const entry = !recs.preview && suggestionFor(recs.suggestions,plan,analysis.decision);
+  const entry = suggestionFor(recs.suggestions,plan,analysis.decision);
   const compact = !!(link && plan);
   const books = analysis.signal?.dimension === 'accounting_adjustment';
   const item = recs.items.find(row => row.channel === metric.channel);
-  const keep = !plan && matchesKeep(item,analysis) && approvedRationale(item);
-  // Polling can finish while a user edits the form. Only the live status banner
-  // describes a running job, so this card never gets stuck in a loading state.
-  const status = keep ? 'Số liệu đối chiếu' : 'Chưa có đề xuất đã duyệt';
   const evidence = `${facts.length ? `<dl class="rb-facts">${facts.map(([name,value])=>
     `<div><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>` : ''}${channelSummary(item)}`;
   const linkToPlan = link ? `<a href="${esc(link)}" class="ow-link oc-plan-link">Xem phân tích ${icon('arrow')}</a>` : '';
@@ -45,11 +34,8 @@ export function analysisCard(metric, analysis, recs, link = '') {
       ${books ? '<p class="od-note">Khoản lệch trên sổ chưa cho thấy cửa hàng bị mất tiền.</p>' : ''}
       ${compact ? '' : evidence}
     </div>
-    ${plan ? proposal(plan,false,compact) : keep && link ? `<div class="rb-improve">
-      <div class="rb-kicker">${icon('spark')} Đề xuất AI</div>
-      <h4>${esc(decisions.keep)}</h4><p>${agentText(keep)}</p>
-    </div>` : `<div class="rb-improve oc-unavailable">
-      <div class="rb-kicker">${icon('info')} ${status}</div>
+    ${plan ? proposal(plan,false,compact) : `<div class="rb-improve oc-unavailable">
+      <div class="rb-kicker">${icon('info')} Chưa có đề xuất cho khoản này</div>
     </div>`}
     ${linkToPlan || seen ? `<footer class="od-actions">${linkToPlan}${seen}</footer>` : ''}
   </section>`;
@@ -72,7 +58,7 @@ export function financialEvidence(metric, analysis, item) {
     <p>${esc(sample.filter(Boolean).join(' · '))}</p>
     ${observed.some(Boolean) ? `<p>${esc(observed.filter(Boolean).join(' · '))}</p>` : ''}
     ${rationale ? `<h3>Lý do đề xuất</h3><p>${agentText(rationale)}</p>` : ''}
-    ${analysis.plan ? '<small class="oc-gate">Đã duyệt bởi Improve and Prevent Quality Gate</small>' : ''}
+    ${analysis.plan ? `<small class="oc-gate">${ruleLabel} · Số liệu từ đối soát</small>` : ''}
   </section>`;
 }
 
@@ -81,7 +67,7 @@ export function overview(metrics, recs, shopName) {
   const saved = recs.items.filter(item=>item.selected && !item.stale && item.freshness!=='needs_recheck' && metrics.channels.some(m=>m.channel===item.channel));
   const heading = head('Cải tiến vận hành', `${shopName} · Dữ liệu ${date(metrics.start)} – ${date(metrics.end)}`);
   const extended = globalThis.window?.Finora?.config?.extendedTools;
-  const extras = extended && !recs.preview ? '<div data-strategy-tracking></div><div data-adviser></div>' : '';
+  const extras = extended ? '<div data-strategy-tracking></div>' : '';
   const cards = rows.flatMap(({metric,item,analyses}) => {
     const approved = analyses.filter(a => a.plan);
     const visible = approved.length ? [...approved] : analyses.slice(0,1);
@@ -92,7 +78,7 @@ export function overview(metrics, recs, shopName) {
     }
     return visible.map(analysis => {
       const link = detail(metric) + (analysis.plan && visible.length > 1 ? '/'+issueKey(analysis.plan) : '');
-      const sent = !recs.preview && suggestionFor(recs.suggestions,analysis.plan,analysis.decision)?.sent;
+      const sent = suggestionFor(recs.suggestions,analysis.plan,analysis.decision)?.sent;
       const books = analysis.signal?.dimension === 'accounting_adjustment';
       const focus = item.questions?.some(q=>q.field==='goal' && q.answer==='reconciliation');
       const group = sent ? 'sent' : books && !focus ? 'books' : analysis.scenario || books ? 'change' : 'cash';
@@ -112,19 +98,19 @@ export function overview(metrics, recs, shopName) {
       `<div class="od-section" data-owner-group="${key}"><h2>${label}</h2>${contents}</div>`;
   }).join('');
   const available = metrics.channels.filter(metric=>recs.items.some(item=>item.channel===metric.channel && !item.stale && item.freshness!=='needs_recheck'));
-  const steady = available.flatMap(row => {
-    const item = recs.items.find(r=>r.channel === row.channel);
-    const reason = item.decision === 'keep' && approvedRationale(item);
-    if (!reason || rows.some(r=>r.item === item && !r.analyses[0].plan && matchesKeep(item,r.analyses[0]))) return [];
-    const label = [row.label,segmentName(item)].filter(Boolean).join(' · ');
-    return [`<p><a href="${detail(row)}" class="ow-link">${esc(label)}</a> · ${agentText(reason)}</p>`];
-  });
-  const none = available.length ? card('Chưa có cải tiến đủ căn cứ', empty('Chưa có đề xuất đã duyệt trong phạm vi đã chọn.')) :
+  // A channel can need a process change and still be kept on a condition of its own.
+  const kept = available.flatMap(row => {
+    const item = recs.items.find(r=>r.channel === row.channel), review = item.keep_review;
+    if (!keepReview(item)) return [];
+    return [{first:!!review.customer_money, html:`<p><a href="${detail(row)}" class="ow-link">${esc(row.label)}</a> · ${agentText(review.weak_point)}${
+      review.review_on ? ' Xem lại '+date(review.review_on)+'.' : ''}</p>`}];
+  }).sort((a,b) => Number(b.first)-Number(a.first));
+  const keepList = kept.length ? `<details class="ow-card oc-fold" data-kept-channels open>
+    <summary>Giữ có điều kiện · ${kept.length} kênh ${icon('chevron')}</summary>
+    ${kept.map(row => row.html).join('')}</details>` : '';
+  const none = available.length ? card('Chưa có cải tiến đủ căn cứ', empty('Chưa có đề xuất trong phạm vi đã chọn.')) :
     card('Chưa có đề xuất hiện hành',empty('Chưa đủ dữ liệu mới để phân tích.'));
-  return heading + preparationNotice(recs) + `<div id="oo-base">${body || (steady.length ? '' : none)}
-  ${steady.length ? `<details class="ow-card oc-fold" ${body ? '' : 'open'}>
-    <summary>AI đề xuất giữ cách thu hiện tại · ${steady.length} kênh ${icon('chevron')}</summary>
-    ${steady.join('')}</details>` : ''}
+  return heading + `<div id="oo-base">${kept[0]?.first ? keepList + body : body + (keepList || (body ? '' : none))}
   ${saved.length ? `<section class="ow-card oo-saved"><h2>Chiến lược đã lưu</h2>
     ${saved.map(item=>{const row = metrics.channels.find(m=>m.channel===item.channel);
       return `<a href="${detail(row)}">${icon('check')}${esc(row.label)} · ${esc(decisions[item.selected])}${icon('chevron')}</a>`;

@@ -1,7 +1,6 @@
 """Measure an isolated cold start and restart with providers disabled. No existing DB is touched."""
 import json
 import os
-import secrets
 import socket
 import subprocess
 import sys
@@ -17,14 +16,12 @@ from run_services import ROOT, wait_for
 def measure(path):
     with ExitStack() as stack:
         with ExitStack() as ports:
-            sockets = [ports.enter_context(socket.socket()) for _ in range(3)]
+            sockets = [ports.enter_context(socket.socket()) for _ in range(2)]
             for sock in sockets:
                 sock.bind(('127.0.0.1', 0))
-            db, api, web = [str(sock.getsockname()[1]) for sock in sockets]
-        token = secrets.token_urlsafe(32)
-        env = dict(os.environ, FINORA_DB_PATH=str(path), FINORA_DB_TOKEN=token,
-                   FINORA_DB_PORT=db, FINORA_API_PORT=api, FINORA_WEB_PORT=web, FINORA_DEMO='1',
-                   FINORA_DB_URL='http://127.0.0.1:' + db, FINORA_BACKEND_URL='http://127.0.0.1:' + api,
+            api, web = [str(sock.getsockname()[1]) for sock in sockets]
+        env = dict(os.environ, FINORA_DB_PATH=str(path), FINORA_API_PORT=api, FINORA_WEB_PORT=web, FINORA_DEMO='1',
+                   FINORA_BACKEND_URL='http://127.0.0.1:' + api,
                    FINORA_FEATURED='MCH-018,MCH-011', FINORA_ACCOUNT_STORES='MCH-018:owner,MCH-011:owner',
                    FINORA_AI_MODE='off', FINORA_DECISION2_MODE='off', FINORA_REFRESH='0',
                    PYTHONPATH=str(ROOT / 'src'), PYTHONIOENCODING='utf-8')
@@ -32,14 +29,13 @@ def measure(path):
         elapsed = lambda: round(time.monotonic() - start, 3)
         measures = {}
         for name, cmd, url in (
-            ('database', [sys.executable, '-B', '-m', 'database.server'], env['FINORA_DB_URL'] + '/health'),
             ('api', [sys.executable, '-B', '-m', 'backend.api.server'], env['FINORA_BACKEND_URL'] + '/api/session/accounts'),
             ('web', ['node', 'src/frontend/server.mjs'], 'http://127.0.0.1:' + web + '/'),
         ):
             proc = stack.enter_context(subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.DEVNULL,
                                        stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)))
             stack.callback(proc.terminate)
-            wait_for(url, name, proc, token=token if name == 'database' else None)
+            wait_for(url, name, proc)
             measures[name] = elapsed()
         base = env['FINORA_BACKEND_URL']
         request = urllib.request.Request(base + '/api/session', data=b'{"account_id":"ACC-MAI"}',

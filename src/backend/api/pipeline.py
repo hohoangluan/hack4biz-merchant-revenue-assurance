@@ -18,7 +18,7 @@ from backend.policy_catalog import build_policy
 from backend.presentation.view_model import SCHEMA, merchant_bundle
 from backend.financial_intelligence.publication import release_body
 
-from backend.common.paths import DEFAULT_DATASET, REPO
+from backend.common.paths import DEFAULT_DATASET
 
 
 @dataclass

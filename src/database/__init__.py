@@ -1,1 +1,1 @@
-"""Finora database service: owns the SQLite store and serves it over HTTP to the backend."""
+"""Embedded SQLite storage opened by the Finora application process."""

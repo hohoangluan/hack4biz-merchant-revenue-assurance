@@ -6,7 +6,6 @@ import secrets
 from dataclasses import replace
 from datetime import datetime, timezone
 
-from backend.agents.llm import ai_mode
 from backend.common.canonical import canonical_json, sha256_hex
 from backend.data_integration.refund_receipts import MAX_BYTES, supplement
 from backend.financial_intelligence.model import IntegrityFailure
@@ -121,14 +120,6 @@ def _project(api, mid, ctx, release, *, previous=None, saved=None):
         monitor_release(store, release, lambda: api._order_view(mid)[1])
     except (DatabaseUnavailable, VersionConflict):
         pass
-    # A successful receipt changes the financial baseline. Prepare the new
-    # comparison without making the accountant wait for model inference.
-    if getattr(api, 'background', False) and ai_mode() == 'live':
-        try:
-            api.workflow.preparation.start(ctx, release)
-        except (DatabaseUnavailable, VersionConflict, RuntimeError):
-            # An owner opening the view can start it again after recovery.
-            pass
     return True
 
 
@@ -218,10 +209,9 @@ def process_receipts(api, mid, principal, body, *, apply: bool) -> dict:
         if api.binding(mid)[1].release_id != release.release_id:
             return _retry(api, mid, actor, body)
         try:
-            if not api.db.publish(mid, publication):
-                raise DatabaseUnavailable('publication unavailable')
+            api.db.publish(mid, publication)
         except (DatabaseUnavailable, VersionConflict):
-            # The DB may have committed despite a lost reply. Resolve against its active pointer on next read.
+            # Drop the cached projection and resolve against the active pointer on the next read.
             api._releases.pop(mid, None)
             api._index.clear()
             raise

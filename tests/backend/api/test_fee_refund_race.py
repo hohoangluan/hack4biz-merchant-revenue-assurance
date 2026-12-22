@@ -11,7 +11,6 @@ from urllib.request import build_opener, HTTPCookieProcessor, Request
 
 import pytest
 
-from backend.api.db_client import DatabaseClient
 from backend.api.pipeline import evaluate_snapshot, publication_body, run_pipeline
 from backend.api.server import FinoraApi, serve
 from backend.cli import DEFAULT_AS_OF
@@ -20,7 +19,7 @@ from backend.financial_intelligence.forecast import charge_terms
 from backend.financial_intelligence.matching import build_index
 from backend.policy_catalog import build_policy
 from backend.shared_state.locking import merchant_lock
-from database.server import serve as serve_db
+from database.store import Store
 from test_receipt_recovery import SYNTHETIC
 from test_refund_receipts import PARTIAL, PENDING, _start
 
@@ -90,11 +89,8 @@ def test_two_sessions_reprice_receipt_and_sign(tmp_path, monkeypatch, order):
     monkeypatch.setenv('FINORA_AI_MODE', 'off')
     monkeypatch.setenv('FINORA_DECISION2_MODE', 'off')
     with ExitStack() as stack:
-        db = serve_db(0, tmp_path / 'p04.sqlite', quiet=True, token='test-only')
-        stack.callback(db.store.close)
-        stack.callback(db.server_close)
-        stack.callback(db.shutdown)
-        client = DatabaseClient(_start(db), token='test-only')
+        client = Store(tmp_path / 'p04.sqlite')
+        stack.callback(client.close)
         for entry in run_pipeline(SYNTHETIC, datetime.fromisoformat(DEFAULT_AS_OF), {MID, CONTROL}).results:
             if entry.merchant_id == MID:
                 entry = _snapshot(entry.context)
@@ -130,6 +126,7 @@ def test_two_sessions_reprice_receipt_and_sign(tmp_path, monkeypatch, order):
         original = client.active_release(MID)['release_id']
         plan = maker(CASE + '/propose', {})[1]['proposal']
         assert plan['recoverable_vnd'] == 931_000 and plan['approval_requirement']['approvers_required'] == 2
+        assert maker(CASE + '/disposition', dict(disposition='confirmed', release_id=original))[0] == 200
         proof = dict(release_id=original, reference='CHECK-P04-18', transactions=[
             dict(payment_id='PAY-800016', provider_txn_id='TXN-800016', amount_vnd=931_000)])
         assert maker(ROOT + 'proposals/' + plan['proposal_id'] + '/approve',

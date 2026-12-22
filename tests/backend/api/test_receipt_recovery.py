@@ -9,23 +9,21 @@ from zipfile import ZipFile
 
 import pytest
 
-from backend.api.db_client import DatabaseClient
 from backend.api.pipeline import DEFAULT_DATASET, publication_body, run_pipeline
 from backend.api.server import FinoraApi, serve
 from backend.cli import DEFAULT_AS_OF
 from backend.resolution.api import CASE_KIND
 from backend.shared_state.errors import DatabaseUnavailable
-from database.server import serve as serve_db
+from database.store import Store
 from test_case_flow import call
 from test_refund_receipts import MID, ORDER, PARTIAL, _start, baseline, stack  # noqa: F401
 
 
 @contextmanager
 def services(path, mid, dataset, *, initialize):
-    db = serve_db(0, path, quiet=True, token='test-only')
+    client = Store(path)
     web = None
     try:
-        client = DatabaseClient(_start(db), token='test-only')
         if initialize:
             result, = run_pipeline(dataset, datetime.fromisoformat(DEFAULT_AS_OF), {mid}).results
             client.publish(mid, publication_body(result, None))
@@ -45,9 +43,7 @@ def services(path, mid, dataset, *, initialize):
         if web:
             web.shutdown()
             web.server_close()
-        db.shutdown()
-        db.server_close()
-        db.store.close()
+        client.close()
 
 
 @pytest.mark.parametrize('fault', ['publish', 'audit', 'emit', 'after_emit'])
@@ -88,9 +84,12 @@ def test_recover_full_first_receipt_and_confirm_twice_after_restart(stack, monke
         else:
             assert status == 200 and result['projection_pending']
             assert call(stack.url, f'/api/merchants/{MID}/ai-progress')[1]['projection_pending_count'] == 1
-            assert stack.post('apply', command)[1]['projection_pending'] is (fault != 'after_emit')
-        if fault != 'after_emit':
-            assert client.list_views()[0]['projection_pending']
+            assert stack.post('apply', command)[1]['projection_pending']
+        assert client.list_views()[0]['projection_pending']
+        # Nothing half-written: a case is only resolved together with its audit row and its event.
+        assert not client.list_outbox(MID, 'CaseOutcomeRecorded')
+        assert not any(row['action'] == 'case_transition' and row['detail']['to'] == 'resolved'
+                       for row in client.list_audit(MID))
     # Open a separate DB connection and API. No in-memory case or CSV is required for recovery.
     with services(tmp_path / 'receipts.sqlite', MID, DEFAULT_DATASET, initialize=False) as (fresh, request):
         head = fresh.db.active_release(MID)
@@ -136,7 +135,9 @@ def test_p06_two_endings_and_stale_messages(tmp_path, monkeypatch, terminal):
     with services(path, mid, SYNTHETIC, initialize=True) as (api, request):
         draft = request(key + '/propose', {})['proposal']
         assert draft['recoverable_vnd'] == 500_000
-        proof = dict(release_id=api.binding(mid)[1].release_id, reference='DEMO-P06-014',
+        release_id = api.binding(mid)[1].release_id
+        request(key + '/disposition', dict(disposition='confirmed', release_id=release_id))
+        proof = dict(release_id=release_id, reference='DEMO-P06-014',
                      transactions=[dict(payment_id='PAY-800014', provider_txn_id='TXN-800014', amount_vnd=500_000)])
         request('proposals/' + draft['proposal_id'] + '/approve',
                 dict(version=draft['version'], refund_verification=proof))
@@ -205,6 +206,8 @@ def supplement(request, files, day, *, repeat=False):
 def handoff(request, key):
     plan = request('cases/' + key + '/propose', {})['proposal']
     assert plan['approval_requirement']['approvers_required'] == 1
+    request('cases/' + key + '/disposition',
+            dict(disposition='confirmed', release_id=request('workspace')['release_id']))
     request('proposals/' + plan['proposal_id'] + '/approve', dict(version=plan['version']))
     result = request('cases/' + key + '/handoff', dict(proposal_id=plan['proposal_id'], version=plan['version']))
     assert result['handoff']['simulated']

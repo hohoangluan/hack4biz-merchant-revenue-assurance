@@ -2,6 +2,8 @@
 from pathlib import Path
 import re
 
+import yaml
+
 from backend.api.routes import load_routes
 from backend.api.server import FinoraApi
 
@@ -37,3 +39,12 @@ def test_published_route_table_covers_each_merchant_operation_once():
     assert f'{len(public)} thao tác HTTP' in table
     assert f'{len(public) - len(demo_only)} thao tác HTTP' in table
     assert f'{len(public)} thao tác HTTP' in (root / 'README.md').read_text(encoding='utf8')
+
+
+def test_openapi_file_holds_only_running_routes_and_the_fourteen_main_steps():
+    root = Path(__file__).resolve().parents[3]
+    spec = yaml.safe_load((root / 'docs/submission/openapi.yaml').read_text(encoding='utf8'))
+    steps = {(verb.upper(), re.sub(r'\{[^}]+\}', '{id}', path))
+             for path, item in spec['paths'].items() for verb in item if verb != 'parameters'}
+    assert len(steps) == 14
+    assert steps <= set(_registry(True)) | {('POST', '/api/session')}

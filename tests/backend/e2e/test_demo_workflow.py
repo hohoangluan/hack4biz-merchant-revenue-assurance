@@ -1,25 +1,17 @@
-from copy import deepcopy
 from datetime import date
 
 import pytest
 
 from backend.agents.fake import ScriptedLLM
-from backend.api.db_client import VersionConflict
+from backend.shared_state.errors import VersionConflict
 from backend.api.routes import HttpError, load_routes
 from backend.api.server import FinoraApi
-from backend.shared_state.zones import InMemoryZoneStore
+from database.store import Store
 
 
 @pytest.fixture(scope='module')
 def demo():
-    db = InMemoryZoneStore()._db
-    accounts, releases, views = {}, {}, {}
-    db.put_account = lambda key, body: accounts.update({key: {**body, 'account_id': key}})
-    db.get_account = lambda key: deepcopy(accounts.get(key))
-    db.put_release = lambda key, body: releases.update({key: body})
-    db.put_snapshot = lambda *args: {'created': True}
-    db.put_view = lambda key, body: views.update({key: body})
-    db.get_view = lambda key: deepcopy(views.get(key))
+    db = Store(':memory:')
     llm = ScriptedLLM({'investigation': [{'claims': []}] * 8})
     with pytest.MonkeyPatch.context() as env:
         env.setenv('FINORA_AI_MODE', 'cached')
@@ -45,6 +37,7 @@ def demo():
             return 404, {}
 
         yield api, request
+    db.close()
 
 
 @pytest.mark.parametrize('mid,key,code,action,required', [
@@ -84,6 +77,15 @@ def test_situation(demo, mid, key, code, action, required):
     if required:
         approve = f"{merchant}/proposals/{proposal['proposal_id']}/approve"
         target = {'proposal_id': proposal['proposal_id'], 'version': proposal['version']}
+        review = {'disposition': 'confirmed', 'release_id': data['case']['release_id']}
+        if proposal['recoverable_vnd']:
+            assert data['status'] == 'awaiting_confirmation' and data['confirmation'] == {'state': 'missing', 'required': True}
+            assert request('POST', approve, body={'version': proposal['version']})[0] == 409
+            assert request('POST', case + '/disposition', body=review)[0] == 200
+            data = request('GET', case + '/workspace')[1]
+            assert data['confirmation']['actor'] == 'ACC-MAI'
+        else:
+            assert not data['confirmation']['required']
         assert data['status'] == 'awaiting_approval' and not data['approvals']
         assert request('POST', case + '/handoff', body=target)[0] == 409
         assert request('POST', approve, body={'version': proposal['version'] + 1})[0] == 409
@@ -159,32 +161,6 @@ def test_merchant_channels_and_scope(demo, mid):
         patch.setattr('backend.api.server.run_pipeline', lambda *args: pytest.fail('re-ingested on read'))
         assert request('GET', merchant + '/workspace')[0] == 200
         assert api.binding(mid)[1] is before[1]
-
-
-def test_owner_advice_uses_snapshot_and_does_not_select_strategy(demo, monkeypatch):
-    api, request = demo
-    actor = 'ACC-LEHA'
-    prefix = '/merchants/MCH-018'
-    path = prefix + '/owner-advice'
-    query = {'view': ['owner']}
-    _, plans = request('GET', prefix + '/recommendations', actor=actor, query=query)
-    payload = dict(expected_version=plans['version'], release_id=plans['release_id'],
-                   brief='Muốn có khách quay lại mà không tăng chi phí quảng cáo.')
-    fake = ScriptedLLM({'owner_advice': [{'plans': [
-        dict(title='Thử giỏ hàng lưu sẵn', body='Để khách tự chọn lưu giỏ hàng.'),
-        dict(title='Theo dõi khách quay lại', body='So sánh tần suất đặt lại của các nhóm khách.'),
-    ]}]})
-    monkeypatch.setattr(api.workflow, 'llm', fake)
-    assert request('POST', path, actor='ACC-MAI', body=payload)[0] == 403
-    assert request('POST', path, actor=actor, body={**payload, 'release_id': 'stale'})[0] == 409
-    assert request('POST', path, actor=actor, body={**payload, 'expected_version': -1})[0] == 409
-    assert request('POST', path, actor=actor, body={**payload, 'brief': ['unexpected']})[0] == 400
-    assert not fake.calls
-    status, result = request('POST', path, actor=actor, body=payload)
-    assert status == 200 and result['source'] == 'ai' and len(result['plans']) == 2
-    assert result['plans'][0]['title'] == 'Thử giỏ hàng lưu sẵn'
-    assert result['version'] == plans['version'] and result['release_id'] == plans['release_id']
-    assert request('GET', prefix + '/recommendations', actor=actor, query=query)[1] == plans
 
 
 def test_owner_context_consent_and_drain_replay(demo):
