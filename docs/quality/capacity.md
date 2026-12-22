@@ -43,7 +43,7 @@ Lần đo đầu có 10 yêu cầu bị từ chối ở mức 50 luồng, do hà
 
 | Phép thử | Kết quả | Nói lên điều gì |
 |---|---|---|
-| 50 đơn thực hành có đáp án của đề | 50/50 khớp số tiền và ngày | Quy tắc tính tiền đúng với đề |
+| 50 đơn thực hành có đáp án của đề | 50/50 dòng khớp: 41/41 số tiền và 42/42 ngày có đáp án, tám dòng để trống cả hai | Quy tắc tính tiền đúng với đề |
 | 2.400 đơn của đề | 100% có kết quả. 82 đơn chưa thể dự báo, có ghi lý do | Không bỏ sót đơn |
 | 38 ca tiền về khó đối chiếu, đủ căn cứ | Quy tắc 0/38, AI 35/38 | AI giải phần quy tắc bỏ ngỏ |
 | 42 ca thiếu căn cứ | 42/42 để ngỏ | AI không đoán bừa |

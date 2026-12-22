@@ -136,7 +136,7 @@ Khách tại quầy thường chỉ ghi "CK". Khi nhiều bill cùng số tiền
 | Quy tắc | Ý nghĩa |
 |---|---|
 | Bill in sau khi tiền đã về quá 2 phút | Loại, không ai trả bill chưa có |
-| Bill chờ lâu hơn mọi khoản cửa hàng từng nhận cùng kênh | Loại, chỉ khi đã có ít nhất 20 khoản để so |
+| Bill chờ lâu hơn mọi khoản cửa hàng từng nhận cùng kênh | Đặt sau bill còn lại, chỉ khi đã có ít nhất 20 khoản để so. Đây là dấu hiệu, không phải bằng chứng: khách vẫn có thể trả trễ bất thường, nên bill đó vẫn hiện và kế toán chọn được |
 | Còn đúng một bill | Đề xuất, kế toán xác nhận |
 | Còn từ hai bill | Để ngỏ, không chọn bill gần nhất |
 
@@ -151,7 +151,7 @@ Sao kê không có giờ thì phần này không chạy. Giờ và chữ trái n
 ## Kiểm thử
 
 - [`tests/backend/investigation/`](../../tests/backend/investigation/): `test_investigation.py`, `test_first_reads.py`, `test_simulation.py`, `test_counterevidence.py`, `test_validate_narrative.py`, `test_ways.py`, `test_lesson.py`, `test_recheck.py`, `test_timing.py`.
-- [`tests/frontend/settle-browser.py`](../../tests/frontend/settle-browser.py): khung "Một chứng từ là chốt được" trên màn hình, 1366 và 390 px.
+- [`tests/frontend/settle-browser.py`](../../tests/frontend/settle-browser.py): khung "Các cách ghép đủ tiền" trên màn hình, 1366 và 390 px.
 - [`tests/backend/agents/`](../../tests/backend/agents/): `test_runner.py`, `test_gemini_decision.py`.
 - **AI thật, 23/12/2026, bốn hồ sơ demo, `investigation.v11`:** nguồn AI 4/4, đồng thuận với bộ tính 4/4, Decision 2 cho đạt 4/4. Trung vị 11,8 giây, chậm nhất 28,6 giây.
 - **AI thật, 80 ca khó, 23/12/2026, `investigation.v11`:** 35/38 ca có đáp án, 42/42 ca phải để ngỏ, không ghép sai ca nào. Gồm [45 ca từ nguồn](../../datasets/sourced-cases/README.md) (16/17 và 28/28), [12 ca tại quầy](../../datasets/counter-cases/README.md) (5/6 và 6/6), [23 ca nhóm viết](../../datasets/hard-cases/README.md) (14/15 và 8/8).
@@ -160,7 +160,7 @@ Sao kê không có giờ thì phần này không chạy. Giờ và chữ trái n
 ## Giới hạn
 
 - Mẫu đo AI thật còn nhỏ, chưa đủ để suy ra tỷ lệ đúng ngoài bốn hồ sơ demo.
-- Phép thử theo giả thuyết chỉ gán một khoản cho một lần thanh toán. Trả gộp, trả nhiều lần và khoản sau phí do công cụ tự liệt kê, chỉ kiểm tổng tiền.
+- Agent tự nêu giả thuyết thì chỉ gán được một khoản cho một lần thanh toán. Trả gộp, trả nhiều lần và khoản sau phí do công cụ liệt kê, tối đa ba đơn và hai khoản trừ, rồi cũng được đối soát lại nếu đủ điều khoản hợp đồng.
 - Đối soát lại không phân biệt được hai cách ghép cùng khép sổ.
 - Khoản gộp trên ba đơn hoặc trừ trên hai khoản thì công cụ không liệt kê. Trường hợp đó cần bảng kê của đối tác.
 - Agent chỉ đọc dữ liệu đã nhập, không tự hỏi đối tác.

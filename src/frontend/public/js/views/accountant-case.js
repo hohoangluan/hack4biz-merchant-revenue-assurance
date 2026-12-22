@@ -448,9 +448,10 @@
         i !== chosen && teachable(data) ? btn('teach', chosen == null ? 'Đúng là cách này' : 'Chọn cách này thay', '', `data-way="${i}"`) : ''}</li>`;
     const title = !ways.length ? 'Khoản tiền chưa giải thích hết' : total === 1 ? 'Chỉ một cách đủ tiền' : `${total} cách ghép cùng đủ tiền`;
     return `<section class="ac-settle" aria-label="Các cách ghép đủ tiền"><h5>${title}</h5>
-      ${ask ? `<p class="ac-ask"><b>Một chứng từ là chốt được.</b> ${text(ask)}</p>` : '<p class="ac-muted">Số tiền không phân định được. Căn cứ trích ở trên chọn cách đang đề xuất.</p>'}
+      ${ask ? `<p class="ac-ask"><b>Chứng từ cần xin để phân định.</b> ${text(ask)}</p>` : '<p class="ac-muted">Số tiền không phân định được. Căn cứ trích ở trên chọn cách đang đề xuất.</p>'}
       ${gap ? `<p>Nếu trả cho ${orders(gap.orders)}: ${gap.missing_vnd > 0 ? 'còn thiếu' : 'còn thừa'} <b class="num">${money(Math.abs(gap.missing_vnd))}</b> chưa có chứng từ.</p>` : ''}
-      ${ways.length ? `<ol>${ways.map(row).join('')}</ol>` : ''}
+      ${ways.length ? `<ol>${ways.slice(0, 6).map(row).join('')}</ol>` : ''}
+      ${ways.length > 6 ? `<details class="ac-sources"><summary>Xem thêm ${ways.length - 6} cách</summary><ol start="7">${ways.slice(6).map((way, i) => row(way, i + 6)).join('')}</ol></details>` : ''}
       ${total > ways.length ? `<p class="ac-muted">Còn ${total - ways.length} cách khác chưa hiển thị.</p>` : ''}</section>`;
   }
 

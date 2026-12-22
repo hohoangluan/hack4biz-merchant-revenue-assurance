@@ -368,8 +368,8 @@ def film(d: Director, desk: Desk, hard: Desk, sources: list[str]) -> None:
 
     d.case(*CASES[3])
     d.shot("Đội tự chọn", "ORD-00655 · Bị trừ 15.000 đ · Yêu cầu trả 0 đ, chỉ xin căn cứ",
-           "Đơn Shopee này bị trừ 15.000 đồng vì giao trễ, trong khi khách nhận sớm hai mươi phút. "
-           "Nhưng còn thiếu giờ bàn giao cho hãng, nên Finora chỉ xin căn cứ, chưa đòi tiền.",
+           "Shopee ghi phạt giao trễ 15.000 đồng, nhưng khách nhận sớm hai mươi phút. "
+           "Còn thiếu giờ bàn giao cho hãng, nên Finora chỉ xin căn cứ, chưa đòi tiền.",
            (0.4, lambda: d.mark('main :text("Yêu cầu thanh toán")')))
 
     hard_cases(d, hard, sources)
@@ -380,7 +380,7 @@ def film(d: Director, desk: Desk, hard: Desk, sources: list[str]) -> None:
            "Chủ doanh nghiệp có màn riêng. Trong hai mươi tám ngày, Denim Dust đã nhận 16.239.675 đồng. "
            "Tiền phải hoàn khách được tách ra, không tính là tiền dùng được.")
     d.go("ACC-LEHA", f"shop={DENIM}#owner-prevention", 'main :text("MoMo")')
-    d.shot("MCH-011 · Kênh bán", "Giữ kênh · Hỏi J&T 1.723.585 đ quá hạn · Chỉ xét EcomPay nếu tổng phí thấp hơn MoMo và tiền về không chậm hơn",
+    d.shot("MCH-011 · Kênh bán", "Giữ kênh · Hỏi J&T 1.723.585 đ quá hạn · Mức EcomPay cần vượt: 86.085 đ trên 5.739.000 đ qua MoMo",
            "Khuyến nghị kênh do quy tắc tính. Denim Dust nên giữ kênh, và hỏi J&T khoản 1.723.585 đồng quá hạn. "
            "Chỉ xét EcomPay của VPBank khi tổng phí thấp hơn và tiền về không chậm hơn.")
     d.go("ACC-LEHA", f"shop={ORGANIC}#owner", 'main :text("Tiền bán đã về")')
@@ -391,7 +391,7 @@ def film(d: Director, desk: Desk, hard: Desk, sources: list[str]) -> None:
            "Với Góc Bếp, OnePay bỏ sót phí giao hàng ở hai trong tám đơn. Lỗi nhỏ, nhưng lặp lại. "
            "Chủ được đề nghị sửa quy trình đối soát trước khi nghĩ đến đổi nhà cung cấp.")
     d.go("ACC-LEHA", f"shop={ORGANIC}#owner-prevention/WEB/fees", 'main :text("VPBank")')
-    d.shot("MCH-018 · So với VPBank", "VPBank EcomPay · Nêu mức cần vượt, không đoán phí",
+    d.shot("MCH-018 · So với VPBank", "Mức EcomPay cần vượt: 44.717 đ trên 2.152.000 đ thẻ OnePay · Chưa có báo giá",
            "VPBank EcomPay được đặt cạnh để so. Khi chưa có báo giá, Finora nêu mức phí cần vượt "
            "và câu cần hỏi, không tự nói bên nào rẻ hơn.",
            (0.3, lambda: d.mark('main :text("VPBank")')))
@@ -401,14 +401,14 @@ def film(d: Director, desk: Desk, hard: Desk, sources: list[str]) -> None:
 
     answered = sources.count("ai")
     ruled = f" {', '.join(sorted(desk.template))} hiện câu theo quy tắc." if desk.template else ""
-    d.card("Finora · Đội Mây Trắng Qua Đồi", "Quy tắc tính tiền. AI đọc và giải thích.<br>Con người quyết định.",
+    d.card("Finora · Đội Mây Trắng Qua Đồi", "Khớp tiền chưa chắc đã đúng.<br>Thiếu căn cứ thì để ngỏ.",
            f"<div class=grid><article><b>AI thật</b><p>{answered}/{len(sources)} câu trả lời của Agent trong phim do mô "
            f"hình tạo. Phần chờ được cắt.{ruled}</p></article><article><b>Mô phỏng</b><p>Bàn giao và biên nhận. Không có tiền "
            "nào được chuyển.</p></article><article><b>Thử lại</b><p>README, mục Testing: bốn tình huống, hai cửa hàng, "
            "ca khó.</p></article></div>")
     d.shot("Finora", "README → Testing để tự chạy lại từng ca",
-           "Quy tắc tính tiền, AI đọc và giải thích, con người quyết định. "
-           "Mọi ca trong phim đều có bước thử lại trong README.")
+           "Bốn cách cùng khớp tiền, Finora không đoán. Mai chỉ một lần, Finora thử lại rồi mới nhớ. "
+           "Người quyết định vẫn là Mai.")
 
 
 def measured() -> dict:
@@ -446,7 +446,7 @@ def hard_cases(d: Director, desk: Desk, sources: list[str]) -> None:
            "Mỗi cách ghép chỉ là giả thuyết. Finora đặt từng cách vào một bản sao, đối soát lại cả cửa hàng, "
            "không ghi gì vào sổ. Ở đây cả bốn cách cùng khép.",
            (0.3, lambda: d.mark(".ac-settle ol")))
-    d.shot("Thiếu căn cứ thì để ngỏ", "Một chứng từ là chốt được: bảng kê của GHN",
+    d.shot("Thiếu căn cứ thì để ngỏ", "Chứng từ cần xin để phân định: bảng kê của GHN",
            "Vì vậy Agent không đoán. Mai thấy đủ bốn cách, và biết đúng một chứng từ cần xin.",
            (0.15, lambda: d.mark(".ac-ask")))
     d.case(*TICKET)
@@ -463,7 +463,7 @@ def hard_cases(d: Director, desk: Desk, sources: list[str]) -> None:
     d.app.locator(".ac-match").first.wait_for()
     d.shot("Đọc thời gian", "ORD-70033 · Hai bill cùng 85.000 đ · Bill này 3 phút, bill kia 47 phút",
            "Tại quầy, hai bill cùng 85.000 đồng, khách không ghi gì. Agent so giờ in bill với giờ tiền về. "
-           "Bill này chờ ba phút. Bill kia đã chờ bốn mươi bảy phút, trong khi khách ở đây chưa ai trả quá chín phút.",
+           "Bill này chờ ba phút. Bill kia đã chờ bốn mươi bảy phút, trong khi hai mươi bốn lần trước, lâu nhất là chín phút.",
            (0.35, lambda: d.mark(".ac-match")))
     d.shot("Kế toán chọn", "Cách còn lại vẫn hiện, kèm nút “Chọn cách này thay”",
            "Cách còn lại vẫn nằm đó. Thấy sai, Mai chọn cách khác.",
@@ -504,7 +504,7 @@ def hard_cases(d: Director, desk: Desk, sources: list[str]) -> None:
            "Ba tuần sau, khách lại ghi chốt live, và lại có hai đơn cùng 270.000 đồng. "
            "Lần này Agent chỉ ra đúng đơn, kèm chứng từ.",
            (0.35, lambda: d.mark(".ac-match")))
-    d.card("Investigation Agent · Đo với AI thật trên ca mô phỏng", "Chính xác khi mơ hồ.<br>Học nhanh từ kế toán.",
+    d.card("Investigation Agent · Đo với AI thật trên ca mô phỏng", "Đủ căn cứ thì giải.<br>Thiếu căn cứ thì để ngỏ.",
            f"<div class=grid><article><b>{m['wrong']} ca ghép sai / {m['n']}</b><p>Chọn cách đủ tiền gần ngày nhất: sai {m['ranked']} ca</p></article>"
            f"<article><b>{m['solved']}/{m['solvable']} ca giải được</b><p>{m['left']}/{m['open']} ca thiếu căn cứ được để ngỏ. Quy tắc giải 0 ca</p></article>"
            f"<article><b>{m['before']}/{m['later']} → {m['after']}/{m['later']}</b><p>đơn cùng kiểu, trước và sau khi kế toán giải thích một lần, ở 6 cửa hàng</p></article></div>")

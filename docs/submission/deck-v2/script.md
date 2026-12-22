@@ -102,7 +102,7 @@ Theo mục 8, dòng 1 (Project Overview) và mục 8.2 của đề.
 
 **Thông điệp:** Quy tắc tính tiền, AI đọc chứng từ, con người quyết định. Dữ liệu được bảo vệ ở từng bước.
 
-> Đây là toàn bộ hệ thống, đánh số theo đường đi của một hồ sơ. Chỉ lõi đối soát được xác lập số tiền. Hai trợ lý AI không sửa được số đó. Câu trả lời của AI phải qua quy tắc, rồi qua một mô hình khác chấm rủi ro. Không đạt thì chưa ký được. Hệ thống có các vòng phản hồi. Đến hạn hoặc có chứng từ mới thì kiểm lại hồ sơ. Bài học kế toán đã xác nhận giúp điều tra ca sau. Lỗi lặp lại thì chủ được đề nghị sửa quy trình hoặc đổi kênh. Về bảo mật, nhóm đối chiếu với ISO 27001 bản 2022, chuẩn VPBank đang duy trì. Thông tin người mua được che trước khi gửi cho AI. Nhật ký bị sửa là lộ ngay. Bản sao lưu được mã hóa.
+> Đây là toàn bộ hệ thống, đánh số theo đường đi của một hồ sơ. Chỉ lõi đối soát được xác lập số tiền. Hai trợ lý AI không sửa được số đó. Câu trả lời của AI phải qua quy tắc, rồi qua một mô hình khác chấm rủi ro. Không đạt thì chưa ký được. Hệ thống có các vòng phản hồi. Đến hạn hoặc có chứng từ mới thì kiểm lại hồ sơ. Bài học kế toán đã xác nhận giúp điều tra ca sau. Lỗi lặp lại thì chủ được đề nghị sửa quy trình hoặc đổi kênh. Về bảo mật, nhóm đối chiếu với ISO 27001 bản 2022, chuẩn VPBank đang duy trì. Thông tin người mua được che trước khi gửi cho AI. Nhật ký bị sửa thì kiểm lại là thấy. Bản sao lưu được mã hóa.
 
 **Chuyển sang slide 6:** "Xem một hồ sơ đi qua hệ thống đó."
 
@@ -114,7 +114,7 @@ Theo mục 8, dòng 1 (Project Overview) và mục 8.2 của đề.
 
 **Thông điệp:** Ứng dụng gọi AI. AI không ký, không chuyển tiền, không ghi dữ liệu.
 
-> Sơ đồ này dùng cho mọi hồ sơ. Lấy đơn 931.000 đồng ở đầu bài làm ví dụ. Quy tắc tính số tiền và khóa lại. AI chỉ nhận hồ sơ đã che, trả về nguyên nhân kèm chứng từ. Câu trả lời phải qua bước kiểm. Mai xác nhận xong, AI mới soạn đề nghị hoàn. Mai ký, rồi Hà ký, vì đơn này có sửa sổ. Bàn giao cho đối tác là mô phỏng. Khi có chứng từ hoàn, quy tắc kiểm lại rồi mới đóng hồ sơ. Nếu bị từ chối, hồ sơ mở lại. Mai thấy kết quả trên màn hình.
+> Sơ đồ này dùng cho mọi hồ sơ. Lấy đơn 931.000 đồng ở đầu bài làm ví dụ. Quy tắc tính số tiền và khóa lại. AI chỉ nhận hồ sơ đã che, trả về nguyên nhân kèm chứng từ. Câu trả lời phải qua bước kiểm. AI có thể soạn nháp đề nghị hoàn trước, nhưng Mai xác nhận nguyên nhân rồi mới ký được. Mai ký, rồi Hà ký, vì đơn này có sửa sổ. Bàn giao cho đối tác là mô phỏng. Khi có chứng từ hoàn, quy tắc kiểm lại rồi mới đóng hồ sơ. Nếu bị từ chối, hồ sơ mở lại. Mai thấy kết quả trên màn hình.
 
 **Chuyển sang slide 7:** "Bước khó nhất là điều tra. Trước hết, xin nói về những ca làm kế toán bí."
 
@@ -190,7 +190,7 @@ Nếu hỏi sâu, nói thẳng hai điểm yếu: bộ dò có thể sót tên l
 
 **Nếu hỏi "có dùng bảo mật của VPBank không?"**
 
-> Hiện chưa kết nối, vì đây là bản thi. Nhưng nhóm thiết kế theo những gì VPBank đã công bố: chuẩn ISO 27001 bản 2022, đăng nhập tập trung CIAM, SmartOTP khi ký, và nền tảng AI riêng CAIP. Trong bản thi, nhật ký đã được niêm nên sửa là lộ, bản sao lưu đã mã hóa AES-256, và mọi thư viện được quét lỗ hổng. Khi triển khai, nhóm thay phần nối, không viết lại hệ thống.
+> Hiện chưa kết nối, vì đây là bản thi. Nhưng nhóm thiết kế theo những gì VPBank đã công bố: chuẩn ISO 27001 bản 2022, đăng nhập tập trung CIAM, SmartOTP khi ký, và nền tảng AI riêng CAIP. Trong bản thi, nhật ký đã được niêm nên bị sửa thì phát hiện được khi kiểm, bản sao lưu đã mã hóa AES-256, và mọi thư viện được quét lỗ hổng. Khi triển khai, nhóm thay phần nối, không viết lại hệ thống.
 
 Bằng chứng: [an toàn thông tin](../../quality/security.md), mục "Khớp với hệ thống VPBank đang dùng"; [điều khoản dữ liệu AI](../../legal/ai-data-terms.md); BRD §9.6; [tổng quan hệ thống](../../finora-system-overview.md), mục 11, 12 và 16.
 
@@ -204,7 +204,7 @@ Bằng chứng: BRD F.9.6.4; [điều khoản dữ liệu AI](../../legal/ai-dat
 
 ### 5. Hệ thống xử lý được bao nhiêu đơn? Chất lượng ra sao?
 
-> Phần tính tiền chạy bằng quy tắc, đo được 12.000 đơn của 200 cửa hàng trong 51,5 giây, dùng một nhân của một laptop. 50 người gọi cùng lúc không có lời gọi nào lỗi. AI không chạy trên mọi đơn, chỉ chạy trên hồ sơ cần điều tra, trung vị 12 giây để điều tra và 16 giây để soạn đề nghị trên bốn ca demo. Ca mơ hồ mất khoảng 20 giây. Về chất lượng, cả 2.400 đơn đều có kết quả, và 50 trên 50 đơn mẫu của ban tổ chức khớp số tiền và ngày.
+> Phần tính tiền chạy bằng quy tắc, đo được 12.000 đơn của 200 cửa hàng trong 51,5 giây, dùng một nhân của một laptop. 50 người gọi cùng lúc không có lời gọi nào lỗi. AI không chạy trên mọi đơn, chỉ chạy trên hồ sơ cần điều tra, trung vị 12 giây để điều tra và 16 giây để soạn đề nghị trên bốn ca demo. Ca mơ hồ mất khoảng 20 giây. Về chất lượng, cả 2.400 đơn đều có kết quả, và 50 trên 50 dòng mẫu của ban tổ chức khớp, trong đó 41 dòng có số tiền và 42 dòng có ngày để so.
 
 Trong 2.400 đơn có 82 đơn chưa thể dự báo, hệ thống ghi rõ lý do. Bộ mẫu 50 đơn chưa kiểm nguyên nhân lệch.
 
@@ -218,7 +218,7 @@ Bằng chứng: [so sánh mô hình](../../quality/model-tiers.md); BRD §11.3 v
 
 ### 7. Kịch bản thấp lỗ gần 2 tỷ. Sao vẫn nên làm?
 
-> Con số đó là khi vẫn cố triển khai hết ba năm. Kịch bản thấp chỉ giảm 10% công, trong khi đợt thử đòi ít nhất 20%, nên sẽ dừng ngay sau đợt thử. Khi đó mất 180 triệu đồng, trong đó 135 triệu là nguyên mẫu. Không chi tiếp 654 triệu.
+> Con số đó là khi vẫn cố triển khai hết ba năm. Kịch bản thấp chỉ giảm 10% công, trong khi đợt thử đòi ít nhất 20%, nên sẽ dừng ngay sau đợt thử. Khi đó mất 180 triệu đồng, trong đó 135 triệu là nguyên mẫu. Không chi tiếp phần còn lại, 609 triệu ở phương án cơ sở hoặc 654 triệu ở kế hoạch tăng trưởng.
 
 Bằng chứng: BRD F.11.5.3, §11.7 và Bảng 58.
 
@@ -280,4 +280,3 @@ Các số tài chính trên slide 9 và 10 khớp với BRD chương 11, Phụ l
 
 - **Slide 10, khoản xin 180 triệu** gồm 135 triệu cho nguyên mẫu. Giám khảo có thể hỏi vì sao còn xin tiền cho thứ đã làm. BRD Bảng 54 ghi là "nguyên mẫu dùng lại", chưa giải thích ai đã trả. Đội cần thống nhất câu trả lời.
 
-- **Slide 1** hiện đơn 418.460 đồng, lời mở đầu kể đơn 931.000 đồng. Hai đơn khác nhau, cả hai có trong phim.

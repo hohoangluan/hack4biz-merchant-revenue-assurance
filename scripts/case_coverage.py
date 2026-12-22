@@ -17,6 +17,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 
 from backend.api.pipeline import evaluate_snapshot
 from backend.cli import DEFAULT_AS_OF
+from backend.channel_review.api import recommend
 from backend.common.paths import DEFAULT_DATASET
 from backend.contracts.cases import case_refs
 from backend.data_integration.service import ingest_package
@@ -26,10 +27,11 @@ from backend.policy_catalog import build_policy
 from backend.recovery.context import bind_context
 from backend.recovery.fallback import fallback
 from backend.recovery.policy import options_for
+from backend.shared_state.zones import InMemoryZoneStore
 
 OUT = ROOT / 'docs/quality/case-coverage'
 AS_OF = datetime.fromisoformat(DEFAULT_AS_OF)
-KIND = {'claim': 'Tra soát đối tác', 'refund': 'Hoàn tiền khách', 'chargeback_response': 'Phản hồi tranh chấp thẻ',
+KIND = {'claim': 'Tra soát đối tác', 'claim_customer': 'Nhắc khách trả nốt', 'refund': 'Hoàn tiền khách', 'chargeback_response': 'Phản hồi tranh chấp thẻ',
         'book_correction': 'Sửa sổ', 'request_data': 'Xin chứng từ, 0 đồng', 'wait_and_recheck': 'Hẹn kiểm lại',
         'no_action': 'Không cần xử lý tiền'}
 FIELDS = ('merchant_id', 'case_key', 'primary_code', 'cause_status', 'money_state', 'action', 'amount_vnd', 'owner',
@@ -43,6 +45,17 @@ def rows():
         ctx = EvaluationContext(snapshot, build_policy(snapshot), AS_OF)
         release = evaluate_snapshot(ctx).release
         orders['all'] += len(release.orders)
+        orders['conclusion'] += sum(bool(row.primary_code and row.money_state and row.books_state) for row in release.orders)
+        for row in release.orders:
+            expected = row.expected
+            known = expected.contractual_net_vnd is not None and expected.expected_payout_date is not None
+            orders['forecast' if known else 'explained' if expected.reason else 'silent'] += 1
+        store = InMemoryZoneStore()
+        store.require_active_release = lambda *_: None  # Nothing is stored; only this release exists here.
+        advice = recommend(store, ctx, release)
+        orders['merchants'] += 1
+        orders['advised'] += bool(advice) and all(row['decision'] and row['keep_review'] and row['vpbank_note'] for row in advice)
+        orders['channels'] += len(advice)
         for ref in case_refs(release):
             options = options_for(ctx, bind_context(ctx, release, ref.case_key), set())
             choice = fallback(options, release.release_id)['option_id']
@@ -54,10 +67,11 @@ def rows():
                 recoverable_vnd=option.amount_vnd, involves_books=books, action_kind=action.kind))['approvers_required']
             found.append(dict(
                 merchant_id=mid, case_key=ref.case_key, primary_code=ref.primary_code, cause_status=ref.cause_status,
-                money_state=ref.money_state, action=action.kind, amount_vnd=option.amount_vnd,
+                money_state=ref.money_state,
+                action='claim_customer' if action.kind == 'claim' and option.responsible_party == 'customer' else action.kind, amount_vnd=option.amount_vnd,
                 owner=option.workflow_owner or '', counterparty=option.responsible_party or '', approvals=needed,
                 recheck_on=option.recheck_on or option.deadline or ''))
-    return orders['all'], found
+    return orders, found
 
 
 def dong(amount):
@@ -84,13 +98,22 @@ def report(found):
     return lines, causes
 
 
-def page(orders, found, lines, causes):
+def page(count, found, lines, causes):
+    orders = count['all']
     transit = sum(row['money_state'] == 'in_transit' for row in found)
     return '\n'.join([
         '# Mọi hồ sơ đều có hành động, người phụ trách và mức duyệt', '',
         f'**Kết luận.** {dong(orders)} đơn của Ban tổ chức sinh {len(found)} hồ sơ. Cả {len(found)} hồ sơ có một hành động theo quy tắc, '
         f'một nhóm phụ trách và số chữ ký cần có. {transit} hồ sơ là tiền còn trong hạn, chỉ hẹn kiểm lại. '
         f'{len(found) - transit} hồ sơ còn lại cần tra soát, hoàn khách, sửa sổ hoặc xin chứng từ.', '',
+        '## Từ đơn đến khuyến nghị', '',
+        '| Bước | Kết quả |', '|---|---:|',
+        f"| Đơn có số tiền và ngày dự kiến nhận | {dong(count['forecast'])}/{dong(orders)} |",
+        f"| Đơn chưa dự báo được, có ghi lý do | {count['explained']}/{dong(orders)} |",
+        f"| Đơn có kết luận về tiền, sổ và mã nguyên nhân | {dong(count['conclusion'])}/{dong(orders)} |",
+        f"| Hồ sơ có hành động, nhóm phụ trách và mức duyệt | {len(found)}/{len(found)} |",
+        f"| Cửa hàng có khuyến nghị cho mọi kênh, kèm câu trả lời về VPBank | {count['advised']}/{count['merchants']} |",
+        f"| Kênh bán được xét | {count['channels']} |", '',
         '## Theo hành động', '', *lines, '',
         'Số tiền sửa sổ là giá trị bút toán cần sửa, không phải tiền thu hồi. Hồ sơ xin chứng từ mang giá trị 0 đồng vì chưa đủ căn cứ '
         'để đòi hay trả. Khi nạp chứng từ mới, quy tắc tính lại hành động.', '',
@@ -109,6 +132,7 @@ if __name__ == '__main__':
     options = parser.parse_args()
     total, found = rows()
     assert all(row['owner'] for row in found), 'A case has no owner'
+    assert not total['silent'], f"{total['silent']} orders have neither a forecast nor a reason"
     text = page(total, found, *report(found))
     print(text)
     if options.write:

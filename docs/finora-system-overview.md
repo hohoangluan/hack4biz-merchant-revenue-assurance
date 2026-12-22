@@ -87,7 +87,7 @@ Ví dụ ORD-00047: đơn vị vận chuyển đã thu 436.000 đồng, phí 17.
 
 1. [Recovery Planner](../src/backend/recovery/policy.py) hỏi Policy Engine, rồi lọc hành động được phép cùng số tiền, chứng từ và đường ký.
 2. Recovery Agent chọn một hành động trong danh sách đó. Nếu mô hình lỗi, quy tắc chọn thay.
-3. [Quy tắc ký](../src/backend/governance/approval.py) cần hai người khác nhau nếu tổng các phần liên quan trên 1.000.000 đồng hoặc hành động sửa sổ. Đúng 1.000.000 đồng cần một người. Người ký đầu là kế toán.
+3. [Quy tắc ký](../src/backend/governance/approval.py) cần hai người khác nhau nếu tổng các phần liên quan trên 1.000.000 đồng hoặc hành động sửa sổ. Đúng 1.000.000 đồng cần một người. Khi cần hai người, kế toán ký trước.
 4. Bàn giao kiểm lại phiên, nghĩa vụ, xác nhận, điểm kiểm và quyền người ký trong một giao dịch. Gửi lại cùng yêu cầu trả đúng biên nhận cũ.
 5. Hồ sơ chỉ đóng khi Core thấy chứng từ đủ và đúng khoản.
 

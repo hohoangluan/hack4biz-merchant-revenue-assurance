@@ -131,4 +131,11 @@ test('a proposal never hides the other ways: each shows its own rerun and can be
   assert.match(html,/Đối soát lại: không khép sổ/);
   assert.equal(html.split('Chọn cách này thay').length - 1, 2);
   assert.match(html,/Còn 6 cách khác chưa hiển thị/);
+  // Beyond six, the rest are folded away but still there to choose.
+  trace.settling = {...trace.settling, ways:Array.from({length:9},(_,i) => way(`O${i + 1}`,'closes'))};
+  const many = finora.views.accountantCase.render({case:{case_key:'CASE-W',release_id:'R',money_state:'unknown'},status:'open',approvals:[],
+    evidence:{},report,people:[],teachable},'proof');
+  assert.match(many,/Xem thêm 3 cách/);
+  assert.equal(many.split('Chọn cách này thay').length - 1, 8);
+  assert.match(many,/Cách 9/);
 });

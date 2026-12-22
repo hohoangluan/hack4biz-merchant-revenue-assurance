@@ -19,7 +19,7 @@
 | [Casso cho Haravan](https://docs.casso.vn/tich-hop/haravan_v2) | Xác nhận đơn từ giao dịch ngân hàng. | “dựa trên mã đơn hàng và số tiền người dùng đã chuyển” |
 | [FinAI](https://finai.one) | Quảng bá trợ lý AI đối soát, có học từ người dùng. | Chưa thấy mô tả cách xử lý khi nhiều đơn cùng khớp. |
 
-Điểm chung của bốn sản phẩm đầu: ghép theo mã hoặc theo số tiền. Phần còn lại trả về cho người.
+MISA mô tả việc người dùng tự đối chiếu phần chưa khớp. SePay để trống mã khi nội dung không khớp mẫu. Tài liệu Sapo và Casso nói về vai trò của mã thanh toán. Trong những trang đã đọc, nhóm chưa thấy cách các sản phẩm này phân xử khi nhiều đơn cùng số tiền.
 
 ## Sản phẩm nước ngoài có AI
 
@@ -37,7 +37,7 @@
 
 | # | Khoảng trống | Căn cứ | Finora làm gì |
 |---|---|---|---|
-| 1 | Nhiều cách ghép cùng đủ tiền thì công cụ xếp hạng gợi ý hoặc trả về cho người, chưa thấy nêu chứng từ nào phân định được. | Người dùng Xero góp ý rằng JAX gợi ý “anyone who owes the same amount” ([Xero Product Ideas](https://productideas.xero.com/forums/967136-banking-chart-of-accounts/suggestions/50728427-jax-auto-reconcile-bank-rules-only)). Workday, Ledge dừng ở mức hỏi người. | Khung “Một chứng từ là chốt được” trong hồ sơ: mọi cách ghép đủ tiền, chứng từ cần xin, người đang giữ. |
+| 1 | Nhiều cách ghép cùng đủ tiền thì công cụ xếp hạng gợi ý hoặc trả về cho người, chưa thấy nêu chứng từ nào phân định được. | Người dùng Xero góp ý rằng JAX gợi ý “anyone who owes the same amount” ([Xero Product Ideas](https://productideas.xero.com/forums/967136-banking-chart-of-accounts/suggestions/50728427-jax-auto-reconcile-bank-rules-only)). Workday, Ledge dừng ở mức hỏi người. | Khung “Các cách ghép đủ tiền” trong hồ sơ: mọi cách ghép đủ tiền, chứng từ cần xin, người đang giữ. |
 | 2 | Bài học được giữ lại mà chưa thấy mô tả bước giải lại ca gốc. | Workday đếm số giao dịch luật *đã có thể khớp*, Trintech cho thử luật trước khi chạy. Gần nhất là Expensify, có cặp ca đối chứng nhưng cho chi phí nhân viên ([Expensify](https://use.expensify.com/blog/ai-agent-governance-in-practice)). | Trợ lý giải lại ca gốc với đáp án được giấu, đạt mới lưu, rồi người có tên xác nhận. |
 | 3 | Công cụ trong nước dựa vào mã đơn. Khách ghi sai hoặc không ghi mã thì phải làm tay. | Bảng sản phẩm trong nước ở trên. | Trợ lý đọc lời ghi, ghi chú đơn, phiếu hỗ trợ. |
 | 4 | Hãng và sàn trừ tiền hoàn, cước của đơn khác vào khoản chuyển. | Aleph và phần mềm của GHN đã làm một phần. | Bộ thử phép ghép tính cả gộp, tách, trừ phí, trừ hoàn, trừ cước chiều về. |

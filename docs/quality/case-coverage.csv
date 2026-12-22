@@ -4,7 +4,7 @@ MCH-001,BOOKS-STALE_FEE_SCHEDULE,STALE_FEE_SCHEDULE,verified,books_only,book_cor
 MCH-001,BOOKS-TRANSFER_UNMATCHED,TRANSFER_UNMATCHED,verified,books_only,book_correction,184000,bank_recon,merchant_finance,2,
 MCH-001,BOOKS-WITHHOLDING_NOT_ACCRUED,WITHHOLDING_NOT_ACCRUED,verified,books_only,book_correction,4425,merchant_finance,merchant_finance,2,
 MCH-001,ORD-00465,DUPLICATE_CAPTURE,verified,excess,refund,569000,payment_ops,customer,2,
-MCH-001,ORD-00739,PARTIAL_PAYMENT,verified,short,claim,71000,merchant_finance,customer,1,
+MCH-001,ORD-00739,PARTIAL_PAYMENT,verified,short,claim_customer,71000,merchant_finance,customer,1,
 MCH-001,ORD-00895,FEE_OVERCHARGE,verified,short,request_data,0,payment_ops,ZALOPAY,1,2026-12-03
 MCH-001,ORD-01219,CHARGEBACK,verified,realized_loss,request_data,0,accountant,,1,
 MCH-001,ORD-01335,CASH_DRAWER_SHORT,verified,realized_loss,request_data,0,store_ops,store,1,
@@ -20,7 +20,7 @@ MCH-002,BOOKS-STALE_FEE_SCHEDULE,STALE_FEE_SCHEDULE,verified,books_only,book_cor
 MCH-002,BOOKS-TRANSFER_UNMATCHED,TRANSFER_UNMATCHED,verified,books_only,book_correction,125000,bank_recon,merchant_finance,2,
 MCH-002,BOOKS-WITHHOLDING_NOT_ACCRUED,WITHHOLDING_NOT_ACCRUED,verified,books_only,book_correction,3135,merchant_finance,merchant_finance,2,
 MCH-002,ORD-01074,FALSE_PAYMENT_SUCCESS,verified,short,request_data,0,payment_ops,pos,1,
-MCH-002,ORD-01991,PARTIAL_PAYMENT,verified,short,claim,71000,merchant_finance,customer,1,
+MCH-002,ORD-01991,PARTIAL_PAYMENT,verified,short,claim_customer,71000,merchant_finance,customer,1,
 MCH-002,ORD-02252,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,MOMO,0,2026-12-03
 MCH-002,ORD-02294,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,SHOPEEFOOD,0,2026-12-03
 MCH-002,ORD-02309,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,SHOPEEFOOD,0,2026-12-03
@@ -32,7 +32,7 @@ MCH-003,BOOKS-PLATFORM_SUBSIDY_MISSING,PLATFORM_SUBSIDY_MISSING,verified,books_o
 MCH-003,ORD-00207,SETTLEMENT_LATE,verified,short,claim,237360,payment_ops,MOMO,1,
 MCH-003,ORD-00209,SETTLEMENT_LATE,verified,short,claim,407455,payment_ops,SHOPEEFOOD,1,
 MCH-003,ORD-00270,PAYOUT_NETTING,verified,short,request_data,0,marketplace_ops,,1,2026-12-03
-MCH-003,ORD-00512,PARTIAL_PAYMENT,verified,short,claim,34000,merchant_finance,customer,1,
+MCH-003,ORD-00512,PARTIAL_PAYMENT,verified,short,claim_customer,34000,merchant_finance,customer,1,
 MCH-003,ORD-01366,COD_NOT_REMITTED,verified,short,claim,418460,carrier_ops,JNT,1,
 MCH-003,ORD-02050,FALSE_PAYMENT_SUCCESS,verified,short,request_data,0,payment_ops,pos,1,
 MCH-003,ORD-02187,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,GRABFOOD,0,2026-12-04
@@ -58,7 +58,7 @@ MCH-005,BOOKS-TRANSFER_UNMATCHED,TRANSFER_UNMATCHED,verified,books_only,book_cor
 MCH-005,BOOKS-WITHHOLDING_NOT_ACCRUED,WITHHOLDING_NOT_ACCRUED,verified,books_only,book_correction,5805,merchant_finance,merchant_finance,2,
 MCH-005,ORD-00350,SETTLEMENT_LATE,verified,short,claim,64838,payment_ops,ONEPAY,1,
 MCH-005,ORD-00435,FEE_OVERCHARGE,verified,short,request_data,0,payment_ops,ZALOPAY,1,2026-12-03
-MCH-005,ORD-01942,PARTIAL_PAYMENT,verified,short,claim,25000,merchant_finance,customer,1,
+MCH-005,ORD-01942,PARTIAL_PAYMENT,verified,short,claim_customer,25000,merchant_finance,customer,1,
 MCH-005,ORD-02229,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,SHOPEEFOOD,0,2026-12-03
 MCH-005,ORD-02246,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,SHOPEEFOOD,0,2026-12-03
 MCH-005,ORD-02249,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,SHOPEEFOOD,0,2026-12-03
@@ -138,7 +138,7 @@ MCH-010,ORD-02378,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,B
 MCH-011,BOOKS-COMMISSION_NOT_ACCRUED,COMMISSION_NOT_ACCRUED,verified,books_only,book_correction,137200,merchant_finance,merchant_finance,2,
 MCH-011,BOOKS-STALE_FEE_SCHEDULE,STALE_FEE_SCHEDULE,verified,books_only,book_correction,4264,merchant_finance,merchant_finance,2,
 MCH-011,ORD-00373,DUPLICATE_CAPTURE,verified,excess,refund,931000,payment_ops,customer,2,
-MCH-011,ORD-00481,PARTIAL_PAYMENT,verified,short,claim,100000,merchant_finance,customer,1,
+MCH-011,ORD-00481,PARTIAL_PAYMENT,verified,short,claim_customer,100000,merchant_finance,customer,1,
 MCH-011,ORD-00655,PAYOUT_NETTING,verified,short,request_data,0,marketplace_ops,,1,2026-12-03
 MCH-011,ORD-00700,CANCEL_NOT_REFUNDED,verified,excess,refund,923000,merchant_finance,customer,2,
 MCH-011,ORD-00985,COD_NOT_REMITTED,verified,short,claim,1723585,carrier_ops,JNT,2,
@@ -181,7 +181,7 @@ MCH-014,BOOKS-FEE_NOT_ACCRUED,FEE_NOT_ACCRUED,verified,books_only,book_correctio
 MCH-014,BOOKS-PLATFORM_SUBSIDY_MISSING,PLATFORM_SUBSIDY_MISSING,verified,books_only,book_correction,50000,merchant_finance,merchant_finance,2,
 MCH-014,ORD-00546,FALSE_PAYMENT_SUCCESS,verified,short,request_data,0,payment_ops,VIETQR,1,
 MCH-014,ORD-00741,PAYOUT_NETTING,verified,short,request_data,0,marketplace_ops,,1,2026-12-03
-MCH-014,ORD-00793,PARTIAL_PAYMENT,verified,short,claim,58000,merchant_finance,customer,1,
+MCH-014,ORD-00793,PARTIAL_PAYMENT,verified,short,claim_customer,58000,merchant_finance,customer,1,
 MCH-014,ORD-00855,COD_NOT_REMITTED,verified,short,claim,300260,carrier_ops,GHN,1,
 MCH-014,ORD-01093,DUPLICATE_CAPTURE,verified,excess,refund,1472000,payment_ops,customer,2,
 MCH-014,ORD-01411,SETTLEMENT_LATE,verified,short,claim,916080,payment_ops,TIKTOK,1,
@@ -199,7 +199,7 @@ MCH-015,ORD-00065,CHARGEBACK,verified,realized_loss,request_data,0,accountant,,1
 MCH-015,ORD-00146,CHARGEBACK,verified,realized_loss,request_data,0,accountant,,1,
 MCH-015,ORD-00573,SETTLEMENT_LATE,verified,short,claim,454940,payment_ops,MOMO,1,
 MCH-015,ORD-00736,CASH_DRAWER_SHORT,verified,realized_loss,request_data,0,store_ops,store,1,
-MCH-015,ORD-01095,PARTIAL_PAYMENT,verified,short,claim,58000,merchant_finance,customer,1,
+MCH-015,ORD-01095,PARTIAL_PAYMENT,verified,short,claim_customer,58000,merchant_finance,customer,1,
 MCH-015,ORD-02214,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,VIETQR,0,2026-12-03
 MCH-015,ORD-02245,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,MOMO,0,2026-12-03
 MCH-015,ORD-02293,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,ONEPAY,0,2026-12-04
@@ -223,7 +223,7 @@ MCH-017,BOOKS-FEE_NOT_ACCRUED,FEE_NOT_ACCRUED,verified,books_only,book_correctio
 MCH-017,BOOKS-REFUND_NOT_SYNCED,REFUND_NOT_SYNCED,verified,books_only,book_correction,461000,merchant_finance,merchant_finance,2,
 MCH-017,BOOKS-TRANSFER_UNMATCHED,TRANSFER_UNMATCHED,verified,books_only,book_correction,257000,bank_recon,merchant_finance,2,
 MCH-017,ORD-00041,FALSE_PAYMENT_SUCCESS,verified,short,request_data,0,payment_ops,pos,1,
-MCH-017,ORD-00060,PARTIAL_PAYMENT,verified,short,claim,41000,merchant_finance,customer,1,
+MCH-017,ORD-00060,PARTIAL_PAYMENT,verified,short,claim_customer,41000,merchant_finance,customer,1,
 MCH-017,ORD-00309,SHIPPING_OMITTED,verified,short,request_data,0,payment_ops,VIETQR,1,2026-12-03
 MCH-017,ORD-00557,CANCEL_NOT_REFUNDED,verified,excess,refund,230000,merchant_finance,customer,2,
 MCH-017,ORD-01062,COD_NOT_REMITTED,verified,short,claim,332765,carrier_ops,JNT,1,
@@ -239,7 +239,7 @@ MCH-018,ORD-00394,SHIPPING_OMITTED,verified,short,request_data,0,payment_ops,ONE
 MCH-018,ORD-00710,COD_NOT_REMITTED,verified,short,claim,743510,carrier_ops,GHN,1,
 MCH-018,ORD-01107,SHIPPING_OMITTED,verified,short,request_data,0,payment_ops,ONEPAY,1,2026-12-03
 MCH-018,ORD-01213,SETTLEMENT_LATE,verified,short,claim,335920,payment_ops,ZALOPAY,1,
-MCH-018,ORD-01676,PARTIAL_PAYMENT,verified,short,claim,23000,merchant_finance,customer,1,
+MCH-018,ORD-01676,PARTIAL_PAYMENT,verified,short,claim_customer,23000,merchant_finance,customer,1,
 MCH-018,ORD-02186,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,GHTK,0,2026-12-04
 MCH-018,ORD-02259,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,VIETQR,0,2026-12-03
 MCH-018,ORD-02286,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,ONEPAY,0,2026-12-04
@@ -268,7 +268,7 @@ MCH-020,ORD-00515,PAYOUT_NETTING,verified,short,request_data,0,marketplace_ops,,
 MCH-020,ORD-00588,SETTLEMENT_LATE,verified,short,claim,905025,payment_ops,TIKTOK,1,
 MCH-020,ORD-01570,PAYOUT_NETTING,verified,short,request_data,0,marketplace_ops,,1,2026-12-03
 MCH-020,ORD-01742,FEE_OVERCHARGE,verified,short,request_data,0,payment_ops,MOMO,1,2026-12-03
-MCH-020,ORD-02053,PARTIAL_PAYMENT,verified,short,claim,30000,merchant_finance,customer,1,
+MCH-020,ORD-02053,PARTIAL_PAYMENT,verified,short,claim_customer,30000,merchant_finance,customer,1,
 MCH-020,ORD-02216,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,TIKTOK,0,2026-12-05
 MCH-020,ORD-02269,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,LAZADA,0,2026-12-04
 MCH-020,ORD-02284,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,TIKTOK,0,2026-12-05
@@ -282,7 +282,7 @@ MCH-021,BOOKS-WITHHOLDING_NOT_ACCRUED,WITHHOLDING_NOT_ACCRUED,verified,books_onl
 MCH-021,ORD-00322,CASH_DRAWER_SHORT,verified,realized_loss,request_data,0,store_ops,store,1,
 MCH-021,ORD-00865,DUPLICATE_CAPTURE,verified,excess,refund,468000,payment_ops,customer,2,
 MCH-021,ORD-01580,PROVIDER_HOLD,verified,short,request_data,0,payment_ops,TIKTOK,1,
-MCH-021,ORD-01898,PARTIAL_PAYMENT,verified,short,claim,91000,merchant_finance,customer,1,
+MCH-021,ORD-01898,PARTIAL_PAYMENT,verified,short,claim_customer,91000,merchant_finance,customer,1,
 MCH-021,ORD-02201,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,TIKTOK,0,2026-12-03
 MCH-021,ORD-02234,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,JNT,0,2026-12-11
 MCH-021,ORD-02238,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,TIKTOK,0,2026-12-05
@@ -310,7 +310,7 @@ MCH-023,ORD-00267,COD_NOT_REMITTED,verified,short,claim,863680,carrier_ops,GHTK,
 MCH-023,ORD-00530,COD_NOT_REMITTED,verified,short,claim,759270,carrier_ops,JNT,1,
 MCH-023,ORD-00986,SETTLEMENT_LATE,verified,short,claim,1137625,payment_ops,TIKTOK,2,
 MCH-023,ORD-01310,CANCEL_NOT_REFUNDED,verified,excess,refund,848000,merchant_finance,customer,2,
-MCH-023,ORD-01931,PARTIAL_PAYMENT,verified,short,claim,197000,merchant_finance,customer,1,
+MCH-023,ORD-01931,PARTIAL_PAYMENT,verified,short,claim_customer,197000,merchant_finance,customer,1,
 MCH-023,ORD-02054,FEE_OVERCHARGE,verified,short,request_data,0,payment_ops,MOMO,1,2026-12-03
 MCH-023,ORD-02299,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,TIKTOK,0,2026-12-05
 MCH-023,ORD-02300,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,ONEPAY,0,2026-12-04
@@ -350,7 +350,7 @@ MCH-026,ORD-00503,CANCEL_NOT_REFUNDED,verified,excess,refund,35000,merchant_fina
 MCH-026,ORD-00556,DUPLICATE_CAPTURE,verified,excess,refund,92000,payment_ops,customer,2,
 MCH-026,ORD-00752,CANCEL_NOT_REFUNDED,verified,excess,refund,204000,merchant_finance,customer,2,
 MCH-026,ORD-01116,CHARGEBACK,verified,realized_loss,request_data,0,accountant,,1,
-MCH-026,ORD-01225,PARTIAL_PAYMENT,verified,short,claim,20000,merchant_finance,customer,1,
+MCH-026,ORD-01225,PARTIAL_PAYMENT,verified,short,claim_customer,20000,merchant_finance,customer,1,
 MCH-026,ORD-01384,FEE_OVERCHARGE,verified,short,request_data,0,payment_ops,MOMO,1,2026-12-03
 MCH-026,ORD-01600,SETTLEMENT_LATE,verified,short,claim,199427,payment_ops,ONEPAY,1,
 MCH-026,ORD-02265,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,VNPAY,0,2026-12-03
@@ -434,7 +434,7 @@ MCH-032,ORD-00016,SHIPPING_OMITTED,verified,short,request_data,0,payment_ops,MOM
 MCH-032,ORD-00026,CASH_DRAWER_SHORT,verified,realized_loss,request_data,0,store_ops,store,1,
 MCH-032,ORD-00708,COD_NOT_REMITTED,verified,short,claim,1129630,carrier_ops,GHN,2,
 MCH-032,ORD-00775,SHIPPING_OMITTED,verified,short,request_data,0,payment_ops,VIETQR,1,2026-12-03
-MCH-032,ORD-01081,PARTIAL_PAYMENT,verified,short,claim,854000,merchant_finance,customer,1,
+MCH-032,ORD-01081,PARTIAL_PAYMENT,verified,short,claim_customer,854000,merchant_finance,customer,1,
 MCH-032,ORD-01200,COD_NOT_REMITTED,verified,short,claim,1442860,carrier_ops,JNT,2,
 MCH-032,ORD-02188,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,GHN,0,2026-12-04
 MCH-032,ORD-02270,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,VNPAY,0,2026-12-03
@@ -460,7 +460,7 @@ MCH-034,BOOKS-STALE_FEE_SCHEDULE,STALE_FEE_SCHEDULE,verified,books_only,book_cor
 MCH-034,BOOKS-WITHHOLDING_NOT_ACCRUED,WITHHOLDING_NOT_ACCRUED,verified,books_only,book_correction,15675,merchant_finance,merchant_finance,2,
 MCH-034,ORD-00358,COD_NOT_REMITTED,verified,short,claim,529765,carrier_ops,GHN,1,
 MCH-034,ORD-00699,SETTLEMENT_LATE,verified,short,claim,321026,payment_ops,LAZADA,1,
-MCH-034,ORD-01120,PARTIAL_PAYMENT,verified,short,claim,59000,merchant_finance,customer,1,
+MCH-034,ORD-01120,PARTIAL_PAYMENT,verified,short,claim_customer,59000,merchant_finance,customer,1,
 MCH-034,ORD-01801,CANCEL_NOT_REFUNDED,verified,excess,refund,1024000,merchant_finance,customer,2,
 MCH-034,ORD-01802,FEE_OVERCHARGE,verified,short,request_data,0,payment_ops,VNPAY,1,2026-12-03
 MCH-034,ORD-02235,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,LAZADA,0,2026-12-04
@@ -472,7 +472,7 @@ MCH-035,BOOKS-FEE_NOT_ACCRUED,FEE_NOT_ACCRUED,verified,books_only,book_correctio
 MCH-035,BOOKS-REFUND_NOT_SYNCED,REFUND_NOT_SYNCED,verified,books_only,book_correction,97000,merchant_finance,merchant_finance,2,
 MCH-035,ORD-00229,CASH_DRAWER_SHORT,verified,realized_loss,request_data,0,store_ops,store,1,
 MCH-035,ORD-00385,COD_NOT_REMITTED,verified,short,claim,387925,carrier_ops,GHTK,1,
-MCH-035,ORD-01030,PARTIAL_PAYMENT,verified,short,claim,98000,merchant_finance,customer,1,
+MCH-035,ORD-01030,PARTIAL_PAYMENT,verified,short,claim_customer,98000,merchant_finance,customer,1,
 MCH-035,ORD-01127,SETTLEMENT_LATE,verified,short,claim,757000,payment_ops,VIETQR,1,
 MCH-035,ORD-01142,FEE_OVERCHARGE,verified,short,request_data,0,payment_ops,MOMO,1,2026-12-03
 MCH-035,ORD-01204,PAYOUT_NETTING,verified,short,request_data,0,marketplace_ops,,1,2026-12-03
@@ -501,7 +501,7 @@ MCH-037,BOOKS-REFUND_NOT_SYNCED,REFUND_NOT_SYNCED,verified,books_only,book_corre
 MCH-037,BOOKS-TRANSFER_UNMATCHED,TRANSFER_UNMATCHED,verified,books_only,book_correction,173000,bank_recon,merchant_finance,2,
 MCH-037,ORD-00750,CHARGEBACK,verified,realized_loss,request_data,0,accountant,,1,
 MCH-037,ORD-01257,CASH_DRAWER_SHORT,verified,realized_loss,request_data,0,store_ops,store,1,
-MCH-037,ORD-01519,PARTIAL_PAYMENT,verified,short,claim,27000,merchant_finance,customer,1,
+MCH-037,ORD-01519,PARTIAL_PAYMENT,verified,short,claim_customer,27000,merchant_finance,customer,1,
 MCH-037,ORD-01625,CANCEL_NOT_REFUNDED,verified,excess,refund,56000,merchant_finance,customer,2,
 MCH-037,ORD-02209,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,ONEPAY,0,2026-12-03
 MCH-037,ORD-02210,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,VIETQR,0,2026-12-03
@@ -514,7 +514,7 @@ MCH-038,BOOKS-TRANSFER_UNMATCHED,TRANSFER_UNMATCHED,verified,books_only,book_cor
 MCH-038,ORD-00298,CASH_DRAWER_SHORT,verified,realized_loss,request_data,0,store_ops,store,1,
 MCH-038,ORD-00483,CHARGEBACK,verified,realized_loss,request_data,0,accountant,,1,
 MCH-038,ORD-01342,CHARGEBACK,verified,realized_loss,request_data,0,accountant,,1,
-MCH-038,ORD-01907,PARTIAL_PAYMENT,verified,short,claim,37000,merchant_finance,customer,1,
+MCH-038,ORD-01907,PARTIAL_PAYMENT,verified,short,claim_customer,37000,merchant_finance,customer,1,
 MCH-038,ORD-02156,FEE_OVERCHARGE,suspected,short,request_data,0,payment_ops,,1,2026-12-03
 MCH-038,ORD-02223,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,VNPAY,0,2026-12-03
 MCH-038,ORD-02240,IN_TRANSIT,verified,in_transit,wait_and_recheck,0,accountant,ZALOPAY,0,2026-12-03

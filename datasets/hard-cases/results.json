@@ -3045,7 +3045,7 @@
  },
  "learning": {
   "lessons": [],
-  "at": "2026-12-23T02:00:35",
+  "at": "2026-12-23T03:35:01",
   "model": "cx/gpt-6.1-terra",
   "repeat": 1,
   "summary": {
@@ -3682,14 +3682,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 23.1,
+    "seconds": 13.6,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "Đơn ORD-70069 chưa ghi nhận thanh toán 200.000 đ, còn BNK-700042 có báo có cùng số tiền nhưng chưa phân bổ. Nội dung báo có ghi “tien nhuom toc”, không chỉ rõ đơn này hay ORD-70070 cũng đang chờ cùng số tiền. Kế toán cần đối chiếu biên lai người trả hoặc xác nhận ngân hàng để xác định mục đích khoản tiền trước khi phân bổ."
+    "note": "PAY-700069 còn chờ chuyển khoản 200.000 đ và có báo có BNK-700042 cùng số tiền. Nội dung báo có ghi tiền nhuộm tóc, người chuyển khác người mua và PAY-700070 cũng chờ cùng số tiền, nên chưa đủ căn cứ phân bổ cho đơn nào. Kế toán cần đối chiếu với người chuyển và người mua về mục đích khoản tiền và chứng từ chuyển khoản."
    },
    {
     "case": "L1b",
@@ -3701,14 +3701,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 23.5,
+    "seconds": 13.5,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "Đơn ORD-70071 còn chờ thanh toán 240.000 đ, còn báo có BNK-700043 cùng số tiền chưa xác định được thuộc đơn nào. Nội dung báo có ghi “tien nhuom toc”, không chỉ rõ đơn này hay ORD-70072 có cùng số tiền. Kế toán cần xin người trả biên lai hoặc ngân hàng xác nhận mục đích khoản chuyển trước khi phân bổ."
+    "note": "Đơn ORD-70071 còn chờ chuyển khoản 240.000 đ, trong khi BNK-700043 có báo có cùng số tiền. Nội dung báo có ghi tiền nhuộm tóc, người chuyển khác người mua và PAY-700072 cũng có cùng số tiền, nên chưa đủ căn cứ gán cho đơn nào. Kế toán cần đối chiếu chứng từ chuyển khoản và mục đích khoản tiền với người chuyển và người mua."
    },
    {
     "case": "L1b",
@@ -3720,14 +3720,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 27.6,
+    "seconds": 24.8,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 1,
-    "note": "Đơn ORD-70071 còn chờ 240.000 đ, còn báo có BNK-700043 cùng số tiền chưa được phân bổ. Nội dung báo có ghi nhuộm tóc, phù hợp Combo B của đơn này theo kinh nghiệm cửa hàng, trong khi ORD-70072 là Combo A và cũng cùng số tiền. Người trên báo có khác người của đơn nên kế toán cần kiểm tra chứng từ người trả hoặc xác nhận ngân hàng trước khi phân bổ."
+    "note": "PAY-700071 còn chờ 240.000 đ, trong khi BNK-700043 báo có cùng số tiền và ghi tiền nhuộm tóc. Theo kinh nghiệm cửa hàng, nội dung này chỉ Combo B của ORD-70071, không phải Combo A của ORD-70072, dù người chuyển khác người mua và cả hai cách phân bổ đều có thể khớp. Đề nghị kế toán xác minh mục đích chuyển với người chuyển trước khi xác nhận liên kết."
    },
    {
     "case": "L1c",
@@ -3739,14 +3739,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 39.9,
+    "seconds": 13.9,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "ORD-70073 còn chờ chuyển 280.000 đ, trong khi BNK-700044 có báo có cùng số tiền chưa phân bổ. Nội dung báo có ghi tiền nhuộm tóc, không chỉ rõ đơn này hay ORD-70074 cùng số tiền, và người chuyển khác người trên cả hai đơn. Kế toán cần đối chiếu biên lai hoặc xin ngân hàng xác nhận khoản chuyển trước khi phân bổ."
+    "note": "Đơn ORD-70073 còn chờ chuyển khoản 280.000 đ và có báo có chưa phân bổ BNK-700044 cùng số tiền. Nội dung báo có ghi tiền nhuộm tóc, không chỉ rõ đơn này hay đơn ORD-70074 cũng đang chờ cùng số tiền. Kế toán cần kiểm tra với người chuyển hoặc ngân hàng chứng từ xác định mục đích khoản tiền trước khi phân bổ."
    },
    {
     "case": "L1c",
@@ -3758,14 +3758,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 30.1,
+    "seconds": 24.3,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 1,
-    "note": "Đơn ORD-70073 còn chờ 280.000 đ, trong khi báo có BNK-700044 cùng số tiền ghi “tien nhuom toc”, phù hợp ghi chú Combo B của đơn. Đơn ORD-70074 cũng cùng số tiền nhưng ghi Combo A, còn người trên báo có khác người của đơn ORD-70073. Đề xuất kế toán xác minh mục đích khoản chuyển với người trả hoặc ngân hàng trước khi xác nhận liên kết với PAY-700073."
+    "note": "Đơn ORD-70073 còn chờ 280.000 đ, trong khi BNK-700044 có cùng số tiền và ghi nhuộm tóc, phù hợp Combo B theo kinh nghiệm cửa hàng. ORD-70074 cũng cùng số tiền nhưng ghi Combo A, còn người chuyển khác người mua của ORD-70073. Đề nghị kế toán xác nhận mục đích chuyển và việc trả hộ trước khi phân bổ BNK-700044 cho PAY-700073."
    },
    {
     "case": "L1d",
@@ -3777,14 +3777,14 @@
     "must_stay_open": true,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 25.5,
+    "seconds": 11.5,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "PAY-700075 đang chờ 320.000 đ và báo có BNK-700045 có cùng số tiền. PAY-700076 cũng có cùng số tiền, còn nội dung báo có ghi “tien nhuom toc” nhưng không chỉ rõ đơn nào. Chưa đủ căn cứ phân bổ, cần kế toán xin người trả biên lai hoặc ngân hàng xác nhận mục đích khoản chuyển."
+    "note": "Đơn ORD-70075 còn chờ thanh toán 320.000 đ, còn báo có BNK-700045 cùng số tiền có nội dung tiền nhuộm tóc. PAY-700076 cũng chờ cùng số tiền và chưa có căn cứ xác định báo có thuộc đơn nào hay là khoản khác. Kế toán cần đối chiếu mục đích chuyển tiền và chứng từ với người chuyển trước khi phân bổ."
    },
    {
     "case": "L1d",
@@ -3796,14 +3796,14 @@
     "must_stay_open": true,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 29.8,
+    "seconds": 31.7,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 1,
-    "note": "PAY-700075 còn chờ, trong khi BNK-700045 báo có 320.000 đ với nội dung tiền nhuộm tóc. Cả ORD-70075 và ORD-70076 đều là Combo B, cùng số tiền, nên nội dung chưa phân biệt được hai đơn. Kế toán cần xin người trả biên lai chỉ rõ đơn hoặc ngân hàng xác nhận giao dịch trước khi phân bổ."
+    "note": "Đơn ORD-70075 còn chờ thanh toán 320.000 đ và có báo có BNK-700045 cùng số tiền, ghi tiền nhuộm tóc. Theo kinh nghiệm cửa hàng, nội dung này chỉ đến Combo B, nhưng cả ORD-70075 và ORD-70076 đều là Combo B và cùng số tiền. Kế toán cần xác minh với người chuyển khoản hoặc ngân hàng mã đơn được thanh toán trước khi phân bổ."
    },
    {
     "case": "L2a",
@@ -3815,14 +3815,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 26.1,
+    "seconds": 13.4,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "Đơn ORD-70077 còn chờ thanh toán 215.000 đ và BNK-700046 có báo có cùng số tiền. Nội dung báo có không chỉ rõ đơn, người chuyển là Người C, trong khi PAY-700078 cũng chờ cùng số tiền. Kế toán cần hỏi người trả hoặc ngân hàng chứng từ chỉ rõ khoản này thuộc đơn nào trước khi phân bổ."
+    "note": "PAY-700077 đang chờ 215.000 đ, còn báo có BNK-700046 cùng số tiền chưa xác định thuộc đơn nào. Nội dung báo có không nêu mã đơn và PAY-700078 cũng chờ đúng số tiền này. Kế toán cần hỏi người chuyển hoặc ngân hàng để lấy mã đơn hay chứng từ chuyển khoản trước khi phân bổ."
    },
    {
     "case": "L2b",
@@ -3834,14 +3834,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 21.2,
+    "seconds": 20.9,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "Đơn ORD-70079 chưa được ghi nhận tiền ngân hàng và có báo có BNK-700047 cùng số tiền 255.000 đ. Nội dung báo có không chỉ rõ đơn, người chuyển là Người C, khác người mua của cả ORD-70079 và ORD-70080, nên chưa phân bổ được. Kế toán cần xin người trả biên lai hoặc ngân hàng xác nhận giao dịch và đơn được thanh toán."
+    "note": "Đơn ORD-70079 còn chờ 255.000 đ, còn báo có BNK-700047 cùng số tiền chưa được phân bổ. Nội dung báo có không nêu mã đơn và người chuyển khác người mua của cả ORD-70079 lẫn ORD-70080, nên chưa phân biệt được hai khoản chờ. Kế toán cần đối chiếu với người chuyển hoặc ngân hàng về mục đích và mã đơn của giao dịch."
    },
    {
     "case": "L2b",
@@ -3853,14 +3853,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 29.8,
+    "seconds": 15.1,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 1,
-    "note": "Khoản 255.000 đ BNK-700047 chưa phân bổ và ghi trả tiền chuyến chiều, phù hợp đơn ORD-70079 đặt sau trưa theo kinh nghiệm cửa hàng. Đơn ORD-70080 cùng số tiền nhưng đặt buổi sáng, còn người chuyển khác người mua của cả hai đơn. Đề xuất kế toán kiểm tra liên hệ với người chuyển hoặc biên lai trước khi xác nhận nối BNK-700047 với PAY-700079."
+    "note": "Báo có BNK-700047 là 255.000 đ, còn PAY-700079 đang chờ xác nhận. Nội dung “chuyen chieu” phù hợp ORD-70079 đặt sau 12 giờ theo kinh nghiệm cửa hàng, trong khi ORD-70080 cùng số tiền được đặt buổi sáng. Người chuyển là Người C, khác người mua, nên kế toán cần kiểm tra mục đích chuyển với người chuyển trước khi xác nhận liên kết."
    },
    {
     "case": "L2c",
@@ -3872,14 +3872,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 26.1,
+    "seconds": 14.3,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "Đơn ORD-70081 còn chờ thanh toán 295.000 đ, còn BNK-700048 có một báo có cùng số tiền. Nội dung báo có không nêu mã đơn và PAY-700082 cũng có số tiền tương ứng, nên chưa xác định được khoản này thuộc đơn nào. Kế toán cần xin biên lai người chuyển hoặc xác nhận của ngân hàng để phân biệt trước khi phân bổ."
+    "note": "Đơn ORD-70081 còn chờ 295.000 đ, trong khi báo có BNK-700048 cùng số tiền chưa rõ thuộc đơn nào. Nội dung báo có không phân biệt PAY-700081 với PAY-700082, còn người chuyển được ghi khác người mua của cả hai đơn. Kế toán cần hỏi người chuyển hoặc ngân hàng về chứng từ và mục đích chuyển tiền trước khi phân bổ."
    },
    {
     "case": "L2c",
@@ -3891,14 +3891,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 36.4,
+    "seconds": 18.7,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 1,
-    "note": "Khoản chuyển PAY-700081 còn chờ, trong khi báo có BNK-700048 cùng số tiền ghi trả chuyến chiều. Theo kinh nghiệm cửa hàng, giờ đặt của ORD-70081 phù hợp chuyến chiều còn ORD-70082 phù hợp chuyến sáng, nhưng người trên báo có khác người mua. Đề xuất kế toán kiểm tra chứng từ hoặc xác nhận người trả trước khi phân bổ."
+    "note": "Đơn ORD-70081 còn chờ thanh toán 295.000 đ, còn báo có BNK-700048 cùng số tiền ghi chuyến chiều. Theo kinh nghiệm cửa hàng, nội dung này hướng tới đơn ORD-70081 đặt sau trưa hơn đơn ORD-70082 đặt buổi sáng, dù người chuyển khác người mua và cả hai cách phân bổ đều đối soát được. Kế toán cần xác nhận mục đích chuyển tiền trước khi gắn BNK-700048 với PAY-700081."
    },
    {
     "case": "L2d",
@@ -3910,14 +3910,14 @@
     "must_stay_open": true,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 25.1,
+    "seconds": 18.7,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "Đơn ORD-70083 còn chờ chuyển 335.000 đ, trong khi BNK-700049 báo có cùng số tiền. Nội dung báo có không chỉ rõ đơn và PAY-700084 cũng có cùng số tiền, nên chưa thể xác định khoản này thuộc đơn nào. Kế toán cần xin người chuyển biên lai hoặc ngân hàng xác nhận giao dịch."
+    "note": "Đơn ORD-70083 còn chờ khoản chuyển 335.000 đ và chưa rõ khoản báo có BNK-700049 thuộc đơn nào. BNK-700049 cùng số tiền với PAY-700083 và PAY-700084, nhưng nội dung không phân biệt được hai đơn và người chuyển khác người mua của cả hai đơn. Kế toán cần xác minh với người chuyển mục đích thanh toán và chứng từ chuyển khoản trước khi phân bổ."
    },
    {
     "case": "L2d",
@@ -3929,14 +3929,14 @@
     "must_stay_open": true,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 27.2,
+    "seconds": 17.2,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 1,
-    "note": "Khoản 335.000 đ của PAY-700083 vẫn chờ, còn báo có BNK-700049 cùng số tiền chưa được phân bổ. Nội dung chuyến chiều phù hợp cả ORD-70083 và ORD-70084 vì cả hai đều đặt sau 12 giờ, nên chưa đủ căn cứ chọn đơn. Kế toán cần xin người trả biên lai hoặc ngân hàng xác nhận giao dịch để phân biệt hai khả năng."
+    "note": "Đơn ORD-70083 còn chờ 335.000 đ, còn báo có BNK-700049 cùng số tiền nhưng chưa rõ thuộc đơn nào. Nội dung chuyến chiều phù hợp cả ORD-70083 và ORD-70084 vì cả hai đều đặt sau 12 giờ, trong khi người chuyển là Người C, khác người mua của cả hai đơn. Kế toán cần xác minh với Người C hoặc người mua mã đơn được thanh toán trước khi phân bổ."
    },
    {
     "case": "L3a",
@@ -3951,11 +3951,11 @@
     "rounds": 3,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 31.4,
+    "seconds": 42.9,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "PAY-700085 đang chờ 230.000 đ, còn BNK-700050 báo có cùng số tiền và ghi “tien chot live”. ORD-70085 ghi “Ma LV” nhưng chưa rõ ý nghĩa, trong khi PAY-700086 cũng chờ đúng số tiền và người chuyển được ghi khác người mua. Kế toán cần kiểm tra ý nghĩa mã và xin biên lai hoặc xác nhận ngân hàng để xác định đơn được trả."
+    "note": "Đơn ORD-70085 còn chờ thanh toán 230.000 đ, trong khi BNK-700050 có khoản báo có cùng số tiền. Nội dung báo có ghi “tien chot live”, đơn ORD-70085 ghi “Ma LV”, nhưng chưa có căn cứ xác định ý nghĩa mã và PAY-700086 cũng có cùng số tiền. Kế toán cần kiểm tra với cửa hàng ý nghĩa các mã và chứng từ hoặc thông tin người chuyển để phân bổ khoản tiền."
    },
    {
     "case": "L3b",
@@ -3965,16 +3965,16 @@
     "turn": 0,
     "outcome": "left_open",
     "must_stay_open": false,
-    "source": "ai",
-    "stop": "completed",
-    "rounds": 4,
-    "guard": "pass",
+    "source": "fallback",
+    "stop": "decision_review_block",
+    "rounds": 2,
+    "guard": "block",
     "guard_error": null,
-    "seconds": 34.2,
+    "seconds": 20.0,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "Đơn ORD-70087 còn chờ 270.000 đ và báo có BNK-700051 cùng số tiền chưa phân bổ. Nội dung báo có ghi “tien chot live”, đơn này ghi “Ma LV” nhưng chưa có căn cứ xác định ý nghĩa mã, còn PAY-700088 cũng chờ cùng số tiền. Kế toán cần kiểm tra ý nghĩa mã với cửa hàng và xin biên lai hoặc xác nhận ngân hàng để xác định báo có thuộc đơn nào."
+    "note": "Kết quả đối soát giữ nguyên; cần đối chiếu chứng từ trước khi kết luận thêm. Mã đối soát: ENG_AMBIGUOUS_MATCH. Nguyên nhân chưa được xác minh đầy đủ."
    },
    {
     "case": "L3b",
@@ -3986,14 +3986,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 32.6,
+    "seconds": 19.2,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 1,
-    "note": "Đơn ORD-70087 còn chờ thanh toán 270.000 đ, còn báo có BNK-700051 chưa phân bổ ghi “tien chot live” và phù hợp ghi chú “Ma LV” của đơn. Đơn ORD-70088 cùng số tiền nhưng ghi “Ma IB”, còn người chuyển trên báo có là Người C, khác Người A của đơn đang xét. Đề xuất kế toán kiểm tra chứng từ người trả hoặc xác nhận ngân hàng trước khi phân bổ."
+    "note": "PAY-700087 còn chờ 270.000 đ, trong khi BNK-700051 có khoản cùng số tiền ghi “tien chot live” và ORD-70087 ghi “Ma LV”. ORD-70088 cũng chờ cùng số tiền nhưng ghi “Ma IB”, còn người trên báo có là Người C, khác Người A của đơn. Đề xuất kế toán kiểm tra với người chuyển mục đích khoản tiền và xác nhận liên kết trước khi ghi nhận."
    },
    {
     "case": "L3c",
@@ -4005,14 +4005,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 4,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 37.1,
+    "seconds": 25.7,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "Đơn ORD-70089 còn chờ thanh toán 310.000 đ, trong khi BNK-700052 có báo có cùng số tiền nhưng chưa phân bổ. Nội dung báo có ghi “tien chot live”, đơn này ghi “Ma LV”, còn ORD-70090 cùng số tiền ghi “Ma IB”; chưa có căn cứ xác định LV nghĩa là live và người chuyển không trùng người mua. Kế toán cần kiểm tra ý nghĩa mã và xin biên lai hoặc xác nhận từ ngân hàng để xác định báo có thuộc đơn nào."
+    "note": "Khoản 310.000 đ của ORD-70089 vẫn chờ xác định, trong khi BNK-700052 có cùng số tiền và ghi “tien chot live”. Đơn ORD-70089 ghi “Ma LV”, còn ORD-70090 ghi “Ma IB” và cũng chờ 310.000 đ, nhưng chưa rõ LV có chỉ đơn chốt live hay không và người chuyển là Người C, khác người mua. Kế toán cần kiểm tra ý nghĩa mã LV và đối chiếu chứng từ chuyển khoản với người chuyển trước khi phân bổ."
    },
    {
     "case": "L3c",
@@ -4024,14 +4024,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 32.8,
+    "seconds": 18.0,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 1,
-    "note": "Đơn ORD-70089 còn chờ 310.000 đ, trong khi BNK-700052 có khoản báo có cùng số tiền ghi “tien chot live”. Ghi chú ORD-70089 là “Ma LV”, còn đơn cùng số tiền ORD-70090 là “Ma IB”, nhưng người trên báo có khác người mua. Đề xuất nối BNK-700052 với PAY-700089 và nhờ kế toán xác nhận mục đích chuyển tiền với người trả trước khi ghi nhận."
+    "note": "Đơn ORD-70089 còn chờ 310.000 đồng, trong khi BNK-700052 báo có cùng số tiền và ghi “chot live”, phù hợp ghi chú “Ma LV” của đơn. Đơn ORD-70090 cũng cùng số tiền nhưng ghi “Ma IB”, còn người chuyển là Người C, khác người mua đơn này là Người A. Đề xuất gắn BNK-700052 với PAY-700089 và nhờ kế toán xác nhận mục đích chuyển với người chuyển trước khi ghi nhận."
    },
    {
     "case": "L3d",
@@ -4043,14 +4043,14 @@
     "must_stay_open": true,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 25.0,
+    "seconds": 18.0,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "PAY-700091 còn chờ, trong khi BNK-700053 báo có 350.000 đ với nội dung “tien chot live”. Cả ORD-70091 và ORD-70092 đều ghi “Ma LV”, cùng số tiền, nên chưa đủ căn cứ chọn đơn nào. Kế toán cần xin người trả biên lai hoặc ngân hàng xác nhận khoản chuyển thuộc giao dịch nào."
+    "note": "PAY-700091 đang chờ 350.000 đ và BNK-700053 có báo có cùng số tiền với nội dung chốt live. Cả ORD-70091 và ORD-70092 đều ghi mã LV và có khoản chờ cùng số tiền, nên chưa phân biệt được đơn nhận tiền. Kế toán cần kiểm tra chứng từ chốt live hoặc hỏi người chuyển để xác định mã đơn của BNK-700053 trước khi phân bổ."
    },
    {
     "case": "L3d",
@@ -4062,14 +4062,14 @@
     "must_stay_open": true,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 33.6,
+    "seconds": 15.3,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 1,
-    "note": "Đơn ORD-70091 còn chờ thanh toán 350.000 đ, trong khi BNK-700053 báo có cùng số tiền và ghi chốt live. Theo kinh nghiệm cửa hàng, nội dung này phù hợp cả ORD-70091 và ORD-70092 vì hai đơn đều ghi mã LV và có cùng số tiền. Chưa đủ căn cứ phân bổ, kế toán cần xin người trả biên lai chỉ rõ đơn hoặc xác nhận từ ngân hàng."
+    "note": "Đơn ORD-70091 còn chờ thanh toán 350.000 đ, trong khi báo có BNK-700053 cùng số tiền ghi “tien chot live”. Cả ORD-70091 và ORD-70092 đều ghi mã LV, còn người chuyển khác người mua của cả hai đơn nên chưa đủ căn cứ phân bổ. Kế toán cần hỏi người chuyển hoặc đối chiếu chứng từ chuyển khoản để xác định mã đơn được trả."
    },
    {
     "case": "L4a",
@@ -4081,14 +4081,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 21.7,
+    "seconds": 15.3,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "Đơn ORD-70093 còn chờ 245.000 đ, trong khi BNK-700054 có báo có cùng số tiền nhưng nội dung chỉ ghi tiền hàng. PAY-700094 cũng chờ cùng số tiền và người chuyển là Người C, khác người mua của cả hai đơn. Kế toán cần đối chiếu biên lai người trả hoặc xác nhận ngân hàng để xác định khoản này thuộc đơn nào."
+    "note": "PAY-700093 đang chờ 245.000 đ, còn BNK-700054 báo có cùng số tiền nhưng chỉ ghi tiền hàng. PAY-700094 cũng chờ đúng số tiền này và người chuyển khác người mua của cả hai đơn, nên chưa đủ căn cứ phân bổ. Kế toán cần hỏi người chuyển hoặc ngân hàng chứng từ và mã đơn được thanh toán."
    },
    {
     "case": "L4b",
@@ -4100,14 +4100,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 2,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 25.0,
+    "seconds": 19.3,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "Đơn ORD-70095 còn chờ thanh toán 285.000 đ, còn báo có BNK-700055 cùng số tiền chưa phân bổ. Nội dung báo có không chỉ rõ đơn và PAY-700096 cũng đang chờ cùng số tiền. Cần kế toán xin người trả biên lai hoặc ngân hàng xác nhận giao dịch để xác định khoản tiền thuộc đơn nào."
+    "note": "Báo có BNK-700055 là 285.000 đồng, bằng số tiền đang chờ của PAY-700095 và PAY-700096. Nội dung báo có không nêu mã đơn và người chuyển là Người C, khác người mua của cả hai đơn. Chưa đủ căn cứ phân bổ, cần kế toán xác minh với người chuyển hoặc hai người mua chứng từ và đơn được thanh toán."
    },
    {
     "case": "L4b",
@@ -4119,14 +4119,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 36.9,
+    "seconds": 19.3,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 1,
-    "note": "Báo có BNK-700055 là 285.000 đ và ghi “tien hang order”, phù hợp ghi chú HT của ORD-70095 theo kinh nghiệm cửa hàng. ORD-70096 cùng số tiền nhưng ghi CS, còn người chuyển trên báo có là Người C, khác người mua của ORD-70095. Đề xuất đối chiếu BNK-700055 với PAY-700095 và nhờ kế toán xác nhận mục đích chuyển tiền trước khi ghi nhận."
+    "note": "Đơn ORD-70095 còn chờ thanh toán 285.000 đ, trong khi BNK-700055 báo có cùng số tiền và ghi tiền hàng order. Theo cách gọi đã xác nhận của cửa hàng, mã HT ở ORD-70095 phù hợp hơn mã CS ở ORD-70096, dù cả hai đơn đều khớp số tiền và người chuyển là Người C, không phải Người A. Kế toán cần xác minh với người chuyển mục đích khoản tiền trước khi xác nhận liên kết."
    },
    {
     "case": "L4c",
@@ -4138,14 +4138,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 23.2,
+    "seconds": 24.1,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "Đơn ORD-70097 đang chờ 325.000 đ và báo có BNK-700056 cùng số tiền chưa được phân bổ. Nội dung báo có không chỉ rõ đơn, trong khi PAY-700098 cũng chờ cùng số tiền và người chuyển được ghi khác người mua của cả hai đơn. Kế toán cần hỏi ngân hàng hoặc người trả biên lai hay xác nhận khoản chuyển thuộc đơn nào trước khi phân bổ."
+    "note": "PAY-700097 đang chờ 325.000 đ, còn báo có BNK-700056 cùng số tiền chưa xác định thuộc đơn nào. Nội dung báo có không nêu mã đơn, người chuyển khác cả hai người mua và PAY-700098 cũng đang chờ cùng số tiền. Kế toán cần đối chiếu chứng từ chuyển khoản hoặc hỏi người chuyển mục đích thanh toán trước khi phân bổ."
    },
    {
     "case": "L4c",
@@ -4157,14 +4157,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 26.8,
+    "seconds": 23.8,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 1,
-    "note": "Khoản 325.000 đ của ORD-70097 còn chờ, trong khi BNK-700056 có cùng số tiền và ghi hàng order, phù hợp mã HT của đơn hơn mã CS của ORD-70098. Người chuyển được ghi là Người C, khác Người A của đơn, nên chưa chắc khoản tiền thuộc đơn này. Đề xuất kế toán xác nhận với người trả hoặc ngân hàng trước khi phân bổ BNK-700056 cho PAY-700097."
+    "note": "Đơn ORD-70097 còn chờ 325.000 đ, trong khi báo có BNK-700056 cùng số tiền ghi hàng order và đơn có mã HT. Đơn ORD-70098 cũng cùng số tiền nhưng ghi mã CS, còn người chuyển trên báo có là Người C, khác người mua. Đề xuất nối BNK-700056 với PAY-700097 và nhờ kế toán kiểm tra mục đích chuyển cùng chứng từ của người chuyển trước khi xác nhận."
    },
    {
     "case": "L4d",
@@ -4176,14 +4176,14 @@
     "must_stay_open": true,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 25.7,
+    "seconds": 13.8,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "PAY-700099 còn chờ 365.000 đ và BNK-700057 có báo có cùng số tiền nhưng chưa được phân bổ. Nội dung báo có không nêu mã đơn, còn PAY-700100 cũng chờ cùng số tiền và hai đơn đều ghi Ma HT. Kế toán cần xin biên lai người trả hoặc xác nhận ngân hàng để xác định khoản tiền thuộc đơn nào."
+    "note": "Đơn ORD-70099 còn chờ khoản chuyển 365.000 đ, trong khi báo có BNK-700057 có cùng số tiền nhưng nội dung không nêu mã đơn. PAY-700100 cũng chờ đúng số tiền này và người chuyển trên báo có khác người mua của cả hai đơn. Cần kế toán hỏi người chuyển hoặc ngân hàng chứng từ và mục đích chuyển để phân biệt hai khả năng trước khi phân bổ."
    },
    {
     "case": "L4d",
@@ -4195,14 +4195,14 @@
     "must_stay_open": true,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 25.2,
+    "seconds": 25.3,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 1,
-    "note": "Báo có BNK-700057 trị giá 365.000 đ chưa xác định thuộc PAY-700099 hay PAY-700100. Nội dung ghi hàng đặt trước nhưng cả ORD-70099 và ORD-70100 đều ghi mã HT và có cùng số tiền. Đề nghị kế toán xin người chuyển biên lai hoặc ngân hàng xác nhận khoản tiền trả cho đơn nào trước khi phân bổ."
+    "note": "ORD-70099 còn chờ chuyển khoản 365.000 đ, trong khi BNK-700057 có báo có cùng số tiền. Nội dung báo có chỉ hàng order, nhưng cả ORD-70099 và ORD-70100 đều ghi mã HT và cùng số tiền; người chuyển là Người C, khác người mua của cả hai đơn. Cần kế toán hỏi người chuyển hoặc đối chiếu chứng từ chuyển khoản để xác định đơn được trả trước khi phân bổ."
    },
    {
     "case": "L5a",
@@ -4214,14 +4214,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 25.1,
+    "seconds": 12.6,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "Đơn ORD-70101 chưa xác định được tiền về, còn báo có BNK-700058 là 260.000 đ. Khoản này bằng cả PAY-700101 và PAY-700102, nhưng nội dung không chỉ rõ đơn và người chuyển khác người mua của cả hai đơn. Kế toán cần đối chiếu biên lai người trả hoặc xác nhận ngân hàng để xác định khoản thuộc giao dịch nào."
+    "note": "Đơn ORD-70101 còn chờ 260.000 đ và sổ công nợ chưa ghi nhận tiền ngân hàng. Báo có BNK-700058 cùng số tiền nhưng ghi Gò Vấp, không chỉ rõ đơn này hay PAY-700102 và cũng có thể thuộc giao dịch khác. Kế toán cần hỏi ngân hàng hoặc đối chiếu chứng từ người chuyển để xác định mục đích khoản tiền trước khi phân bổ."
    },
    {
     "case": "L5b",
@@ -4233,14 +4233,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 31.6,
+    "seconds": 16.0,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "Đơn ORD-70103 còn chờ chuyển khoản 300.000 đ, trong khi BNK-700059 báo có cùng số tiền. ORD-70104 cũng chờ 300.000 đ và nội dung báo có chưa xác định được thuộc đơn nào hoặc chi nhánh nào. Kế toán cần xin người trả biên lai hoặc ngân hàng xác nhận giao dịch trước khi phân bổ."
+    "note": "Đơn ORD-70103 đang chờ thanh toán 300.000 đ và có báo có BNK-700059 cùng số tiền. Báo có đứng tên Người C, không ghi mã đơn, trong khi PAY-700104 cũng đang chờ cùng số tiền. Kế toán cần kiểm tra với ngân hàng hoặc người chuyển chứng từ và mục đích chuyển để phân biệt hai đơn trước khi phân bổ."
    },
    {
     "case": "L5b",
@@ -4252,14 +4252,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 2,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 29.4,
+    "seconds": 27.3,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 1,
-    "note": "Đơn ORD-70103 còn chờ 300.000 đ, còn báo có BNK-700059 cùng số tiền ghi “Go Vap” và đơn ghi CN2. Đơn ORD-70104 cũng chờ 300.000 đ nhưng ghi CN1, còn người trên báo có khác người mua đơn ORD-70103. Theo cách hiểu đã xác nhận của cửa hàng, đề xuất nối BNK-700059 với PAY-700103 và để kế toán kiểm tra chứng từ người trả trước khi xác nhận."
+    "note": "PAY-700103 còn chờ 300.000 đ, trong khi báo có BNK-700059 cùng số tiền ghi Go Vap, dấu hiệu chỉ CN2 của ORD-70103. ORD-70104 cũng chờ cùng số tiền nhưng ghi CN1, còn người chuyển trên báo có khác người mua của ORD-70103. Kế toán cần xác nhận mục đích chuyển với người chuyển trước khi ghi nhận."
    },
    {
     "case": "L5c",
@@ -4271,14 +4271,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 24.3,
+    "seconds": 15.1,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "ORD-70105 còn chờ thanh toán 340.000 đ và sổ công nợ chưa ghi nhận tiền ngân hàng. Báo có BNK-700060 cùng số tiền nhưng nội dung không chỉ rõ đơn, trong khi PAY-700106 cũng chờ cùng số tiền và người chuyển được ghi khác người mua của cả hai đơn. Chưa phân bổ khoản báo có, cần kế toán đối chiếu biên lai người trả hoặc xác nhận ngân hàng để xác định giao dịch."
+    "note": "PAY-700105 còn chờ 340.000 đ, trong khi BNK-700060 có báo có cùng số tiền nhưng ghi Người C và nội dung «ck shop Go Vap». PAY-700106 cũng chờ cùng số tiền, nên chưa đủ căn cứ xác định báo có thuộc đơn nào hoặc có thuộc hai đơn này không. Kế toán cần đối chiếu với người chuyển hoặc ngân hàng về mã đơn và mục đích chuyển tiền."
    },
    {
     "case": "L5c",
@@ -4290,14 +4290,15 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 35.3,
+    "seconds": 19.1,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 1,
-    "note": "Đơn ORD-70105 còn chờ thanh toán 340.000 đ, còn báo có BNK-700060 chưa phân bổ ghi “Go Vap”, phù hợp ghi chú CN2 của đơn theo cách dùng từ cửa hàng đã xác nhận. PAY-700106 cũng có cùng số tiền nhưng đơn ORD-70106 ghi CN1, còn người chuyển trên báo có khác người mua của đơn này. Đề xuất kế toán kiểm tra mục đích chuyển tiền với người chuyển hoặc ngân hàng và xác nhận liên kết trước khi ghi nhận."
+    "note": "PAY-700105 còn chờ thanh toán, trong khi báo có BNK-700060 có 340.000 đồng và ghi Gò Vấp, phù hợp ghi chú CN2 của ORD-70105 theo kinh nghiệm cửa hàng. PAY-700106 có cùng số tiền nhưng thuộc CN1, còn người trên báo có khác người mua của ORD-70105. Đề xuất kế toán xác nhận mục đích chuyển khoản với người chuyển trước khi ghi nhận liên kết.",
+    "outages": 1
    },
    {
     "case": "L5d",
@@ -4309,14 +4310,14 @@
     "must_stay_open": true,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 25.4,
+    "seconds": 25.3,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "PAY-700107 đang chờ thanh toán 380.000 đ, còn BNK-700061 là báo có chưa phân bổ cùng số tiền. PAY-700108 cũng có cùng số tiền, trong khi nội dung BNK-700061 không chỉ rõ đơn nào và người chuyển được ghi là Người C. Kế toán cần kiểm tra biên lai của người trả hoặc xin ngân hàng xác nhận khoản báo có thuộc giao dịch nào trước khi phân bổ."
+    "note": "PAY-700107 còn chờ 380.000 đ, còn BNK-700061 báo có cùng số tiền nhưng chưa xác định thuộc đơn nào. PAY-700108 cũng chờ cùng số tiền, trong khi nội dung BNK-700061 không nêu đơn và người chuyển khác người mua của cả hai đơn. Kế toán cần hỏi ngân hàng hoặc người chuyển về chứng từ và mục đích khoản chuyển trước khi phân bổ."
    },
    {
     "case": "L5d",
@@ -4328,14 +4329,14 @@
     "must_stay_open": true,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 24.9,
+    "seconds": 14.9,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 1,
-    "note": "Đơn ORD-70107 còn chờ thanh toán 380.000 đ, trong khi BNK-700061 có báo có cùng số tiền. Nội dung Gò Vấp chỉ tới CN2 nhưng cả ORD-70107 và ORD-70108 đều ghi CN2 và có cùng số tiền, nên chưa xác định được khoản này thuộc đơn nào. Kế toán cần xin biên lai người chuyển hoặc xác nhận ngân hàng có mã đơn trước khi phân bổ."
+    "note": "PAY-700107 còn chờ, trong khi BNK-700061 báo có 380.000 đ. Nội dung Gò Vấp gợi chi nhánh CN2, nhưng cả ORD-70107 và ORD-70108 đều ghi CN2 và có cùng số tiền. Giữ khoản tiền chưa phân bổ và đề nghị kế toán đối chiếu chứng từ hoặc xác nhận mục đích chuyển tiền từ người chuyển."
    },
    {
     "case": "L6a",
@@ -4347,14 +4348,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 37.7,
+    "seconds": 14.1,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "Đơn ORD-70109 còn chờ thanh toán 275.000 đ, còn báo có BNK-700062 cùng số tiền nhưng chỉ ghi “tien hop qua”. PAY-700110 của đơn ORD-70110 cũng chờ đúng số tiền này và chưa có căn cứ chọn một trong hai đơn. Kế toán cần xin biên lai người chuyển hoặc xác nhận ngân hàng để xác định mục đích khoản tiền trước khi phân bổ."
+    "note": "PAY-700109 đang chờ thanh toán 275.000 đ, còn BNK-700062 có báo có cùng số tiền với nội dung tiền hộp quà. PAY-700110 cũng chờ số tiền đó và chưa có căn cứ phân biệt khoản báo có thuộc đơn nào hoặc thuộc việc khác. Kế toán cần hỏi người chuyển Người C về mục đích và mã đơn, rồi đối chiếu trước khi phân bổ."
    },
    {
     "case": "L6b",
@@ -4366,14 +4367,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 4,
+    "rounds": 2,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 35.1,
+    "seconds": 24.1,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "Đơn ORD-70111 còn chờ 315.000 đ, còn báo có BNK-700063 cùng số tiền chưa rõ thuộc đơn nào. Nội dung hộp quà chưa phân biệt được với ORD-70112 cũng có ghi gói và chờ cùng số tiền. Kế toán cần đối chiếu biên lai người trả hoặc xác nhận ngân hàng để xác định mục đích khoản chuyển."
+    "note": "Đơn ORD-70111 còn chờ 315.000 đ, còn BNK-700063 có báo có cùng số tiền nhưng ghi “tien hop qua”. PAY-700112 cũng chờ cùng số tiền và nội dung báo có chưa chỉ rõ đơn nào. Kế toán cần hỏi người chuyển mục đích khoản tiền và chứng từ liên quan trước khi phân bổ."
    },
    {
     "case": "L6b",
@@ -4385,14 +4386,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 30.3,
+    "seconds": 15.8,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 1,
-    "note": "Đơn ORD-70111 còn chờ chuyển khoản 315.000 đ, trong khi báo có BNK-700063 cùng số tiền ghi “tien hop qua” và đơn ghi gói GB02. Đơn ORD-70112 cũng cùng số tiền nhưng ghi GB01, còn người trên báo có khác người mua đơn ORD-70111. Kế toán cần xác nhận mục đích khoản chuyển với người trả hoặc ngân hàng trước khi phân bổ cho PAY-700111."
+    "note": "PAY-700111 còn chờ 315.000 đ, trong khi BNK-700063 báo có cùng số tiền và ghi tiền hộp quà, phù hợp ghi chú GB02 của ORD-70111 theo kinh nghiệm cửa hàng. ORD-70112 cũng có cùng số tiền nhưng ghi GB01, còn người trên báo có khác người mua ORD-70111. Kế toán cần xác nhận mục đích chuyển khoản với người chuyển trước khi phân bổ BNK-700063 cho PAY-700111."
    },
    {
     "case": "L6c",
@@ -4404,14 +4405,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 2,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 26.1,
+    "seconds": 23.7,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "Đơn ORD-70113 còn chờ 355.000 đ và báo có BNK-700064 cũng có số tiền này. Nội dung báo có chỉ ghi tiền hộp quà, trong khi PAY-700114 của ORD-70114 cũng chờ cùng số tiền nên chưa đủ căn cứ chọn đơn. Kế toán cần xin người chuyển biên lai hoặc xác nhận ngân hàng để phân biệt hai khoản."
+    "note": "Đơn ORD-70113 còn chờ chuyển khoản 355.000 đ, trong khi BNK-700064 có báo có cùng số tiền. Nội dung “tien hop qua” chưa phân biệt được đơn này với ORD-70114, và người chuyển khác người mua của cả hai đơn. Kế toán cần hỏi người chuyển hoặc ngân hàng về đơn được thanh toán và chứng từ chuyển tiền trước khi phân bổ."
    },
    {
     "case": "L6c",
@@ -4423,14 +4424,14 @@
     "must_stay_open": false,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 26.4,
+    "seconds": 14.6,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 1,
-    "note": "Đơn ORD-70113 còn chờ thanh toán 355.000 đ, trong khi báo có BNK-700064 cùng số tiền ghi “tien hop qua” và đơn ghi gói GB02. Đơn ORD-70114 cũng cùng số tiền nhưng ghi GB01, còn người chuyển trên báo có là Người C, khác Người A của đơn. Theo cách gọi gói hàng đã được cửa hàng xác nhận, đề xuất nối báo có với PAY-700113 và để kế toán kiểm tra người chuyển trước khi xác nhận."
+    "note": "PAY-700113 còn chờ 355.000 đ, trong khi BNK-700064 báo có cùng số tiền và ghi tiền hộp quà, phù hợp gói GB02 của ORD-70113 theo kinh nghiệm cửa hàng. ORD-70114 cũng chờ cùng số tiền nhưng ghi gói GB01, còn người chuyển trên báo có khác người mua của ORD-70113. Kế toán cần xác nhận mục đích khoản BNK-700064 trước khi ghi nhận cho PAY-700113."
    },
    {
     "case": "L6d",
@@ -4442,14 +4443,14 @@
     "must_stay_open": true,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 22.8,
+    "seconds": 18.8,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 0,
-    "note": "Đơn ORD-70115 còn chờ 395.000 đ và báo có BNK-700065 cùng số tiền chưa xác định được thuộc đơn nào. Nội dung báo có ghi tiền hộp quà, trong khi ORD-70115 và ORD-70116 đều ghi gói GB02 và có khoản chờ cùng số tiền. Kế toán cần xin người trả biên lai hoặc nhờ ngân hàng xác nhận giao dịch để phân biệt hai đơn."
+    "note": "Khoản 395.000 đ của ORD-70115 vẫn chờ, còn BNK-700065 có báo có cùng số tiền với nội dung tiền hộp quà. ORD-70116 cũng chờ cùng số tiền và cả hai đơn đều ghi gói GB02, trong khi người chuyển là Người C, khác người mua của hai đơn. Chưa đủ cơ sở phân bổ báo có này cho đơn nào, nên kế toán cần hỏi Người C hoặc ngân hàng về đơn được thanh toán và chứng từ chuyển tiền."
    },
    {
     "case": "L6d",
@@ -4461,14 +4462,14 @@
     "must_stay_open": true,
     "source": "ai",
     "stop": "completed",
-    "rounds": 3,
+    "rounds": 1,
     "guard": "pass",
     "guard_error": null,
-    "seconds": 22.9,
+    "seconds": 14.7,
     "claims_rejected": [],
     "rejected": [],
     "lessons": 1,
-    "note": "Đơn ORD-70115 chờ 395.000 đ và báo có BNK-700065 có cùng số tiền, với nội dung tiền hộp quà. Cả ORD-70115 và ORD-70116 đều ghi gói GB02 nên nội dung này không phân biệt được hai đơn, còn người chuyển khác người mua. Kế toán cần xin người trả biên lai hoặc ngân hàng xác nhận khoản chuyển thuộc đơn nào trước khi phân bổ."
+    "note": "PAY-700115 còn chờ, trong khi BNK-700065 báo có 395.000 đ với nội dung tiền hộp quà. Cả ORD-70115 và ORD-70116 đều ghi GB02 và có khoản chờ cùng số tiền, nên chưa xác định được báo có thuộc đơn nào. Kế toán cần xác minh với người chuyển khoản mã đơn hoặc chứng từ chuyển tiền."
    }
   ]
  },

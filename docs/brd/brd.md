@@ -353,6 +353,7 @@ Trong 20 yêu cầu người dùng, 17 yêu cầu chạy được luồng chính
 | Mã | Đã có | Còn thiếu và cách xử lý hiện tại |
 |---|---|---|
 | US-M3\* | Giữ riêng khoản chưa phân bổ khi có hai ứng viên. | Chưa xác nhận ghép trực tiếp được (AC-M3.2). Mai nạp lại nguồn có đủ dữ liệu để phân biệt hai đơn. |
+| US-H1\* | Tỷ lệ nhận đủ tiền, đúng hạn, phí và khoản còn mở theo kênh, mở được danh sách đơn. | Chưa hiện riêng tỷ lệ khớp đầy đủ và danh sách đơn bị loại khỏi mẫu (AC-H1.1). Hà xem số liệu ở D.8 và tra từng đơn. |
 | US-K2 | Bàn giao từng hồ sơ có người nhận, hạn, ghi chú và bản xuất đã che. | Chưa gộp biên bản hoặc chặn bàn giao cả kỳ (AC-K2.2). Khoa rà từng hồ sơ mở. |
 | US-V1 | Yêu cầu bổ sung có chứng từ cần cung cấp, mục đích, hạn và người duyệt. | Vận hành trả lời ngoài hệ thống. Mai nhập kết quả. |
 | US-K4 | Ghi thời điểm mở, trình, trả lại và đóng. | Đo thủ công số phút thao tác và ghi lý do trả lại trong đợt thử. |
@@ -376,7 +377,7 @@ Bảng 12 nêu đường đi trực tiếp từ khó khăn tới yêu cầu ngư
 | P07. Chưa biết kênh đáng giữ | N07 | BR-07 | US-H1, US-H3 |
 | P08. Ký thiếu căn cứ, dùng sai dữ liệu | N08 | BR-05, BR-06, BR-08, BR-11 | US-M7, US-M9, US-H2, US-H4, US-H5 |
 
-Không khó khăn nào thiếu yêu cầu xử lý. Không User Story nào thiếu khó khăn nguồn. Ma trận đầy đủ tới tiêu chí, phép thử và bằng chứng kiểm thử nằm ở Phụ lục B.
+Không khó khăn nào thiếu yêu cầu xử lý. Không User Story nào thiếu khó khăn nguồn. Điểm khác biệt của Finora đi qua US-M3 (P06, BR-02), US-M7 (P08, BR-05) và US-K3 (P05, BR-09): nhiều đơn cùng khớp thì để ngỏ và nêu chứng từ phân định, kế toán giải thích thì chỉ lưu bài học khi Agent giải lại đúng ca đó (AC-M3.1, AC-M7.1, AC-K3.3 và AC-K3.4, AI-T18 và AI-T19). Ma trận đầy đủ tới tiêu chí, phép thử và bằng chứng kiểm thử nằm ở Phụ lục B.
 
 Ví dụ, khi chưa rõ bên giữ tiền (P04), Mai cần biết số ròng và ngày kiểm tiếp (N04). BR-04 yêu cầu tách khoản còn hạn khỏi khoản cần tra soát. Với ORD-02186, US-M6 áp dụng R03 và R07. Tại ngày chốt, số quá hạn bằng 0 đồng. Hẹn kiểm ngày 04/12/2026, chưa lập đề nghị. Xem AC-M6.1–M6.2, phép thử T02, T15 và bằng chứng liên quan tại B.5.
 
@@ -661,7 +662,7 @@ Mỗi phát hiện ghi nguyên nhân và mức chắc chắn (đã xác minh, ng
 
 **R13.2.** Mỗi nghĩa vụ chỉ có một hướng xử lý tại một thời điểm, kèm người phụ trách, ngày kiểm tiếp và điều kiện đóng. Nếu vừa phải hoàn khách vừa phải sửa sổ, theo dõi riêng từng phần.
 
-**R13.3.** Xác nhận ở mức nghi vấn chưa đủ để đòi tiền. Nếu thiếu căn cứ, còn phản chứng, đã hết quyền yêu cầu hoặc chưa biết hạn khiếu nại khoản phạt hay tranh chấp, chỉ xin chứng từ 0 đồng hoặc hẹn kiểm. Hai hướng này không cần xác nhận nguyên nhân. Với COD, khi có bằng chứng hãng đã thu và hết ân hạn mà chưa trả, có thể tra soát theo R03 (F.8.4).
+**R13.3.** Xác nhận ở mức nghi vấn chưa đủ để đòi tiền. Nếu thiếu căn cứ, còn phản chứng, đã hết quyền yêu cầu hoặc chưa biết hạn khiếu nại khoản phạt hay tranh chấp, chỉ xin chứng từ 0 đồng, có người phụ trách và hạn bổ sung. Hẹn kiểm chỉ dùng khi đủ các điều kiện R07. Hai hướng này không cần xác nhận nguyên nhân. Với COD, khi có bằng chứng hãng đã thu và hết ân hạn mà chưa trả, có thể tra soát theo R03 (F.8.4).
 
 ### 8.5. Resolution & Action Recommendations – Phương án xử lý theo từng loại phát hiện
 
@@ -741,7 +742,7 @@ Quy tắc kiểm vai trò từng khoản tiền, ngày, chứng từ, phạm vi 
 | Điểm | Điều tra trước khi hiển thị | Bản nháp trước khi ký |
 |---|---|---|
 | Từ 0 đến dưới 0,35 | Chỉ dùng khi đạt mọi quy tắc. | Chuyển người có quyền kiểm. |
-| Từ 0,35 đến dưới 0,80 | Hiện kết quả theo quy tắc. | Dừng ký, rà soát, tạo bản hợp lệ. |
+| Từ 0,35 đến dưới 0,80 | Hiện kết quả theo quy tắc. | Agent viết lại một lần. Chưa đạt thì dừng ký, rà soát, tạo bản hợp lệ. |
 | Từ 0,80 đến 1 hoặc không chấm được | Hiện kết quả theo quy tắc. | Chặn bản nháp, ghi lý do, kiểm thủ công. |
 
 Sai nguồn, thiếu trích dẫn hoặc lỗi mô hình thì vô hiệu hóa đề nghị AI. Kế toán vẫn xem chứng từ và biểu mẫu. Điểm thấp không miễn bước kiểm bắt buộc. Xem F.9.5.
@@ -804,7 +805,7 @@ Chốt ngày 02/12/2026 theo từng doanh nghiệp và kênh bán, có thể xem
 | Nhận đủ | Đơn nhận đủ số ròng ban đầu / mọi đơn thường, kể cả chưa đến hạn. Theo giá trị, lấy tổng giá trị gộp của nhóm nhận đủ chia tổng giá trị gộp của mẫu. |
 | Khớp đầy đủ | Đơn đã giải thích hết tiền, sổ và nghĩa vụ khách / mọi đơn. Đơn thiếu nguồn hoặc đang chờ chưa vào tử số. |
 | Khấu trừ và phí | Tách phí xử lý, hoa hồng, khấu trừ, vận chuyển, phạt, hoàn và điều chỉnh. Phí hiệu dụng tính bằng điểm cơ bản, lấy 10.000 × phí xử lý thực trừ / tiền khách trả cùng mẫu xác định được phí. |
-| Tốc độ và đúng hạn | Báo trung vị và phân vị 90 của số ngày làm việc từ ngày gốc R03 tới khi nhận đủ. Đúng hạn là số đơn thường nhận đủ chậm nhất ngày dự kiến chia số đã đến hạn, kể cả đơn còn ân hạn trong mẫu. |
+| Tốc độ và đúng hạn | Báo trung vị và phân vị 90 của số ngày làm việc từ ngày gốc R03 tới khi nhận đủ. Đúng hạn chỉ xét các đơn thường có ngày dự kiến không sau ngày chốt, kể cả đơn còn ân hạn: số đơn trong nhóm đó nhận đủ chậm nhất ngày dự kiến chia tổng số đơn của nhóm. Nhóm rỗng thì chưa tính. |
 | Ngoại lệ và tuổi nợ | Đơn còn phát hiện mở / mọi đơn. Tách thiếu, thừa, tiền khách, lệch sổ và khoản chưa rõ. Chỉ tính tuổi phần thiếu quá hạn sau ân hạn theo 0–5, 6–20 và trên 20 ngày làm việc. |
 | Tiền vào | Tách tiền bán hàng đã xác định, khoản ngoài bán đã xác minh và khoản chưa rõ nguồn. Báo riêng ghi Nợ. |
 
@@ -4258,7 +4259,7 @@ Kênh WEB nhận đủ 23/30 đơn thường (76,67%), khớp đầy đủ 22/32
 
 Kênh WEB nhận đủ 22/26 đơn thường (84,62%), khớp đầy đủ 20/28 đơn (71,43%). Đúng hạn 22/24 (91,67%), phí hiệu dụng 124,90 bps, trung vị 1 ngày làm việc. Một đơn quá hạn thiếu 1.723.585 đồng.
 
-**Khuyến nghị: giữ có điều kiện.** Ưu tiên hoàn hai khoản tiền khách 1.854.000 đồng, trong đó ORD-00373 là 931.000 đồng, và kiểm nguyên nhân thu trùng qua VNPAY. Song song, hỏi J&T khoản thu hộ 1.723.585 đồng của ORD-00985, đến hạn 15/10/2026 mà chưa về. Cập nhật biểu phí MoMo từ 15/10/2026 trên sổ. Chỉ xét EcomPay khi có căn cứ giảm thu trùng hoặc giảm tổng chi phí.
+**Khuyến nghị: giữ có điều kiện.** Ưu tiên hoàn hai khoản tiền khách 1.854.000 đồng, trong đó ORD-00373 là 931.000 đồng, và kiểm nguyên nhân thu trùng qua VNPAY. Song song, hỏi J&T khoản thu hộ 1.723.585 đồng của ORD-00985, đến hạn 15/10/2026 mà chưa về. Cập nhật biểu phí MoMo từ 15/10/2026 trên sổ. Bảy giao dịch ví MoMo đang tốn 86.085 đồng trên 5.739.000 đồng, khoảng 1,50%: đó là mức EcomPay cần vượt khi báo giá. Chỉ xét EcomPay khi có căn cứ giảm thu trùng hoặc giảm tổng chi phí.
 
 **Phép thử phí thẻ.** Kênh WEB có bốn giao dịch thẻ OnePay, tổng 2.738.000 đồng, phí 64.723 đồng. Theo biểu công khai [32], phí là 25.166 đồng nếu cả bốn là thẻ Napas, hoặc 50.332–55.808 đồng nếu là thẻ quốc tế. Mức phí đang trả gợi ý hai thẻ quốc tế (2,75%) và hai thẻ nội địa (1,76%). Với cơ cấu đó, phí theo biểu công khai khoảng 39.856–43.196 đồng. Tổng phí giao dịch ước tính thấp hơn hiện tại, nhưng phí duy trì thẻ quốc tế 700.000 đồng mỗi tháng lớn hơn nhiều phần giảm. Với bốn giao dịch, chưa đủ lý do để đổi.
 

@@ -12,7 +12,7 @@ from .simulation import _money
 from .ways import MAX_ORDERS, Links, plans_for_case
 
 SETTLE_VERSION = 'settle-v2'
-MAX_WAYS = 6
+MAX_WAYS = 30   # the screen folds away all but the first six
 CARRIER_KINDS = ('cod_shipments',)
 
 

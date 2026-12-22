@@ -56,7 +56,6 @@ Trước khi lưu, Finora giấu đáp án và cho Agent giải lại đúng đ�
 - **Nhóm tự viết ca và đáp án.** Đây là dữ liệu mô phỏng, tỷ lệ này không dự đoán được độ đúng trên dữ liệu thật.
 - **14/15 không phải kết quả mù.** Nhóm chỉ chỉnh prompt trên ca `dev`, nhưng đã sửa bộ lọc dữ liệu cá nhân, nhãn người và cách nạp bộ nhớ sau khi thấy lỗi trên cả bộ. Lần chạy đầu ngày 22/12 đúng 11/15 ca khó và 9/12 đơn học, ghép sai một đơn giống mà khác. Kết quả đó giữ ở `test_first_run` và `learning_first_run`.
 - **Một phần cách gọi riêng đã đổi ngày 23/12** sang tình huống bán lẻ. Kết quả ở `learning_first_run` thuộc bộ cũ.
-- **Hai dòng "chưa có bài học" và "bài học viết sẵn"** đo lúc 02:00 ngày 23/12, ngay trước `investigation.v11`.
 - **Kế toán trong phần học là mô phỏng.** Lời giải thích do nhóm viết, phần xác nhận do kịch bản thực hiện.
 - **Đề xuất ghép tiền chỉ là đề xuất.** Số dư không đổi cho tới khi có chứng từ và kế toán xử lý.
 
