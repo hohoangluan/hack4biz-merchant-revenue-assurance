@@ -573,7 +573,7 @@ Chốt lúc 23:59:59 ngày 02/12/2026, giờ Việt Nam. Dùng ngày ghi sổ ng
 
 **Số ròng theo hợp đồng** = cơ sở bán + trợ giá sàn + cước khách trả − phí xử lý − hoa hồng − khấu trừ khi quyết toán − cước doanh nghiệp chịu.
 
-Chọn đúng doanh nghiệp, nhà cung cấp, phương thức và khoảng hiệu lực, tính cả hai ngày biên. Với thẻ, đối chiếu phí giao dịch và phí quyết toán để nhận diện tuyến. Khi không xác định được tuyến duy nhất, dùng biểu nội địa nếu chỉ có một biểu, ghi rõ giả định và chưa đòi phí. Nếu hai nguồn chỉ hai tuyến khác nhau, đây là cách xử lý do nhóm chọn.
+Chọn đúng doanh nghiệp, nhà cung cấp, phương thức và khoảng hiệu lực, tính cả hai ngày biên. Với thẻ, đối chiếu phí giao dịch và phí quyết toán để nhận diện tuyến. Chỉ một tuyến có phí khớp chứng từ thì dùng tuyến đó. Còn lại dùng biểu nội địa như Phụ lục A của đề, ghi rõ giả định và chưa đòi phí. Nếu hai nguồn chỉ hai tuyến khác nhau, đây là cách xử lý do nhóm chọn.
 
 Tính phí xử lý và phí thanh toán sàn trên số thực thu, cộng phí cố định từng giao dịch theo hợp đồng. Tính hoa hồng và khấu trừ trên cơ sở bán. Mức 150 điểm cơ bản (1,5%) khấu trừ của hộ trên sàn là điều khoản mô phỏng. Thu nhiều lần vẫn chỉ tính tiền hàng một lần.
 
@@ -742,8 +742,8 @@ Quy tắc kiểm vai trò từng khoản tiền, ngày, chứng từ, phạm vi 
 | Điểm | Điều tra trước khi hiển thị | Bản nháp trước khi ký |
 |---|---|---|
 | Từ 0 đến dưới 0,35 | Chỉ dùng khi đạt mọi quy tắc. | Chuyển người có quyền kiểm. |
-| Từ 0,35 đến dưới 0,80 | Hiện kết quả theo quy tắc. | Agent viết lại một lần. Chưa đạt thì dừng ký, rà soát, tạo bản hợp lệ. |
-| Từ 0,80 đến 1 hoặc không chấm được | Hiện kết quả theo quy tắc. | Chặn bản nháp, ghi lý do, kiểm thủ công. |
+| Từ 0,35 đến dưới 0,80 | Agent viết lại một lần. Chưa đạt thì hiện kết quả theo quy tắc. | Khóa ký và bàn giao, ghi lý do. Chỉ mở khi có bản mới được chấm đạt. |
+| Từ 0,80 đến 1 hoặc không chấm được | Hiện kết quả theo quy tắc. | Khóa như trên. Kế toán vẫn xem được chứng từ và biểu mẫu. |
 
 Sai nguồn, thiếu trích dẫn hoặc lỗi mô hình thì vô hiệu hóa đề nghị AI. Kế toán vẫn xem chứng từ và biểu mẫu. Điểm thấp không miễn bước kiểm bắt buộc. Xem F.9.5.
 
@@ -1365,7 +1365,7 @@ Kết quả khớp 50/50 dòng theo quy ước so sánh. Trong đó 41 dòng có
 
 **Chứng từ.** PAY-000368, PAY-000369, STL-00203, BNK-000512.
 
-**Diễn biến.** Ngày 14/09/2026, khách bị trừ tiền lúc 11:12:56 và 11:15:56. Đơn 931.000 đồng nhưng đã thu 1.862.000 đồng. Ngân hàng ghi Có 1.845.614 đồng sau phí. Chưa có lệnh hoàn.
+**Diễn biến.** Ngày 14/09/2026, khách bị trừ tiền lúc 11:12:56 và 11:15:56. Đơn 931.000 đồng nhưng đã thu 1.862.000 đồng. Ngân hàng ghi Có 1.845.614 đồng sau phí. Dữ liệu chốt chưa có dòng hoàn. Trước khi ký, Mai phải kiểm trên cổng VNPAY xem có yêu cầu hoàn đang chờ không.
 
 **Kết luận.** DUPLICATE_CAPTURE. Khoản thừa là tiền của khách.
 

@@ -187,7 +187,7 @@ Mỗi lượt chạy có 75 giây theo mặc định, mỗi lần gọi tối đ
 **Kiểm đầu ra có hai bước.**
 
 1. Quy tắc kiểm định dạng, phạm vi, dẫn chứng và số tiền. Dẫn chứng sai thì bỏ mục đó. Sửa số tiền hoặc trạng thái của Core thì bỏ toàn bộ lời AI.
-2. Gemini Decision 2 chấm xác suất rủi ro cho từng câu hỏi. Mã lấy điểm cao nhất và áp ngưỡng.
+2. Gemini Decision 2 chấm điểm cảnh báo cho từng câu hỏi. Điểm chưa hiệu chỉnh thành xác suất sai. Mã lấy điểm cao nhất và áp ngưỡng.
 
 | Điểm cao nhất | Báo cáo điều tra | Đề xuất xử lý |
 |---|---|---|

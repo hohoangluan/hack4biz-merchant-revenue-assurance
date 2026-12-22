@@ -6,7 +6,7 @@ Một đơn 931.000 đ bị thu hai lần. Lô quyết toán vẫn khớp sao k�
 
 - **Code tính tiền.** Số ròng, ngày phải nhận, đối khớp và nghĩa vụ do bộ quy tắc tính, theo Phụ lục A của đề.
 - **AI điều tra.** Agent Điều tra tìm phản chứng, thử các cách phân bổ một khoản báo Có và chỉ ra chứng từ còn thiếu. Agent Thu hồi soạn phương án trong tập hành động được phép.
-- **Bảo vệ dữ liệu.** Finora che thông tin người mua trước khi gửi AI, phát hiện được dòng nhật ký bị sửa và mã hóa bản sao lưu. Đội tự đối chiếu với ISO/IEC 27001:2022 và Thông tư 09/2020, chưa có chứng nhận. [Sơ đồ an toàn thông tin](docs/architecture/page-6.png).
+- **Bảo vệ dữ liệu.** Hồ sơ gửi hai Agent đã che thông tin người mua. Bộ lọc có thể sót tên lạ, và OCR đám mây (tùy chọn, tắt sẵn) nhận ảnh chưa che. Finora phát hiện được dòng nhật ký bị sửa và mã hóa bản sao lưu. Đội tự đối chiếu với ISO/IEC 27001:2022 và Thông tư 09/2020, chưa có chứng nhận. [Sơ đồ an toàn thông tin](docs/architecture/page-6.png).
 - **Người quyết định.** Đề nghị tiền hoặc sửa sổ chỉ ký được sau khi kế toán xác nhận nguyên nhân. Trên 1.000.000 đ hoặc có sửa sổ thì cần hai người khác nhau. Finora không chuyển tiền, không ghi sổ, không gửi khiếu nại.
 
 [Hồ sơ 11 mục](docs/submission/README.md) · [Phim demo](docs/submission/video/finora-demo.mp4) · [Chạy thử](#cài-đặt-và-chạy) · [Testing](#testing) · [Kiến trúc](#kiến-trúc-trong-30-giây)
@@ -23,7 +23,7 @@ Một đơn 931.000 đ bị thu hai lần. Lô quyết toán vẫn khớp sao k�
 | 6 | [Slide 6](docs/submission/deck-v2/finora-deck-v2.html#6) · [Điều tra](docs/submission/diagrams/sequence-investigation.svg) · [Duyệt và bàn giao](docs/submission/diagrams/sequence-recovery.svg) · [Chủ doanh nghiệp](docs/submission/diagrams/sequence-owner.svg) |
 | 7 | [Đặc tả API](docs/submission/api-spec.md) · [OpenAPI 3.1](docs/submission/openapi.yaml) · 95 thao tác HTTP khi bật demo, gồm 4 thao tác phiên |
 | 8 | [Prompt Engineering](docs/submission/prompt-engineering.md) · [Đánh giá AI](docs/submission/evaluation.md) |
-| 9 | [Mã nguồn](src/) · [Kiến trúc, 6 trang](docs/architecture/finora-system-architecture.pdf) · [An toàn thông tin](docs/quality/security.md). Commit nộp ghi trong form, trong `COMMIT.txt` và ở trang đầu của gói ZIP. Khung đầu của phim hiện mã cây `src/` là `daff97069d`. Kiểm bằng `git rev-parse <commit>:src` |
+| 9 | [Mã nguồn](src/) · [Kiến trúc, 6 trang](docs/architecture/finora-system-architecture.pdf) · [An toàn thông tin](docs/quality/security.md). Commit nộp ghi trong form, trong `COMMIT.txt` và ở trang đầu của gói ZIP. Khung đầu của phim hiện mã cây `src/` là `c24c989695`. Kiểm bằng `git rev-parse <commit>:src` |
 | 10 | README này · [Testing](#testing) |
 | 11 | [Phim demo](docs/submission/video/finora-demo.mp4) · [Phụ đề](docs/submission/video/finora-demo.srt) · [Lời đọc từng cảnh](docs/submission/video/script.md) |
 
@@ -98,7 +98,7 @@ Mở **Dòng tiền → 28 ngày qua**, rồi **Cải tiến vận hành → Xem
 | Cửa hàng | Dòng tiền 05/11–02/12 | Khuyến nghị kênh | Phương án VPBank |
 |---|---|---|---|
 | **MCH-011** Denim Dust Studio<br>`/?shop=MCH-011#owner` | Doanh số 21.090.000 đ, đã về 16.239.675 đ, trong hạn 3.614.346 đ. Phải hoàn khách 1.854.000 đ ở hai đơn. Thiếu 1.838.585 đ ở ba đơn, lớn nhất là COD qua J&T của ORD-00985: 1.723.585 đ, đến hạn 15/10. | Giữ kênh Website. Hoàn khách trước, hỏi J&T khoản COD quá hạn, rồi sửa biểu phí MoMo ghi sai ở 2/7 đơn (lệch 4.264 đ). | So EcomPay với bảy giao dịch ví MoMo trên Website: phí hiện tại 86.085 đ trên 5.739.000 đ, khoảng 1,50%. Nhóm bốn giao dịch thẻ quá nhỏ để bù phí duy trì. Shopee, TikTok phải thu qua sàn nên VPBank không thay được. |
-| **MCH-018** Organic Góc Bếp<br>`/?shop=MCH-018#owner` | Doanh số 3.326.000 đ, đã về 1.802.268 đ, trong hạn 1.511.869 đ. Bảy đơn thiếu, tổng 1.853.890 đ, gồm cả đơn đặt trước kỳ này. “Đã về” chưa gồm 324.000 đ tiền mặt tại quầy. | Giữ kênh, sửa quy trình ở Website: OnePay bỏ sót phí giao hàng ở 2/8 đơn, thiếu 70.000 đ. | So EcomPay với tám giao dịch thẻ OnePay trên Website: phí hiện tại 44.717 đ trên 2.152.000 đ, khoảng 2,08%. |
+| **MCH-018** Organic Góc Bếp<br>`/?shop=MCH-018#owner` | Doanh số 3.326.000 đ, đã về 1.802.268 đ, trong hạn 1.511.869 đ. Bảy đơn thiếu, tổng 1.853.890 đ, trong đó năm đơn đã quá hạn 1.567.890 đ, gồm cả đơn đặt trước kỳ này. “Đã về” chưa gồm 324.000 đ tiền mặt tại quầy. | Giữ kênh, sửa quy trình ở Website: OnePay bỏ sót phí giao hàng ở 2/8 đơn, thiếu 70.000 đ. | So EcomPay với tám giao dịch thẻ OnePay trên Website: phí hiện tại 44.717 đ trên 2.152.000 đ, khoảng 2,08%. |
 
 Gói BTC không có phí và thời gian tiền về của VPBank. Finora nêu mức cần vượt và câu cần hỏi khi xin báo giá, không lấy phí của đối tác khác gán cho VPBank. **Chỉ xét đổi khi** cửa hàng còn lợi ròng sau phí, chi phí cố định, chi phí chuyển đổi và tổn thất tránh được có căn cứ, tính trên cùng nhóm giao dịch; tiền về không chậm hơn, vẫn đối soát được từng đơn và chủ doanh nghiệp đồng ý. [Nguồn phí công khai có ngày](docs/quality/vpbank-fee-comparison.md).
 
