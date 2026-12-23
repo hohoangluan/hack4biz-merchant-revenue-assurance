@@ -1,291 +1,351 @@
 1
-00:00:00,250 --> 00:00:02,343
-Money that hasn't arrived isn't necessarily lost.
+00:00:00,250 --> 00:00:03,632
+The customer has paid, so why hasn't the shop received the money?
 
 2
-00:00:02,343 --> 00:00:04,785
-Even if the bank statement matches, the work may not be done.
+00:00:03,632 --> 00:00:06,583
+Who's holding the money, and is it time to claim it?
 
 3
-00:00:04,785 --> 00:00:09,390
-Finora shows who still owes whom, how much, and what evidence proves it.
+00:00:06,583 --> 00:00:08,670
+Finora answers both questions and shows the evidence.
 
 4
-00:00:10,090 --> 00:00:12,944
-This is Mai, the accountant at Organic Góc Bếp.
+00:00:09,370 --> 00:00:12,836
+Mai is the accountant at a shop that sells across several channels.
 
 5
-00:00:12,944 --> 00:00:16,750
-Finora has checked all the sources against each other and put the most urgent tasks first.
+00:00:12,836 --> 00:00:16,447
+Finora has already checked the sources against each other and prioritised the tasks for her.
 
 6
-00:00:17,450 --> 00:00:18,441
-Scenario one.
+00:00:16,447 --> 00:00:18,830
+Let's look at the four scenarios in the brief.
 
 7
-00:00:18,441 --> 00:00:23,790
-J&T collected VND 436,000 from the customer, but the payment is overdue and the store still hasn't received it.
+00:00:19,530 --> 00:00:19,839
+Scenario one.
 
 8
-00:00:24,490 --> 00:00:27,608
-After fees, the store should receive VND 418,460.
+00:00:19,839 --> 00:00:22,159
+The customer paid J&T VND 436,000.
 
 9
-00:00:27,608 --> 00:00:29,738
-The rules calculate the amount and the due date.
+00:00:22,159 --> 00:00:25,870
+The deadline has passed, but the shop hasn't received a single dong.
 
 10
-00:00:29,738 --> 00:00:34,910
-AI reads the evidence and drafts the request. Another model checks the wording.
+00:00:26,570 --> 00:00:29,930
+After fees, J&T still owes the shop VND 418,460.
 
 11
-00:00:35,610 --> 00:00:37,911
-Mai confirms the cause before signing.
+00:00:29,930 --> 00:00:33,549
+Rules calculate this amount, not AI.
 
 12
-00:00:37,911 --> 00:00:41,553
-For amounts below one million dong, one signature is enough if no book correction is needed.
+00:00:33,549 --> 00:00:36,737
+AI reads the evidence and drafts a letter to the carrier asking about the payment.
 
 13
-00:00:41,553 --> 00:00:43,790
-The sending step shown in the video is simulated.
+00:00:36,737 --> 00:00:39,150
+A second AI checks the letter.
 
 14
-00:00:44,490 --> 00:00:45,342
-Scenario two.
+00:00:39,850 --> 00:00:42,209
+Mai reviews the evidence and confirms it before signing.
 
 15
-00:00:45,342 --> 00:00:48,298
-Payment for this order hasn't arrived either, but it isn't overdue.
+00:00:42,209 --> 00:00:44,444
+Nothing is sent without a signature.
 
 16
-00:00:48,298 --> 00:00:49,150
-The payment must not be claimed.
+00:00:44,444 --> 00:00:46,430
+The sending step in the film is simulated.
 
 17
-00:00:49,850 --> 00:00:52,253
-The customer placed the order on Saturday evening, so the count starts on Monday.
+00:00:47,130 --> 00:00:47,391
+Scenario two.
 
 18
-00:00:52,253 --> 00:00:57,230
-After adding seven business days and one day of grace, Finora schedules another check for the fourth of December.
+00:00:47,391 --> 00:00:50,915
+The customer placed the order on 21 Nov, and the money hasn't arrived either.
 
 19
-00:00:57,930 --> 00:01:00,103
-Scenario three, at Denim Dust.
+00:00:50,915 --> 00:00:52,350
+Should the shop make a claim now?
 
 20
-00:01:00,103 --> 00:01:04,510
-The bank statement matches to the last dong, but the customer was charged twice, three minutes apart.
+00:00:53,050 --> 00:00:53,366
+Not yet.
 
 21
-00:01:05,210 --> 00:01:07,845
-Finora spots two transactions for the same order.
+00:00:53,366 --> 00:00:56,143
+The customer placed the order on Saturday evening, so the count starts on Monday.
 
 22
-00:01:07,845 --> 00:01:10,910
-The store must refund the full VND 931,000 without deducting fees.
+00:00:56,143 --> 00:00:58,920
+Add seven business days and a one-day grace period.
 
 23
-00:01:11,610 --> 00:01:15,298
-Before signing, Mai checks whether any refund instruction is pending.
+00:00:58,920 --> 00:01:01,950
+Finora schedules Mai's next check for 4 Dec.
 
 24
-00:01:15,298 --> 00:01:18,110
-A refund requires a book correction, so a second person is needed.
+00:01:02,650 --> 00:01:02,875
+Scenario three.
 
 25
-00:01:18,810 --> 00:01:22,513
-Lê Hà, the business owner, reviews the evidence before approving the refund.
+00:01:02,875 --> 00:01:05,428
+It's Mai again, this time at Denim Dust.
 
 26
-00:01:22,513 --> 00:01:25,357
-Finora records the receipt. It does not transfer money itself.
+00:01:05,428 --> 00:01:10,910
+The bank statement matches to the last dong, but something is still wrong: the customer placed one order and was charged twice.
 
 27
-00:01:25,357 --> 00:01:27,870
-The case stays open until there is evidence of the refund.
+00:01:11,610 --> 00:01:14,019
+You can't spot the error from the bank statement alone.
 
 28
-00:01:28,570 --> 00:01:29,394
-Scenario four.
+00:01:14,019 --> 00:01:17,667
+Finora checks each order individually, so it spots the extra charge.
 
 29
-00:01:29,394 --> 00:01:33,790
-Shopee deducted VND 15,000 for late delivery, even though the customer received the order twenty minutes early.
+00:01:17,667 --> 00:01:19,870
+The shop must refund the customer the full VND 931,000.
 
 30
-00:01:34,490 --> 00:01:39,230
-The handoff time to the carrier is still missing, so Finora only asks for the basis for the deduction. It doesn't claim the money yet.
+00:01:20,570 --> 00:01:24,684
+Mai checks that there are no refund instructions yet, so the customer won't be refunded twice.
 
 31
-00:01:39,930 --> 00:01:43,242
-And here's what sets Finora apart: the Investigation Agent.
+00:01:24,684 --> 00:01:27,230
+A refund needs a second person's approval.
 
 32
-00:01:43,242 --> 00:01:47,310
-It investigates payments that routine reconciliation can't resolve.
+00:01:27,930 --> 00:01:29,879
+That person is Lê Hà, the shop owner.
 
 33
-00:01:48,010 --> 00:01:52,158
-Each possible match is a hypothesis. It is tested by running reconciliation again on a copy.
+00:01:29,879 --> 00:01:31,640
+Finora does not transfer money automatically.
 
 34
-00:01:52,158 --> 00:01:54,491
-If the answer is still unclear, the Agent looks for more evidence.
+00:01:31,640 --> 00:01:34,030
+The case stays open until there is evidence of the refund.
 
 35
-00:01:54,491 --> 00:01:55,853
-It remembers what Mai teaches it.
+00:01:34,730 --> 00:01:35,002
+Scenario four.
 
 36
-00:01:55,853 --> 00:01:58,510
-The result goes through two layers of checks before it reaches Mai.
+00:01:35,002 --> 00:01:40,507
+Shopee charged the shop a VND 15,000 penalty for late delivery, yet the customer received the goods twenty minutes early.
 
 37
-00:01:59,210 --> 00:02:02,861
-This is a real incident reported by an accountant on the QuickBooks forum.
+00:01:40,507 --> 00:01:41,390
+Was Shopee wrong to charge the penalty?
 
 38
-00:02:02,861 --> 00:02:06,910
-The card payout was smaller than every sales order, so it couldn't be matched to any of them.
+00:01:42,090 --> 00:01:42,736
+Not necessarily.
 
 39
-00:02:07,610 --> 00:02:10,293
-When evidence is missing, the Agent doesn't guess at a match.
+00:01:42,736 --> 00:01:47,061
+The shop may have handed the order to the carrier late, and there's no evidence yet of the handover time.
 
 40
-00:02:10,293 --> 00:02:15,070
-Finora shows that exactly VND 600,000 is missing and identifies which payout statement to request from OnePay.
+00:01:47,061 --> 00:01:50,030
+So Finora only asks for the basis for the penalty. It doesn't claim any money yet.
 
 41
-00:02:15,770 --> 00:02:19,832
-Same payout amount, but now there's evidence of a VND 600,000 refund to another customer.
+00:01:50,730 --> 00:01:51,765
+Those were individual orders.
 
 42
-00:02:19,832 --> 00:02:24,670
-The Agent works it out: a payment for one order, minus the refund for the other. It quotes the evidence verbatim.
+00:01:51,765 --> 00:01:59,630
+Now here's the owner's view of the whole shop: money received, money not yet due, money missing and money to refund to customers.
 
 43
-00:02:25,370 --> 00:02:30,853
-The second incident was reported by Thanh Niên: the customer had paid cash, but the system still showed the order as undelivered.
+00:02:00,330 --> 00:02:04,790
+For website orders alone, the shop has received full payment for 22 out of 26 orders.
 
 44
-00:02:30,853 --> 00:02:34,190
-The carrier sent a make-up payment, but two orders were for the same amount.
+00:02:04,790 --> 00:02:08,206
+Every order left out of the calculation has a clear reason listed.
 
 45
-00:02:34,890 --> 00:02:39,551
-Finora tests each possible match on a copy, then reruns reconciliation for the whole store.
+00:02:08,206 --> 00:02:13,710
+Finora recommends keeping this sales channel and asking J&T about the overdue VND 1,723,585.
 
 46
-00:02:39,551 --> 00:02:42,270
-The books close either way, so the Agent leaves the case open.
+00:02:14,410 --> 00:02:17,970
+The fee for using the MoMo wallet here is about 1.5 per cent.
 
 47
-00:02:42,970 --> 00:02:47,324
-With a record of what the customer said and the carrier's reply, the Agent identifies the right order.
+00:02:17,970 --> 00:02:20,366
+The closest equivalent at VPBank is EcomPay.
 
 48
-00:02:47,324 --> 00:02:49,470
-Mai reads the quoted wording before confirming.
+00:02:20,366 --> 00:02:23,310
+There's no quote yet, so Finora doesn't recommend switching yet.
 
 49
-00:02:50,170 --> 00:02:52,757
-Here's a convention specific to one store.
+00:02:24,010 --> 00:02:28,606
+At Mai's shop, the OnePay statement leaves out delivery fees for two out of eight orders.
 
 50
-00:02:52,757 --> 00:02:55,226
-The customer writes 'hộp quà' (gift box), but the order shows only a package code.
+00:02:28,606 --> 00:02:32,590
+Finora recommends asking OnePay to list these fees separately before finalising the accounts.
 
 51
-00:02:55,226 --> 00:02:56,990
-Only people at the store know what that means.
+00:02:33,290 --> 00:02:35,299
+When should the shop switch to VPBank?
 
 52
-00:02:57,690 --> 00:02:58,821
-The Agent leaves the case open.
+00:02:35,299 --> 00:02:39,390
+When total fees are lower than they are now and payments arrive just as quickly or faster.
 
 53
-00:02:58,821 --> 00:03:04,910
-Mai explains it just once: 'hộp quà' (gift box) means package GB02, while GB01 is the fabric bag.
+00:02:40,090 --> 00:02:46,404
+The shop owner can allow verified sales figures to be used to assess funding needs or suggest banking services.
 
 54
-00:03:05,610 --> 00:03:10,100
-The Agent writes a memory note, then works through the order again without seeing the answer.
+00:02:46,404 --> 00:02:48,990
+The owner gives consent separately for each purpose and can withdraw it.
 
 55
-00:03:10,100 --> 00:03:12,990
-It can only remember the lesson if it gets the same result and Mai confirms it.
+00:02:49,690 --> 00:02:54,420
+Now for what sets Finora apart most: cases where the amounts alone can't tell you what happened.
 
 56
-00:03:13,690 --> 00:03:16,130
-Three weeks later, a customer again writes 'hộp quà' (gift box).
+00:02:54,420 --> 00:02:59,150
+AI tests each explanation, asks for missing evidence and remembers what the accountant teaches it.
 
 57
-00:03:16,130 --> 00:03:18,430
-This time the Agent identifies the right order on its own.
+00:02:59,850 --> 00:03:03,405
+An accountant shared this story on the QuickBooks forum.
 
 58
-00:03:19,130 --> 00:03:22,971
-The team recreated six published incidents, twice each.
+00:03:03,405 --> 00:03:05,566
+The team recreated it using simulated figures.
 
 59
-00:03:22,971 --> 00:03:26,171
-With evidence missing, the Agent correctly left 6 out of six cases open.
+00:03:05,566 --> 00:03:08,633
+Even after fees, the payment was VND 600,000 short.
 
 60
-00:03:26,171 --> 00:03:32,430
-With all the evidence, Finora got all six right: AI solved five, the rules one. All 5 runs gave the same results, with no incorrect matches.
+00:03:08,633 --> 00:03:09,470
+Where did the money go?
 
 61
-00:03:33,130 --> 00:03:35,070
-The business owner has a separate screen.
+00:03:10,170 --> 00:03:14,064
+The shop has two orders for the same amount, and either could match.
 
 62
-00:03:35,070 --> 00:03:39,790
-Money received and money owed to customers as refunds are shown and counted separately.
+00:03:14,064 --> 00:03:18,750
+Without enough evidence, AI doesn't guess. It tells Mai exactly which statement to request from OnePay.
 
 63
-00:03:40,490 --> 00:03:43,568
-The rules calculate the channel recommendations.
+00:03:19,450 --> 00:03:26,253
+The additional evidence makes it clear: OnePay paid the shop for this order but also deducted VND 600,000 to refund the customer on the other order.
 
 64
-00:03:43,568 --> 00:03:49,630
-Denim Dust should keep the channel and ask J&T about the overdue VND 1,723,585.
+00:03:26,253 --> 00:03:28,910
+AI points to the right order and quotes the original wording for Mai to check.
 
 65
-00:03:50,330 --> 00:03:53,921
-For Góc Bếp, OnePay missed the delivery fee on two of eight orders.
+00:03:29,610 --> 00:03:32,050
+The second story comes from Thanh Niên newspaper.
 
 66
-00:03:53,921 --> 00:03:57,630
-The reconciliation process should be fixed before considering a switch of provider.
+00:03:32,050 --> 00:03:36,570
+The carrier sent VND 383,000 to make up a shortfall, but two orders were for that amount.
 
 67
-00:03:58,330 --> 00:04:00,661
-VPBank EcomPay is shown alongside it for comparison.
+00:03:36,570 --> 00:03:37,790
+Which order was the payment for?
 
 68
-00:04:00,661 --> 00:04:05,790
-Without a quote, Finora shows the fee to beat rather than claiming that either provider is cheaper.
+00:03:38,490 --> 00:03:41,769
+Since the amounts are the same, AI reads the wording in the evidence.
 
 69
-00:04:06,490 --> 00:04:09,870
-Verified revenue is used only with the business owner's consent.
+00:03:41,769 --> 00:03:46,164
+One customer complained, and the carrier replied that the courier had collected the money but would hand it in late.
 
 70
-00:04:10,570 --> 00:04:11,720
-Finora does not guess.
+00:03:46,164 --> 00:03:48,787
+The payment reference also says the courier handed the money in late.
 
 71
-00:04:11,720 --> 00:04:14,276
-If evidence is missing, Finora identifies who to ask.
+00:03:48,787 --> 00:03:51,870
+AI suggests that customer's order and leaves the decision to Mai.
 
 72
-00:04:14,276 --> 00:04:15,809
-Mai only has to show Finora once for it to remember.
+00:03:52,570 --> 00:03:55,586
+Some things only people at the shop know.
 
 73
-00:04:15,809 --> 00:04:17,790
-And Mai still makes the decision.
+00:03:55,586 --> 00:03:58,396
+The customer wrote ‘gift box’, but the order only shows a packaging code.
+
+74
+00:03:58,396 --> 00:03:59,630
+Which code means gift box?
+
+75
+00:04:00,330 --> 00:04:06,670
+Mai explains once, in her own words: a gift box is GB02, and GB01 is a cloth bag.
+
+76
+00:04:07,370 --> 00:04:09,134
+AI doesn't copy the answer.
+
+77
+00:04:09,134 --> 00:04:12,521
+It works through the old order again from scratch, without seeing the answer.
+
+78
+00:04:12,521 --> 00:04:14,990
+It only remembers the lesson if it gets the order right and Mai agrees.
+
+79
+00:04:15,690 --> 00:04:19,447
+Three weeks later, a different customer writes ‘gift box’ on a different order.
+
+80
+00:04:19,447 --> 00:04:21,831
+AI recognises it without being taught again.
+
+81
+00:04:21,831 --> 00:04:23,710
+All Mai has to do is check and approve.
+
+82
+00:04:24,410 --> 00:04:25,861
+Was it just luck?
+
+83
+00:04:25,861 --> 00:04:28,564
+The team recreated six incidents and ran five rounds of tests.
+
+84
+00:04:28,564 --> 00:04:31,136
+When evidence was missing, AI never guessed.
+
+85
+00:04:31,136 --> 00:04:33,049
+With enough evidence, it got all six right.
+
+86
+00:04:33,049 --> 00:04:35,686
+After one lesson, it got twelve other orders right.
+
+87
+00:04:35,686 --> 00:04:40,830
+But the team had used this set of cases to refine Finora. It wasn't a completely new test set.
+
+88
+00:04:41,530 --> 00:04:46,990
+Finora shows where the money is, makes clear what's still uncertain and leaves the decision to people.
