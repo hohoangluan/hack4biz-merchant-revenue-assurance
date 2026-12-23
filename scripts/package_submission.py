@@ -170,7 +170,7 @@ def reader(files, sha, media):
     extra, source_pages = {}, set()
     markdown = CORE | {n for n in files if n.endswith(".md") and n.startswith("docs/quality/")}
     markdown |= {n for n in files if n.endswith(".md") and n.startswith(("docs/architecture/", "docs/components/",
-                                                                         "docs/examples/"))}
+                                                                         "docs/examples/", "datasets/"))}
     directories = {p.as_posix() for n in files for p in PurePosixPath(n).parents}
     refs, errors = [], []
 
