@@ -169,19 +169,71 @@ def _timing(index, orders, release, as_of, sla):
     return timing
 
 
-def rail_evidence(release, ctx):
+def bound_index(release, ctx):
+    """The matching index of this release, or None without a context. Refuse any other shop, cut or policy."""
+    if ctx is None:
+        return None
+    mid = ctx.merchant_id
+    if (release.merchant_id != mid or ctx.policy.merchant_id != mid
+            or release.input_versions.get('snapshot_digest') != ctx.snapshot.snapshot_digest):
+        raise PermissionError('channel data outside merchant scope')
+    if (release.as_of != ctx.as_of.isoformat() or release.input_versions.get('policy_id') != ctx.policy.policy_id
+            or release.input_versions.get('engine_version') != ctx.engine_version):
+        raise ValueError('channel data does not match the evaluation context')
+    return build_index(ctx.snapshot, frozenset(c.provider_code for c in ctx.policy.contracts), ctx.engine_config)
+
+
+def _excluded(order, state, actual):
+    """Why an order stays out of the full receipt rate. None keeps it in, by the same test as the rate itself."""
+    if _ordinary_payout(order, state, actual):
+        return None
+    captures = actual.ok_captures
+    if order.get('cancelled_at') or order.get('fulfillment_status') == 'cancelled':
+        return 'cancelled'
+    if any(p.get('method_code') == 'CASH' for p in captures):
+        return 'cash'
+    if any(p.get('status') == 'partial' for p in actual.captures):
+        return 'partial_payment'
+    if not captures:
+        return 'no_valid_payment'
+    if len(captures) > 1 and len(captures) != len(state.expected.capture_schedule):
+        return 'charged_twice'
+    return 'refund' if state.customer_refund_gross_vnd or actual.refunds_completed else 'no_amount_due'
+
+
+def _fully_matched(state, findings):
+    """Money, books and what the shop owes the customer all agree. Waiting or unread orders do not count yet."""
+    return (state.money_state == 'received' and state.books_state == 'consistent' and state.verification == 'record_backed'
+            and not state.customer_refund_gross_vnd and all(key in findings and not findings[key].is_exception
+                                                           for key in state.finding_keys))
+
+
+def channel_matching(release, index, as_of):
+    """R10: each channel's full match rate over every order, and the orders the full receipt rate leaves out."""
+    findings = {f.finding_key: f for f in release.findings}
+    channels = defaultdict(lambda: dict(matched=0, total=0, excluded=[], unmatched=[]))
+    for state in sorted(release.orders, key=lambda row: row.order_id):
+        order = index.orders[state.order_id]
+        if order.get('order_time') is None or order.get('order_time').date() > as_of:
+            continue
+        row = channels[state.channel_code or 'unknown']
+        row['total'] += 1
+        if _fully_matched(state, findings):
+            row['matched'] += 1
+        else:
+            row['unmatched'].append(state.order_id)
+        reason = _excluded(order, state, order_actuals(index, state.order_id, money_evidence_usable=True))
+        if reason:
+            row['excluded'].append(dict(order_id=state.order_id, reason=reason))
+    return dict(channels)
+
+
+def rail_evidence(release, ctx, index=None):
     """Yield each baseline segment with aggregate evidence only; keep all source IDs private."""
     cohorts = {}
-    index, as_of = None, None
-    if ctx is not None:
-        mid, as_of = ctx.merchant_id, ctx.as_of_date
-        if (release.merchant_id != mid or ctx.policy.merchant_id != mid
-                or release.input_versions.get('snapshot_digest') != ctx.snapshot.snapshot_digest):
-            raise PermissionError('channel data outside merchant scope')
-        if (release.as_of != ctx.as_of.isoformat() or release.input_versions.get('policy_id') != ctx.policy.policy_id
-                or release.input_versions.get('engine_version') != ctx.engine_version):
-            raise ValueError('channel data does not match the evaluation context')
-        index = build_index(ctx.snapshot, frozenset(c.provider_code for c in ctx.policy.contracts), ctx.engine_config)
+    index = index or bound_index(release, ctx)
+    as_of = ctx.as_of_date if ctx is not None else None
+    if index is not None:
         cohorts = rail_causes(index, release, as_of)
 
     for row in release.metrics['channel_baseline']['segments']:

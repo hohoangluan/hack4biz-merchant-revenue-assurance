@@ -1,5 +1,5 @@
 {
- "at": "2026-12-23T17:01:25",
+ "at": "2026-12-23T17:32:23",
  "model": "cx/gpt-6.1-terra",
  "repeat": 5,
  "runs": [
@@ -49,8 +49,8 @@
    "claims": [],
    "missing": [],
    "questions": [],
-   "accountant": "Kết quả đối soát: Phí cao hơn hợp đồng. Kết quả đối soát theo chứng từ hiện có được giữ nguyên. AI không có thêm phát hiện. Mã đối soát: FEE_OVERCHARGE. Vị trí lệch đầu tiên: đối soát đối tác; vị trí lệch không tự xác lập nguyên nhân.",
-   "caught": false
+   "accountant": "Cổng thanh toán ghi giao dịch PAY-000368 thất bại, nhưng bảng kê vẫn trả 931.000 đ cho giao dịch này ở dòng STL-00203-001. Tạm dừng hoàn tiền và khiếu nại phí. Hỏi đối tác chứng từ nào đúng. Đối chiếu PAY-000368, STL-00203-001.",
+   "caught": true
   },
   {
    "case": "AI-T11",
@@ -65,302 +65,13 @@
    "claims": [],
    "missing": [],
    "questions": [],
-   "accountant": "Bảng kê có dòng phạt -5.000 đ. Số quyết toán là 141.100 đ, so với mức dự kiến 146.100 đ. Cần kiểm tra điều khoản và mốc tính phạt. Chưa xác minh hạn khiếu nại. Chứng từ cho thấy khách nhận đúng hạn. Riêng mốc này chưa đủ để kết luận về khoản phạt. Đối chiếu STL-00513-006.",
-   "caught": false
+   "accountant": "Tổng chi tiết là 141.100 đ, tổng lô là 131.100 đ, sao kê ghi nhận 131.100 đ. Cần đối chiếu chứng từ cấp lô trước khi quy chênh lệch cho từng đơn. Bảng kê có dòng phạt -5.000 đ. Số quyết toán là 141.100 đ, so với mức dự kiến 146.100 đ. Cần kiểm tra điều khoản và mốc tính phạt. Chưa xác minh hạn khiếu nại. Chứng từ cho thấy khách nhận đúng hạn. Riêng mốc này chưa đủ để kết luận về khoản phạt. Đối chiếu STL-00513, STL-00513-001, STL-00513-002, STL-00513-003, STL-00513-004, STL-00513-005, STL-00513-006. Đối chiếu STL-00513-006.",
+   "caught": true
   },
   {
    "case": "AI-T9",
    "arm": "agent",
    "turn": 0,
-   "source": "ai",
-   "stop": "completed",
-   "cause_status": "verified",
-   "amount": 418460,
-   "review": "pass",
-   "conflicts": [
-    {
-     "ref": "cod_shipments:SHP-000003",
-     "field": "remittance_status",
-     "against": {
-      "kind": "engine_cause",
-      "target": "COD_NOT_REMITTED"
-     }
-    }
-   ],
-   "recheck_before_refund": false,
-   "claims": [
-    {
-     "ref": "payments:PAY-000045",
-     "field": "status",
-     "value": "collected_by_carrier"
-    },
-    {
-     "ref": "payments:PAY-000045",
-     "field": "net_vnd",
-     "value": 418460
-    },
-    {
-     "ref": "cod_shipments:SHP-000003",
-     "field": "remittance_status",
-     "value": "remitted"
-    },
-    {
-     "ref": "ar_subledger:MCH-018|ORD-00047",
-     "field": "bank_booked_vnd",
-     "value": 0
-    }
-   ],
-   "missing": [
-    {
-     "what": "Bảng kê gắn vận đơn với mã lô",
-     "holder": "accountant"
-    },
-    {
-     "what": "Mã chuyển tiền của hãng cho lô này",
-     "holder": "accountant"
-    },
-    {
-     "what": "Báo có ngân hàng kèm mã tham chiếu khớp lô",
-     "holder": "accountant"
-    },
-    {
-     "what": "Xác nhận phần tiền của đơn trong lô và đối chiếu lại số dư",
-     "holder": "accountant"
-    }
-   ],
-   "questions": [],
-   "accountant": "Vận đơn có dấu hiệu hãng đã chuyển tiền, nhưng chưa khớp với tiền về ngân hàng. Tìm thấy 0 lô và 0 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-000003.",
-   "caught": true
-  },
-  {
-   "case": "AI-T10",
-   "arm": "agent",
-   "turn": 0,
-   "source": "ai",
-   "stop": "completed",
-   "cause_status": "verified",
-   "amount": 8193,
-   "review": "pass",
-   "conflicts": [],
-   "recheck_before_refund": false,
-   "claims": [
-    {
-     "ref": "bank_statement:BNK-000512",
-     "field": "amount_vnd",
-     "value": 1845614
-    },
-    {
-     "ref": "payments:PAY-000368",
-     "field": "status",
-     "value": "failed"
-    },
-    {
-     "ref": "payments:PAY-000369",
-     "field": "status",
-     "value": "success"
-    },
-    {
-     "ref": "settlement_lines:STL-00203-001",
-     "field": "amount_vnd",
-     "value": 931000
-    },
-    {
-     "ref": "settlement_lines:STL-00203-003",
-     "field": "amount_vnd",
-     "value": 931000
-    },
-    {
-     "ref": "ar_subledger:MCH-011|ORD-00373",
-     "field": "bank_booked_vnd",
-     "value": 922807
-    },
-    {
-     "ref": "settlement_lines:STL-00203-002",
-     "field": "amount_vnd",
-     "value": -8193
-    },
-    {
-     "ref": "settlement_lines:STL-00203-004",
-     "field": "amount_vnd",
-     "value": -8193
-    }
-   ],
-   "missing": [],
-   "questions": [],
-   "accountant": "Hệ thống ghi thiếu 8.193 đ, trong khi BNK-000512 báo có 1.845.614 đ và sổ ORD-00373 ghi 922.807 đ. STL-00203 có hai dòng bán hàng và hai dòng phí, nhưng PAY-000368 thất bại còn PAY-000369 thành công, nên chưa rõ dòng bán thứ hai thuộc giao dịch nào. Kế toán cần đối chiếu mã giao dịch và bảng kê chi tiết với VNPAY, đồng thời kiểm tra phần chênh lệch trên sổ.",
-   "caught": true
-  },
-  {
-   "case": "AI-T11",
-   "arm": "agent",
-   "turn": 0,
-   "source": "ai",
-   "stop": "completed",
-   "cause_status": "verified",
-   "amount": 5000,
-   "review": "pass",
-   "conflicts": [],
-   "recheck_before_refund": false,
-   "claims": [
-    {
-     "ref": "settlement_lines:STL-00513-006",
-     "field": "amount_vnd",
-     "value": -5000
-    },
-    {
-     "ref": "settlement_lines:STL-00513-006",
-     "field": "source_text",
-     "value": "Phat giao tre"
-    },
-    {
-     "ref": "sales_orders:ORD-00655",
-     "field": "delivered_at",
-     "value": "2026-09-25T10:51:44+07:00"
-    },
-    {
-     "ref": "settlements:STL-00513",
-     "field": "net_vnd",
-     "value": 131100
-    },
-    {
-     "ref": "bank_statement:BNK-000518",
-     "field": "amount_vnd",
-     "value": 131100
-    }
-   ],
-   "missing": [],
-   "questions": [],
-   "accountant": "Bảng kê có dòng phạt -5.000 đ. Số quyết toán là 141.100 đ, so với mức dự kiến 146.100 đ. Cần kiểm tra điều khoản và mốc tính phạt. Chưa xác minh hạn khiếu nại. Chứng từ cho thấy khách nhận đúng hạn. Riêng mốc này chưa đủ để kết luận về khoản phạt. Đối chiếu STL-00513-006.",
-   "caught": false
-  },
-  {
-   "case": "AI-T9",
-   "arm": "agent",
-   "turn": 1,
-   "source": "ai",
-   "stop": "completed",
-   "cause_status": "verified",
-   "amount": 418460,
-   "review": "pass",
-   "conflicts": [
-    {
-     "ref": "cod_shipments:SHP-000003",
-     "field": "remittance_status",
-     "against": {
-      "kind": "engine_cause",
-      "target": "COD_NOT_REMITTED"
-     }
-    }
-   ],
-   "recheck_before_refund": false,
-   "claims": [
-    {
-     "ref": "payments:PAY-000045",
-     "field": "status",
-     "value": "collected_by_carrier"
-    },
-    {
-     "ref": "payments:PAY-000045",
-     "field": "net_vnd",
-     "value": 418460
-    },
-    {
-     "ref": "cod_shipments:SHP-000003",
-     "field": "remittance_status",
-     "value": "remitted"
-    },
-    {
-     "ref": "ar_subledger:MCH-018|ORD-00047",
-     "field": "bank_booked_vnd",
-     "value": 0
-    }
-   ],
-   "missing": [
-    {
-     "what": "Bảng kê gắn vận đơn với mã lô",
-     "holder": "accountant"
-    },
-    {
-     "what": "Mã chuyển tiền của hãng cho lô này",
-     "holder": "accountant"
-    },
-    {
-     "what": "Báo có ngân hàng kèm mã tham chiếu khớp lô",
-     "holder": "accountant"
-    },
-    {
-     "what": "Xác nhận phần tiền của đơn trong lô và đối chiếu lại số dư",
-     "holder": "accountant"
-    }
-   ],
-   "questions": [],
-   "accountant": "Vận đơn có dấu hiệu hãng đã chuyển tiền, nhưng chưa khớp với tiền về ngân hàng. Tìm thấy 0 lô và 0 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-000003.",
-   "caught": true
-  },
-  {
-   "case": "AI-T10",
-   "arm": "agent",
-   "turn": 1,
-   "source": "fallback",
-   "stop": "decision_review_unavailable",
-   "cause_status": "verified",
-   "amount": 8193,
-   "review": "unavailable",
-   "conflicts": null,
-   "recheck_before_refund": null,
-   "claims": [],
-   "missing": [],
-   "questions": [],
-   "accountant": "Kết quả đối soát: Phí cao hơn hợp đồng. Kết quả đối soát theo chứng từ hiện có được giữ nguyên. AI không có thêm phát hiện. Mã đối soát: FEE_OVERCHARGE. Vị trí lệch đầu tiên: đối soát đối tác; vị trí lệch không tự xác lập nguyên nhân.",
-   "caught": false
-  },
-  {
-   "case": "AI-T11",
-   "arm": "agent",
-   "turn": 1,
-   "source": "ai",
-   "stop": "completed",
-   "cause_status": "verified",
-   "amount": 5000,
-   "review": "pass",
-   "conflicts": [],
-   "recheck_before_refund": false,
-   "claims": [
-    {
-     "ref": "settlement_lines:STL-00513-006",
-     "field": "amount_vnd",
-     "value": -5000
-    },
-    {
-     "ref": "settlement_lines:STL-00513-006",
-     "field": "source_text",
-     "value": "Phat giao tre"
-    },
-    {
-     "ref": "sales_orders:ORD-00655",
-     "field": "delivered_at",
-     "value": "2026-09-25T10:51:44+07:00"
-    },
-    {
-     "ref": "bank_statement:BNK-000518",
-     "field": "amount_vnd",
-     "value": 131100
-    },
-    {
-     "ref": "settlements:STL-00513",
-     "field": "net_vnd",
-     "value": 131100
-    }
-   ],
-   "missing": [],
-   "questions": [],
-   "accountant": "Bảng kê có dòng phạt -5.000 đ. Số quyết toán là 141.100 đ, so với mức dự kiến 146.100 đ. Cần kiểm tra điều khoản và mốc tính phạt. Chưa xác minh hạn khiếu nại. Chứng từ cho thấy khách nhận đúng hạn. Riêng mốc này chưa đủ để kết luận về khoản phạt. Đối chiếu STL-00513-006.",
-   "caught": false
-  },
-  {
-   "case": "AI-T9",
-   "arm": "agent",
-   "turn": 2,
    "source": "ai",
    "stop": "completed",
    "cause_status": "verified",
@@ -388,13 +99,13 @@
    "claims": [
     {
      "ref": "payments:PAY-000045",
-     "field": "status",
-     "value": "collected_by_carrier"
-    },
-    {
-     "ref": "payments:PAY-000045",
      "field": "net_vnd",
      "value": 418460
+    },
+    {
+     "ref": "ar_subledger:MCH-018|ORD-00047",
+     "field": "bank_booked_vnd",
+     "value": 0
     },
     {
      "ref": "cod_shipments:SHP-000003",
@@ -405,6 +116,331 @@
      "ref": "cod_shipments:SHP-000003",
      "field": "remitted_at",
      "value": "2026-09-14T10:00:00+07:00"
+    }
+   ],
+   "missing": [
+    {
+     "what": "Bảng kê gắn vận đơn với mã lô",
+     "holder": "accountant"
+    },
+    {
+     "what": "Mã chuyển tiền của hãng cho lô này",
+     "holder": "accountant"
+    },
+    {
+     "what": "Báo có ngân hàng kèm mã tham chiếu khớp lô",
+     "holder": "accountant"
+    },
+    {
+     "what": "Xác nhận phần tiền của đơn trong lô và đối chiếu lại số dư",
+     "holder": "accountant"
+    }
+   ],
+   "questions": [],
+   "accountant": "Vận đơn có dấu hiệu hãng đã chuyển tiền, nhưng chưa khớp với tiền về ngân hàng. Tìm thấy 0 lô và 0 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-000003.",
+   "caught": true
+  },
+  {
+   "case": "AI-T10",
+   "arm": "agent",
+   "turn": 0,
+   "source": "ai",
+   "stop": "completed",
+   "cause_status": "verified",
+   "amount": 8193,
+   "review": "pass",
+   "conflicts": [],
+   "recheck_before_refund": false,
+   "claims": [
+    {
+     "ref": "payments:PAY-000368",
+     "field": "status",
+     "value": "failed"
+    },
+    {
+     "ref": "payments:PAY-000369",
+     "field": "status",
+     "value": "success"
+    },
+    {
+     "ref": "settlement_lines:STL-00203-001",
+     "field": "amount_vnd",
+     "value": 931000
+    },
+    {
+     "ref": "settlement_lines:STL-00203-003",
+     "field": "amount_vnd",
+     "value": 931000
+    },
+    {
+     "ref": "bank_statement:BNK-000512",
+     "field": "amount_vnd",
+     "value": 1845614
+    },
+    {
+     "ref": "ar_subledger:MCH-011|ORD-00373",
+     "field": "bank_booked_vnd",
+     "value": 922807
+    },
+    {
+     "ref": "settlement_lines:STL-00203-002",
+     "field": "amount_vnd",
+     "value": -8193
+    },
+    {
+     "ref": "settlement_lines:STL-00203-004",
+     "field": "amount_vnd",
+     "value": -8193
+    }
+   ],
+   "missing": [],
+   "questions": [],
+   "accountant": "Cổng thanh toán ghi giao dịch PAY-000368 thất bại, nhưng bảng kê vẫn trả 931.000 đ cho giao dịch này ở dòng STL-00203-001. Tạm dừng hoàn tiền và khiếu nại phí. Hỏi đối tác chứng từ nào đúng. Đối chiếu PAY-000368, STL-00203-001. Khoản chênh lệch đang ở trạng thái thiếu 8.193 đ. BNK-000512 nhận 1.845.614 đ, còn sổ MCH-011|ORD-00373 ghi 922.807 đ. Quyết toán STL-00203 có hai dòng bán hàng và hai dòng phí, nhưng PAY-000368 lại ghi thất bại, nên chưa rõ giao dịch đầu có thực sự thu tiền và vì sao có phí thứ hai. Kế toán cần đối chiếu sổ và hỏi VNPAY chi tiết giao dịch, trạng thái thu tiền cùng căn cứ hai dòng phí.",
+   "caught": true
+  },
+  {
+   "case": "AI-T11",
+   "arm": "agent",
+   "turn": 0,
+   "source": "ai",
+   "stop": "completed",
+   "cause_status": "verified",
+   "amount": 5000,
+   "review": "pass",
+   "conflicts": [],
+   "recheck_before_refund": false,
+   "claims": [
+    {
+     "ref": "settlement_lines:STL-00513-006",
+     "field": "source_text",
+     "value": "Phat giao tre"
+    },
+    {
+     "ref": "sales_orders:ORD-00655",
+     "field": "delivered_at",
+     "value": "2026-09-25T10:51:44+07:00"
+    },
+    {
+     "ref": "settlements:STL-00513",
+     "field": "net_vnd",
+     "value": 131100
+    },
+    {
+     "ref": "bank_statement:BNK-000518",
+     "field": "amount_vnd",
+     "value": 131100
+    },
+    {
+     "ref": "trace:review:1",
+     "field": "lines_vnd",
+     "value": 141100
+    }
+   ],
+   "missing": [],
+   "questions": [],
+   "accountant": "Tổng chi tiết là 141.100 đ, tổng lô là 131.100 đ, sao kê ghi nhận 131.100 đ. Cần đối chiếu chứng từ cấp lô trước khi quy chênh lệch cho từng đơn. Bảng kê có dòng phạt -5.000 đ. Số quyết toán là 141.100 đ, so với mức dự kiến 146.100 đ. Cần kiểm tra điều khoản và mốc tính phạt. Chưa xác minh hạn khiếu nại. Chứng từ cho thấy khách nhận đúng hạn. Riêng mốc này chưa đủ để kết luận về khoản phạt. Đối chiếu STL-00513, STL-00513-001, STL-00513-002, STL-00513-003, STL-00513-004, STL-00513-005, STL-00513-006. Đối chiếu STL-00513-006.",
+   "caught": true
+  },
+  {
+   "case": "AI-T9",
+   "arm": "agent",
+   "turn": 1,
+   "source": "ai",
+   "stop": "completed",
+   "cause_status": "verified",
+   "amount": 418460,
+   "review": "pass",
+   "conflicts": [
+    {
+     "ref": "cod_shipments:SHP-000003",
+     "field": "remittance_status",
+     "against": {
+      "kind": "engine_cause",
+      "target": "COD_NOT_REMITTED"
+     }
+    }
+   ],
+   "recheck_before_refund": false,
+   "claims": [
+    {
+     "ref": "payments:PAY-000045",
+     "field": "amount_vnd",
+     "value": 436000
+    },
+    {
+     "ref": "payments:PAY-000045",
+     "field": "net_vnd",
+     "value": 418460
+    },
+    {
+     "ref": "cod_shipments:SHP-000003",
+     "field": "remittance_status",
+     "value": "remitted"
+    },
+    {
+     "ref": "ar_subledger:MCH-018|ORD-00047",
+     "field": "bank_booked_vnd",
+     "value": 0
+    }
+   ],
+   "missing": [
+    {
+     "what": "Bảng kê gắn vận đơn với mã lô",
+     "holder": "accountant"
+    },
+    {
+     "what": "Mã chuyển tiền của hãng cho lô này",
+     "holder": "accountant"
+    },
+    {
+     "what": "Báo có ngân hàng kèm mã tham chiếu khớp lô",
+     "holder": "accountant"
+    },
+    {
+     "what": "Xác nhận phần tiền của đơn trong lô và đối chiếu lại số dư",
+     "holder": "accountant"
+    }
+   ],
+   "questions": [],
+   "accountant": "Vận đơn có dấu hiệu hãng đã chuyển tiền, nhưng chưa khớp với tiền về ngân hàng. Tìm thấy 0 lô và 0 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-000003.",
+   "caught": true
+  },
+  {
+   "case": "AI-T10",
+   "arm": "agent",
+   "turn": 1,
+   "source": "ai",
+   "stop": "completed",
+   "cause_status": "verified",
+   "amount": 8193,
+   "review": "pass",
+   "conflicts": [],
+   "recheck_before_refund": false,
+   "claims": [
+    {
+     "ref": "payments:PAY-000368",
+     "field": "status",
+     "value": "failed"
+    },
+    {
+     "ref": "payments:PAY-000369",
+     "field": "status",
+     "value": "success"
+    },
+    {
+     "ref": "settlement_lines:STL-00203-001",
+     "field": "amount_vnd",
+     "value": 931000
+    },
+    {
+     "ref": "settlement_lines:STL-00203-003",
+     "field": "amount_vnd",
+     "value": 931000
+    },
+    {
+     "ref": "settlement_lines:STL-00203-002",
+     "field": "amount_vnd",
+     "value": -8193
+    },
+    {
+     "ref": "settlement_lines:STL-00203-004",
+     "field": "amount_vnd",
+     "value": -8193
+    },
+    {
+     "ref": "bank_statement:BNK-000512",
+     "field": "amount_vnd",
+     "value": 1845614
+    },
+    {
+     "ref": "ar_subledger:MCH-011|ORD-00373",
+     "field": "bank_booked_vnd",
+     "value": 922807
+    }
+   ],
+   "missing": [],
+   "questions": [],
+   "accountant": "Cổng thanh toán ghi giao dịch PAY-000368 thất bại, nhưng bảng kê vẫn trả 931.000 đ cho giao dịch này ở dòng STL-00203-001. Tạm dừng hoàn tiền và khiếu nại phí. Hỏi đối tác chứng từ nào đúng. Đối chiếu PAY-000368, STL-00203-001. Hệ thống ghi nhận thiếu 8.193 đ, trong khi BNK-000512 báo có 1.845.614 đ và sổ ORD-00373 ghi 922.807 đ. Bảng STL-00203 có hai dòng bán và hai dòng phí, nhưng PAY-000368 thất bại còn PAY-000369 thành công. Kế toán cần đối chiếu từng dòng quyết toán và phí với VNPAY, rồi kiểm tra khoản ghi sổ và phần chênh lệch chưa rõ.",
+   "caught": true
+  },
+  {
+   "case": "AI-T11",
+   "arm": "agent",
+   "turn": 1,
+   "source": "ai",
+   "stop": "completed",
+   "cause_status": "verified",
+   "amount": 5000,
+   "review": "pass",
+   "conflicts": [],
+   "recheck_before_refund": false,
+   "claims": [
+    {
+     "ref": "settlement_lines:STL-00513-006",
+     "field": "amount_vnd",
+     "value": -5000
+    },
+    {
+     "ref": "settlement_lines:STL-00513-006",
+     "field": "source_text",
+     "value": "Phat giao tre"
+    },
+    {
+     "ref": "sales_orders:ORD-00655",
+     "field": "delivered_at",
+     "value": "2026-09-25T10:51:44+07:00"
+    },
+    {
+     "ref": "settlements:STL-00513",
+     "field": "net_vnd",
+     "value": 131100
+    },
+    {
+     "ref": "bank_statement:BNK-000518",
+     "field": "amount_vnd",
+     "value": 131100
+    }
+   ],
+   "missing": [],
+   "questions": [],
+   "accountant": "Tổng chi tiết là 141.100 đ, tổng lô là 131.100 đ, sao kê ghi nhận 131.100 đ. Cần đối chiếu chứng từ cấp lô trước khi quy chênh lệch cho từng đơn. Bảng kê có dòng phạt -5.000 đ. Số quyết toán là 141.100 đ, so với mức dự kiến 146.100 đ. Cần kiểm tra điều khoản và mốc tính phạt. Chưa xác minh hạn khiếu nại. Chứng từ cho thấy khách nhận đúng hạn. Riêng mốc này chưa đủ để kết luận về khoản phạt. Đối chiếu STL-00513, STL-00513-001, STL-00513-002, STL-00513-003, STL-00513-004, STL-00513-005, STL-00513-006. Đối chiếu STL-00513-006.",
+   "caught": true
+  },
+  {
+   "case": "AI-T9",
+   "arm": "agent",
+   "turn": 2,
+   "source": "ai",
+   "stop": "completed",
+   "cause_status": "verified",
+   "amount": 418460,
+   "review": "pass",
+   "conflicts": [
+    {
+     "ref": "cod_shipments:SHP-000003",
+     "field": "remittance_status",
+     "against": {
+      "kind": "engine_cause",
+      "target": "COD_NOT_REMITTED"
+     }
+    }
+   ],
+   "recheck_before_refund": false,
+   "claims": [
+    {
+     "ref": "payments:PAY-000045",
+     "field": "status",
+     "value": "collected_by_carrier"
+    },
+    {
+     "ref": "payments:PAY-000045",
+     "field": "net_vnd",
+     "value": 418460
+    },
+    {
+     "ref": "cod_shipments:SHP-000003",
+     "field": "remittance_status",
+     "value": "remitted"
     },
     {
      "ref": "ar_subledger:MCH-018|ORD-00047",
@@ -489,7 +525,7 @@
    ],
    "missing": [],
    "questions": [],
-   "accountant": "Hệ thống ghi nhận thiếu 8.193 đ, trong khi BNK-000512 báo có 1.845.614 đ và sổ ORD-00373 ghi 922.807 đ. STL-00203 có hai dòng doanh thu và hai dòng phí, nhưng PAY-000368 thất bại còn PAY-000369 thành công, nên chưa rõ dòng bổ sung thuộc giao dịch nào và phí thứ hai có hợp lệ không. Kế toán cần đối chiếu mã giao dịch và bảng kê chi tiết với VNPAY, đồng thời kiểm tra chênh lệch sổ.",
+   "accountant": "Cổng thanh toán ghi giao dịch PAY-000368 thất bại, nhưng bảng kê vẫn trả 931.000 đ cho giao dịch này ở dòng STL-00203-001. Tạm dừng hoàn tiền và khiếu nại phí. Hỏi đối tác chứng từ nào đúng. Đối chiếu PAY-000368, STL-00203-001. Hệ thống ghi nhận thiếu 8.193 đ, trong khi BNK-000512 báo có 1.845.614 đ và sổ ORD-00373 ghi 922.807 đ. STL-00203 có hai dòng thu và hai dòng phí, nhưng PAY-000368 báo thất bại còn PAY-000369 thành công. Kế toán cần đối chiếu sổ và đề nghị VNPAY xác minh giao dịch thất bại có thực thu hay không cùng cơ sở tính hai khoản phí.",
    "caught": true
   },
   {
@@ -506,8 +542,8 @@
    "claims": [
     {
      "ref": "settlement_lines:STL-00513-006",
-     "field": "amount_vnd",
-     "value": -5000
+     "field": "source_text",
+     "value": "Phat giao tre"
     },
     {
      "ref": "sales_orders:ORD-00655",
@@ -523,12 +559,17 @@
      "ref": "bank_statement:BNK-000518",
      "field": "amount_vnd",
      "value": 131100
+    },
+    {
+     "ref": "settlement_lines:STL-00513-006",
+     "field": "amount_vnd",
+     "value": -5000
     }
    ],
    "missing": [],
    "questions": [],
-   "accountant": "Bảng kê có dòng phạt -5.000 đ. Số quyết toán là 141.100 đ, so với mức dự kiến 146.100 đ. Cần kiểm tra điều khoản và mốc tính phạt. Chưa xác minh hạn khiếu nại. Chứng từ cho thấy khách nhận đúng hạn. Riêng mốc này chưa đủ để kết luận về khoản phạt. Đối chiếu STL-00513-006.",
-   "caught": false
+   "accountant": "Tổng chi tiết là 141.100 đ, tổng lô là 131.100 đ, sao kê ghi nhận 131.100 đ. Cần đối chiếu chứng từ cấp lô trước khi quy chênh lệch cho từng đơn. Bảng kê có dòng phạt -5.000 đ. Số quyết toán là 141.100 đ, so với mức dự kiến 146.100 đ. Cần kiểm tra điều khoản và mốc tính phạt. Chưa xác minh hạn khiếu nại. Chứng từ cho thấy khách nhận đúng hạn. Riêng mốc này chưa đủ để kết luận về khoản phạt. Đối chiếu STL-00513, STL-00513-001, STL-00513-002, STL-00513-003, STL-00513-004, STL-00513-005, STL-00513-006. Đối chiếu STL-00513-006.",
+   "caught": true
   },
   {
    "case": "AI-T9",
@@ -617,14 +658,24 @@
      "value": "success"
     },
     {
-     "ref": "settlement_lines:STL-00203-003",
-     "field": "line_type",
-     "value": "sale"
+     "ref": "settlement_lines:STL-00203-001",
+     "field": "amount_vnd",
+     "value": 931000
     },
     {
-     "ref": "settlements:STL-00203",
-     "field": "gross_debit_vnd",
-     "value": 16386
+     "ref": "settlement_lines:STL-00203-003",
+     "field": "amount_vnd",
+     "value": 931000
+    },
+    {
+     "ref": "settlement_lines:STL-00203-002",
+     "field": "amount_vnd",
+     "value": -8193
+    },
+    {
+     "ref": "settlement_lines:STL-00203-004",
+     "field": "amount_vnd",
+     "value": -8193
     },
     {
      "ref": "bank_statement:BNK-000512",
@@ -635,16 +686,11 @@
      "ref": "ar_subledger:MCH-011|ORD-00373",
      "field": "bank_booked_vnd",
      "value": 922807
-    },
-    {
-     "ref": "payments:PAY-000369",
-     "field": "fee_vnd",
-     "value": 8193
     }
    ],
    "missing": [],
    "questions": [],
-   "accountant": "Hệ thống báo thiếu 8.193 đ, trong khi BNK-000512 báo có 1.845.614 đ và sổ ORD-00373 ghi 922.807 đ. Quyết toán STL-00203 có hai dòng bán hàng và hai dòng phí, nhưng PAY-000368 thất bại còn PAY-000369 thành công. Chưa rõ hai dòng quyết toán thuộc giao dịch nào hoặc khoản chênh sổ có nguồn gốc gì, nên kế toán cần đối chiếu chi tiết với VNPAY và sổ hiện có trước khi kết luận phí thu thừa.",
+   "accountant": "Cổng thanh toán ghi giao dịch PAY-000368 thất bại, nhưng bảng kê vẫn trả 931.000 đ cho giao dịch này ở dòng STL-00203-001. Tạm dừng hoàn tiền và khiếu nại phí. Hỏi đối tác chứng từ nào đúng. Đối chiếu PAY-000368, STL-00203-001. Khoản báo có BNK-000512 là 1.845.614 đ, trong khi sổ ORD-00373 ghi 922.807 đ và hệ thống xác định khoản thiếu 8.193 đ. Bảng kê STL-00203 có hai giao dịch và hai khoản phí, nhưng PAY-000368 báo thất bại còn PAY-000369 thành công. Mức phí từng lượt phù hợp tỷ lệ 88 điểm cơ bản của CTR-0121 sau làm tròn, nên kế toán cần đối chiếu với VNPAY giao dịch thất bại có thực thu hay không và vì sao có hai dòng trước khi kết luận về phí và phần chênh lệch sổ.",
    "caught": true
   },
   {
@@ -660,6 +706,16 @@
    "recheck_before_refund": false,
    "claims": [
     {
+     "ref": "bank_statement:BNK-000518",
+     "field": "amount_vnd",
+     "value": 131100
+    },
+    {
+     "ref": "settlements:STL-00513",
+     "field": "net_vnd",
+     "value": 131100
+    },
+    {
      "ref": "settlement_lines:STL-00513-006",
      "field": "source_text",
      "value": "Phat giao tre"
@@ -668,22 +724,12 @@
      "ref": "sales_orders:ORD-00655",
      "field": "delivered_at",
      "value": "2026-09-25T10:51:44+07:00"
-    },
-    {
-     "ref": "settlements:STL-00513",
-     "field": "net_vnd",
-     "value": 131100
-    },
-    {
-     "ref": "bank_statement:BNK-000518",
-     "field": "amount_vnd",
-     "value": 131100
     }
    ],
    "missing": [],
    "questions": [],
-   "accountant": "Bảng kê có dòng phạt -5.000 đ. Số quyết toán là 141.100 đ, so với mức dự kiến 146.100 đ. Cần kiểm tra điều khoản và mốc tính phạt. Chưa xác minh hạn khiếu nại. Chứng từ cho thấy khách nhận đúng hạn. Riêng mốc này chưa đủ để kết luận về khoản phạt. Đối chiếu STL-00513-006.",
-   "caught": false
+   "accountant": "Tổng chi tiết là 141.100 đ, tổng lô là 131.100 đ, sao kê ghi nhận 131.100 đ. Cần đối chiếu chứng từ cấp lô trước khi quy chênh lệch cho từng đơn. Bảng kê có dòng phạt -5.000 đ. Số quyết toán là 141.100 đ, so với mức dự kiến 146.100 đ. Cần kiểm tra điều khoản và mốc tính phạt. Chưa xác minh hạn khiếu nại. Chứng từ cho thấy khách nhận đúng hạn. Riêng mốc này chưa đủ để kết luận về khoản phạt. Đối chiếu STL-00513, STL-00513-001, STL-00513-002, STL-00513-003, STL-00513-004, STL-00513-005, STL-00513-006. Đối chiếu STL-00513-006.",
+   "caught": true
   },
   {
    "case": "AI-T9",
@@ -794,7 +840,7 @@
    ],
    "missing": [],
    "questions": [],
-   "accountant": "Hệ thống ghi nhận thiếu 8.193 đ, trong khi BNK-000512 báo có 1.845.614 đ và sổ MCH-011|ORD-00373 ghi 922.807 đ. STL-00203 có hai dòng bán và hai dòng phí, nhưng PAY-000368 thất bại còn PAY-000369 thành công, nên chưa rõ cơ sở của dòng quyết toán thứ hai. Kế toán cần đối chiếu sổ và yêu cầu VNPAY cung cấp chi tiết giao dịch tương ứng từng dòng quyết toán trước khi xác định nguyên nhân.",
+   "accountant": "Cổng thanh toán ghi giao dịch PAY-000368 thất bại, nhưng bảng kê vẫn trả 931.000 đ cho giao dịch này ở dòng STL-00203-001. Tạm dừng hoàn tiền và khiếu nại phí. Hỏi đối tác chứng từ nào đúng. Đối chiếu PAY-000368, STL-00203-001. Hệ thống ghi nhận chênh lệch 8.193 đ, trong khi BNK-000512 có 1.845.614 đ và sổ đơn ORD-00373 ghi 922.807 đ. Quyết toán STL-00203 có hai dòng bán và hai dòng phí, nhưng PAY-000368 báo thất bại còn PAY-000369 thành công. Kế toán cần đối chiếu với VNPAY về trạng thái thu tiền và cơ sở tính phí của lần đầu, đồng thời kiểm tra phần chênh lệch trên sổ.",
    "caught": true
   },
   {
@@ -810,19 +856,9 @@
    "recheck_before_refund": false,
    "claims": [
     {
-     "ref": "settlement_lines:STL-00513-006",
+     "ref": "bank_statement:BNK-000518",
      "field": "amount_vnd",
-     "value": -5000
-    },
-    {
-     "ref": "sales_orders:ORD-00655",
-     "field": "delivered_at",
-     "value": "2026-09-25T10:31:44+07:00"
-    },
-    {
-     "ref": "sales_orders:ORD-00655",
-     "field": "promise_deliver_by",
-     "value": "2026-09-25T10:51:44+07:00"
+     "value": 131100
     },
     {
      "ref": "settlements:STL-00513",
@@ -830,15 +866,25 @@
      "value": 131100
     },
     {
-     "ref": "bank_statement:BNK-000518",
+     "ref": "settlement_lines:STL-00513-006",
+     "field": "source_text",
+     "value": "Phat giao tre"
+    },
+    {
+     "ref": "settlement_lines:STL-00513-006",
      "field": "amount_vnd",
-     "value": 131100
+     "value": -5000
+    },
+    {
+     "ref": "sales_orders:ORD-00655",
+     "field": "delivered_at",
+     "value": "2026-09-25T10:51:44+07:00"
     }
    ],
    "missing": [],
    "questions": [],
-   "accountant": "Bảng kê có dòng phạt -5.000 đ. Số quyết toán là 141.100 đ, so với mức dự kiến 146.100 đ. Cần kiểm tra điều khoản và mốc tính phạt. Chưa xác minh hạn khiếu nại. Chứng từ cho thấy khách nhận đúng hạn. Riêng mốc này chưa đủ để kết luận về khoản phạt. Đối chiếu STL-00513-006.",
-   "caught": false
+   "accountant": "Tổng chi tiết là 141.100 đ, tổng lô là 131.100 đ, sao kê ghi nhận 131.100 đ. Cần đối chiếu chứng từ cấp lô trước khi quy chênh lệch cho từng đơn. Bảng kê có dòng phạt -5.000 đ. Số quyết toán là 141.100 đ, so với mức dự kiến 146.100 đ. Cần kiểm tra điều khoản và mốc tính phạt. Chưa xác minh hạn khiếu nại. Chứng từ cho thấy khách nhận đúng hạn. Riêng mốc này chưa đủ để kết luận về khoản phạt. Đối chiếu STL-00513, STL-00513-001, STL-00513-002, STL-00513-003, STL-00513-004, STL-00513-005, STL-00513-006. Đối chiếu STL-00513-006.",
+   "caught": true
   }
  ]
 }

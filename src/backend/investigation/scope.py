@@ -194,10 +194,39 @@ class CaseScope(ReleasedCase):
             elif finding.code in {'ENG_BATCH_HEADER_GAP', 'ENG_BATCH_BANK_GAP', 'ENG_PAYOUT_REVERSAL'}:
                 facts.append(dict(kind='batch', source_refs=refs, **{key: details[key] for key in (
                     'stage', 'lines_vnd', 'header_vnd', 'bank_vnd')}))
+        facts = self._statement_conflicts() + facts
         human = self.review_binding.get('human_review', {})
         if human.get('status') in ('disputed', 'reported_remittance'):
             facts.append(dict(kind='human_objection', source_refs=[], signal=human['status'],
                               disposition_version=human['version']))
+        return facts
+
+    def _statement_conflicts(self) -> list[dict]:
+        """Two partner documents of this case contradict each other, while the case itself is about something else.
+
+        A batch gap is its own case at batch level. An order paid in that batch must still show it, because no amount
+        of the order can be settled from a statement that does not add up.
+        """
+        facts = []
+        own = {f.details.get('settlement_id') for f in self.findings if f.code in {
+            'ENG_BATCH_HEADER_GAP', 'ENG_BATCH_BANK_GAP', 'ENG_PAYOUT_REVERSAL'}}
+        lines = [row for _, row in sorted(self.records.items()) if row.collection == 'settlement_lines']
+        for sid in sorted({row.get('settlement_id') for row in lines if row.get('settlement_id')} - own):
+            if sid not in self._index.unbalanced_settlements or f'settlements:{sid}' not in self.records:
+                continue
+            total, header, bank = self._index.settlement_amounts(sid)
+            if total != header:
+                facts.append(dict(kind='batch', source_refs=[f'settlements:{sid}', *(
+                    f'settlement_lines:{row.key}' for row in lines if row.get('settlement_id') == sid)],
+                    stage='detail_minus_header', lines_vnd=total, header_vnd=header, bank_vnd=bank))
+        for ref, payment in sorted(self.records.items()):
+            if payment.collection == 'payments' and payment.get('status') == 'failed' and payment.get('provider_txn_id'):
+                paid = [f'settlement_lines:{row.key}' for row in lines if row.get('line_type') == 'sale'
+                        and row.get('provider_txn_id') == payment.get('provider_txn_id')
+                        and row.get('provider_code') == payment.get('provider_code')]
+                if paid:
+                    facts.append(dict(kind='failed_but_paid', source_refs=[ref, *paid],
+                                      amount_vnd=payment.get('amount_vnd')))
         return facts
 
     def decision_gaps(self) -> list[dict]:

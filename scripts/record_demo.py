@@ -42,14 +42,13 @@ VOICE = "vi-VN-HoaiMyNeural"
 ELEVEN_VOICE, ELEVEN_MODEL = "6adFm46eyy74snVn6YrT", "eleven_v3"
 ORGANIC, DENIM = "MCH-018", "MCH-011"
 CASES = [(ORGANIC, "ORD-00047"), (DENIM, "ORD-00373"), (ORGANIC, "ORD-02186"), (DENIM, "ORD-00655")]
-# Published incidents rebuilt twice with the same money: before and after the record that settled them. See I1 and I4 in
-# datasets/incident-cases.
+# Published incidents I1 and I4 of datasets/incident-cases. I1 is shown before and after the record that settled it.
 SHORT, NETTED = ("MCH-410", "ORD-70001"), ("MCH-411", "ORD-70003")
-TWINS, KEPT = ("MCH-440", "ORD-70019"), ("MCH-441", "ORD-70022")
+KEPT = ("MCH-441", "ORD-70022")
 # Written by the team, with answers in datasets/hard-cases/answers.csv.
 TAUGHT, LATER = ("MCH-805", "ORD-70109"), ("MCH-805", "ORD-70111")
 EXPECTED = {SHORT: set(), NETTED: {("BNK-700002", "PAY-700003"), ("BNK-700002", "RFD-700005")},
-            TWINS: set(), KEPT: {("BNK-700008", "PAY-700022")}, TAUGHT: set(), LATER: {("BNK-700063", "PAY-700111")}}
+            KEPT: {("BNK-700008", "PAY-700022")}, TAUGHT: set(), LATER: {("BNK-700063", "PAY-700111")}}
 VOICES = Path(tempfile.gettempdir()) / "finora-voices"  # Speech is kept between runs.
 LIMIT = 295  # BTC asks for three to five minutes.
 
@@ -68,6 +67,9 @@ p{{font-size:27px;line-height:1.5;margin:8px 0;color:#3d3f3b}}.memo{{font:700 27
 .key .eyebrow{{color:#0c0c0d;background:#c5f536;border-radius:99px;padding:8px 22px;align-self:flex-start;position:relative}}.key h1{{position:relative}}.key h1 em{{font-style:normal;color:#c5f536}}.key #card p{{color:#d6d6db;position:relative}}
 .key article{{background:#1d1b2e;position:relative}}.key article b{{color:#cfc9ff}}.key .scene p{{color:#fff!important}}.key .scene .bad{{background:#3a1f2b}}.key .scene .bad b{{color:#ff9d8f}}.key .scene .good{{background:#c5f536}}.key .scene .good b,.key .scene .good p{{color:#0c0c0d!important}}
 .pills{{display:flex;gap:20px;position:relative;margin-top:14px}}.pills span{{background:#c5f536;color:#0c0c0d;font-weight:700;font-size:34px;border-radius:18px;padding:16px 30px}}
+.sums{{display:grid;grid-template-columns:1fr auto;gap:0 60px;width:1060px;margin-top:6px}}.sums>*{{font-size:34px;line-height:1.75;color:#d6d6db;border-bottom:1px solid #34323f}}.sums b{{text-align:right;color:#fff}}.sums .hit{{color:#c5f536;border:0;font-size:42px;font-weight:700}}
+.pair{{grid-template-columns:1fr 1fr}}.key .pair p{{color:#fff!important;font-size:30px;line-height:1.45}}.pair p strong{{font-size:46px;color:#c5f536;letter-spacing:-.02em}}
+iframe{{transform-origin:0 0;transition:transform .9s cubic-bezier(.3,.1,.2,1)}}body{{overflow:hidden}}
 .four{{grid-template-columns:repeat(4,1fr)}}.key .four p{{color:#fff!important;font-size:25px;line-height:1.4}}.score{{grid-template-columns:repeat(3,1fr)}}.score b{{font-size:58px;letter-spacing:-.03em;color:#c5f536!important;margin-bottom:4px}}
 .key footer{{border-top:6px solid #c5f536}}.key #tag{{background:#5b4fc9;color:#fff;border-radius:14px;padding:12px 18px;text-align:center}}
 footer{{height:{FOOT}px;position:fixed;bottom:0;width:100%;background:#141211;color:#fff;display:flex;align-items:center;gap:34px;padding:0 48px}}
@@ -282,14 +284,16 @@ class Director:
     def scenario(self, eyebrow, title, order, wrong, task):
         """Before each case: what the order is, what is wrong with it and what has to be found out."""
         self.card(eyebrow, title, f'<div class="grid scene"><article><b>Đơn này</b><p>{order}</p></article>'
-                  f'<article class=bad><b>Lỗi ở đâu</b><p>{wrong}</p></article><article class=good><b>Cần làm gì</b><p>{task}</p></article></div>')
+                  f'<article class=bad><b>Chuyện gì xảy ra</b><p>{wrong}</p></article><article class=good><b>Câu hỏi</b><p>{task}</p></article></div>')
 
     def card(self, eyebrow, title, body):
+        self.wide()
         self.page.locator("#card").evaluate("(el, content)=>{el.innerHTML=content;el.hidden=false}",
                                             f'<div class="eyebrow">{eyebrow}</div><h1>{title}</h1>{body}')
 
     def go(self, account, where, ready):
         assert self.page.request.post(self.web + "/api/session", data={"account_id": account}).ok
+        self.wide()
         self.app.goto("about:blank")
         for attempt in range(3):  # A copy of the product can load blank once when the machine is busy.
             self.app.goto(f"{self.web}/?{where}")
@@ -314,6 +318,18 @@ class Director:
         self.app.locator(selector).first.evaluate(
             """(el,[block,colour])=>{const line='4px solid '+colour;el.scrollIntoView({behavior:'smooth',block});
             el.animate([{outline:line,outlineOffset:'5px'},{outline:line,outlineOffset:'5px',offset:.85},{outline:'4px solid transparent'}],3200)}""", [block, self.outline])
+
+    def zoom(self, selector, most=1.9):
+        """Bring the evidence close enough to read. The product page itself is not changed."""
+        box = self.app.locator(selector).first.evaluate("""el=>{el.scrollIntoView({block:'center'});
+            const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}""")
+        self.page.evaluate("""([x,y,w,h,most])=>{const f=document.querySelector('iframe'),W=f.clientWidth,H=f.clientHeight;
+            const s=Math.max(1,Math.min(most,.92*W/w,.9*H/h)),seen=Math.min(w,.92*W/s);
+            const at=(mid,size)=>Math.min(0,Math.max(size-size*s,size/2-mid*s));
+            f.style.transform=`translate(${at(x+seen/2,W)}px,${at(y+h/2,H)}px) scale(${s})`}""", [*box, most])
+
+    def wide(self):
+        self.page.evaluate("()=>{document.querySelector('iframe').style.transform=''}")
 
     def submit(self):
         self.click("dialog[open] button[type=submit], dialog[open] .primary")
@@ -349,49 +365,54 @@ def film(d: Director, desk: Desk, hard: Desk, sources: list[str]) -> None:
     d.card("VPBank Hack4Biz · Mùa 1 · Vòng 2 · Chủ đề 2", "Finora<br>Ai còn nợ ai, và chứng từ nào chứng minh?",
            f"<p>Dữ liệu mô phỏng của Ban tổ chức, chốt 02/12/2026.</p><p>Mã nguồn trong phim: <b>{code}</b></p>")
     d.shot("Finora", "Trợ lý đối soát doanh thu cho cửa hàng đa kênh",
-           "Tiền chưa về chưa chắc đã mất. Sao kê khớp cũng chưa chắc đã xong. "
-           "Finora chỉ ra ai còn nợ ai, bao nhiêu, và chứng từ nào chứng minh.")
+           "Khách đã trả tiền, sao cửa hàng chưa nhận được? Ai đang giữ tiền, và đã đến lúc đòi chưa? Finora "
+           "trả lời, kèm chứng từ.")
 
     d.go("ACC-MAI", f"shop={ORGANIC}#workspace", ".rv-row")
-    d.shot("MCH-018 · Kế toán Mai", "Tiền của khách trước, rồi đến hạn, rồi đến số tiền",
-           "Đây là Mai, kế toán cửa hàng Organic Góc Bếp. Finora đã đối chiếu mọi nguồn và xếp sẵn việc cần làm trước.")
+    d.shot("MCH-018 · Kế toán Mai", "Thứ tự ưu tiên: tiền của khách, rồi hạn xử lý, rồi số tiền",
+           "Mai là kế toán một cửa hàng bán trên nhiều kênh. Finora đã đối chiếu sẵn và xếp việc cần làm "
+           "trước. Ta xem bốn tình huống của đề bài.")
 
     d.scenario("Tình huống 1 / 4 · Tiền có rủi ro", "Khách trả rồi.<br>Hãng chưa chuyển tiền.", "ORD-00047. J&T giao hàng và thu hộ 436.000 đ.",
-               "Hết ân hạn 15/09 mà tiền chưa về cửa hàng.", "Tính đúng số phải nhận, rồi hỏi hãng.")
+               "Hạn chót 15/09 đã qua mà tiền chưa về cửa hàng.", "Đòi ai? Đòi bao nhiêu?")
     d.shot("Kịch bản 1", "ORD-00047 · J&T thu hộ 436.000 đ · Quá hạn chưa chuyển",
-           "Tình huống một. J&T đã thu của khách 436.000 đồng, nhưng quá hạn mà cửa hàng chưa nhận được tiền.")
+           "Một. Khách đã trả J&T 436.000 đồng. Quá hạn rồi mà cửa hàng chưa nhận được đồng nào.")
     d.case(*CASES[0])
-    d.shot("Tiền có rủi ro", "436.000 − 17.540 = 418.460 đ · Quy tắc tính tiền, AI đọc chứng từ",
-           "Trừ phí, cửa hàng phải nhận 418.460 đồng. Quy tắc tính số tiền và hạn. "
-           "AI đọc chứng từ, soạn đề nghị, và một mô hình khác kiểm lại lời văn.",
-           (0.15, lambda: d.mark('main :text("Phải nhận sau phí")')), (0.6, lambda: d.click('[data-cmd="section"]:text("Chứng từ")')))
+    d.shot("Tiền có rủi ro", "Quy tắc tính tiền: 436.000 − 17.540 = 418.460 đ · AI đọc chứng từ, soạn đề nghị",
+           "Trừ phí, J&T còn phải trả 418.460 đồng. Con số này do quy tắc tính, không phải AI. AI đọc chứng từ "
+           "và soạn thư hỏi hãng. Một AI thứ hai kiểm lại thư.",
+           (0.05, lambda: d.zoom('main :text("Phải nhận sau phí")', 1.5)), (0.55, d.wide),
+           (0.68, lambda: d.click('[data-cmd="section"]:text("Chứng từ")')))
     d.click('[data-cmd="section"]:text("Hồ sơ")')
     d.click('[data-cmd="disposition"]:visible')
     d.shot("Tiền có rủi ro", "Con người xác nhận nguyên nhân, sau đó mới được ký",
-           "Mai xác nhận nguyên nhân rồi mới ký. Dưới một triệu đồng và không sửa sổ thì một chữ ký là đủ. "
-           "Bước gửi đi trong phim là mô phỏng.",
+           "Mai xem chứng từ, xác nhận rồi mới ký. Chưa ai ký thì không có gì được gửi. Bước gửi trong phim là "
+           "mô phỏng.",
            (0.35, d.submit), (0.6, lambda: d.click(foot)))
     d.submit()
     assert desk.case(*CASES[0])["approvals"]
 
-    d.scenario("Tình huống 2 / 4 · Chưa mất, đừng đòi", "Cũng chưa có tiền.<br>Nhưng chưa tới hạn.", "ORD-02186. 120.990 đ tiền thu hộ đang về.",
-               "Không có lỗi. Đòi lúc này là đòi sai.", "Tính đúng ngày hẹn rồi kiểm lại.")
-    d.shot("Kịch bản 2", "ORD-02186 · 120.990 đ đang về · Không có lỗi",
-           "Tình huống hai. Đơn này cũng chưa có tiền, nhưng tiền vẫn trong hạn. Không được đòi.")
+    d.scenario("Tình huống 2 / 4 · Tiền chưa về", "Cũng chưa có tiền.<br>Có nên đòi?", "ORD-02186. 120.990 đ tiền thu hộ.",
+               "Khách đặt tối 21/11. Đến 02/12 tiền vẫn chưa về.", "Tiền bị giữ, hay chưa tới hạn?")
+    d.shot("Kịch bản 2", "ORD-02186 · 120.990 đ chưa về cửa hàng",
+           "Hai. Khách đặt hàng từ ngày 21 tháng 11, tiền cũng chưa về. Có nên đòi luôn không?")
     d.case(*CASES[2])
-    d.shot("Chưa mất, đừng đòi", "ORD-02186 · Kiểm lại 04/12",
-           "Khách đặt tối thứ bảy nên tính từ thứ hai. Cộng bảy ngày làm việc và một ngày ân hạn, "
-           "Finora hẹn kiểm lại ngày bốn tháng mười hai.",
-           (0.3, lambda: d.mark('main :text("Kiểm lại 04/12/2026")')))
+    d.shot("Chưa mất, đừng đòi", "Đặt thứ Bảy 21/11 → tính từ thứ Hai 23/11 → hạn 02/12 → chậm thêm 1 ngày → kiểm lại 04/12",
+           "Chưa. Đơn đặt tối thứ Bảy nên hạn tính từ thứ Hai. Cộng bảy ngày làm việc và một ngày được trễ. "
+           "Finora hẹn Mai kiểm lại ngày bốn tháng mười hai.",
+           (0.1, lambda: d.zoom('main :text("Kiểm lại 04/12/2026")', 1.6)), (0.3, lambda: d.mark('main :text("Kiểm lại 04/12/2026")')))
 
-    d.scenario("Tình huống 3 / 4 · Tiền của khách", "Sao kê khớp từng đồng.<br>Vẫn sai.", "ORD-00373 của Denim Dust. 931.000 đ.",
-               "Khách bị thu hai lần, cách nhau 3 phút.", "Hoàn đủ cho khách, có hai người duyệt.")
-    d.shot("Kịch bản 3", "ORD-00373 · Thu hai lần cách nhau 3 phút",
-           "Tình huống ba, cửa hàng Denim Dust. Sao kê khớp từng đồng, nhưng khách đã bị thu hai lần cách nhau ba phút.")
+    d.scenario("Tình huống 3 / 4 · Tiền của khách", "Sao kê khớp từng đồng.<br>Vẫn sai.", "ORD-00373 của Denim Dust. Một đơn, 931.000 đ.",
+               "Khách mua một lần nhưng bị thu hai lần, cách nhau 3 phút.", "Sao kê khớp thì làm sao phát hiện?")
+    d.shot("Kịch bản 3", "ORD-00373 · 1 đơn hàng · 2 lần thu",
+           "Ba. Vẫn là Mai, ở cửa hàng Denim Dust. Sao kê khớp từng đồng mà vẫn sai: khách mua một đơn nhưng "
+           "bị thu hai lần.")
     d.case(*CASES[1])
-    d.shot("Tiền của khách", "Phải hoàn 931.000 đ, không trừ phí",
-           "Finora thấy hai giao dịch cho cùng một đơn. Cửa hàng phải hoàn đủ 931.000 đồng, không trừ phí.",
-           (0.15, lambda: d.mark('main :text("Giao dịch thanh toán")', "start")))
+    d.shot("Tiền của khách", "1 đơn hàng · Thu lúc 11:12 và 11:15 · Phải hoàn đủ 931.000 đ, không trừ phí",
+           "Chỉ nhìn sao kê thì không thấy lỗi. Finora đối chiếu theo từng đơn nên thấy lần thu thừa. Phải "
+           "hoàn khách đủ 931.000 đồng.",
+           (0.05, lambda: d.zoom('main :text("TXN-000362")', 1.6)),
+           (0.4, lambda: d.mark('main :text("14/09/2026 11:15:56")')), (0.94, d.wide))
     d.click('[data-cmd="disposition"]:visible')
     d.submit()
     d.click('main :text("Đã xác minh chưa yêu cầu hoàn")')
@@ -399,47 +420,64 @@ def film(d: Director, desk: Desk, hard: Desk, sources: list[str]) -> None:
     d.click(foot)
     d.app.locator("dialog[open] [name=transaction]").select_option(index=1)
     d.app.locator("dialog[open] [name=verification]").fill("TS-20261202")
-    d.shot("Tiền của khách", "Kiểm lệnh hoàn đang chờ · Mai ký bước 1",
-           "Trước khi ký, Mai kiểm xem có lệnh hoàn nào đang chờ không. Hoàn tiền phải sửa sổ, nên cần người thứ hai.")
+    d.shot("Tiền của khách", "Đã xác minh chưa có lệnh hoàn · Mai ký bước 1",
+           "Mai kiểm lại: chưa có lệnh hoàn nào, nên sẽ không hoàn hai lần. Hoàn tiền cần thêm người thứ hai "
+           "duyệt.")
     d.submit()
     assert len(desk.case(*CASES[1])["approvals"]) == 1
     d.go("ACC-LEHA", f"shop={DENIM}#owner-approvals", '[data-ow="approve"]')
     d.shot("Tiền của khách", "Lê Hà, chủ doanh nghiệp, duyệt bước 2 · Tiền không tự chuyển",
-           "Lê Hà, chủ doanh nghiệp, xem lại chứng từ rồi mới duyệt. Finora ghi biên nhận, không tự chuyển tiền. "
-           "Hồ sơ còn mở đến khi có chứng từ hoàn.",
-           (0.62, lambda: d.click('main [data-ow="approve"]')))
+           "Người đó là chủ cửa hàng Lê Hà. Finora không tự chuyển tiền. Hồ sơ vẫn mở đến khi có chứng từ "
+           "hoàn.",
+           (0.55, lambda: d.click('main [data-ow="approve"]')))
     d.submit()
     assert len(desk.case(*CASES[1])["approvals"]) == 2
 
     d.scenario("Tình huống 4 / 4 · Đội tự chọn", "Sàn phạt giao trễ.<br>Khách lại nhận sớm.", "ORD-00655 bán qua Shopee.",
-               "Bị trừ 15.000 đ tiền phạt, trong khi khách nhận sớm 20 phút.", "Xin căn cứ, chưa đòi tiền.")
+               "Bị trừ 15.000 đ tiền phạt, trong khi khách nhận sớm 20 phút.", "Sàn phạt sai? Có nên đòi lại?")
     d.shot("Kịch bản 4", "ORD-00655 · Bị trừ 15.000 đ vì giao trễ",
-           "Tình huống bốn. Shopee trừ 15.000 đồng vì giao trễ, trong khi khách nhận hàng sớm hai mươi phút.")
+           "Bốn. Shopee phạt 15.000 đồng vì giao trễ, trong khi khách nhận hàng sớm hai mươi phút. Sàn phạt "
+           "sai?")
     d.case(*CASES[3])
-    d.shot("Đội tự chọn", "ORD-00655 · Yêu cầu trả 0 đ, chỉ xin căn cứ",
-           "Còn thiếu giờ bàn giao cho hãng, nên Finora chỉ xin căn cứ, chưa đòi tiền.",
-           (0.2, lambda: d.mark('main :text("Yêu cầu thanh toán")')))
+    ruled_here = " · Câu ở đây do quy tắc viết" if CASES[3][1] in desk.template else ""
+    d.shot("Đội tự chọn", "Chưa đòi 15.000 đ · Chỉ hỏi Shopee căn cứ phạt" + ruled_here,
+           "Chưa chắc. Có thể cửa hàng bàn giao trễ, mà giờ bàn giao thì chưa có chứng từ. Nên Finora chỉ hỏi "
+           "căn cứ phạt, chưa đòi tiền.",
+           (0.08, lambda: d.zoom('main :text("Chưa có giờ bàn giao")', 1.5)), (0.3, lambda: d.mark('main :text("Chưa có giờ bàn giao")')),
+           (0.72, d.wide), (0.8, lambda: d.mark('main :text("Yêu cầu thanh toán")')))
+
+    d.go("ACC-LEHA", f"shop={DENIM}#owner", 'main :text("Tiền bán đã về")')
+    d.shot("MCH-011 · Chủ doanh nghiệp", "28 ngày · Đã về 16.239.675 đ · Chưa đến ngày 3.614.346 đ · Thiếu 1.838.585 đ · Phải hoàn khách 1.854.000 đ",
+           "Đó là từng đơn. Còn đây là cả cửa hàng, trên màn hình của chủ: tiền đã về, tiền chưa đến ngày, "
+           "tiền thiếu và tiền phải hoàn khách.")
+    d.go("ACC-LEHA", f"shop={DENIM}#owner-prevention/WEB/plan", ".oc-match")
+    d.app.locator(".oc-match summary").first.click()
+    d.shot("MCH-011 · Kênh Website", "Nhận đủ tiền 22/26 đơn đủ điều kiện · Đơn không tính có ghi lý do · Giữ kênh, hỏi J&T 1.723.585 đ quá hạn",
+           "Riêng website, 22 trong 26 đơn đã nhận đủ tiền. Đơn nào không tính đều ghi rõ lý do. Finora khuyên "
+           "giữ kênh, và hỏi J&T 1.723.585 đồng quá hạn.",
+           (0.08, lambda: d.zoom(".oc-match", 1.5)), (0.68, d.wide), (0.74, lambda: d.mark('main :text("1.723.585")')))
+    d.go("ACC-LEHA", f"shop={DENIM}#owner-prevention/WEB/fees", 'main :text("Ví MoMo đang tốn")')
+    d.shot("MCH-011 · So với VPBank", "Phí ví MoMo: 86.085 đ trên 5.739.000 đ, khoảng 1,50% · VPBank EcomPay chưa có báo giá",
+           "Ví MoMo ở đây tốn khoảng một phẩy năm phần trăm phí. Dịch vụ VPBank gần nhất là EcomPay. Chưa có "
+           "báo giá nên Finora chưa khuyên đổi.",
+           (0.05, lambda: d.zoom('main :text("Ví MoMo đang tốn")', 1.5)))
+    d.go("ACC-LEHA", f"shop={ORGANIC}#owner-prevention/WEB/plan", 'main :text("OnePay")')
+    d.shot("MCH-018 · Kênh bán", "Bảng kê OnePay thiếu phí giao hàng ở 2/8 đơn · Thiếu 70.000 đ",
+           "Ở cửa hàng của Mai, bảng kê OnePay thiếu phí giao hàng ở hai trong tám đơn. Finora khuyên yêu cầu "
+           "OnePay tách riêng khoản này trước khi chốt.",
+           (0.12, lambda: d.mark('main :text("OnePay")', "start")))
+    d.go("ACC-LEHA", f"shop={ORGANIC}#owner-prevention/WEB/fees", 'main :text("VPBank")')
+    d.shot("MCH-018 · So với VPBank", "Phí thẻ OnePay hiện tại: 44.717 đ trên 2.152.000 đ · VPBank EcomPay chưa có báo giá",
+           "Khi nào nên đổi sang VPBank? Khi tổng phí thấp hơn hiện nay và tiền không về chậm hơn.",
+           (0.3, lambda: d.mark('main :text("VPBank")')))
+    d.go("ACC-LEHA", f"shop={ORGANIC}#owner-consent", '[data-ow="permission"]')
+    d.shot("Quyền dữ liệu", "Mỗi mục đích cần một lần đồng ý riêng, thu hồi được",
+           "Chủ cửa hàng có thể cho phép dùng doanh thu đã xác minh để xem nhu cầu vốn, hoặc gợi ý dịch vụ "
+           "ngân hàng. Mỗi mục đích đồng ý riêng, và rút lại được.")
 
     hard_cases(d, hard, sources)
 
     d.stage(WEB)
-    d.go("ACC-LEHA", f"shop={DENIM}#owner", 'main :text("Tiền bán đã về")')
-    d.shot("MCH-011 · Chủ doanh nghiệp", "28 ngày · Đã về 16.239.675 đ · Phải hoàn khách 1.854.000 đ",
-           "Chủ doanh nghiệp có màn riêng. Tiền đã về và tiền phải hoàn khách được tách rõ, không tính lẫn vào nhau.")
-    d.go("ACC-LEHA", f"shop={DENIM}#owner-prevention", 'main :text("MoMo")')
-    d.shot("MCH-011 · Kênh bán", "Giữ kênh · Hỏi J&T 1.723.585 đ quá hạn · Mức EcomPay cần vượt: 86.085 đ trên 5.739.000 đ qua MoMo",
-           "Khuyến nghị kênh do quy tắc tính. Denim Dust nên giữ kênh, và hỏi J&T khoản 1.723.585 đồng quá hạn.")
-    d.go("ACC-LEHA", f"shop={ORGANIC}#owner-prevention/WEB/plan", 'main :text("OnePay")')
-    d.shot("MCH-018 · Kênh bán", "OnePay bỏ sót phí giao hàng ở 2/8 đơn · Thiếu 70.000 đ",
-           "Với Góc Bếp, OnePay bỏ sót phí giao hàng ở hai trong tám đơn. Nên sửa quy trình đối soát trước khi nghĩ đến đổi nhà cung cấp.")
-    d.go("ACC-LEHA", f"shop={ORGANIC}#owner-prevention/WEB/fees", 'main :text("VPBank")')
-    d.shot("MCH-018 · So với VPBank", "Mức EcomPay cần vượt: 44.717 đ trên 2.152.000 đ thẻ OnePay · Chưa có báo giá",
-           "VPBank EcomPay được đặt cạnh để so. Chưa có báo giá thì Finora nêu mức phí cần vượt, không tự nói bên nào rẻ hơn.",
-           (0.3, lambda: d.mark('main :text("VPBank")')))
-    d.go("ACC-LEHA", f"shop={ORGANIC}#owner-consent", '[data-ow="permission"]')
-    d.shot("Quyền dữ liệu", "Mỗi mục đích cần một lần đồng ý riêng, thu hồi được",
-           "Doanh thu đã xác minh chỉ được dùng khi chủ cửa hàng đồng ý.")
-
     answered = sources.count("ai")
     ruled = f" {', '.join(sorted(desk.template))} hiện câu theo quy tắc." if desk.template else ""
     d.card("Finora · Đội Mây Trắng Qua Đồi", "Khớp tiền chưa chắc đã đúng.<br>Thiếu căn cứ thì để ngỏ.",
@@ -447,8 +485,8 @@ def film(d: Director, desk: Desk, hard: Desk, sources: list[str]) -> None:
            f"hình tạo. Phần chờ được cắt.{ruled}</p></article><article><b>Mô phỏng</b><p>Bàn giao và biên nhận. Không có tiền "
            "nào được chuyển.</p></article><article><b>Thử lại</b><p>README, mục Testing: bốn tình huống, hai cửa hàng, "
            "sáu sự cố.</p></article></div>")
-    d.shot("Finora", "README → Testing để tự chạy lại từng ca",
-           "Finora không đoán. Thiếu chứng từ thì chỉ đúng bên cần hỏi. Mai chỉ một lần thì nhớ. Và người quyết định vẫn là Mai.")
+    d.shot("Finora", "Mã nguồn kèm bài nộp · README, mục Testing: tự chạy lại từng ca",
+           "Finora chỉ ra tiền đang ở đâu, nói rõ điều chưa chắc, và để con người quyết định.")
 
 
 def measured() -> dict:
@@ -473,60 +511,57 @@ def hard_cases(d: Director, desk: Desk, sources: list[str]) -> None:
     tag = "Điểm khác biệt"
     d.stage(WEB_INCIDENT)
     d.card("★ Điểm khác biệt của Finora", "Investigation Agent<br><em>hiểu cửa hàng của bạn</em>",
-           "<div class=pills><span>Học nhanh</span><span>Hợp từng cửa hàng</span><span>Chính xác, không đoán</span></div>")
-    d.shot(tag, "Investigation Agent điều tra khoản tiền mà đối soát thường không giải được",
-           "Và đây là điểm khác biệt của Finora: Investigation Agent. "
-           "Nó điều tra những khoản tiền mà đối soát thông thường không giải được.")
-
-    d.card("★ Cách Agent làm việc", "Mỗi cách ghép<br>là một <em>giả thuyết</em>",
-           "<div class='grid four'><article><b>1 · Thử</b><p>Đối soát lại cả cửa hàng trên bản sao</p></article><article><b>2 · Hỏi</b>"
-           "<p>Không khép hoặc còn hòa thì tìm thêm chứng từ</p></article><article><b>3 · Nhớ</b><p>Điều kế toán đã dạy và xác nhận</p></article>"
+           "<div class='grid four'><article><b>1 · Thử</b><p>Từng cách giải thích, trên bản sao của sổ</p></article><article><b>2 · Hỏi</b>"
+           "<p>Chưa rõ thì nói cần xin chứng từ nào</p></article><article><b>3 · Nhớ</b><p>Điều kế toán đã dạy và xác nhận</p></article>"
            "<article><b>4 · Kiểm</b><p>Quy tắc và một mô hình khác, rồi mới đến Mai</p></article></div>")
-    d.shot(tag + "<br>Bốn bước", "Thử trên bản sao, hỏi thêm, nhớ lời Mai, kiểm hai lớp",
-           "Mỗi cách ghép là một giả thuyết, được đối soát lại trên bản sao. Chưa rõ thì Agent tìm thêm chứng từ. "
-           "Điều Mai dạy thì nhớ. Kết quả qua hai lớp kiểm rồi mới đến Mai.")
+    d.shot(tag, "Investigation Agent · AI điều tra vì sao tiền chưa khớp",
+           "Giờ là phần khác biệt nhất của Finora: những ca nhìn số tiền không thể biết. AI thử từng cách giải "
+           "thích, hỏi chứng từ còn thiếu và nhớ điều kế toán dạy.")
 
-    d.scenario("Sự cố có thật 1 · Diễn đàn QuickBooks, 2023", "Tiền thẻ về<br>nhỏ hơn mọi đơn.", "Hai đơn thẻ, mỗi đơn 1.650.000 đ.",
-               "Chỉ 1.020.960 đ về. Không khớp đơn nào.", "Tìm phần chênh lệch nằm ở đâu.")
-    d.shot("Kịch bản · Sự cố 1", "Hai đơn 1.650.000 đ · Tiền về 1.020.960 đ · Dữ liệu mô phỏng",
-           "Sự cố có thật, từ một kế toán trên diễn đàn QuickBooks. Tiền thẻ về nhỏ hơn mọi đơn bán, nên không khớp được đơn nào.")
+    d.card("Sự cố có thật 1 · Diễn đàn QuickBooks, 2023 · Dựng lại bằng số mô phỏng", "Tiền thẻ về<br>nhỏ hơn mọi đơn.",
+           "<div class=sums><span>Khách trả bằng thẻ</span><b>1.650.000 đ</b><span>Trừ phí thẻ của OnePay</span><b>− 29.040 đ</b>"
+           "<span>Đáng lẽ phải về</span><b>1.620.960 đ</b><span>Ngân hàng chỉ nhận</span><b>1.020.960 đ</b>"
+           "<span class=hit>Thiếu, chưa ai giải thích</span><b class=hit>600.000 đ</b></div>")
+    d.shot("Kịch bản · Sự cố 1", "1.650.000 − 29.040 phí − 1.020.960 đã về = thiếu 600.000 đ",
+           "Một kế toán kể chuyện này trên diễn đàn QuickBooks. Nhóm dựng lại bằng số mô phỏng. Trừ phí rồi, "
+           "tiền về vẫn thiếu 600.000 đồng. Tiền đi đâu?")
     d.case(*SHORT)
     d.click(proof)
     d.app.locator(".ac-ask").first.wait_for()
-    d.shot(tag + "<br>Thiếu thì để ngỏ", "Còn thiếu đúng 600.000 đ · Xin OnePay bảng kê của khoản này",
-           "Khi thiếu chứng từ, Agent không ghép bừa. Finora chỉ ra còn thiếu đúng 600.000 đồng, và cần xin OnePay bảng kê nào.",
-           (0.2, lambda: d.mark(".ac-ask")))
+    d.shot(tag + "<br>Bản 1: thiếu chứng từ", "Bản 1: Thiếu chứng từ · Chưa chọn đơn · Cần xin OnePay bảng kê khoản này",
+           "Cửa hàng có hai đơn cùng số tiền, đơn nào cũng có thể khớp. Thiếu chứng từ nên AI không đoán, mà "
+           "chỉ rõ cần xin OnePay bảng kê nào.",
+           (0.08, lambda: d.zoom(".ac-ask")), (0.3, lambda: d.mark(".ac-ask")))
     d.case(*NETTED)
     d.click(proof)
     d.app.locator(".ac-match").first.wait_for()
-    d.shot(tag + "<br>Thêm chứng từ thì giải", "Cùng số tiền · Trả cho đơn 4101, trừ hoàn tiền của đơn 4103",
-           "Cùng số tiền đó, thêm chứng từ hoàn 600.000 đồng của một khách khác. "
-           "Agent giải được: trả cho một đơn, trừ tiền hoàn của đơn kia, có trích nguyên văn.",
-           (0.3, lambda: d.mark(".ac-match")))
+    d.shot(tag + "<br>Bản 2: thêm chứng từ", "Bản 2: Có thêm chứng từ · OnePay trả đơn 4101, trừ 600.000 đ tiền hoàn của đơn 4103",
+           "Có thêm chứng từ thì rõ: OnePay trả tiền đơn này, nhưng trừ luôn 600.000 đồng hoàn cho khách của "
+           "đơn kia. AI chỉ đúng đơn, kèm câu gốc để Mai kiểm.",
+           (0.05, lambda: d.zoom(".ac-match")), (0.35, lambda: d.mark(".ac-match")))
 
-    d.scenario("Sự cố có thật 2 · Báo Thanh Niên, 09/2026", "Khách đã trả tiền mặt.<br>Hệ thống ghi chưa giao.", "Hai đơn thu hộ, mỗi đơn 400.000 đ.",
-               "Hãng chỉ chuyển bù tiền của một đơn, không nói đơn nào.", "Tìm đúng đơn, không đoán.")
-    d.shot("Kịch bản · Sự cố 2", "Hai đơn bằng tiền · Một khoản 383.000 đ chuyển bù · Dữ liệu mô phỏng",
-           "Sự cố thứ hai, theo báo Thanh Niên: khách đã trả tiền mặt, nhưng hệ thống vẫn ghi chưa giao. "
-           "Hãng chuyển bù một khoản, mà hai đơn lại bằng tiền nhau.")
-    d.case(*TWINS)
-    d.click(proof)
-    d.app.locator(".ac-settle ol").first.wait_for()
-    d.shot(tag + "<br>Thử từng giả thuyết", "2 cách ghép, đối soát lại cả cửa hàng, cả 2 cùng khép sổ",
-           "Finora đặt từng cách ghép vào một bản sao, rồi đối soát lại cả cửa hàng. Cả hai cách đều khép sổ, nên Agent để ngỏ.",
-           (0.2, lambda: d.mark(".ac-settle ol")))
+    d.card("Sự cố có thật 2 · Báo Thanh Niên, 09/2026 · Dựng lại bằng số mô phỏng", "Hai đơn giống hệt.<br>Tiền chỉ đủ một đơn.",
+           "<div class='grid pair'><article><b>Đơn A</b><p>400.000 − 17.000 cước<br><strong>= 383.000 đ</strong></p></article>"
+           "<article><b>Đơn B</b><p>400.000 − 17.000 cước<br><strong>= 383.000 đ</strong></p></article></div>"
+           "<p>Hãng chuyển bù 383.000 đ. Không ghi là của đơn nào.</p>")
+    d.shot("Kịch bản · Sự cố 2", "Khách trả tiền mặt, hệ thống ghi chưa giao · Hãng chuyển bù 383.000 đ",
+           "Chuyện thứ hai, từ báo Thanh Niên. Hãng chuyển bù 383.000 đồng, nhưng có hai đơn cùng số tiền này. "
+           "Tiền của đơn nào?")
     d.case(*KEPT)
     d.click(proof)
     d.app.locator(".ac-match").first.wait_for()
-    d.shot(tag + "<br>Đọc lời ghi", "Phiếu ghi lời khách và trả lời của hãng · Chờ Mai xác nhận",
-           "Có thêm phiếu ghi lời khách và trả lời của hãng, Agent chỉ ra đúng đơn. Mai xem câu trích rồi mới xác nhận.",
-           (0.3, lambda: d.mark(".ac-match")))
+    d.shot(tag + "<br>Đọc lời, không chỉ đọc số", "Hãng: “bưu tá đã thu tiền, sẽ nộp chậm” · Tiền về: “bưu tá nộp chậm”",
+           "Số tiền giống nhau, nên AI đọc lời trong chứng từ. Một khách khiếu nại, hãng trả lời: bưu tá đã "
+           "thu tiền, sẽ nộp chậm. Khoản tiền về cũng ghi: bưu tá nộp chậm. AI đề xuất đơn của khách đó, để "
+           "Mai quyết định.",
+           (0.05, lambda: d.zoom(".ac-match")), (0.45, lambda: d.mark(".ac-match")))
 
     d.stage(WEB_HARD)
-    d.scenario("Thói quen riêng của cửa hàng", "Khách ghi “hộp quà”.<br>Máy không hiểu.", "Hai đơn cùng 275.000 đ, chỉ ghi gói GB01 hoặc GB02.",
-               "Lời chuyển khoản không có mã đơn nào.", "Học từ kế toán, một lần.")
-    d.shot("Kịch bản · Học từ Mai", "Khách ghi “tien hop qua” · Đơn chỉ ghi gói GB01, GB02",
-           "Còn đây là thói quen riêng của một cửa hàng. Khách ghi hộp quà, còn đơn chỉ ghi mã gói. Chỉ người trong shop mới hiểu.")
+    d.scenario("Thói quen riêng của cửa hàng", "Khách ghi “hộp quà”.<br>Máy không hiểu.", "Hai đơn cùng 275.000 đ, một ghi gói GB01, một ghi gói GB02.",
+               "Khách chuyển khoản chỉ ghi “tien hop qua”.", "Làm sao AI biết được?")
+    d.shot("Kịch bản · Học từ Mai", "“Hộp quà” là gói GB01 hay GB02?",
+           "Có chuyện chỉ người trong cửa hàng mới biết. Khách ghi hộp quà, còn đơn chỉ có mã gói. Hộp quà là "
+           "mã nào?")
     d.case(*TAUGHT)
     d.click(proof)
     d.page.wait_for_timeout(700)
@@ -535,7 +570,7 @@ def hard_cases(d: Director, desk: Desk, sources: list[str]) -> None:
     form.locator('input[value="bank_statement:BNK-700062"]').check()
     note = form.locator("[name=note]")
     d.shot(tag + "<br>Học nhanh", "Mai giải thích một lần, bằng lời của mình",
-           "Agent để ngỏ. Mai giải thích đúng một lần: hộp quà là gói GB02, còn GB01 là túi vải.",
+           "Mai giải thích một lần, bằng lời của mình: hộp quà là GB02, còn GB01 là túi vải.",
            (0.05, lambda: note.press_sequentially(
                "khách ghi hộp quà tức là gói GB02, GB01 là túi vải thôi", delay=30)))
     keep = d.app.locator("dialog.ac-dialog").filter(has_text="Ghi nhớ này đúng chưa?")
@@ -551,8 +586,9 @@ def hard_cases(d: Director, desk: Desk, sources: list[str]) -> None:
     keep.wait_for(timeout=1000)
     if not keep.locator("p", has_text="Đã thử lại").count():
         raise RuntimeError("The lesson was not tried on its own case. Film again.")
-    d.shot(tag + "<br>Thử lại rồi mới nhớ", "Giấu đáp án · Giải lại đúng đơn đó · Ra cùng kết quả",
-           "Agent viết lại thành ghi nhớ, rồi giải lại đơn này khi không thấy đáp án. Ra cùng kết quả, và Mai xác nhận, mới được nhớ.",
+    d.shot(tag + "<br>Thử lại rồi mới nhớ", "Tự làm lại đơn này mà không nhìn đáp án · Đúng thì Mai mới cho nhớ",
+           "AI không chép lại đáp án. Nó làm lại đơn cũ từ đầu, không được xem đáp án. Làm đúng và Mai đồng ý "
+           "thì mới nhớ.",
            (0.1, lambda: d.mark("dialog[open] .ac-sign-step")))
     keep.locator("[type=submit]").click()
     keep.wait_for(state="hidden")
@@ -560,16 +596,20 @@ def hard_cases(d: Director, desk: Desk, sources: list[str]) -> None:
     d.case(*LATER)
     d.click(proof)
     d.app.locator(".ac-match").first.wait_for()
-    d.shot(tag + "<br>Hợp từng cửa hàng", "ORD-70111 · Dùng điều Mai đã xác nhận · Vẫn chờ Mai duyệt",
-           "Ba tuần sau, khách lại ghi hộp quà. Lần này Agent tự chỉ ra đúng đơn.",
-           (0.2, lambda: d.mark(".ac-match")))
-    d.card("★ Đo với AI thật · Dữ liệu mô phỏng từ sáu sự cố đã công bố", f"Cùng số tiền, thêm một chứng từ.<br><em>{m['turns']} lượt chạy, kết quả như nhau.</em>",
-           f"<div class='grid score'><article><b>{m['before']}/6</b><p>thiếu chứng từ: để ngỏ và hỏi đúng bên</p></article>"
-           f"<article><b>{m['after']}/6</b><p>đủ chứng từ: kết luận đúng</p></article>"
-           f"<article><b>{m['untaught']} → {m['taught']}/{m['later']}</b><p>đơn cùng thói quen, trước và sau một lần Mai giải thích</p></article></div>")
-    d.shot(tag, f"Ghép sai: {m['wrong']} · Bộ này dùng để hoàn thiện Finora, chưa phải phép thử mù",
-           f"Nhóm dựng lại sáu sự cố đã công bố, mỗi sự cố hai lần. Thiếu chứng từ, Agent để ngỏ đúng {m['before']} trên sáu. "
-           f"Đủ chứng từ, kết luận đúng {m['after']} trên sáu. {m['turns']} lượt chạy đều như nhau, không ghép sai lần nào.")
+    d.shot(tag + "<br>Ba tuần sau", "Đơn khác, khách khác, 315.000 đ · Tự nhận ra gói GB02 · Vẫn chờ Mai duyệt",
+           "Ba tuần sau, khách khác, đơn khác, cũng ghi hộp quà. Không cần dạy lại, AI tự nhận ra. Mai chỉ còn "
+           "kiểm và duyệt.",
+           (0.05, lambda: d.zoom(".ac-match")), (0.35, lambda: d.mark(".ac-match")))
+    d.card(f"★ Đo với AI thật · Dữ liệu mô phỏng · {m['turns']} lượt chạy, kết quả như nhau", "Thiếu thì để ngỏ.<br><em>Đủ thì kết luận đúng.</em>",
+           f"<div class='grid pair'><article><b>Điều tra · 6 sự cố dựng lại</b><p><strong>{m['before']}/6</strong> thiếu chứng từ: không đoán<br>"
+           f"<strong>{m['after']}/6</strong> đủ chứng từ: đúng ({m['after'] - 1} do AI, 1 do quy tắc)</p></article>"
+           f"<article><b>Học · {m['later']} đơn khác, cùng một thói quen</b><p><strong>{m['untaught']}/{m['later']}</strong> trước khi Mai giải thích<br>"
+           f"<strong>{m['taught']}/{m['later']}</strong> sau một lần giải thích</p></article></div>")
+    assert (m['before'], m['after'], m['turns'], m['wrong'], m['taught'], m['later']) == (6, 6, 5, 0, 12, 12)  # The narration says so in words.
+    d.shot(tag, f"Chọn sai đơn: {m['wrong']} · Nhóm đã dùng bộ này để hoàn thiện Finora, chưa thử trên bộ hoàn toàn mới",
+           "Có phải may mắn không? Nhóm dựng lại sáu sự cố và chạy năm lượt. Thiếu chứng từ, không lần nào "
+           "đoán bừa. Đủ chứng từ, cả sáu đều đúng. Dạy một lần, mười hai đơn khác đều đúng. Nhưng đây là bộ "
+           "nhóm đã dùng để hoàn thiện Finora, chưa phải bộ hoàn toàn mới.")
 
 
 # --- editing -----------------------------------------------------------------------------------------------
@@ -703,7 +743,7 @@ def main():
                 sources += desk.answered(mid, order)
             if options.keep:
                 copy_database(database, options.keep)
-            for case in (SHORT, NETTED, TWINS, KEPT):
+            for case in (SHORT, NETTED, KEPT):
                 sources += incident.investigated(case)
             sources += hard.investigated(TAUGHT)
             browser = playwright.chromium.launch(channel="msedge")

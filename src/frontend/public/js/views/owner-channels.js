@@ -7,7 +7,7 @@ import { overview, analysisCard, financialEvidence, issueKey, scope } from './ow
 import { improvements, opportunities, costComparison } from './owner-improvement.js';
 import { segmentName } from './owner-impact.js';
 import { badge, card, date, decisions, empty, esc, head, icon, rate } from './owner-ui.js';
-import { timingSummary } from './owner-timing.js';
+import { matchingSummary, timingSummary } from './owner-timing.js';
 import { comparableProduct, observedRails, quoteForm, railEvidence } from './owner-comparison.js';
 
 export function trialPlan(item, label, shop, metrics, choice) {
@@ -206,5 +206,5 @@ export function prevention(metrics, recs, key, shopName, view = 'overview', requ
     ${recs.reminders.map(row => `<div><p>${esc(row.statement)}</p><small class="wm-help">Đã xác nhận bởi ${esc(row.confirmed_by)}${row.valid_to ? ' · Đến ' + date(row.valid_to.slice(0, 10)) : ''}</small></div>`).join('')}
     <p class="wm-help">Ghi nhớ để bạn tham khảo. Chọn mục tiêu trong Ưu tiên của cửa hàng để thay đổi đề xuất.</p>
   </details>` : '';
-  return heading + reminders + `<div class="ow-split oc-view"><div class="ow-stack" id="oc-plan">${plan}</div></div>`;
+  return heading + reminders + `<div class="ow-split oc-view"><div class="ow-stack" id="oc-plan">${matchingSummary(metric)}${plan}</div></div>`;
 }

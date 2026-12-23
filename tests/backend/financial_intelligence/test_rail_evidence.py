@@ -141,3 +141,29 @@ def test_unknown_evidence_or_wrong_cut_is_never_treated_as_zero(bindings):
         rail(release, bindings['MCH-011'][1])
     with pytest.raises(ValueError):
         rail(release, replace(ctx, as_of=AS_OF - timedelta(days=1)))
+
+
+def test_both_match_rates_and_the_excluded_orders_agree_with_the_brd(bindings):
+    """AC-H1.1: 22/26 orders paid in full, 20/28 fully matched, and why two orders are left out."""
+    def web(mid):
+        return next(row['matching'] for row in channel_summary(*bindings[mid])['channels'] if row['channel'] == 'WEB')
+    denim, organic = web('MCH-011'), web('MCH-018')
+    assert denim['received'] == dict(numerator=22, denominator=26)
+    assert (denim['matched'], denim['total']) == (20, 28)
+    assert denim['excluded'] == [dict(order_id='ORD-00373', reason='charged_twice'),
+                                 dict(order_id='ORD-00481', reason='partial_payment')]
+    assert {'ORD-01255', 'ORD-01666'} <= set(denim['unmatched'])   # paid in full, the books still differ
+    assert (organic['received']['numerator'], organic['received']['denominator']) == (23, 30)
+    assert (organic['matched'], organic['total']) == (22, 32)
+    for release, ctx in bindings.values():
+        for row in channel_summary(release, ctx)['channels']:
+            part = row['matching']
+            assert part['received']['denominator'] + len(part['excluded']) == part['total'] == row['order_count']
+            assert part['matched'] + len(part['unmatched']) == part['total']
+    assert all('matching' not in row for row in channel_summary(bindings['MCH-011'][0])['channels'])
+
+
+def test_an_order_with_an_unread_finding_is_not_fully_matched(bindings):
+    release, ctx = bindings['MCH-011']
+    [row] = [r for r in channel_summary(replace(release, findings=[]), ctx)['channels'] if r['channel'] == 'WEB']
+    assert row['matching']['matched'] == 20

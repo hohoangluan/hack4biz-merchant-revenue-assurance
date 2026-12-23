@@ -1,4 +1,4 @@
-import { esc, money } from './owner-ui.js';
+import { esc, icon, money } from './owner-ui.js';
 
 const percent = new Intl.NumberFormat('vi-VN', { style: 'percent', maximumFractionDigits: 1 });
 const integer = new Intl.NumberFormat('vi-VN');
@@ -36,5 +36,31 @@ export function timingSummary(rows) {
       ${shared ? '' : `<small class="oc-definition">${esc(basis[i])}</small>`}
     </a>`).join('')}
     <p>${shared ? esc(basis[0]) + ' ' : ''}Tuổi khoản thiếu tính theo ngày làm việc sau ân hạn, loại trừ tiền đang về.</p>
+  </section>`;
+}
+
+const share = new Intl.NumberFormat('vi-VN', { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const reasons = { cash:'Thu tiền mặt', cancelled:'Đơn đã hủy', partial_payment:'Khách mới trả một phần',
+  no_valid_payment:'Chưa có giao dịch thu thành công', charged_twice:'Khách bị thu trùng', refund:'Có tiền hoàn cho khách',
+  no_amount_due:'Chưa có số tiền phải nhận' };
+const orderLink = id => `<button type="button" class="ow-link" data-ow="order" data-order="${esc(id)}">${esc(id)}</button>`;
+const ratio = (part, total) => total ? `${integer.format(part)}/${integer.format(total)} · ${share.format(part / total)}` : 'Chưa tính được';
+
+// Two rates over two different sets of orders. Never show one under the other's name.
+export function matchingSummary(row) {
+  const { matched, total, received, excluded, unmatched } = row.matching ?? {};
+  if (![matched, total, received?.numerator, received?.denominator].every(valid) || matched > total ||
+      received.numerator > received.denominator || !Array.isArray(excluded) || !Array.isArray(unmatched) ||
+      received.denominator + excluded.length !== total || matched + unmatched.length !== total) return '';
+  return `<section class="ow-card oc-match" aria-label="Tỷ lệ nhận đủ và khớp đủ">
+    <h2>Tỷ lệ đối soát · ${integer.format(total)} đơn</h2>
+    <dl class="oc-sample">
+      <dt>Nhận đủ tiền, trên đơn đủ điều kiện</dt><dd>${ratio(received.numerator, received.denominator)}</dd>
+      <dt>Khớp đủ tiền, sổ và nghĩa vụ với khách, trên mọi đơn</dt><dd>${ratio(matched, total)}</dd>
+    </dl>
+    ${excluded.length ? `<details class="oc-more"><summary>${excluded.length} đơn không tính vào tỷ lệ nhận đủ ${icon('chevron')}</summary>
+      <dl class="oc-sample">${excluded.map(item => `<dt>${orderLink(item.order_id)}</dt><dd>${esc(reasons[item.reason] || 'Chưa rõ lý do')}</dd>`).join('')}</dl></details>` : ''}
+    ${unmatched.length ? `<details class="oc-more"><summary>${unmatched.length} đơn chưa khớp đủ, gồm cả đơn đang chờ tiền ${icon('chevron')}</summary>
+      <p>${unmatched.map(orderLink).join(' ')}</p></details>` : ''}
   </section>`;
 }

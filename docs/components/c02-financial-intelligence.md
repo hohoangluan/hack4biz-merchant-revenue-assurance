@@ -42,7 +42,7 @@ Requirements: [BR-01](../brd/brd.md#br-01), [BR-02](../brd/brd.md#br-02), [BR-03
 | R05 (books) | Check the receivables subledger against the general ledger (`BK-GL-01`). If the subledger is correct but the entry has the wrong amount or account, open an `ENG_BOOKS_MISMATCH` case for a book correction. Do not claim more money (AC-K1.2). Skip the check if the subledger was updated after the last entry. |
 | R05 | The amount still due to the customer = the excess amount collected − completed refunds, calculated separately for each charge. A pending refund instruction does not reduce this obligation. If a refund instruction is still pending or the evidence conflicts, the new proposed refund amount is 0. |
 | R06 | 22 codes from `reference/root_causes.csv` and `ENG_*` codes for missing sources or cases that cannot yet be explained. Certainty levels: `verified`, `suspected`, `unknown`. |
-| R10 | Match rate, effective fee, P50 and P90 payment speed, on-time performance, and ageing of open amounts in bands of 0–5, 6–20 and over 20 business days after the grace period. Payment speed is measured from the starting date after adjustment under R03. |
+| R10 | Full receipt rate, full match rate with the orders left out of the receipt rate (`rail_evidence.py: channel_matching`), effective fee, P50 and P90 payment speed, on-time performance, and ageing of open amounts in bands of 0–5, 6–20 and over 20 business days after the grace period. Payment speed is measured from the starting date after adjustment under R03. |
 
 **Examples that can be checked by hand** (observed in the organisers' data):
 
@@ -75,6 +75,7 @@ Requirements: [BR-01](../brd/brd.md#br-01), [BR-02](../brd/brd.md#br-02), [BR-03
 
 ## Change history
 
+- 23 Dec 2026: Added `matching` to each channel of the owner summary: the full match rate over all orders, the full receipt rate, and the excluded and unmatched orders. It is computed when the summary is read. The release data contract is unchanged.
 - 23 Dec 2026: Added the `assumed` parameter for C03 trial reconciliation. The release data contract is unchanged.
 - 22 Dec 2026: Corrected the R05 description to match `customer_balance.py`. A pending refund instruction blocks a new proposal but does not reduce the amount still due to the customer. The data contract is unchanged.
 - 22 Dec 2026, engine `c02-core-0.5.0`: added DX-TRF-03. Opens a case when a delivered order is still awaiting a bank transfer and there is a nearby unallocated bank credit. If only one credit matches the amount but it names someone else, the engine does not match it automatically.

@@ -178,7 +178,7 @@ Evidence: [six reconstructed incidents](../../../datasets/incident-cases/README.
 
 ### 2. What if AI gets it wrong?
 
-> AI cannot change the amounts. Its statements must pass a rules check, then a separate model scores the risk. The accountant must still confirm the cause. These checks are not perfect: in an earlier test, they caught 11 out of 12 deliberately planted false statements. With the current prompt, Finora surfaced two of the three kinds of contradiction between sources and missed the third in all five runs. That is why a human must sign off.
+> AI cannot change the amounts. Its statements must pass a rules check, then a separate model scores the risk. The accountant must still confirm the cause. These checks are not perfect: in an earlier test, they caught 11 out of 12 deliberately planted false statements. Our own test with contradictory sources also found a gap in the rules, which we fixed on 23 Dec. That is why a human must sign off.
 
 Evidence: [evaluation.md](../evaluation.md), sections "When two sources disagree" and "Earlier measurements"; [system overview](../../finora-system-overview.md), section 12.
 

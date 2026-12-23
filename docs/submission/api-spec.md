@@ -402,7 +402,7 @@ Code: [channel_review.py](../../src/backend/api/routes/channel_review.py), [stra
 | Operation | Inputs, outputs and errors |
 |---|---|
 | `GET M/orders` | **READ.** Filters: `q`, `state`, `channel`, `cause`; pagination: `page`, `size` up to 200; `view=ledger`; `sort` is `expected`, `received` or `books`. Returns `total`, `pages`, `rows[]`. |
-| `GET M/channels` | **READ.** Metrics by channel, data coverage and non-sales bank credits. `?view=owner` returns a summary. |
+| `GET M/channels` | **READ.** Metrics by channel, data coverage and non-sales bank credits. `?view=owner` returns a summary, including `matching` for each channel: `received` (full receipt rate), `matched`/`total` (full match rate), `excluded[]` (`order_id`, `reason`) and `unmatched[]`. |
 | `GET M/recommendations` | **READ.** `recommendations[]` and `suggestions[]`. `?view=owner` returns `items[]` with `decision`, `rationale`, `metrics`, `scenarios`, `options`, `questions`, plus `version`. |
 | `POST M/recommendations/suggest` | ACC sends a suggestion (`action: "send"`, `id`, `release_id`, `note` up to 500 characters). The business owner marks it as seen (`action: "seen"`, `id`, `release_id`). |
 | `POST M/recommendations/assign` | OWNER assigns a task: `task_id`, `expected_version`, `release_id`, `recipient`, `due`, `version`. |

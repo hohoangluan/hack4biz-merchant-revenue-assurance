@@ -343,6 +343,7 @@
 .oc-sample { display:grid; grid-template-columns:auto minmax(0,1fr); gap:5px 18px; margin:8px 0; padding:14px; background:var(--surface); border-radius:12px; font-size:13px; }
 .oc-sample dt { color:var(--muted); }
 .oc-sample dd { margin:0; font-weight:600; }
+.oc-match .oc-sample { align-items:center; }
 .oc-quote { border-block:1px solid var(--line); margin:12px 0; }
 .oc-quote form { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:16px; padding:8px 0 14px; }
 .oc-quote form .ow-field { margin:0; font-size:13px; align-content:end; }
