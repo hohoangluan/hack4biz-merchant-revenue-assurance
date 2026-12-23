@@ -1,0 +1,5 @@
+﻿line_id,order_id,sku,product_name,qty,unit_price_vnd,line_amount_vnd
+ORD-70001-1,ORD-70001,HARD-01,Hàng bán lẻ mô phỏng,1,450000,450000
+ORD-70002-1,ORD-70002,HARD-01,Hàng bán lẻ mô phỏng,1,450000,450000
+ORD-70003-1,ORD-70003,HARD-01,Hàng bán lẻ mô phỏng,1,450000,450000
+ORD-70004-1,ORD-70004,HARD-01,Hàng bán lẻ mô phỏng,1,450000,450000

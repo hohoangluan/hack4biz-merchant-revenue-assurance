@@ -1,0 +1,79 @@
+{
+  "as_of": "2026-12-02",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "order_cases": 4,
+  "files": {
+    "data/merchants.csv": {
+      "rows": 2,
+      "md5": "51219ebd059d21654694e4770ffa369d"
+    },
+    "data/sales_orders.csv": {
+      "rows": 4,
+      "md5": "2a7e2eaf7906119bc382ea4c209d42c1"
+    },
+    "data/order_lines.csv": {
+      "rows": 4,
+      "md5": "e26334471e28fc3705ab10b715e68a63"
+    },
+    "data/payments.csv": {
+      "rows": 4,
+      "md5": "e09d23d33f49ebc52838badf15ac182b"
+    },
+    "data/refunds.csv": {
+      "rows": 0,
+      "md5": "c7bb0b3e415772af8c1f85c2a56b26b7"
+    },
+    "data/cod_shipments.csv": {
+      "rows": 0,
+      "md5": "13d236eea9d7ed900255a82e803b3cca"
+    },
+    "data/settlements.csv": {
+      "rows": 0,
+      "md5": "d8c31c9c28594f0b2e9fdc0fedb3c19d"
+    },
+    "data/settlement_lines.csv": {
+      "rows": 0,
+      "md5": "10504f653ac1402f1c03d2666eaa14de"
+    },
+    "data/bank_statement.csv": {
+      "rows": 2,
+      "md5": "83ef2a6e4eb4db805ed23fc43e6e9255"
+    },
+    "data/bank_accounts.csv": {
+      "rows": 2,
+      "md5": "1b85b3ca349dd89c835ca94f6561ff3a"
+    },
+    "data/gl_journal.csv": {
+      "rows": 8,
+      "md5": "370c6ba599dea933841cc3af1a15f866"
+    },
+    "data/ar_subledger.csv": {
+      "rows": 4,
+      "md5": "2028fa31210c377479cd60b012a63d5a"
+    },
+    "data/cash_drawer_daily.csv": {
+      "rows": 0,
+      "md5": "ad0e9f9cffbcf7766966e8f773e874f8"
+    },
+    "data/ops_tickets.csv": {
+      "rows": 0,
+      "md5": "7c552e6d52008574f915176e40466365"
+    },
+    "reference/merchant_provider_contracts.csv": {
+      "rows": 2,
+      "md5": "a744001eeee48740e46a62029d0a79cb"
+    },
+    "reference/sla_policies.csv": {
+      "rows": 15,
+      "md5": "34fbbe1dbf724b0358cf20a67cc2d1e6"
+    },
+    "reference/chart_of_accounts.csv": {
+      "rows": 11,
+      "md5": "932b8b42fcc893c3632a7a6fe0113bae"
+    },
+    "reference/root_causes.csv": {
+      "rows": 22,
+      "md5": "966112460d713316b1236dc3bd04aecf"
+    }
+  }
+}

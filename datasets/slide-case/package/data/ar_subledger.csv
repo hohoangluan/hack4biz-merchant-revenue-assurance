@@ -1,0 +1,5 @@
+﻿merchant_id,order_id,invoice_ar_vnd,vat_amount_vnd,revenue_511_vnd,fee_booked_vnd,commission_booked_vnd,withholding_booked_vnd,shipping_expense_booked_vnd,bank_booked_vnd,cash_booked_vnd,open_ar_vnd,liability_3387_vnd,updated_at
+MCH-801,ORD-70001,450000,0,450000,0,0,0,0,0,0,450000,0,2026-10-22T15:00:00+07:00
+MCH-801,ORD-70002,450000,0,450000,0,0,0,0,0,0,450000,0,2026-10-22T15:00:00+07:00
+MCH-802,ORD-70003,450000,0,450000,0,0,0,0,0,0,450000,0,2026-10-22T15:00:00+07:00
+MCH-802,ORD-70004,450000,0,450000,0,0,0,0,0,0,450000,0,2026-10-22T15:00:00+07:00
