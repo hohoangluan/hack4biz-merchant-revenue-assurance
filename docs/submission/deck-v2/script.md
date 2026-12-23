@@ -274,7 +274,7 @@ Evidence: [value of the verification layer](../../quality/output-check.md).
 
 ## Before submission
 
-The financial figures on slides 9 and 10 match Chapter 11 of the BRD, Appendix E and `financial-model.xlsx`. The "Growth plan" column comes from BRD F.11.5.3 and [growth-plans.md](../../quality/growth-plans.md). After editing the slides, rerun `build.py` and then `export_pptx.py`. The notes in the .pptx and HTML versions (N key) come from this file for the Vietnamese version and from [script.md](script.md) for the English version.
+The financial figures on slides 9 and 10 match Chapter 11 of the BRD, Appendix E and `financial-model.xlsx`. The "Growth plan" column comes from BRD F.11.5.3 and [growth-plans.md](../../quality/growth-plans.md). After editing the slides, rerun `build.py` and then `export_pptx.py`. The notes in the .pptx and HTML versions (N key) come from this file for the English version and from [script-vi.md](script-vi.md) for the Vietnamese version.
 
 **What to know when answering questions**
 
