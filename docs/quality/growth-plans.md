@@ -12,7 +12,7 @@ Tính ngày 22/12/2026. Sáu kế hoạch, mỗi kế hoạch chạy ba kịch b
 | CapEx | 744 triệu | 789 triệu | 969 triệu |
 | OpEx | 2.585 triệu | 3.556 triệu | 3.556 triệu |
 | Cửa hàng hoạt động năm 3 | 4.400 | 6.400 | 6.400 |
-| Cửa hàng được dùng AI năm 3 | 264 | **3.091** | 3.091 |
+| Cửa hàng dùng AI, bình quân tháng năm 3 | 264 | **3.091** | 3.091 |
 | Cửa hàng nhận tiền về VPBank năm 3 | 1.540 | 2.880 | 2.880 |
 | Khả năng có lãi trong 5.000 tương lai | 38% | 65% | 73% |
 
@@ -24,11 +24,11 @@ Trong mô hình BRD, một cửa hàng mang lại cho VPBank 472.680 đồng m�
 
 | Nguồn | Đồng mỗi năm | Tỷ trọng |
 |---|---:|---:|
-| Số dư tăng thêm khi nhận tiền về VPBank | 315.000 | 67% |
+| Biên vốn từ số dư tăng thêm khi nhận tiền về VPBank | 315.000 | 67% |
 | Phí thanh toán | 86.400 | 18% |
 | Phí thuê bao 99.000 đồng | 71.280 | 15% |
 
-Phí thuê bao là phần nhỏ nhất nhưng lại chặn 94% cửa hàng không dùng AI. Một cửa hàng chuyển dòng tiền đem lại 900.000 đồng mỗi năm từ số dư. Chi phí AI cho họ khoảng 18.000 đồng.
+Phí thuê bao là phần nhỏ nhất, còn mô hình giả định số tháng trả phí chỉ bằng 6% số tháng hoạt động. Một cửa hàng chuyển dòng tiền đem lại 900.000 đồng biên vốn mỗi năm từ số dư. Nếu chỉ gọi AI khi quy tắc chưa đủ, chi phí AI cho cửa hàng đó khoảng 18.000 đồng mỗi năm: 10 hồ sơ mỗi tháng, bình quân 150 đồng một hồ sơ. BRD dự toán theo mức đầy đủ là 1.000 đồng một hồ sơ.
 
 Thị trường cũng đang đi hướng này:
 
@@ -51,7 +51,7 @@ Cộng dồn từ trên xuống, kịch bản cơ sở.
 | 5. Vay vốn lưu động có đồng ý riêng | 1.406,9 | 49,5% | 3.091 | 73% |
 
 - **Bước 1** làm bước 2 rẻ đi. AI rẻ hơn thì tặng được cho nhiều người hơn. Cách làm ở [chọn mô hình theo độ khó](model-tiers.md).
-- **Bước 2** hút khách mạnh nhất: số cửa hàng dùng AI tăng tám lần.
+- **Bước 2** mở AI cho nhiều cửa hàng nhất: theo mô hình, số cửa hàng được dùng AI tăng tám lần.
 - **Bước 3 và 4** tăng lợi nhuận mạnh nhất, vì chi phí cố định chia cho nhiều cửa hàng hơn.
 - **Bước 5** chỉ làm sau. BRD để cấp tín dụng ngoài MVP. Chủ cửa hàng phải đồng ý riêng, và VPBank thẩm định như mọi khoản vay.
 
@@ -59,21 +59,21 @@ Nếu làm bước 5 nhưng vẫn thu phí AI của mọi người, ROI là 45,0
 
 ## Khi nào kế hoạch này thua?
 
-**Ưu đãi phải kéo thêm được cửa hàng mới chuyển tiền.** Mức cần đạt là thêm 6,3 điểm phần trăm, từ 35% lên khoảng 41%.
+**Ưu đãi phải kéo thêm được cửa hàng mới chuyển tiền.** Với 100 đơn vị kế toán, ưu đãi phải kéo thêm 6,3 điểm phần trăm, từ 35% lên khoảng 41%, thì mới lợi hơn việc tiếp tục thu phí AI. Với 50 đơn vị, mức này là 6,7 điểm. Kéo được ít hơn thì NPV vẫn dương nhưng thua phương án thu phí.
 
 | Tỷ lệ chuyển tăng thêm, 100 đơn vị kế toán | 0 điểm | 5 điểm | 10 điểm, giả định | 15 điểm |
 |---|---:|---:|---:|---:|
 | NPV, triệu | 536 | 786 | 1.037 | 1.287 |
 | ROI | 24% | 32% | 39% | 47% |
 
-**Phải ký được đủ đơn vị kế toán.** Đã chi cho 100 mà chỉ ký được 25 thì lỗ.
+**Phải ký được đủ đơn vị kế toán.** Đã chi cho 100 mà chỉ ký được 25 thì NPV âm 236 triệu đồng, dù ROI chưa chiết khấu vẫn là 1%.
 
 | Số đơn vị ký được trên mục tiêu 100 | 0 | 25 | 50 | 75 | 100 |
 |---|---:|---:|---:|---:|---:|
 | NPV, triệu | −697 | −236 | 225 | 631 | 1.037 |
 | ROI | −20% | 1% | 18% | 30% | 39% |
 
-**Hỏng một việc thì vẫn lời.** NPV cơ sở của kế hoạch tăng trưởng khi có chuyện xấu:
+**Trong bốn chuyện xấu đã thử riêng từng việc, NPV vẫn dương.** Đây là NPV cơ sở của kế hoạch tăng trưởng:
 
 | Chuyện xấu | NPV, triệu | ROI |
 |---|---:|---:|
@@ -83,7 +83,7 @@ Nếu làm bước 5 nhưng vẫn thu phí AI của mọi người, ROI là 45,0
 | Mọi chi phí cao hơn một phần năm | 320 | 15,9% |
 | Cùng lúc: ký 75 đơn vị, ưu đãi hiệu quả một nửa, số dư thấp hơn một phần mười | 152 | 13,8% |
 
-**Thị trường yếu thì dừng sớm, mất 180 triệu.** Kịch bản thấp chỉ giảm 10% công, dưới ngưỡng 20% của đợt thử ở BRD 11.7, nên theo luật của kế hoạch sẽ không đi tiếp. Nếu vẫn cố triển khai đủ ba năm thì lỗ 2,1 tỷ đồng. Không cách làm nào cứu được kịch bản này: kể cả bỏ hết người vận hành, máy chủ và phần hoàn thiện, chỉ giữ tiền thử, NPV vẫn âm khoảng 197 triệu. Đợt thử chỉ có 12 cửa hàng nên vẫn có thể cho qua nhầm. Trong 5.000 tương lai, một phần mười xấu nhất lỗ từ 603 triệu đồng trở lên. NPV ở mức giữa là +304 triệu và ROI 19%, thấp hơn kịch bản cơ sở. Vì vậy không giải ngân một lần.
+**Thị trường yếu thì dừng sớm, mất 180 triệu.** Kịch bản thấp chỉ giảm 10% công, dưới ngưỡng 20% của đợt thử ở BRD 11.7, nên theo luật của kế hoạch sẽ không đi tiếp. Nếu vẫn cố triển khai đủ ba năm thì lỗ 2,1 tỷ đồng. Đã thử bỏ hết người vận hành, máy chủ và phần hoàn thiện, chỉ giữ tiền thử: với giả định của kịch bản thấp, NPV vẫn âm khoảng 197 triệu. Đợt thử chỉ có 12 cửa hàng nên vẫn có thể cho qua nhầm. Trong 5.000 tương lai, một phần mười xấu nhất lỗ từ 603 triệu đồng trở lên. NPV ở mức giữa là +304 triệu và ROI 19%, thấp hơn kịch bản cơ sở. Vì vậy không giải ngân một lần.
 
 ## Chi theo từng cửa
 
@@ -104,7 +104,7 @@ Mẫu 12 SME quá nhỏ để đo tỷ lệ chuyển. Con số 7 điểm chỉ �
 
 ## Cách tính
 
-Mô hình lấy nguyên các đầu vào của [mô hình tài chính](../submission/financial-model.xlsx) và kiểm khớp NPV đã công bố ở kịch bản cơ sở của phương án 50 đối tác, nếu lệch thì lệnh dừng. Kịch bản cao trong mô phỏng này giữ 50 đối tác và tăng chi phí theo quy mô, nên khác cột High của phương án Start trong file Excel.
+Mô hình lấy nguyên các đầu vào của [mô hình tài chính](../submission/financial-model.xlsx) và kiểm khớp NPV đã công bố ở kịch bản cơ sở của phương án 50 đối tác, nếu lệch thì lệnh dừng. Kịch bản cao trong mô phỏng này giữ 50 đối tác và tăng chi phí theo quy mô, nên khác kịch bản cao trong mô hình tài chính.
 
 | Giả định thêm | Thấp | Cơ sở | Cao |
 |---|---:|---:|---:|

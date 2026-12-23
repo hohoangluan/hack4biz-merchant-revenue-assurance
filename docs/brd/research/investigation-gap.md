@@ -61,11 +61,12 @@ Bản tiếng Anh cho slide: *When several answers fit the money, Finora does no
 
 ## Đã đo được gì
 
-Trên 80 ca bán lẻ khó dựng lại hoặc tự viết, mỗi ca chạy một lần với AI thật ngày 23/12/2026:
+Sáu sự cố đã công bố, dựng lại thành hồ sơ giả lập, chạy ngày 23/12/2026. 11 hồ sơ cần AI, mỗi hồ sơ năm lượt với AI thật:
 
-| Cách làm | Giải được trên 38 ca đủ căn cứ | Để ngỏ đúng trên 42 ca thiếu căn cứ | Ghép sai |
+| Cách làm | 4 hồ sơ đủ chứng từ để ghép | 7 hồ sơ không được ghép | Ghép sai |
 |---|---|---|---|
-| Trợ lý điều tra của Finora | 35 | 42 | 0 |
-| Luôn chọn ứng viên gần nhất | 13 | 20 | 23 |
+| Trợ lý điều tra của Finora | 4, đúng ở cả năm lượt | 7, đúng ở cả năm lượt | 0 |
+| Quy tắc ghép số tiền và tên | 0 | 7 | 0 |
+| Luôn chọn ứng viên gần nhất | 2 | 3 | 5 |
 
-“Luôn chọn ứng viên gần nhất” là bản mô phỏng của nhóm cho cách xếp hạng rồi lấy dòng đầu. Nó không đại diện cho sản phẩm nào ở trên. Cách dựng ca, đáp án và giới hạn: [ca từ nguồn đã công bố](../../../datasets/sourced-cases/README.md), [ca tại quầy](../../../datasets/counter-cases/README.md), [ca nhóm tự viết](../../../datasets/hard-cases/README.md).
+“Luôn chọn ứng viên gần nhất” là bản mô phỏng của nhóm cho cách xếp hạng rồi lấy dòng đầu. Nó không đại diện cho sản phẩm nào ở trên. Bộ này được dùng để sửa hệ thống nên không phải bài thi mù. Cách dựng, đáp án và giới hạn: [sáu sự cố dựng lại](../../../datasets/incident-cases/README.md).

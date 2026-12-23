@@ -55,7 +55,7 @@ Yêu cầu [BR-09](../brd/brd.md#br-09), [US-K3](../brd/brd.md#us-k3), BRD mục
 | Sửa sang nguyên nhân khác, hoặc bác bỏ | AI đọc sai | Bài học AI đã dẫn tạm ngừng đến khi có người sửa và xác nhận lại |
 | Xác nhận khi AI nêu thêm nguyên nhân khác, hãng báo đã chuyển COD | Không kết luận được | Không tính |
 
-Mỗi hồ sơ chỉ tính một lần, đánh giá sau thay đánh giá trước. Lời kế toán không vào thẳng bộ nhớ mà qua bước viết lại, thử lại và xác nhận ở [C03](c03-ai-verification.md#học-từ-kế-toán).
+Mỗi hồ sơ chỉ tính một lần, đánh giá sau thay đánh giá trước. Lời kế toán không vào thẳng bộ nhớ mà qua bước viết lại, thử lại nếu có cách ghép tiền để so, và xác nhận ở [C03](c03-ai-verification.md#học-từ-kế-toán).
 
 **Cách làm đã được xác nhận** (`proven_ways`). Mỗi lần kế toán xác nhận hay bác một kết luận của AI, Z11 giữ thêm ba điều: loại nguyên nhân, kiểu ghép tiền (một báo có trả một đơn, trả nhiều đơn, nhiều báo có trả một đơn) và loại dấu hiệu đã dùng (`order_code`, `goods`, `buyer_name`, `order_note`, `ticket`). Không giữ câu chữ, mã đơn, số tiền hay tên người. Cách có số lần đúng nhiều hơn số lần sai được đưa vào briefing để Agent thử trước, tối đa 4 cách. Hồ sơ được để mở đúng thì không tính là một cách làm, vì chưa có gì được giải.
 
@@ -94,7 +94,7 @@ Z11 cũng giữ nhãn cho khoản báo có chưa rõ nguồn và tùy chọn là
 
 ## Kiểm thử
 
-- `test_feedback.py`, `test_digest.py` (cùng thư mục), [`test_lesson.py`](../../tests/backend/investigation/test_lesson.py), [`test_lessons.py`](../../tests/backend/api/test_lessons.py): vòng phản hồi, nén, học từ kế toán.
+- [`test_feedback.py`](../../tests/backend/knowledge/test_feedback.py), [`test_digest.py`](../../tests/backend/knowledge/test_digest.py), [`test_lesson.py`](../../tests/backend/investigation/test_lesson.py), [`test_lessons.py`](../../tests/backend/api/test_lessons.py): vòng phản hồi, nén, học từ kế toán.
 - **AI thật, 22/12/2026:** 40 bài học giả lập, 6.090 ký tự nén còn 1.726, đủ 40 bài, 36 giây cho lần đầu, sau đó dùng lại.
 - [`tests/backend/knowledge/`](../../tests/backend/knowledge/): `test_domain.py` (ngưỡng cảnh báo, hồ sơ tương tự), `test_lifecycle.py` (xác nhận, hết hạn), `test_routes.py`, `test_cod_repeat.py`.
 - [`test_owner_bank_credits.py`](../../tests/backend/api/test_owner_bank_credits.py), [`test_work_preferences.py`](../../tests/backend/api/test_work_preferences.py).

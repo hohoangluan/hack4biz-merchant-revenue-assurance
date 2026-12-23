@@ -44,7 +44,7 @@ Yêu cầu [BR-03](../brd/brd.md#br-03), [BR-04](../brd/brd.md#br-04), [BR-11](.
 8. **Kiểm lại lựa chọn của Agent.** `verify` so mã phương án, hành động, số tiền, căn cứ và trích dẫn. Sai một điểm thì dùng phương án của quy tắc.
 9. **Khối số tiền trong tin nhắn do code viết.** Kế toán sửa phần lời, tối đa 2.000 ký tự. Phiên bản mới không mang theo chữ ký cũ.
 
-Decision 2 chấm từng phiên bản trước khi ký. Số chữ ký và ý nghĩa điểm ghi ở [C11](c11-trust-governance.md). Phương án có thể được soạn trước khi kế toán xác nhận nguyên nhân, nhưng chưa ký được ([C04](c04-human-verification.md)).
+Decision 2 chấm từng phiên bản trước khi ký. Số chữ ký và ý nghĩa điểm ghi ở [C11](c11-trust-governance.md). Phương án có thể được soạn trước khi kế toán xác nhận nguyên nhân, nhưng chưa ký được ([C04](c04-human-verification.md)). Xin chứng từ 0 đồng, hẹn kiểm lại và không làm gì thì không cần bước xác nhận đó.
 
 ## Lỗi và dự phòng
 

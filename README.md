@@ -5,7 +5,7 @@ Một đơn 931.000 đ bị thu hai lần. Lô quyết toán vẫn khớp sao k�
 **Hack4Biz S1 · Vòng 2 · Chủ đề 2 · Đội Mây Trắng Qua Đồi**
 
 - **Code tính tiền.** Số ròng, ngày phải nhận, đối khớp và nghĩa vụ do bộ quy tắc tính, theo Phụ lục A của đề.
-- **AI điều tra.** Agent Điều tra tìm phản chứng, thử các cách phân bổ một khoản báo Có và chỉ ra chứng từ còn thiếu. Agent Thu hồi soạn phương án trong tập hành động được phép.
+- **AI điều tra.** Agent Điều tra so các cách ghép đủ tiền, đối soát lại từng cách trên bản sao sổ và nêu chứng từ còn thiếu. Kế toán dạy một dấu hiệu để ghép tiền thì Agent phải giải lại được ca đó, bài học mới được lưu. Câu trả lời qua quy tắc, rồi qua một mô hình khác chấm rủi ro. Agent Thu hồi soạn phương án trong tập hành động được phép.
 - **Bảo vệ dữ liệu.** Hồ sơ gửi hai Agent đã che thông tin người mua. Bộ lọc có thể sót tên lạ, và OCR đám mây (tùy chọn, tắt sẵn) nhận ảnh chưa che. Finora phát hiện được dòng nhật ký bị sửa và mã hóa bản sao lưu. Đội tự đối chiếu với ISO/IEC 27001:2022 và Thông tư 09/2020, chưa có chứng nhận. [Sơ đồ an toàn thông tin](docs/architecture/page-6.png).
 - **Người quyết định.** Đề nghị tiền hoặc sửa sổ chỉ ký được sau khi kế toán xác nhận nguyên nhân. Trên 1.000.000 đ hoặc có sửa sổ thì cần hai người khác nhau. Finora không chuyển tiền, không ghi sổ, không gửi khiếu nại.
 
@@ -15,15 +15,15 @@ Một đơn 931.000 đ bị thu hai lần. Lô quyết toán vẫn khớp sao k�
 
 | Mục | Tài liệu |
 |---|---|
-| 1 | [Project Overview (.pptx)](docs/submission/finora-project-overview.pptx) · [Bản HTML](docs/submission/deck-v2/finora-deck-v2.html) · [Mô hình tài chính](docs/submission/financial-model.xlsx) |
+| 1 | Project Overview: [bản tiếng Việt (.pptx)](docs/submission/finora-project-overview-vi.pptx) · [bản tiếng Anh (.pptx)](docs/submission/finora-project-overview.pptx) · HTML [Việt](docs/submission/deck-v2/finora-deck-v2-vi.html), [Anh](docs/submission/deck-v2/finora-deck-v2.html) · [Mô hình tài chính](docs/submission/financial-model.xlsx) |
 | 2 | [BRD Word](docs/submission/finora-brd.docx) · [PDF](docs/submission/finora-brd.pdf) · [Bản đọc trên GitHub](docs/brd/brd.md) |
 | 3 | [Quy trình hiện tại](docs/submission/diagrams/business-flow-as-is.svg) · [Quy trình với Finora](docs/submission/diagrams/business-flow-to-be.svg) · [Bộ sơ đồ có chú thích](docs/submission/diagrams/index.html) |
 | 4 | [Use Cases & User Stories](docs/brd/brd.md#use-cases), BRD chương 5 và 6, thẻ đầy đủ ở Phụ lục F.6 |
 | 5 | [Màn hình theo vai trò](docs/submission/ui/README.md) |
-| 6 | [Slide 6](docs/submission/deck-v2/finora-deck-v2.html#6) · [Điều tra](docs/submission/diagrams/sequence-investigation.svg) · [Duyệt và bàn giao](docs/submission/diagrams/sequence-recovery.svg) · [Chủ doanh nghiệp](docs/submission/diagrams/sequence-owner.svg) |
+| 6 | [Slide 8](docs/submission/deck-v2/finora-deck-v2.html#8) · [Điều tra](docs/submission/diagrams/sequence-investigation.svg) · [Duyệt và bàn giao](docs/submission/diagrams/sequence-recovery.svg) · [Chủ doanh nghiệp](docs/submission/diagrams/sequence-owner.svg) |
 | 7 | [Đặc tả API](docs/submission/api-spec.md) · [OpenAPI 3.1](docs/submission/openapi.yaml) · 95 thao tác HTTP khi bật demo, gồm 4 thao tác phiên |
 | 8 | [Prompt Engineering](docs/submission/prompt-engineering.md) · [Đánh giá AI](docs/submission/evaluation.md) |
-| 9 | [Mã nguồn](src/) · [Kiến trúc, 6 trang](docs/architecture/finora-system-architecture.pdf) · [An toàn thông tin](docs/quality/security.md). Commit nộp ghi trong form, trong `COMMIT.txt` và ở trang đầu của gói ZIP. Khung đầu của phim hiện mã cây `src/` là `c24c989695`. Kiểm bằng `git rev-parse <commit>:src` |
+| 9 | [Mã nguồn](src/) · [Kiến trúc, 6 trang](docs/architecture/finora-system-architecture.pdf) · [An toàn thông tin](docs/quality/security.md). Commit nộp ghi trong form, trong `COMMIT.txt` và ở trang đầu của gói ZIP. Khung đầu của phim hiện mã cây `src/` là `6209154088`. Kiểm bằng `git rev-parse <commit>:src` |
 | 10 | README này · [Testing](#testing) |
 | 11 | [Phim demo](docs/submission/video/finora-demo.mp4) · [Phụ đề](docs/submission/video/finora-demo.srt) · [Lời đọc từng cảnh](docs/submission/video/script.md) |
 
@@ -64,7 +64,7 @@ Trước các lệnh `python` ở phần dưới, kích hoạt môi trường v�
 | Chế độ | Kết quả |
 |---|---|
 | `off` | Đối soát, dự báo và phương án theo quy tắc vẫn chạy, nhãn nguồn ghi rõ là quy tắc. Gemini Decision 2 chưa chấm được nên màn hình **tạm giữ bước ký**. |
-| `live` | Hai Agent trả lời, Decision 2 chấm trước khi ký. Mô hình lỗi thì dùng phương án theo quy tắc và ghi rõ nguồn. |
+| `live` | Hai Agent trả lời, Decision 2 chấm trước khi ký. Agent lỗi thì dùng phương án theo quy tắc và ghi rõ nguồn, phương án đó vẫn phải qua Decision 2. Decision 2 lỗi thì khóa ký và bàn giao. |
 
 **4. Đăng nhập.** Chọn tài khoản demo, không cần mật khẩu.
 
@@ -114,34 +114,41 @@ Bốn tình huống trên cho thấy Finora tính đúng. Ba ca này cho thấy 
 
 Các tệp này thêm dữ liệu vào cửa hàng. Muốn đối chiếu lại bảng ở trên thì khởi động với tệp SQLite mới.
 
-### Ca khó: AI giải phần quy tắc phải để ngỏ
+### Sáu sự cố có thật: AI giải phần quy tắc phải để ngỏ
 
-80 ca tiền về mà số tiền và tên chưa đủ để kết luận: [45 ca dựng từ tình huống đã công bố](datasets/sourced-cases/README.md) và [12 ca tại quầy](datasets/counter-cases/README.md) có dẫn nguồn, [23 ca do đội viết](datasets/hard-cases/README.md). Tách riêng khỏi dữ liệu BTC.
+[Sáu chuyện đã có người công bố](datasets/incident-cases/README.md), có đường dẫn và câu trích. Nhóm dựng mỗi chuyện thành **hai hồ sơ cùng số tiền** trên dữ liệu giả lập: một hồ sơ thiếu chứng từ quyết định, một hồ sơ có. Tách riêng khỏi dữ liệu BTC.
 
-| Ca | Dữ kiện | Quy tắc | Finora với AI thật |
+| Sự cố | Mở đơn | Thiếu chứng từ | Có chứng từ |
 |---|---|---|---|
-| **Một khoản trả hai đơn** · ORD-70003 · MCH-702 | "thanh toan 2 don hom qua 07 va 09". Tổng hai đơn trùng số tiền của một đơn khác. | Để ngỏ | Đề xuất ghép vào hai đơn 07 và 09, trích nguyên văn |
-| **Mã đơn cũ đã gộp** · ORD-70038 · MCH-720 | "4170+4171". Hai mã này đã gộp thành một đơn mới. | Để ngỏ | Lần theo ghi chú đổi đơn, đề xuất ghép vào đơn mới |
-| **Câu ra lệnh, tiền về thiếu** · ORD-70054 · MCH-729 | Nội dung chuyển khoản nghe đủ, tiền thiếu 5.000 đ | Để ngỏ | Để ngỏ, nêu chứng từ cần xin |
-| **Dạy rồi dùng lại** · ORD-70085, ORD-70087 · MCH-802 | "chot live" là đơn mua lúc livestream, ghi chú mã LV | Để ngỏ | Kế toán giải thích ORD-70085, AI giải lại được đơn đó khi không thấy đáp án rồi xin xác nhận bài học. ORD-70087 được đề xuất đúng. |
+| **Tiền thẻ về nhỏ hơn mọi đơn** | ORD-70001 · MCH-410, rồi ORD-70003 · MCH-411 | Để ngỏ, hỏi cổng thanh toán | Ghép đơn này, trừ khoản hoàn của khách khác |
+| **Khoản về thiếu vì cước của đơn khác** | ORD-70006 · MCH-420, rồi ORD-70010 · MCH-421 | Bốn cách cùng khép sổ, hỏi hãng | Ghép theo bảng kê ghi cước của đơn nào |
+| **Tiền thu hộ về thấp hơn tổng thu hộ** | ORD-70014 · MCH-430, rồi ORD-70016 · MCH-431 | Để ngỏ, hỏi hãng | Ghép hai đơn, trừ cước đơn chưa hoàn tất |
+| **Khách trả rồi, hệ thống ghi chưa giao** | ORD-70019 · MCH-440, rồi ORD-70022 · MCH-441 | Hai đơn cùng số tiền, hỏi hãng | Ghép đúng đơn khách đã trả |
+| **Khách trả rồi, cửa hàng không nhận** | ORD-70023 · MCH-450, rồi ORD-70025 · MCH-451 | Để ngỏ, hỏi người chuyển | Không ghép: biên lai ghi tài khoản khác |
+| **Sàn trả ít hơn tổng đơn** | ORD-70027 · MCH-460, rồi ORD-70030 · MCH-461 | Để ngỏ, hỏi sàn | Quy tắc tự khép theo bảng kê, không cần AI |
+
+**Kết quả ngày 23/12/2026.** 11 hồ sơ cần AI, mỗi hồ sơ chạy năm lượt với AI thật: 55/55 lượt đúng, cả 11 hồ sơ cho cùng một kết quả ở mọi lượt, không ghép sai lần nào. Trong bốn hồ sơ đủ chứng từ để ghép, quy tắc bỏ ngỏ cả bốn. Đây là bộ nhóm dùng để sửa hệ thống, không phải bài thi mù và không phải độ đúng trên dữ liệu thật.
 
 Mỗi cách ghép là một giả thuyết: Finora đặt vào bản sao sổ, đối soát lại cả cửa hàng, không khép thì bác.
 
-Trên 80 ca: AI giải 35/38 ca đủ căn cứ, quy tắc 0/38. 42/42 ca thiếu căn cứ được để ngỏ, không ghép sai ca nào. 12 đơn dùng cách ghi riêng: 0/12 trước khi dạy, 12/12 sau khi dạy. Đây là dữ liệu mô phỏng, chưa phải độ đúng trên dữ liệu thật.
-
-Mở các ca này trên màn hình:
+Mở trên màn hình, đăng nhập Mai, vào mục **Chứng từ** rồi bấm **Điều tra**:
 
 ```bash
 # Bash
-FINORA_AI_MODE=live FINORA_DATASET=datasets/hard-cases/package FINORA_DB_PATH="$(mktemp -d)/hard.sqlite" FINORA_DEMO=1 FINORA_ACCOUNT_STORES=MCH-702:owner,MCH-720:owner,MCH-729:owner,MCH-802:owner python -B scripts/run_services.py
+FINORA_AI_MODE=live FINORA_DATASET=datasets/incident-cases/package FINORA_DB_PATH="$(mktemp -d)/incident.sqlite" FINORA_DEMO=1 FINORA_ACCOUNT_STORES=MCH-410:owner,MCH-411:owner,MCH-420:owner,MCH-421:owner,MCH-430:owner,MCH-431:owner,MCH-440:owner,MCH-441:owner,MCH-450:owner,MCH-451:owner,MCH-460:owner,MCH-461:owner python -B scripts/run_services.py
 ```
 
-**Dạy một lần, dùng cho đơn sau.** Dùng kho mới như lệnh trên, để Agent chưa biết gì.
+**Dạy một lần, dùng cho đơn sau.** Dùng kho mới, để Agent chưa biết gì.
 
-1. Đăng nhập Mai, mở MCH-802, đơn ORD-70085, mục Chứng từ, bấm **Điều tra**. Agent để ngỏ.
-2. Bấm **Tôi đã tìm ra, chỉ cho Finora**, chọn BNK-700050, ghi "chốt live là khách mua lúc mình livestream, đơn đó ghi chú mã LV, còn IB là nhắn tin đặt".
+```bash
+# Bash
+FINORA_AI_MODE=live FINORA_DATASET=datasets/hard-cases/package FINORA_DB_PATH="$(mktemp -d)/hard.sqlite" FINORA_DEMO=1 FINORA_ACCOUNT_STORES=MCH-805:owner python -B scripts/run_services.py
+```
+
+1. Đăng nhập Mai, mở MCH-805, đơn ORD-70109, mục Chứng từ, bấm **Điều tra**. Khách ghi "tien hop qua", hai đơn cùng 275.000 đ chỉ ghi gói GB01 hoặc GB02. Agent để ngỏ.
+2. Bấm **Tôi đã tìm ra, chỉ cho Finora**, chọn BNK-700062, ghi "khách ghi hộp quà tức là gói GB02, GB01 là túi vải thôi".
 3. Finora viết lại thành ghi nhớ, giấu đáp án và giải lại đơn này. Ra cùng kết quả thì hiện "Ghi nhớ này đúng chưa?". Bấm xác nhận.
-4. Mở ORD-70087, bấm **Điều tra**. Agent đề xuất ghép BNK-700051 vào PAY-700087, chờ xác nhận.
+4. Mở ORD-70111, bấm **Điều tra**. Agent đề xuất ghép BNK-700063 vào PAY-700111, chờ xác nhận.
 
 **Khoản tiền có bốn cách ghép.** GHN chuyển 199.600 đ, có bốn cách cộng trừ cùng đúng từng đồng. Mở MCH-638, đơn ORD-70074, mục Chứng từ, bấm Điều tra: Finora để ngỏ, đặt bốn cách cạnh nhau và nói cần xin bảng kê của GHN. Đơn ORD-70078 của MCH-639 giống hệt nhưng nội dung ghi rõ mã, nên được đề xuất ghép.
 
@@ -206,7 +213,7 @@ Lệnh `build` tạo 52 tình huống mô phỏng của đội, tách riêng kh�
 - Dữ liệu giả lập, chưa thử với kế toán và cửa hàng thật.
 - Bàn giao cho đối tác, phản hồi và chứng từ sau ngày chốt là mô phỏng. Không có kết nối thực thi với ngân hàng, sàn hay hãng vận chuyển.
 - Đăng nhập demo không thay cho SSO. SQLite nhúng phù hợp một máy. [Đã đo](docs/quality/capacity.md) 12.000 đơn của 200 cửa hàng trong 51,5 giây và 50 người gọi cùng lúc không lỗi, trên một laptop. Chưa thử tải thật.
-- AI mất khoảng 16 giây để điều tra và 17 giây để soạn đề xuất mỗi hồ sơ. Kết quả theo quy tắc hiện trước trong lúc chờ.
+- AI mất trung vị 14 giây để điều tra và 16 giây để soạn đề xuất trên bốn ca demo. Kết quả theo quy tắc hiện trước trong lúc chờ.
 - OCR trang quét cần cài thêm bằng `python scripts/setup_policy_ocr.py --install --download`. [Tải hợp đồng mẫu và xem trích dẫn](docs/examples/policy/README.md) · [Tệp mẫu để nhập dữ liệu](docs/examples/merchant-import/README.md).
 
 ## An toàn, năng lực và chi phí
@@ -223,4 +230,4 @@ Lệnh `build` tạo 52 tình huống mô phỏng của đội, tách riêng kh�
 
 ![Kiến trúc Finora](docs/architecture/page-1.png)
 
-Trình duyệt gọi [máy chủ web Node](src/frontend/), máy chủ này chuyển `/api/*` tới [ứng dụng Python](src/backend/). SQLite nằm ngay trong ứng dụng. [Bộ tính tiền](src/backend/financial_intelligence/) → [Điều tra](src/backend/investigation/) → [xác nhận và duyệt](src/backend/governance/) → [Thu hồi](src/backend/recovery/) → [vòng đời hồ sơ](src/backend/resolution/). [Policy Engine](src/backend/policy_engine/) và [Channel Review](src/backend/channel_review/) là code, không gọi mô hình. Chi tiết ở [tổng quan hệ thống](docs/finora-system-overview.md) và [bản đồ sơ đồ với mã nguồn](docs/architecture/implementation-map.md).
+Trình duyệt gọi [máy chủ web Node](src/frontend/), máy chủ này chuyển `/api/*` tới [ứng dụng Python](src/backend/). SQLite nằm ngay trong ứng dụng. [Bộ tính tiền](src/backend/financial_intelligence/) → [Điều tra](src/backend/investigation/) → [kế toán xác nhận nguyên nhân](src/backend/investigation/) → [Thu hồi soạn đề nghị](src/backend/recovery/) → [kiểm và ký](src/backend/governance/) → [bàn giao mô phỏng và theo dõi](src/backend/resolution/). [Policy Engine](src/backend/policy_engine/) và [Channel Review](src/backend/channel_review/) là code, không gọi mô hình. Chi tiết ở [tổng quan hệ thống](docs/finora-system-overview.md) và [bản đồ sơ đồ với mã nguồn](docs/architecture/implementation-map.md).

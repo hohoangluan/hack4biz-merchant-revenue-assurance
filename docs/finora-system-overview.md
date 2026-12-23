@@ -75,7 +75,7 @@ Ba lớp năng lực là Understand, Resolve và Prevention & Improvement, trên
 
 Ví dụ ORD-00047: đơn vị vận chuyển đã thu 436.000 đồng, phí 17.540 đồng. Số ròng 418.460 đồng đến hạn 14/9, hết ân hạn 15/9. ORD-02186 còn 120.990 đồng chưa hết ân hạn, nên chỉ hẹn kiểm ngày 4/12.
 
-**Simulation Tool** coi mỗi cách ghép là một giả thuyết. [Công cụ](../src/backend/investigation/simulation.py) tìm các cách ghép đủ tiền trên bản sao, rồi [đối soát lại cả cửa hàng](../src/backend/investigation/recheck.py) như thể cách đó đúng. Đơn chưa khép, phí lệch hợp đồng hoặc đơn khác xấu đi thì cách đó bị bác. Hai cách cùng khép thì chữ trong chứng từ hoặc giờ giao dịch phải phân định, không có thì để ngỏ. Mỗi giả thuyết thử tối đa 8 cặp. Kết quả mang nhãn "Phép thử, không phải bằng chứng", không ghi số dư và không được dùng để chứng minh một nhận định.
+**Simulation Tool** coi mỗi cách ghép là một giả thuyết. [Công cụ](../src/backend/investigation/simulation.py) tìm các cách ghép đủ tiền trên bản sao, rồi [đối soát lại cả cửa hàng](../src/backend/investigation/recheck.py) như thể cách đó đúng. Đơn nhận sai số dự kiến, phí lệch hợp đồng hoặc đơn khác tăng phần còn mở thì cách đó bị bác. Thiếu điều khoản hợp đồng thì ghi là chưa kiểm được. Hai cách cùng khép thì chữ trong chứng từ hoặc giờ giao dịch phải phân định, không có thì để ngỏ. Mã đọc sẵn mã đơn được nêu và phiếu của từng cách để Agent so. Agent bỏ ngỏ trong khi chỉ một cách trả đúng các đơn được nêu mã thì bị hỏi lại một lần. Mỗi giả thuyết thử tối đa 8 cặp. Kết quả mang nhãn "Phép thử, không phải bằng chứng", không ghi số dư và không được dùng để chứng minh một nhận định.
 
 ![Trang 3: điều tra, kiểm đầu ra AI và cổng R13](architecture/page-3.png)
 
@@ -87,7 +87,7 @@ Ví dụ ORD-00047: đơn vị vận chuyển đã thu 436.000 đồng, phí 17.
 
 1. [Recovery Planner](../src/backend/recovery/policy.py) hỏi Policy Engine, rồi lọc hành động được phép cùng số tiền, chứng từ và đường ký.
 2. Recovery Agent chọn một hành động trong danh sách đó. Nếu mô hình lỗi, quy tắc chọn thay.
-3. [Quy tắc ký](../src/backend/governance/approval.py) cần hai người khác nhau nếu tổng các phần liên quan trên 1.000.000 đồng hoặc hành động sửa sổ. Đúng 1.000.000 đồng cần một người. Khi cần hai người, kế toán ký trước.
+3. [Quy tắc ký](../src/backend/governance/approval.py) cần hai người khác nhau nếu tổng các phần liên quan trên 1.000.000 đồng hoặc hành động sửa sổ. Tổng đúng 1.000.000 đồng và không sửa sổ thì cần một người. Khi cần hai người, kế toán ký trước.
 4. Bàn giao kiểm lại phiên, nghĩa vụ, xác nhận, điểm kiểm và quyền người ký trong một giao dịch. Gửi lại cùng yêu cầu trả đúng biên nhận cũ.
 5. Hồ sơ chỉ đóng khi Core thấy chứng từ đủ và đúng khoản.
 
@@ -182,7 +182,7 @@ Máy chủ web gắn header an toàn vào mọi phản hồi và giới hạn 1.
 
 Mỗi lượt chạy có 75 giây theo mặc định, mỗi lần gọi tối đa 45 giây. Xem [tài liệu prompt](submission/prompt-engineering.md).
 
-**Investigation Agent được nạp nghề trước khi đọc hồ sơ.** System prompt của mỗi lượt chạy có bài học kế toán đã xác nhận, cách làm đã được đồng ý, điều khoản đang áp dụng và cẩm nang của loại chênh lệch đó. Lời kế toán không vào thẳng bộ nhớ: Finora viết lại thành quy tắc chung, lọc bài trùng hoặc trái, giải lại đúng đơn đó với đáp án được giấu, đạt mới chờ người có tên xác nhận. Kế toán bác kết luận thì bài học đã dùng tạm ngừng. Chi tiết ở [C03](components/c03-ai-verification.md#học-từ-kế-toán) và [C14](components/c14-business-knowledge.md).
+**Investigation Agent được nạp nghề trước khi đọc hồ sơ.** System prompt của mỗi lượt chạy có bài học kế toán đã xác nhận, cách làm đã được đồng ý, điều khoản đang áp dụng và cẩm nang của loại chênh lệch đó. Lời kế toán không vào thẳng bộ nhớ: Finora viết lại thành quy tắc chung, lọc bài trùng hoặc trái, giải lại đúng đơn đó với đáp án được giấu, đạt mới chờ người có tên xác nhận. Lời giải thích không kèm cách ghép tiền thì không có đáp án để thử, nên được ghi `unchecked` và chỉ chờ người xác nhận. Kế toán bác kết luận thì bài học đã dùng tạm ngừng. Chi tiết ở [C03](components/c03-ai-verification.md#học-từ-kế-toán) và [C14](components/c14-business-knowledge.md).
 
 **Kiểm đầu ra có hai bước.**
 
@@ -201,7 +201,7 @@ Mỗi lượt chạy có 75 giây theo mặc định, mỗi lần gọi tối đ
 
 | Nơi nhận | Gửi gì | Không gửi |
 |---|---|---|
-| Cổng mô hình tương thích OpenAI, `cx/gpt-6.1-terra` | Dữ kiện tối thiểu của hồ sơ đã che, dữ kiện cho ghi chú ngắn, nhãn thủ tục hợp đồng, tên cột đã có trong từ điển | Tên, số điện thoại, địa chỉ người mua, khóa API |
+| Cổng mô hình tương thích OpenAI, `cx/gpt-6.1-terra` | Dữ kiện tối thiểu của hồ sơ đã che, dữ kiện cho ghi chú ngắn, lời giải thích của kế toán và các bài học đã che để viết lại và nén, nhãn thủ tục hợp đồng, tên cột đã có trong từ điển | Tên, số điện thoại, địa chỉ người mua, khóa API |
 | Google, `gemini-decision-2` | Bản nháp và dữ kiện đã che | Như trên |
 | OCR đám mây, tùy chọn | Ảnh vùng quét khi người dùng bấm đọc lại. **Ảnh không được che** | Tự động gửi cả tệp |
 
@@ -253,8 +253,9 @@ Số liệu để quyết định: [năng lực xử lý](quality/capacity.md), 
 - **Phép tính.** [50 ca dự báo](../tests/backend/financial_intelligence/test_forecast_practice.py), [bất biến trên toàn bộ dataset](../tests/backend/financial_intelligence/test_full_dataset_invariants.py) và [bốn tình huống demo](../tests/backend/financial_intelligence/test_demo_situations.py).
 - **Ký và R13.** [Xác nhận nguyên nhân](../tests/backend/api/test_finding_confirmation.py), [ngưỡng ký](../tests/backend/governance/test_governance.py), [luồng đầu cuối](../tests/backend/e2e/test_demo_workflow.py).
 - **An toàn thông tin.** [Niêm nhật ký](../tests/database/test_audit_chain.py), [sao lưu mã hóa và khôi phục](../tests/database/test_backup.py), [header và giới hạn tần suất](../tests/frontend/security.test.mjs), [mất điện giữa giao dịch](../scripts/check_service_resilience.py).
-- **AI thật, 23/12/2026.** Bốn hồ sơ demo, prompt `investigation.v11` và `recovery.v6`. Hai agent đều trả kết quả AI ở 4/4 hồ sơ. Không có số tiền nào bị đổi và không lộ dữ liệu người mua. Trung vị 12 giây cho điều tra và 16 giây cho đề xuất. ORD-00655 hiện đề xuất theo quy tắc vì phạt là nhóm nhạy cảm.
-- **Ca khó, AI thật, 23/12/2026.** 80 ca tiền về, prompt `investigation.v11`. Trong 38 ca đủ căn cứ, quy tắc giải 0, Investigation Agent giải 35. 42/42 ca thiếu căn cứ được để ngỏ, không ghép sai ca nào. Sau khi kế toán giải thích cách ghi riêng của cửa hàng, 12/12 đơn sau được giải, trước đó 0/12. Xem [ca từ nguồn đã công bố](../datasets/sourced-cases/README.md), [ca tại quầy](../datasets/counter-cases/README.md) và [ca nhóm viết](../datasets/hard-cases/README.md).
+- **AI thật, 23/12/2026.** Bốn hồ sơ demo, prompt `investigation.v12` và `recovery.v6`. Hai agent đều trả kết quả AI ở 4/4 hồ sơ. Không có số tiền nào bị đổi và không lộ dữ liệu người mua. Trung vị 14 giây cho điều tra và 16 giây cho đề xuất. ORD-00655 hiện đề xuất theo quy tắc vì phạt là nhóm nhạy cảm.
+- **Sáu sự cố đã công bố, AI thật, 23/12/2026.** Dựng lại thành hồ sơ giả lập, mỗi sự cố hai hồ sơ cùng số tiền, thiếu và đủ chứng từ quyết định. 11 hồ sơ cần AI, mỗi hồ sơ năm lượt, prompt `investigation.v12`: 55/55 lượt đúng, 11/11 hồ sơ cho cùng một kết quả ở mọi lượt, không ghép sai. Trong bốn hồ sơ đủ chứng từ để ghép, quy tắc bỏ ngỏ cả bốn. Bộ này đã được dùng để sửa hệ thống, nên không phải phép thử mù. Xem [bộ sự cố](../datasets/incident-cases/README.md).
+- **Học từ kế toán, AI thật, 23/12/2026.** Sau khi kế toán giải thích cách ghi riêng của cửa hàng, 12/12 đơn sau được giải, trước đó 0/12. Xem [phép đo học](../datasets/hard-cases/README.md#agent-có-học-được-không).
 
 Mẫu bốn hồ sơ không đủ để kết luận về độ chính xác ngoài thực tế. Xem thêm [báo cáo đánh giá](submission/evaluation.md).
 

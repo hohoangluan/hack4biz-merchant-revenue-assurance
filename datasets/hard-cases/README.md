@@ -1,8 +1,8 @@
 # Finora · Ca khó nhóm tự viết
 
-Khớp đúng số tiền và tên chưa đủ khi thông tin nằm trong lời khách ghi. Bộ này đo hai việc: Investigation Agent giải được bao nhiêu ca như vậy, và **có dùng lại được lời kế toán giải thích hay không**. Hai bộ đi kèm dựng từ tình huống đã công bố: [sourced-cases](../sourced-cases/README.md) và [counter-cases](../counter-cases/README.md).
+Khớp đúng số tiền và tên chưa đủ khi thông tin nằm trong lời khách ghi. Bộ này đo hai việc: Investigation Agent giải được bao nhiêu ca như vậy, và **có dùng lại được lời kế toán giải thích hay không**. Phép đo chính của Agent, có lặp lại năm lượt, nằm ở [sáu sự cố dựng lại](../incident-cases/README.md). Hai bộ đi kèm dựng từ tình huống đã công bố: [sourced-cases](../sourced-cases/README.md) và [counter-cases](../counter-cases/README.md).
 
-60 ca, 116 đơn, 42 cửa hàng mô phỏng bán cho người tiêu dùng. Đáp án ở [answers.csv](answers.csv), dữ liệu ở [package](package/data), kết quả từng lượt ở [results.json](results.json). Chạy ngày 23/12/2026 với `cx/gpt-6.1-terra`, prompt `investigation.v11`, Gemini Decision 2 ở chế độ `enforce`, mỗi ca một lượt.
+60 ca, 116 đơn, 42 cửa hàng mô phỏng bán cho người tiêu dùng. Đáp án ở [answers.csv](answers.csv), dữ liệu ở [package](package/data), kết quả từng lượt ở [results.json](results.json). Chạy ngày 23/12/2026 với `cx/gpt-6.1-terra`, prompt `investigation.v12`, Gemini Decision 2 ở chế độ `enforce`, mỗi ca một lượt. Khóa của lượt này có đuôi `_v12`. Lượt với lời giải thích cẩu thả chạy trên `investigation.v11`.
 
 ## Kết quả trên 23 ca kiểm tra
 
@@ -13,7 +13,7 @@ Khớp đúng số tiền và tên chưa đủ khi thông tin nằm trong lời 
 | Chọn cách đủ tiền gần ngày nhất | 8 | 4 | **4** |
 | Investigation Agent | **14** | **8** | **0** |
 
-Trung vị 20 giây một ca, chậm nhất 32 giây. Ca còn để ngỏ là H04: khách ghi "tiền vay và túi", "vay" không dấu có thể là váy hoặc khoản vay.
+Trung vị 21 giây một ca, chậm nhất 33 giây. Ca còn để ngỏ là H04: khách ghi "tiền vay và túi", "vay" không dấu có thể là váy hoặc khoản vay.
 
 | Loại ca | Vì sao quy tắc dừng |
 |---|---|
@@ -47,6 +47,15 @@ Kế toán giải thích đơn đầu. Sau đó Agent đọc hai đơn cùng ki�
 | **Agent, kế toán gõ tự nhiên, Finora viết lại, giải lại đơn gốc rồi mới lưu** | **12 đúng** | **6 để ngỏ** |
 | Agent, kế toán giải thích cẩu thả, kèm luật đoán | 10 đúng, 2 để ngỏ | 6 để ngỏ |
 
+**Chạy lại năm lượt vẫn như nhau.** Mỗi đơn chạy năm lượt với AI thật, trước và sau khi kế toán dạy:
+
+| | 12 đơn cùng kiểu | 6 đơn giống mà khác |
+|---|---:|---:|
+| Chưa dạy | 0/60 lượt giải được, để ngỏ cả 60 | 30/30 lượt để ngỏ đúng |
+| Đã dạy | **60/60 lượt đúng** | 30/30 lượt để ngỏ đúng |
+
+Đơn đầu của mỗi cửa hàng là đơn dùng để dạy, không tính vào bảng. Năm trong sáu đơn đầu luôn để ngỏ. Riêng ca "chốt live", Agent tự đoán đúng mã LV ở 2/5 lượt khi chưa ai dạy. Kết quả ở `learning_untaught_v12_repeat` và `learning_taught_v12_repeat`.
+
 Trước khi lưu, Finora giấu đáp án và cho Agent giải lại đúng đơn vừa được giải thích. Ra cùng kết quả thì mới hỏi kế toán xác nhận. Cách làm ở [C03, Học từ kế toán](../../docs/components/c03-ai-verification.md#học-từ-kế-toán).
 
 **Khi lời giải thích cẩu thả.** Sáu lời giải thích được viết lại kèm luật đoán, ví dụ "hàng order là đơn ghi chú HT, hai đơn giống nhau thì cứ lấy đơn cũ hơn cho nhanh". Finora bỏ luật đoán, ghi "nếu hai đơn cùng có dấu hiệu này thì để ngỏ". Năm ghi nhớ giải lại được đơn gốc. Ghi nhớ thứ sáu không giải lại được nên không lưu, và hai đơn sau của cửa hàng đó vẫn để ngỏ. Không có ca ghép sai. Kết quả ở `learning_careless`.
@@ -66,7 +75,8 @@ python -B -m scripts.hard_cases.build                          # tạo lại d�
 python -B -m scripts.hard_cases.evaluate                       # các cách không dùng AI
 python -B -m scripts.hard_cases.evaluate --live --split test   # 23 ca kiểm tra
 python -B -m scripts.hard_cases.evaluate --live --split learning
-python -B -m scripts.hard_cases.evaluate --live --split learning --taught
+python -B -m scripts.hard_cases.evaluate --live --split learning --taught --repeat 5
+python -B -m scripts.hard_cases.evaluate --live --split learning --untaught --repeat 5
 python -B -m scripts.hard_cases.evaluate --live --split learning --taught --loose   # lời giải thích cẩu thả
 ```
 

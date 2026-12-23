@@ -122,4 +122,5 @@ Các bước "gửi" là bàn giao mô phỏng. Tiền và sổ được xử l�
 
 ## Lịch sử thay đổi
 
+- 23/12/2026: thêm [`evidence.py`](../../src/backend/policy_catalog/evidence.py). Mỗi mục chứng từ của playbook và hồ sơ đối tác khai trường nguồn trả lời nó, hoặc để trống nếu là chứng từ phải xin. Thêm mục mới mà chưa khai, hoặc khai trường không tồn tại, thì test đỏ. C03 dùng qua `policy_engine.projections.on_file`.
 - 22/12/2026: viết lại theo Policy Engine dạng quy tắc, thêm bảng tham số và playbook.

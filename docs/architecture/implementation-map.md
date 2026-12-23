@@ -146,18 +146,20 @@ Các ô 3 đến 11 và Monitoring trùng với trang 1. Bảng dưới chỉ gh
 | Finding → Investigation Agent | [`investigation/api.py: run_investigation`](../../src/backend/investigation/api.py) | [`test_terra_first_turn_exposes_only_masked_claimable_reads`](../../tests/backend/investigation/test_first_reads.py) | Chạy |
 | Agent ↔ Read-only Tools ↔ Access Control ↔ Evidence & Knowledge | [`tools.py: InvestigationTools`](../../src/backend/investigation/tools.py)<br>[`scope.py: CaseScope`](../../src/backend/investigation/scope.py) | [`test_denied_tool_never_executes`](../../tests/backend/agents/test_runner.py) | Chạy |
 | Agent ↔ Simulation Tool, "Giả thuyết" và "Kết quả thử" | [`tools.py: simulate_allocation`](../../src/backend/investigation/tools.py) | [`test_identical_call_is_answered_once_and_costs_nothing`](../../tests/backend/investigation/test_simulation.py) | Chạy |
+| Simulation Tool → Agent, "Dấu hiệu của từng cách" | [`recheck.py: signs`](../../src/backend/investigation/recheck.py)<br>[`case_file.py`](../../src/backend/investigation/case_file.py) | [`test_the_tickets_of_competing_orders_reach_the_agent`](../../tests/backend/investigation/test_recheck.py) | Chạy |
+| Kiểm → Agent, "Trả lại một lần" | [`investigation/agent.py: investigate`](../../src/backend/investigation/agent.py)<br>[`recheck.py: singled_out`](../../src/backend/investigation/recheck.py) | [`test_a_refuted_match_goes_back_to_the_agent_once_with_the_reason`](../../tests/backend/investigation/test_recheck.py)<br>[`test_money_left_open_against_a_named_way_is_questioned_once`](../../tests/backend/investigation/test_recheck.py) | Chạy |
 | Agent → Bước 1, "Báo cáo điều tra" | [`validate.py: checked_report`](../../src/backend/investigation/validate.py) | [`test_grounded_ai_prose_is_kept_and_ungrounded_prose_replaced`](../../tests/backend/investigation/test_validate_narrative.py) | Chạy |
 | Vùng agent → Mô hình ngoài, "Chỉ dữ liệu đã che" | [`pii.py: mask_pii`](../../src/backend/agents/pii.py) | [`test_buyer_pii_never_reaches_initial_or_follow_up_messages`](../../tests/backend/agents/test_runner.py) | Chạy, [ghi chú 4](#note-4) |
 | Mô hình ngoài → Vùng kiểm, "Kết quả mô hình" | [`runner.py: run_agent`](../../src/backend/agents/runner.py) | [`test_malformed_or_mismatched_answers_fail_the_entire_batch`](../../tests/backend/agents/test_gemini_decision.py) | Chạy |
 | Bước 1 → Bước 2 → ba khoảng điểm | [`output_guard.py: review_output`](../../src/backend/governance/output_guard.py) | [`test_investigation_holds_after_at_most_one_correction`](../../tests/backend/investigation/test_investigation.py) | Chạy |
 | Vùng kiểm → Human Verification | [`accountant.py: dossier`](../../src/backend/presentation/accountant.py) | [`test_accountant_dossier_shows_the_trial_and_opens_its_records`](../../tests/backend/investigation/test_simulation.py) | Chạy |
-| R13 → Recovery Agent, "Đủ căn cứ" | [`governance/evidence.py: require_confirmed`](../../src/backend/governance/evidence.py) | [`test_money_cannot_be_signed_or_handed_off_before_confirmation`](../../tests/backend/api/test_finding_confirmation.py) | Chạy |
+| R13, "Đủ căn cứ". Recovery Agent có thể soạn nháp trước, R13 chặn lúc ký và bàn giao | [`governance/evidence.py: require_confirmed`](../../src/backend/governance/evidence.py) | [`test_money_cannot_be_signed_or_handed_off_before_confirmation`](../../tests/backend/api/test_finding_confirmation.py) | Chạy |
 | R13 → Evidence Request, "Chưa đủ" | [`governance/evidence.py: human_review`](../../src/backend/governance/evidence.py)<br>[`recovery/policy.py: options_for`](../../src/backend/recovery/policy.py) | [`test_objection_pauses_approved_plan_and_keeps_balance`](../../tests/backend/recovery/test_evidence_gate.py) | Chạy |
 | Evidence Request → Partner Adapters → Core, "Chứng từ mới" | [`receipts.py: process_receipts`](../../src/backend/api/receipts.py) | [`test_new_evidence_makes_the_confirmation_stale`](../../tests/backend/api/test_finding_confirmation.py) | Người dùng đưa chứng từ vào |
 | R13 → Kế toán giải thích, "Lý do của kế toán" | [`lesson.py: teach`](../../src/backend/investigation/lesson.py) | [`test_a_corrected_cause_teaches_without_an_allocation`](../../tests/backend/investigation/test_lesson.py) | Chạy |
 | Investigation Memory → Investigation Agent, "Nạp vào system prompt của đơn sau" | [`briefing.py: briefing`](../../src/backend/investigation/briefing.py) | [`test_a_solved_case_becomes_a_lesson_for_the_next_one`](../../tests/backend/investigation/test_lesson.py) | Chạy |
 
-**Ví dụ ORD-70085 và ORD-70087.** Đơn mô phỏng do nhóm viết, kế toán trong phép đo cũng là mô phỏng. Cách đo và giới hạn ở [bộ ca khó](../../datasets/hard-cases/README.md).
+**Ví dụ ORD-70109 và ORD-70111.** Đơn mô phỏng do nhóm viết, kế toán trong phép đo cũng là mô phỏng. Cách đo và giới hạn ở [bộ ca khó](../../datasets/hard-cases/README.md).
 
 **Ví dụ ORD-00655.** Doanh thu 146.100 đồng, phạt 15.000 đồng, thực nhận 131.100 đồng. Hành động hiện tại là xin căn cứ, đề nghị 0 đồng. Bài liên quan: [phạt không tự tạo quyền đòi tiền](../../tests/backend/investigation/test_counterevidence.py).
 
@@ -277,7 +279,7 @@ Policy Engine là mã tất định, không gọi mô hình hoặc mạng. [Bài
 ## Ghi chú khi đọc hình
 
 <a id="note-1"></a>
-**1. Lỗi dẫn chứng không luôn xóa cả báo cáo.** Quy tắc bỏ riêng nhận định hoặc câu sai. Nếu AI đổi số tiền, trạng thái, mã nguyên nhân của Core hoặc sai quá nhiều, toàn bộ lời AI bị bỏ. Sai định dạng hoặc phạm vi thì hủy cả bản. Xem [`validate.py`](../../src/backend/investigation/validate.py).
+**1. Lỗi dẫn chứng không luôn xóa cả báo cáo.** Quy tắc bỏ riêng nhận định sai, hoặc thay đoạn giải thích có lỗi bằng câu theo quy tắc. Nếu AI đổi số tiền, trạng thái, mã nguyên nhân của Core hoặc sai quá nhiều, toàn bộ lời AI bị bỏ. Sai định dạng hoặc phạm vi thì hủy cả bản. Xem [`validate.py`](../../src/backend/investigation/validate.py).
 
 <a id="note-2"></a>
 **2. Hai agent xử lý điểm rủi ro khác nhau.** Với điều tra, điểm từ 0,35 đến dưới 0,80 cho viết lại một lần, sau đó dùng văn bản theo quy tắc. Với đề xuất, mọi kết quả khác "đạt" khóa ký và bàn giao đến khi có bản mới. Đề xuất theo mẫu cũng phải qua Decision 2. Vì vậy khi tắt AI, phương án vẫn hiện nhưng chưa ký được ở chế độ `enforce`.
@@ -286,7 +288,7 @@ Policy Engine là mã tất định, không gọi mô hình hoặc mạng. [Bài
 **3. Có thể soạn trước, không thể ký trước.** Recovery có thể lập nháp trước khi kế toán xác nhận. Cổng R13 chặn ở bước ký và bàn giao với mã 409 `confirmation_required`.
 
 <a id="note-4"></a>
-**4. Còn vài lượt gọi AI ngoài hai agent.** Đó là [đọc thủ tục hợp đồng](../../src/backend/policy_intake/contract_reader.py), [ghi chú ngắn](../../src/backend/presentation/note.py) và [gợi ý ghép tên cột](../../src/backend/api/column_mapping.py). Cả ba dùng dữ liệu rút gọn và qua Decision 2. [OCR đám mây](../../src/backend/policy_intake/cloudflare_ocr.py) là tùy chọn, cần cấu hình riêng. Nó gửi ảnh vùng quét chưa che khi người dùng bấm và không qua Decision 2.
+**4. Còn vài lượt gọi AI ngoài hai agent.** Đó là [đọc thủ tục hợp đồng](../../src/backend/policy_intake/contract_reader.py), [ghi chú ngắn](../../src/backend/presentation/note.py) và [gợi ý ghép tên cột](../../src/backend/api/column_mapping.py). Cả ba dùng dữ liệu rút gọn và qua Decision 2. Terra còn [viết lại lời kế toán thành bài học](../../src/backend/investigation/lesson.py) và [nén các bài học](../../src/backend/knowledge/digest.py). Bài học chỉ dùng khi có người xác nhận. [OCR đám mây](../../src/backend/policy_intake/cloudflare_ocr.py) là tùy chọn, cần cấu hình riêng. Nó gửi ảnh vùng quét chưa che khi người dùng bấm và không qua Decision 2.
 
 <a id="note-5"></a>
 **5. Bộ nhớ có cả ca chưa giải quyết.** Ca tương tự luôn cùng doanh nghiệp. Ca còn mở mang `still_open` và `resolution_proven=false`, để agent phân biệt với tiền lệ đã có chứng từ. Bản đối soát mới dựng lại bộ nhớ. Bản cũ không được dùng cho hồ sơ của bản mới.

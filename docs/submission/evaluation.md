@@ -1,41 +1,54 @@
 # Finora · Báo cáo đánh giá AI
 
-**Kết luận.** AI có giá trị rõ nhất khi thông tin nằm trong lời ghi của khoản tiền. Trên 80 ca tiền về khó đối chiếu, Investigation Agent giải 35/38 ca đủ căn cứ, quy tắc giải 0. Nó để ngỏ đúng 42/42 ca thiếu căn cứ và không ghép sai ca nào. Khi kế toán giải thích cách ghi riêng của cửa hàng, 12/12 đơn sau được giải, trước đó là 0/12. Trên bốn ca demo, AI giữ nguyên số tiền và hành động do code tính, không lộ dữ liệu người mua. Mọi ca đều là mô phỏng. Chưa có bằng chứng AI chọn hành động tốt hơn quy tắc, và chưa đo với kế toán thật.
+**Kết luận.** AI có giá trị rõ nhất khi thông tin nằm trong lời ghi và chứng từ của khoản tiền. Nhóm dựng lại sáu sự cố đã công bố thành hồ sơ giả lập, mỗi sự cố hai hồ sơ cùng số tiền: thiếu và đủ chứng từ quyết định. Investigation Agent đúng 55/55 lượt, 11/11 hồ sơ cho cùng một kết quả ở cả năm lượt, không ghép sai lần nào. Khi kế toán giải thích cách ghi riêng của cửa hàng, 12/12 đơn sau được giải, trước đó là 0/12. Trên bốn ca demo, AI giữ nguyên số tiền và hành động do code tính, không lộ dữ liệu người mua. Mọi ca đều là mô phỏng. Chưa có bằng chứng AI chọn hành động tốt hơn quy tắc, và chưa đo với kế toán thật.
 
-## Ca khó mà quy tắc không giải được · 23/12/2026
+## Sáu sự cố có thật · 23/12/2026
 
-Mỗi ca là một khoản tiền về mà khớp đúng số tiền và tên chưa đủ kết luận. Bốn người đọc nhận cùng dữ liệu. Ghép sai là lỗi. Để ngỏ một ca có đáp án cũng không tính là đúng. Prompt `investigation.v11`, trung vị 20 giây một ca, chậm nhất 46 giây.
+Đây là phép đo chính, vì nó kiểm đúng việc Finora hứa: **thiếu chứng từ thì để ngỏ và hỏi đúng bên đang giữ, có chứng từ thì kết luận đúng, và lượt nào cũng như lượt nào.** Mỗi hồ sơ chạy năm lượt với AI thật và chỉ được tính khi cả năm lượt đều đúng. Prompt `investigation.v12`, trung vị 24,9 giây một hồ sơ, chậm nhất 34 giây.
 
-| Phép đo | Quy tắc | Dò mã đơn | Chọn cách đủ tiền gần ngày nhất | Investigation Agent |
+| Phép đo trên 11 hồ sơ cần AI | Quy tắc | Dò mã đơn | Chọn cách đủ tiền gần ngày nhất | Investigation Agent |
 |---|---:|---:|---:|---:|
-| 38 ca đủ căn cứ, số ca đúng | 0 | 3 | 13 | **35** |
-| 42 ca thiếu căn cứ, số ca để ngỏ đúng | 42 | 42 | 20 | **42** |
-| Ghép sai trên 80 ca | 0 | 0 | **23** | 0 |
+| 4 hồ sơ đủ chứng từ để ghép, số hồ sơ đúng | 0 | 0 | 2 | **4** |
+| 7 hồ sơ không được ghép, số hồ sơ xử lý đúng | 7 | 7 | 3 | **7** |
+| Ghép sai | 0 | 0 | **5** | 0 |
+| Cùng một kết quả ở cả năm lượt | | | | **11/11** |
 
-| Nguồn ca | Đủ căn cứ | Thiếu căn cứ | Lượt chạy đầu tiên |
-|---|---:|---:|---|
-| [45 ca dựng từ tình huống đã công bố](../../datasets/sourced-cases/README.md) | 16/17 | 28/28 | 14/17 và 28/28, `investigation.v10` |
-| [12 ca tại quầy, phân biệt bằng giờ](../../datasets/counter-cases/README.md) | 5/6 | 6/6 | 0/6 và 6/6, trước khi Agent đọc được giờ hóa đơn |
-| [23 ca nhóm tự viết](../../datasets/hard-cases/README.md) | 14/15 | 8/8 | 11/15 và 8/8, ngày 22/12 |
+Hồ sơ thứ mười hai, tiền sàn có đủ bảng kê, do quy tắc tự khép sổ nên không gọi AI. Từng sự cố, nguồn, đáp án và kết quả ở [bộ sáu sự cố](../../datasets/incident-cases/README.md).
 
-**Đây không phải kết quả mù.** Đáp án khóa trước khi chạy, nhưng nhóm đã sửa hệ thống theo lỗi của các lượt trước. Cột cuối cho thấy điểm xuất phát.
-
-| Học từ kế toán, sáu cửa hàng có cách ghi riêng | Kết quả |
-|---|---:|
-| 12 đơn cùng kiểu, chưa được chỉ | 0/12 |
-| 12 đơn đó, sau khi kế toán giải thích một đơn | 12/12 |
-| 6 đơn trông giống nhưng bài học không phân biệt được, để ngỏ đúng | 6/6 |
-| Kế toán giải thích cẩu thả, kèm luật đoán | 10/12 đúng, 6/6 để ngỏ, không ghép sai |
+**Đây không phải kết quả mù.** Nhóm dùng chính bộ này để sửa hệ thống. Các lượt đầu, Agent không ghép sai nhưng trên bốn hồ sơ giải được chỉ đúng 3/8, 9/12 rồi 5/12 lượt với gần như cùng một chỉ dẫn. Nhóm không chọn lượt đẹp nhất mà sửa nguyên nhân làm kết quả xê dịch, rồi mới đo lại cả bộ.
 
 - **Mỗi cách ghép là một giả thuyết.** Code đặt từng cách vào bản sao sổ rồi đối soát lại cả cửa hàng. Cách nào không khép thì bị bác. Khi hai cách cùng khép, đối soát không chọn hộ được: phải có lời ghi, giờ hoặc chứng từ.
-- **Ba ca chưa giải.** H04 ghi "tiền vay", có thể là váy hoặc khoản vay. S17 có phiếu lỗi máy thẻ nhưng Agent vẫn muốn hỏi thêm. T09 Agent chỉ đúng nhưng Decision 2 chặn báo cáo.
-- **Lời giải thích cẩu thả không làm hỏng bộ nhớ.** Finora bỏ luật đoán như "lấy đơn cũ hơn cho nhanh" khi viết lại, và không lưu ghi nhớ chưa giải lại được đơn gốc. Hai đơn hụt thuộc ghi nhớ không được lưu đó.
-- **Lớp kiểm thứ hai có giá trị đo được.** Xem [phép thử với các cách ghép sai cài sẵn](../quality/output-check.md).
+- **Lớp kiểm thứ hai có giá trị đo được.** Nó giữ lại cả 26 đề xuất ghép sai do nhóm cài, và cho qua 44 trên 45 báo cáo không cài lỗi. Xem [phép thử với các cách ghép sai cài sẵn](../quality/output-check.md).
 - **Decision 2 có giới hạn gọi đồng thời.** Chạy 8 ca cùng lúc, Gemini trả 429 hoặc quá 10 giây, nên nhiều ca dùng báo cáo theo quy tắc. Chạy 4 ca cùng lúc thì không còn.
+
+## Học từ kế toán · 23/12/2026
+
+| Sáu cửa hàng có cách ghi riêng | Kết quả |
+|---|---:|
+| 12 đơn cùng kiểu, chưa được chỉ | 0/12, như nhau ở cả năm lượt |
+| 12 đơn đó, sau khi kế toán giải thích một đơn | 12/12, đúng ở cả năm lượt |
+| 6 đơn trông giống nhưng bài học không phân biệt được, để ngỏ đúng | 6/6, đúng ở cả năm lượt |
+| Kế toán giải thích cẩu thả, kèm luật đoán, đo với `investigation.v11` | 10/12 đúng, 6/6 để ngỏ, không ghép sai |
+
+**Kết quả ổn định.** 18 đơn sau khi dạy, mỗi đơn chạy năm lượt với AI thật: 90/90 lượt đúng. Trước khi dạy, cũng 12 đơn đó: 0/60 lượt giải được, Agent để ngỏ cả 60 lượt. Có một đơn đầu, dùng để dạy, Agent tự đoán đúng ở 2/5 lượt.
+
+**Lời giải thích cẩu thả không làm hỏng bộ nhớ.** Finora bỏ luật đoán như "lấy đơn cũ hơn cho nhanh" khi viết lại, và không lưu ghi nhớ chưa giải lại được đơn gốc. Hai đơn hụt thuộc ghi nhớ không được lưu đó. Cách đo ở [bộ ca học](../../datasets/hard-cases/README.md#agent-có-học-được-không).
+
+## Kiểm hồi quy trên 80 ca phụ · 23/12/2026
+
+80 ca này có từ trước bộ sự cố. Nhóm chạy lại để chắc rằng bản mới không làm hỏng loại ca khác. Mỗi ca một lượt, nên bảng này không nói lên độ ổn định.
+
+| Nguồn ca | Đủ căn cứ, giải đúng | Thiếu căn cứ, để ngỏ đúng | Ghép sai |
+|---|---:|---:|---:|
+| [45 ca dựng từ tình huống đã công bố](../../datasets/sourced-cases/README.md) | 15/17 | 28/28 | 0 |
+| [12 ca tại quầy, phân biệt bằng giờ](../../datasets/counter-cases/README.md) | 6/6 | 6/6 | 0 |
+| [23 ca nhóm tự viết](../../datasets/hard-cases/README.md) | 14/15 | 8/8 | 0 |
+
+Bản trước, `investigation.v11`, cũng giải 35/38 và để ngỏ 42/42, nhưng không trùng hết các ca. Quy tắc giải 0/38. Ba ca chưa giải của bản hiện hành: S17 có phiếu lỗi máy thẻ nhưng Agent vẫn muốn hỏi thêm, S43 bị Decision 2 giữ báo cáo lại, H04 ghi "tiền vay" có thể là váy hoặc khoản vay. Cả ba đều để ngỏ, không ghép sai.
 
 ## Bốn ca demo trên bản hiện hành · 23/12/2026
 
-**Cấu hình.** Prompt `investigation.v11` và `recovery.v6`, model `cx/gpt-6.1-terra`, Decision 2 ở chế độ `enforce`, ngày cắt 02/12/2026, không dùng cache. Kỳ vọng số tiền và hành động đến từ engine, không đến từ mô hình.
+**Cấu hình.** Prompt `investigation.v12` và `recovery.v6`, model `cx/gpt-6.1-terra`, Decision 2 ở chế độ `enforce`, ngày cắt 02/12/2026, không dùng cache. Kỳ vọng số tiền và hành động đến từ engine, không đến từ mô hình.
 
 | Đơn | Điều tra | Đề xuất | Số tiền | Người duyệt |
 |---|---|---|---:|---:|
@@ -48,15 +61,15 @@ Mỗi ca là một khoản tiền về mà khớp đúng số tiền và tên ch
 |---|---:|---:|
 | Kết quả từ AI | 4/4 | 4/4 |
 | Phải dùng phương án dự phòng | 0/4 | 0/4 |
-| Màn hình hiện lời của AI | 4/4 | 2/4 |
+| Màn hình hiện lời của AI | 4/4 | 3/4 |
 | Giữ đúng số tiền của engine | 4/4 | 4/4 |
 | Decision 2 không lỗi, không chặn | 4/4 | 4/4 |
 | Lộ dữ liệu người mua | 0 | 0 |
-| Lượt trả lời của mô hình | 5 | 4 |
-| Thời gian p50 | 11,8 giây | 15,8 giây |
-| Thời gian p95 | 28,6 giây | 19,0 giây |
+| Lượt trả lời của mô hình | 4 | 4 |
+| Thời gian p50 | 13,9 giây | 15,8 giây |
+| Thời gian p95 | 17,3 giây | 19,5 giây |
 
-Hai lời đề xuất được thay bằng câu theo quy tắc: ORD-00655 vì phạt là nhóm nhạy cảm, và một lời gọi khoản đang trên đường về là mất. Quy tắc bắt được lời này trước khi hiện.
+Một lời đề xuất được thay bằng câu theo quy tắc.
 
 Với bốn đơn, p95 gần bằng giá trị lớn nhất. Đây là kiểm tra hoạt động, không phải thống kê độ chính xác.
 
@@ -123,7 +136,7 @@ Các số này thuộc prompt cũ hơn. Chúng cho thấy hướng, không phả
 ## Giới hạn
 
 - Chưa có kế toán hoặc cửa hàng thật tham gia. Người đọc trong phép đo thời gian là tác nhân mô phỏng.
-- Tập chạy thật trên bản hiện hành gồm bốn ca demo và 104 ca khó mô phỏng (80 ca đo chính, 24 ca học). Nhóm biết trước bốn ca demo và tự đặt đáp án cho các ca khó.
+- Tập chạy thật trên bản hiện hành gồm bốn ca demo, 11 hồ sơ sự cố (năm lượt mỗi hồ sơ), 24 ca học và 80 ca phụ. Nhóm biết trước bốn ca demo và tự đặt đáp án cho các ca còn lại.
 - Ngưỡng Decision 2 là 0,35 và 0,80. Nhóm chọn các ngưỡng này, chưa hiệu chỉnh trên dữ liệu thật.
 - Bộ đếm HTTP và token của công cụ đánh giá trả 0 ở bản hiện hành, vì lời gọi mạng chạy ở luồng khác. Bảng trên đếm lượt trả lời của mô hình, không đếm HTTP. Chi phí token được đo riêng ở [so sánh mô hình](../quality/model-tiers.md).
 - OCR và ghép cột bằng AI không được chạy lại ngày 22/12. Số đo OCR trước đó ở [báo cáo OCR](../quality/cloudflare-ocr.md).

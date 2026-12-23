@@ -56,6 +56,22 @@ Cùng là tiền chưa về, nhưng 120.990 đ của ORD-02186 còn trong hạn.
 
 ![Tiền đang về ORD-02186](m08-dang-ve.png)
 
+### M13 · Investigation Agent, điểm khác biệt của Finora
+
+Ba ảnh dưới lấy từ [sáu sự cố đã công bố, dựng lại bằng dữ liệu giả lập](../../../datasets/incident-cases/README.md), chụp ngày 23/12/2026 với AI thật.
+
+**Khoản tiền chưa giải thích hết.** Tiền về 1.020.960 đ, nhỏ hơn mọi đơn. Agent không ghép. Finora nêu còn thiếu đúng 600.000 đ và cần xin OnePay bảng kê nào.
+
+![Agent để ngỏ và nêu chứng từ cần xin](m13-dieu-tra-thieu.png)
+
+**Hai cách cùng khép sổ.** Hai đơn cùng 383.000 đ. Finora đối soát lại từng cách trên bản sao, cả hai đều khép, nên không chọn hộ.
+
+![Hai cách ghép cùng đủ tiền](m13-dieu-tra-hai-cach.png)
+
+**Có thêm chứng từ thì chỉ ra đúng đơn.** Cùng số tiền, nay có phiếu ghi trả lời của hãng. Agent đề xuất một đơn, trích nguyên văn, và vẫn để cách còn lại cho kế toán chọn. Số dư chưa đổi.
+
+![Agent đề xuất một cách ghép, chờ kế toán xác nhận](m13-dieu-tra-du.png)
+
 ### Rà soát bản chép hợp đồng
 
 Mai so bản chép với PDF gốc và kiểm các vùng được đánh dấu trước khi chuyển chủ cửa hàng duyệt. Phụ lục dùng để đối chiếu, không tự đổi biểu phí, lịch chuyển tiền hay số tiền trên hồ sơ.

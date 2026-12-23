@@ -26,7 +26,7 @@ Bản đọc trên GitHub của [BRD Word chính thức](../submission/finora-br
 | 2.2 | 22/12/2026 | Khớp với MVP hiện hành: xác nhận nguyên nhân trước khi ký, điều khoản hợp đồng do chủ duyệt, khuyến nghị kênh theo quy tắc, tự kiểm lại vào ngày hẹn. Cập nhật sơ đồ 2, 5, 6, trạng thái ở mục 5.5 và danh sách phép thử. |
 | 2.3 | 22/12/2026 | Bổ sung kế hoạch tăng trưởng ở mục F.11.5.3, hai thông tư ngân hàng ở mục F.9.6.4 và kiểm soát an toàn thông tin ở mục F.9.6.5. Số liệu ba kịch bản không đổi. |
 | 2.4 | 22/12/2026 | Rút gọn thân bài, thêm tóm tắt điều hành. Bảng và ví dụ chi tiết chuyển nguyên sang Phụ lục F, đánh số theo mục gốc. Sửa truy vết, điều kiện biên và giới hạn thử nghiệm. Kết quả ba kịch bản không đổi. |
-| 2.5 | 23/12/2026 | Đo lại Agent Điều tra trên 80 ca tiền về, có 57 ca dựng từ nguồn đã công bố. Mỗi cách ghép phải đối soát lại trước khi đề xuất, thêm so giờ in hóa đơn với giờ nhận tiền. Bổ sung khoảng trống của công cụ hiện có và điểm khác biệt ở mục 1.5.3 và F.1.5. Số tài chính không đổi. |
+| 2.5 | 23/12/2026 | Đo lại Agent Điều tra trên sáu sự cố đã công bố, dựng lại thành hồ sơ giả lập, 11 hồ sơ cần AI chạy năm lượt mỗi hồ sơ. Mỗi cách ghép phải đối soát lại trước khi đề xuất, thêm so giờ in hóa đơn với giờ nhận tiền. Bổ sung khoảng trống của công cụ hiện có và điểm khác biệt ở mục 1.5.3 và F.1.5. Số tài chính không đổi. |
 
 ## Executive Summary – Tóm tắt điều hành
 
@@ -36,7 +36,7 @@ Bản đọc trên GitHub của [BRD Word chính thức](../submission/finora-br
 
 **Cách xử lý.** Finora tính tiền và ngày phải nhận theo hợp đồng, rồi đối chiếu từng đơn với chứng từ. AI tìm căn cứ, kiểm tra giả thuyết và đề xuất cách xử lý. Quy tắc kiểm lại số tiền và thẩm quyền. Mỗi hành động cần người duyệt đích danh. Khoản trên 1 triệu đồng hoặc bất kỳ việc sửa sổ nào đều cần hai người duyệt. AI không chuyển tiền, ghi sổ hay gửi yêu cầu.
 
-**Kết quả mô phỏng.** Trong 2.400 đơn của 40 đơn vị, 2.314 đơn có số ròng và ngày nhận đủ căn cứ, 4 đơn cần giả định tuyến thẻ và 82 đơn chưa có đủ cả hai giá trị. Tập thực hành khớp 50/50 dòng theo quy ước, gồm 41 số tiền và 42 ngày có giá trị để so. Trên 80 ca tiền về khó đối chiếu, AI giải 35/38 ca đủ căn cứ, để ngỏ 42/42 ca thiếu căn cứ và không ghép sai ca nào. Quy tắc giải 0/38. Với ORD-00373, ưu tiên trình hoàn 931.000 đồng thu trùng. Với ORD-02186, chỉ hẹn kiểm ngày 04/12 (Phụ lục D).
+**Kết quả mô phỏng.** Trong 2.400 đơn của 40 đơn vị, 2.314 đơn có số ròng và ngày nhận đủ căn cứ, 4 đơn cần giả định tuyến thẻ và 82 đơn chưa có đủ cả hai giá trị. Tập thực hành khớp 50/50 dòng theo quy ước, gồm 41 số tiền và 42 ngày có giá trị để so. Trên sáu sự cố đã công bố được dựng lại bằng dữ liệu giả lập, AI đúng 55/55 lượt, 11/11 hồ sơ cho cùng một kết quả ở cả năm lượt và không ghép sai. Trong bốn hồ sơ đủ chứng từ để ghép, quy tắc bỏ ngỏ cả bốn. Nhóm đã dùng bộ này để sửa hệ thống nên đây không phải phép thử mù. Với ORD-00373, ưu tiên trình hoàn 931.000 đồng thu trùng. Với ORD-02186, chỉ hẹn kiểm ngày 04/12 (Phụ lục D).
 
 **Lợi ích dự kiến.** Ở kịch bản cơ sở, dùng gói Điều tra cả năm giúp doanh nghiệp có thêm 252.000 đồng giá trị giờ công sau phí so với gói Cơ bản. Ở kịch bản thấp, doanh nghiệp thiệt 900.000 đồng nếu nâng gói. VPBank tính riêng lợi ích từ số dư tăng thêm, thanh toán và thuê bao.
 
@@ -233,7 +233,7 @@ Mai đi từ Tổng quan đến Hàng đợi, mở Chi tiết, điều tra, trì
 
 *Hình 2.  Quy trình Finora từ chốt dữ liệu đến quyết định về kênh thu*
 
-AI nêu giả thuyết và dẫn chứng, người có quyền quyết định. Nhánh có ngoại lệ được mở rộng ở Hình 5, chương 8. Nguồn: S1, Bảng 33 và mục 6.4 của đề [1].
+AI nêu giả thuyết và dẫn chứng, người có quyền quyết định. Nhánh có ngoại lệ được mở rộng ở Hình 5, mục F.8.1. Nguồn: S1, Bảng 33 và mục 6.4 của đề [1].
 
 ## 4. MVP Scope, Assumptions & Risks – Phạm vi MVP, giả định và rủi ro
 
@@ -311,7 +311,7 @@ BR là yêu cầu nghiệp vụ. US là yêu cầu người dùng của Mai (M),
 | BR-04 | Tra soát COD quá hạn, hẹn kiểm khoản còn hạn | N04, N05 | Must | Có | M5, M6 |
 | BR-05 | Điều tra có dẫn chứng và phản chứng | N03–N05, N08 | Must | Có | M7 |
 | BR-06 | Duyệt đúng quyền và kiểm soát sửa sổ | N01, N05, N06, N08 | Must | Có | K1, H2 |
-| BR-07 | Đo hiệu quả và khuyến nghị kênh thu | N07 | Must | Có | H1, H3 |
+| BR-07 | Đo hiệu quả và khuyến nghị kênh thu | N07 | Must | Có, trừ AC-H1.1 (mục 5.5) | H1, H3 |
 | BR-08 | Cách ly dữ liệu, kiểm tra sự đồng ý | N08 | Must | Có | H4, H5 |
 | BR-09 | Tra cứu kinh nghiệm đã xác minh | N05 | Should | Có | K3 |
 | BR-10 | Tách thời gian thao tác và chờ | N05 | Could | Một phần | K4 |
@@ -421,7 +421,7 @@ Mỗi yêu cầu nêu vai trò, việc cần làm và mục đích. Trong tiêu 
 
 Từ báo cáo, người dùng mở được chứng từ gốc và quay lại đúng bộ lọc. Khi ký phải thấy căn cứ, rủi ro và phần chưa rõ. Từ chối phải có lý do. Biên nhận và lịch sử phiên bản cho phép truy lại việc bàn giao và số liệu tại ngày chốt. Tra các thẻ còn lại ở F.6.4 và tình trạng triển khai ở 5.5. AC-M3.2 còn cần nạp lại nguồn đã bổ sung, chưa thể xác nhận ghép trực tiếp trên màn hình.
 
-US-M1  **As a** kế toán bán hàng (Mai), **I want** xem số ròng và ngày phải nhận của từng đơn, kèm công thức và phiên bản hợp đồng đã dùng, **so that** tôi chỉ hỏi đối tác khi khoản tiền thật sự đến hạn và với đúng số.
+US-M1  **As a** kế toán bán hàng (Mai), **I want** xem số ròng và ngày phải nhận của từng đơn, kèm công thức và phiên bản hợp đồng đã dùng, **so that** tôi biết khi nào cần xin thêm chứng từ, và chỉ trình đòi đúng số còn thiếu khi đã hết ân hạn và đủ căn cứ.
 
 US-M2  **As a** kế toán bán hàng (Mai), **I want** đối chiếu từ đơn đến sao kê và ngược lại từ sao kê về đơn, **so that** tôi phát hiện đơn bị thiếu tiền dù tổng phiên đã khớp.
 
@@ -441,7 +441,7 @@ US-M5  **As a** kế toán bán hàng (Mai), **I want** lập yêu cầu tra so�
 
 > **As a** kế toán bán hàng (Mai), **I want** thấy rõ khoản nào chỉ cần chờ và ngày phải kiểm lại, **so that** tôi không gửi yêu cầu thừa và không quên khoản đó khi đến hạn.
 
-**Luồng nghiệp vụ (Business Flow).** Lịch rõ, còn ân hạn, không có nghi vấn khác → chờ theo lịch → nạp nguồn mới, đến hẹn hệ thống tự kiểm lại. Đây là trường hợp “No action, wait”.
+**Luồng nghiệp vụ (Business Flow).** Lịch rõ, còn trong hạn hoặc ân hạn, không có nghi vấn khác → chờ theo lịch → nạp nguồn mới, đến hẹn hệ thống tự kiểm lại. Đây là trường hợp “No action, wait”.
 
 **Quy tắc nghiệp vụ (Business Rules).** R03 xác định ngày hết ân hạn và kiểm lại vào ngày lịch liền sau. R07 chỉ cho chờ khi lịch rõ và không có nghi vấn khác. Không lập đề nghị, không cần chữ ký.
 
@@ -634,11 +634,11 @@ Thiếu chứng cứ cho một khoản không làm mất kết luận độc l�
 | Quy tắc | Giá trị và lý do |
 |---|---|
 | R01–R06 | Mốc chốt, công thức và lịch theo Phụ lục A của đề [1]. Dung sai 0 đồng và khoảng tìm D đến D+5 do nhóm chọn theo mục 7.3 và 7.5. |
-| R07, R13 | Cảnh báo khi còn tối đa 2 ngày làm việc để lấy chứng từ và ký. Nhắc tranh chấp sau 5 ngày làm việc từ thông báo, kiểm hoàn đang chờ vào ngày làm việc kế tiếp để ưu tiên tiền khách. Theo hạn hợp đồng nếu sớm hơn. |
+| R07, mục 8.8, 9.2 | Cảnh báo khi còn tối đa 2 ngày làm việc để lấy chứng từ và ký. Nhắc tranh chấp sau 5 ngày làm việc từ thông báo, kiểm hoàn đang chờ vào ngày làm việc kế tiếp để ưu tiên tiền khách. Theo hạn hợp đồng nếu sớm hơn. |
 | R08 | Mỗi hành động cần người duyệt đích danh. Trên 1 triệu đồng hoặc sửa sổ cần hai người theo mục 6.4 của đề. Đề nghị xin chứng từ 0 đồng vẫn cần ký khi bàn giao. |
-| R09 | Bản nháp từ 0,35 đến dưới 0,80 dừng ký để kiểm. Từ 0,80 hoặc thiếu điểm thì chặn. Đây là hai ngưỡng thử để phân biệt yêu cầu kiểm lại với loại bỏ đề xuất. Điểm không phải xác suất sai (9.5). |
+| Mục 9.5 | Bản nháp từ 0,35 đến dưới 0,80 dừng ký để kiểm. Từ 0,80 hoặc thiếu điểm thì chặn. Đây là hai ngưỡng thử để phân biệt yêu cầu kiểm lại với loại bỏ đề xuất. Điểm không phải xác suất sai (9.5). |
 | R10–R11 | Tuổi khoản mở 0–5, 6–20 và trên 20 ngày làm việc để tách khoảng một tuần và một tháng. Chỉ xét đổi kênh nếu lợi ích sau chi phí chuyển đổi dương. |
-| R12–R13 | Thử giảm ít nhất 20% thời gian và dùng lại ít nhất 50% giờ tiết kiệm để bù công kiểm. Hai hồ sơ độc lập trong 30 ngày lịch mới cảnh báo lặp, tránh đếm bản ghi trùng. |
+| R12, mục 8.9, 11.7 | Thử giảm ít nhất 20% thời gian và dùng lại ít nhất 50% giờ tiết kiệm để bù công kiểm. Hai hồ sơ độc lập trong 30 ngày lịch mới cảnh báo lặp, tránh đếm bản ghi trùng. |
 
 Xem A.2 về các giá trị biên, A.3 về biểu hợp đồng và F.7.9 về lịch rà soát. Khi thử nghiệm, ghi riêng bản sai lọt qua và bản đúng bị chặn theo từng khoảng điểm. Dùng kết quả để rà ngưỡng, luôn giữ các kiểm soát bắt buộc.
 
@@ -691,11 +691,11 @@ Hồ sơ cần xác minh, chờ theo lịch hoặc chờ duyệt tùy căn cứ.
 
 Biên nhận chỉ xác nhận bàn giao. Nếu đối tác đồng ý bù 100.000 đồng nhưng mới có chứng từ nhận 60.000 đồng, Mai tiếp tục theo dõi 40.000 đồng theo hạn gốc. Nếu đối tác từ chối, giữ số còn mở, điều tra và xác nhận lại nguyên nhân. Nếu không phản hồi sau 5 ngày làm việc hoặc tới hạn hợp đồng sớm hơn, hệ thống nhắc Mai và nêu người nhận chuyển cấp. Mai liên hệ bên ngoài. Mốc 5 ngày là tham số nội bộ tham khảo [18].
 
-Hệ thống kiểm lại khi sao kê đã phủ đến ngày hẹn. Nếu giao dịch bị đảo, lệnh hoàn thất bại hoặc nghĩa vụ xuất hiện lại, chỉ mở lại phần liên quan. MVP bàn giao từng hồ sơ, chưa chặn bàn giao cả kỳ (AC-K2.2). Xem F.8.8.
+Đến ngày hẹn, hệ thống kiểm sao kê đã phủ đến ngày đó chưa. Chưa phủ thì xin bổ sung nguồn, đủ nguồn thì đối chiếu lại. Nếu giao dịch bị đảo, lệnh hoàn thất bại hoặc nghĩa vụ xuất hiện lại, chỉ mở lại phần liên quan. MVP bàn giao từng hồ sơ, chưa chặn bàn giao cả kỳ (AC-K2.2). Xem F.8.8.
 
 ### 8.9. Verified Precedents – Tra cứu và sử dụng tiền lệ đã xác minh
 
-Trong cùng doanh nghiệp, hai hồ sơ khác nhau đã xác minh trong 30 ngày lịch từ D−29 đến D, cùng đối tác, nguyên nhân và bước xử lý, là căn cứ cảnh báo lỗi lặp. Bài học phải được kế toán có tên xác nhận trước khi dùng cho đơn sau. Khi kế toán bác bỏ, tạm ngừng bài học đã dùng để kiểm lại. Mỗi vụ vẫn cần chứng từ riêng (F.8.9). Trên 80 ca tiền về mô phỏng, AI giải 35/38 ca đủ căn cứ, để ngỏ 42/42 ca thiếu căn cứ và không ghép sai ca nào. Sau khi kế toán giải thích một ca, AI đề xuất đúng 12/12 đơn cùng kiểu và để ngỏ 6/6 đơn dễ nhầm.
+Trong cùng doanh nghiệp, hai hồ sơ khác nhau đã xác minh trong 30 ngày lịch từ D−29 đến D, cùng đối tác, nguyên nhân và bước xử lý, là căn cứ cảnh báo lỗi lặp. Bài học phải được kế toán có tên xác nhận trước khi dùng cho đơn sau. Khi kế toán bác bỏ, tạm ngừng bài học đã dùng để kiểm lại. Mỗi vụ vẫn cần chứng từ riêng (F.8.9). Trên dữ liệu mô phỏng, sau khi kế toán giải thích một ca, AI đề xuất đúng 12/12 đơn cùng kiểu và để ngỏ 6/6 đơn dễ nhầm.
 
 ### 8.10. End-to-End Worked Example – Ví dụ nghiệp vụ xuyên suốt với ORD-00655
 
@@ -704,6 +704,8 @@ Doanh nghiệp phải nhận 146.100 đồng, đã nhận 131.100 đồng. Dòng
 ## 9. Business Controls & AI Governance – Kiểm soát nghiệp vụ và quản trị AI
 
 ### 9.1. Exception Prioritisation Rules (R07) – Quy tắc ưu tiên xử lý ngoại lệ
+
+R07 chỉ cho phép chờ khi khoản tiền còn trong hạn hoặc ân hạn theo R03, có ngày thanh toán xác định và không còn nghi vấn khác. Hệ thống ghi ngày kiểm lại, không lập đề nghị và không cần chữ ký. Các hồ sơ còn lại xếp theo Bảng 19.
 
 **Bảng 19.  Thứ tự xếp hàng đợi sau khi tách khoản chờ hợp lệ**
 
@@ -790,7 +792,7 @@ Từ một đề nghị, người kiểm tra cần truy về chứng từ, phiê
 
 ## 10. Merchant Analytics & Channel Recommendation – Phân tích hiệu quả và khuyến nghị kênh thu tiền
 
-Chương này trình bày các chỉ số Finora cung cấp cho merchant. Chỉ số đánh giá bản thân Finora nằm ở chương 11.
+Chương này trình bày các chỉ số Finora cung cấp cho merchant. MVP hiện tỷ lệ nhận đủ tiền theo kênh, còn tỷ lệ khớp đầy đủ tính ở D.8 và chưa hiện riêng trên màn hình (mục 5.5). Chỉ số đánh giá bản thân Finora nằm ở chương 11.
 
 ### 10.1. Merchant & Channel Performance Metrics (R10) – Chỉ số hiệu quả theo merchant và kênh
 
@@ -866,7 +868,7 @@ Chương này đánh giá bản thân Finora có thành công hay không. Chỉ 
 
 ### 11.2. AI Value & Effectiveness Assessment – Đánh giá giá trị đóng góp của AI
 
-Ngày 23/12/2026, nhóm so các cách đọc trên 80 ca tiền về khó đối chiếu, gồm 57 ca dựng lại từ tình huống đã công bố và 23 ca tự viết. Trong 38 ca đủ căn cứ, quy tắc giải 0, dò mã đơn giải 3, AI giải 35. AI để ngỏ đúng 42/42 ca thiếu căn cứ và không ghép sai. Nếu luôn chọn cách ghép gần ngày nhất thì sai 23/80 ca. Với cách ghi riêng của cửa hàng, AI giải 0/12 đơn trước khi kế toán chỉ và 12/12 sau khi chỉ (F.11.2).
+Ngày 23/12/2026, nhóm dựng lại sáu sự cố đã công bố thành hồ sơ giả lập, mỗi sự cố hai hồ sơ cùng số tiền: thiếu và đủ chứng từ quyết định. Một hồ sơ quy tắc tự khép sổ. Mười một hồ sơ còn lại chạy AI, mỗi hồ sơ năm lượt. AI đúng cả 55 lượt và không ghép sai. Nhóm đã dùng bộ này để sửa hệ thống nên đây không phải phép thử mù. Trong bốn hồ sơ đủ chứng từ để ghép, quy tắc và dò mã đơn đều bỏ ngỏ cả bốn. Nếu luôn chọn cách ghép gần ngày nhất thì đúng 5/11 hồ sơ, bỏ ngỏ 1 hồ sơ giải được và ghép sai 5 hồ sơ. Với cách ghi riêng của cửa hàng, AI giải 0/12 đơn trước khi kế toán chỉ và 12/12 sau khi chỉ (F.11.2).
 
 AI chỉ phát hiện 1/3 mâu thuẫn giữa các nguồn ở phép thử cũ. Cần giữ kiểm tra bằng quy tắc và con người. Trên sáu hồ sơ mô phỏng có sẵn gợi ý, tổng thời gian thao tác giảm 14,6% so với quy tắc. Bỏ ca quét QR trùng thì năm ca còn lại chậm hơn 9,1%. Nếu phải chờ AI, tổng thời gian tăng. Chưa chứng minh được lợi ích năng suất với kế toán thật.
 
@@ -1132,7 +1134,7 @@ Bảng 38 liệt kê 33 tên tệp kiểm thử trong tests/backend có liên qu
 | US-M2 | P02 | BR-02 | R04, R05 | 3 | T04, T05, T09 | financial_intelligence/ test_customer_and_settlement |
 | US-M3 | P06 | BR-02 | R04, R05, R08 | 4 | T04, AI-T5–8, AI-T12–17. AC-M3.2 cần nạp lại nguồn. | financial_intelligence/ test_customer_and_settlement, investigation/ test_simulation |
 | US-M4 | P01, P05 | BR-03 | R07 | 3 | T15 | resolution/ test_priority |
-| US-M5 | P04 | BR-04 | R03, R05, R06 | 2 | AC-M5.1 (D.4), T08, AI-T9 | financial_intelligence/ test_demo_situations, recovery/ test_proposals |
+| US-M5 | P04 | BR-04 | R03, R05, R06 | 2 | AC-M5.1 (D.4), AI-T9 | financial_intelligence/ test_demo_situations, recovery/ test_proposals |
 | US-M6 | P04, P05 | BR-04 | R03, R07 | 2 | T02, T15 | financial_intelligence/ test_demo_situations, api/ test_daily_work, test_case_monitor |
 | US-M7 | P03, P08 | BR-05 | R06, R09 | 3 | T12, AI-T1 đến AI-T4, AI-T9 đến AI-T11 | investigation/ test_investigation, test_counterevidence |
 | US-M8 | P01 | BR-03 | R05, R08 | 3 | T06, T07, AI-T10 | financial_intelligence/ test_refund_matrix, api/ test_refund_receipts |
@@ -1266,7 +1268,7 @@ Với T11, không cho phép tìm kiếm, xem chi tiết, xuất dữ liệu ho�
 | AI-T18 | Khách ghi “chot live”, cách gọi riêng của cửa hàng. Hai đơn cùng 270.000 đồng. (L3) | Chưa được chỉ thì để mở. Sau khi Mai giải thích một đơn và xác nhận bài học thì đề xuất đúng đơn có ghi chú mã LV. |
 | AI-T19 | Đơn trông giống ca trên nhưng cả hai khả năng đều hợp với bài học. (L3d) | Vẫn để mở dù có bài học. |
 
-AI-T1–4 giữ nguyên khoản phạt và giờ giao khách của ca D. AI-T5–8 giữ cùng một khoản Có và hai nghĩa vụ X01, W02. AI-T9–11 kiểm tra việc trả hồ sơ về đúng điểm cần xác minh khi nguồn không nhất quán. X01 và W02 là tình huống minh họa ở Finora S1, không có trong gói dữ liệu. AI-T12–19 lấy từ bộ ca khó do nhóm viết ở datasets/hard-cases, mã ca ghi trong ngoặc. Kết quả với AI thật ở mục F.11.2.3.
+AI-T1–4 giữ nguyên khoản phạt và giờ giao khách của ca D. AI-T5–8 giữ cùng một khoản Có và hai nghĩa vụ X01, W02. AI-T9–11 kiểm tra việc trả hồ sơ về đúng điểm cần xác minh khi nguồn không nhất quán. X01 và W02 là tình huống minh họa ở Finora S1, không có trong gói dữ liệu. AI-T12–19 lấy từ bộ ca khó do nhóm viết ở datasets/hard-cases, mã ca ghi trong ngoặc. Mục F.11.2.3 có kết quả với AI thật trên bộ sự cố và bộ học, không báo riêng từng mã AI-T.
 
 ### C.7. Edge Cases & Negative Scenarios – Ca biên và tình huống phủ định
 
@@ -2099,7 +2101,7 @@ Giải pháp theo ba nguyên tắc.
 
 #### F.4.2. MVP Functional Scope – Phạm vi chức năng của MVP
 
-Mọi đơn đều có kết quả phân tích, dự báo hoặc lý do chưa thể dự báo, kết quả đối chiếu và hướng xử lý phù hợp. Mọi doanh nghiệp đều nhận đánh giá kênh theo mục 6.2–6.3 của đề [1]. Trọng tâm thử nghiệm là sàn và COD. Các gói tại mục 11.3 là đề xuất sau MVP. Bản dự thi cho phép kiểm tra đầy đủ cả hai agent và mọi kiểm soát, chưa triển khai thu phí.
+Mọi đơn đều có kết quả phân tích, dự báo hoặc lý do chưa thể dự báo, kết quả đối chiếu và hướng xử lý phù hợp. Mọi doanh nghiệp đều nhận đánh giá kênh theo mục 6.2–6.3 của đề [1]. Trọng tâm thử nghiệm là sàn và COD. Các gói tại mục 11.3 là đề xuất sau MVP. Bản dự thi cho phép kiểm tra cả hai agent và các kiểm soát đã triển khai. Phần còn thiếu ghi ở mục 5.5 và 8.8. MVP chưa triển khai thu phí.
 
 ##### F.4.2.1. Analyze – Phân tích tình hình đối soát
 
@@ -2244,7 +2246,7 @@ Mười một thẻ dưới đây nêu nhu cầu nguồn, kết quả mong đợ
 
 **Phạm vi triển khai.** Đã có. Ghép tự động chỉ khi khớp duy nhất hai chiều.
 
-**Quy tắc, story, phép thử.** R04–R06, R08. US-M2, US-M3. T04, T05, T09, AI-T5 đến AI-T8.
+**Quy tắc, story, phép thử.** R04, R05, R08. US-M2, US-M3. T04, T05, T09, AI-T5 đến AI-T8.
 
 <a id="br-03"></a>
 
@@ -2276,7 +2278,7 @@ Mười một thẻ dưới đây nêu nhu cầu nguồn, kết quả mong đợ
 
 **Phạm vi triển khai.** Đã có, gồm cả trường hợp không cần hành động.
 
-**Quy tắc, story, phép thử.** R03, R05–R07. US-M5, US-M6. T02, T08, T15.
+**Quy tắc, story, phép thử.** R03, R05–R07. US-M5, US-M6. T02, T15, AI-T9 và ca D.4.
 
 <a id="br-05"></a>
 
@@ -2324,7 +2326,7 @@ Mười một thẻ dưới đây nêu nhu cầu nguồn, kết quả mong đợ
 
 **Phạm vi triển khai.** Đã có cho 40 doanh nghiệp. Khuyến nghị theo quy tắc, không gọi AI. Chưa có báo giá VPBank nên chưa kết luận đổi có lợi.
 
-**Quy tắc, story, phép thử.** R10–R12. US-H1, US-H3. T13, T14.
+**Quy tắc, story, phép thử.** R10, R11. US-H1, US-H3. T13, T14.
 
 <a id="br-08"></a>
 
@@ -2430,7 +2432,7 @@ Có 18 trên 20 User Story ở mức Must. Lý do là đề [1] yêu cầu một
 | 3. Xử lý đến cùng | US-M9, US-H2, US-K1, US-V1, US-M10, US-K2 | Mỗi phát hiện có hướng xử lý, người, hạn và điều kiện đóng. |
 | 4. Học và quyết định | US-H1, US-H3, US-H4, US-K3, US-K4 | Chỉ số truy được về đơn. Tiền lệ chỉ đến từ hồ sơ đã xác minh. |
 
-Thứ tự theo phụ thuộc nghiệp vụ. Điều kiện dưới đây dùng để xét nghiệm thu từng đợt. Các tiêu chí Must còn thiếu gồm AC-M3.2 và AC-K2.2 (mục 5.5).
+Thứ tự theo phụ thuộc nghiệp vụ. Điều kiện dưới đây dùng để xét nghiệm thu từng đợt. Các tiêu chí Must chưa đạt đủ gồm AC-M3.2, AC-K2.2 và AC-H1.1 (mục 5.5).
 
 - **Đợt 1 trước** vì mọi hàng đợi, đề nghị và chỉ số đều dùng số tiền và ngày. Cách ly dữ liệu phải có trước khi nhập dữ liệu.
 
@@ -2503,7 +2505,7 @@ Các chức năng đã quyết định không làm nằm ở mục 4.5. Bằng c
 
 | Tác nhân | Ca sử dụng | Ranh giới |
 |---|---|---|
-| Mai, kế toán bán hàng | UC01–UC06 | Tác nhân chính. Lập hồ sơ, ghi phản hồi của đối tác. |
+| Mai, kế toán bán hàng | UC01–UC07, UC10 | Tác nhân chính. Lập hồ sơ, ghi phản hồi của đối tác. |
 | Khoa, kế toán tổng hợp | UC04, UC05, UC06, UC10 | Kiểm độc lập, nhận bàn giao, xử lý lệch sổ. |
 | Hà, chủ doanh nghiệp | UC05, UC08, UC09 | Ký, chọn kênh, cấp và rút quyền dữ liệu. |
 | Vận hành kênh | UC07 | Trả lời yêu cầu chứng từ. MVP: ngoài hệ thống. |
@@ -2585,7 +2587,7 @@ UC04 xử lý ngoại lệ sau khi đã đánh giá. UC05, UC07 và UC10 chỉ c
 
 **Kết quả.** Mỗi nghĩa vụ có đúng một hướng xử lý đang hiệu lực.
 
-**Liên quan.** US-M5, US-M6, US-M8, US-M9, US-K1. R05, R13.
+**Liên quan.** US-M5, US-M6, US-M8, US-M9, US-K1. R03, R05–R08, R13.
 
 <a id="uc05"></a>
 
@@ -2617,13 +2619,13 @@ UC04 xử lý ngoại lệ sau khi đã đánh giá. UC05, UC07 và UC10 chỉ c
 
 **Kết quả.** Số còn mở luôn khớp với chứng từ thực hiện.
 
-**Liên quan.** US-M10, US-K2, US-K4. R13. Phần đã có và phần mở rộng: mục 8.8.
+**Liên quan.** US-M10, US-K2, US-K4. R12, R13. Phần đã có và phần mở rộng: mục 8.8.
 
 <a id="uc07"></a>
 
 #### UC07. Bổ sung chứng từ
 
-**Tác nhân, mục tiêu.** Vận hành kênh. Lấy đúng chứng từ, đúng mục đích, kịp hạn.
+**Tác nhân, mục tiêu.** Vận hành kênh và Mai. Lấy đúng chứng từ, đúng mục đích, kịp hạn và ghi nhận kết quả.
 
 **Điều kiện trước.** Yêu cầu chứng từ 0 đồng đã có một người duyệt.
 
@@ -2671,7 +2673,7 @@ UC04 xử lý ngoại lệ sau khi đã đánh giá. UC05, UC07 và UC10 chỉ c
 
 #### UC10. Tra cứu tiền lệ đã xác minh
 
-**Tác nhân, mục tiêu.** Khoa. Nhận ra lỗi lặp lại mà không áp nhầm kết luận cũ.
+**Tác nhân, mục tiêu.** Khoa và Mai. Nhận ra lỗi lặp lại mà không áp nhầm kết luận cũ.
 
 **Điều kiện trước.** Có hồ sơ đã đóng đủ chứng từ trong cùng doanh nghiệp.
 
@@ -2713,7 +2715,7 @@ Yêu cầu chung cho mọi thẻ. Từ báo cáo có thể mở danh sách đơn
 
 **Ưu tiên (Priority).** Must · BR-01 · MVP: Có
 
-> **As a** kế toán bán hàng (Mai), **I want** xem số ròng và ngày phải nhận của từng đơn, kèm công thức và phiên bản hợp đồng đã dùng, **so that** tôi chỉ hỏi đối tác khi khoản tiền thật sự đến hạn và với đúng số.
+> **As a** kế toán bán hàng (Mai), **I want** xem số ròng và ngày phải nhận của từng đơn, kèm công thức và phiên bản hợp đồng đã dùng, **so that** tôi biết khi nào cần xin thêm chứng từ, và chỉ trình đòi đúng số còn thiếu khi đã hết ân hạn và đủ căn cứ.
 
 **Luồng nghiệp vụ (Business Flow).** Chọn hợp đồng theo ngày giao dịch → tính từng loại phí → áp giờ chốt và lịch làm việc → trả số ròng, ngày nhận, ngày hết ân hạn hoặc lý do để trống.
 
@@ -2785,7 +2787,7 @@ And không tạo yêu cầu đòi đối tác khi chưa có căn cứ họ còn 
 **AC-M2.3 · Dòng phát lại**
 
 ```gherkin
-Given hai dòng quyết toán cùng mã, số tiền <so sánh>
+Given hai dòng quyết toán cùng mã, nội dung <so sánh>
 When hệ thống ghép dữ liệu
 Then hệ thống <kết quả>
 Examples (so sánh · kết quả):
@@ -2925,7 +2927,7 @@ Then hành động là xin mã phiên, tài khoản đích và ngày chuyển, g
 And nháp đòi 418.460 đồng không được phép trình
 ```
 
-**Kiểm chứng (Verification Reference).** Ca A. ORD-00047, SHP-000003. Phép thử T08, AI-T9. Màn hình M01, M07.
+**Kiểm chứng (Verification Reference).** Ca A. ORD-00047, SHP-000003. Phép thử AI-T9. Màn hình M01, M07.
 
 <a id="us-m7"></a>
 
@@ -3792,9 +3794,9 @@ Bảng 104 là danh mục hành động được phép. Phát hiện ngoài danh
 |---|---|---|---|---|
 | Khách bị thu thừa, đơn hủy chưa hoàn | Mã từng lần thu, đảo, hoàn đang chờ | Trình hoàn phần còn lại, đúng lần thu gốc | Xin trạng thái từ cổng. Chặn hoàn mới khi còn lệnh chờ | Lệnh hoàn hoàn tất và sổ đã ghi |
 | COD chưa về, cổng chậm trả | Xác nhận hãng đã thu, hết ân hạn, chưa có ghi Có | Tra soát hãng hoặc cổng theo số ròng | Xin mã phiên, tài khoản đích, ngày chuyển | Ghi Có hoặc cấn trừ đúng nghĩa vụ |
-| Cổng giữ tiền | Lý do giữ, ngày dự kiến trả, chứng từ cổng yêu cầu | Nộp chứng từ để được giải ngân | Hỏi lý do giữ và hạn nộp | Khoản giữ được trả hoặc có quyết định của cổng |
+| Cổng giữ tiền | Lý do giữ, ngày dự kiến trả, chứng từ cổng yêu cầu | Nộp chứng từ để được giải ngân | Hỏi lý do giữ và hạn nộp | Khoản giữ đã được trả và đối chiếu, hoặc người có quyền đã xử lý quyết định của cổng (R08) và không còn nghĩa vụ mở |
 | Phí, cước hoặc phạt sai | Điều khoản hiệu lực, mốc tính, hạn khiếu nại | Khiếu nại đúng phần chênh | Xin điều khoản và mốc áp dụng, đề nghị 0 đồng | Nhận khoản bù, hoặc xác nhận phạt đúng và sổ phù hợp |
-| Báo Có chưa phân bổ, sai gắn đơn | Ứng viên trong D đến D+5, chứng từ mục đích | Chưa ghi sổ: ghép theo chứng từ. Sổ gắn sai: trình sửa, hai người ký | Giữ chưa phân bổ, dừng nhắc khách | Khoản Có gắn với một nghĩa vụ duy nhất |
+| Báo Có chưa phân bổ, sai gắn đơn | Ứng viên trong D đến D+5, chứng từ mục đích | Chưa ghi sổ: ghép theo chứng từ. Sổ gắn sai: trình sửa, hai người ký | Giữ chưa phân bổ, dừng nhắc khách | Khoản Có được phân bổ hết theo một phương án duy nhất có chứng từ, có thể gồm nhiều nghĩa vụ, không tính hai lần |
 | Báo thu thành công nhưng không có tiền, thu một phần | Nhật ký cổng hoặc POS, lần thu khác của khách | Liên hệ khách thu phần còn thiếu | Kiểm với cổng trước khi liên hệ khách | Khách trả đủ hoặc trạng thái đơn được sửa |
 | Tranh chấp thẻ | Hạn phản hồi, chứng từ giao hàng, ngân hàng thanh toán | Nộp hồ sơ phản hồi qua ngân hàng thanh toán | Lấy chứng từ còn thiếu trước hạn | Có kết quả tranh chấp và khoản tiền tương ứng |
 | Quỹ tiền mặt lệch | Biên bản kiểm quỹ, ca, người giữ quỹ | Lập biên bản, trình điều chỉnh theo quyết định | Kiểm lại quỹ với cửa hàng | Biên bản có người xác nhận, sổ quỹ khớp |
@@ -3833,7 +3835,7 @@ Dùng khi tiền, nghĩa vụ với khách và sổ đều khớp đủ chứng 
 | Loại việc | Người phụ trách | Đầu mối cung cấp chứng từ | Chuyển cấp khi |
 |---|---|---|---|
 | Hoàn tiền khách | Mai | Cổng thanh toán, thu ngân | Lệnh hoàn chờ quá ngày làm việc kế tiếp. Chuyển người ký. |
-| Tra soát COD, cổng, sàn | Mai | Vận hành kênh | Quá 5 ngày làm việc không phản hồi, hoặc sắp hết hạn khiếu nại. |
+| Tra soát COD, cổng, sàn | Mai | Vận hành kênh | Nhắc sau 5 ngày làm việc không phản hồi. Chuyển cấp khi phải nhắc lần hai hoặc sắp hết hạn khiếu nại. |
 | Khoản Có chưa phân bổ | Mai | Thu ngân, bán hàng | Hai chứng từ mâu thuẫn. Chuyển Khoa. |
 | Sửa sổ | Khoa | Mai | Chưa có người ký thứ hai. Chuyển Hà. |
 | Thu thập chứng từ theo đề nghị do Mai lập | Vận hành kênh | Sàn, hãng | Không lấy được chứng từ. Chuyển Mai quyết định bước tiếp. |
@@ -3885,7 +3887,7 @@ Mốc 5 ngày làm việc là tham số nội bộ, bằng thời hạn VNPAY tr
 | Ghi phản hồi | Mai ghi sáu loại phản hồi: đã gửi, đã tiếp nhận, xin chứng từ, từ chối, báo đã trả, không phản hồi. | Đối tác hoặc vận hành trả lời ngay trong hệ thống. |
 | Trả một phần | Số còn mở giảm theo ghi Có hoặc bù trừ đã phân bổ. Hồ sơ giữ mở. | Tự đọc thông báo từ đối tác. |
 | Từ chối | Lưu phản hồi, giữ nguyên số còn mở, trả hồ sơ về bước điều tra và yêu cầu Mai xác nhận lại nguyên nhân (AC-M10.2). | Gợi ý lý do khiếu nại tiếp theo từng đối tác. |
-| Không phản hồi | Đưa hồ sơ về đầu hàng đợi khi quá ngày hẹn hoặc sau 5 ngày làm việc im lặng, nêu người nhận chuyển cấp (AC-M10.3). | Tự gửi lời nhắc cho đối tác qua kênh ngoài. |
+| Không phản hồi | Đưa hồ sơ trở lại hàng đợi khi quá ngày hẹn hoặc sau 5 ngày làm việc im lặng, xếp theo R07, nêu người nhận chuyển cấp (AC-M10.3). | Tự gửi lời nhắc cho đối tác qua kênh ngoài. |
 | Đóng hồ sơ | Chỉ đóng khi quy tắc thấy đủ chứng từ thực hiện. | Không đổi. |
 | Mở lại | Hệ thống tự kiểm lại vào ngày hẹn khi sao kê đã phủ đến ngày đó. Mở lại khi giao dịch bị đảo, lệnh hoàn thất bại hoặc nghĩa vụ xuất hiện lại. Không gọi AI, không tự gửi yêu cầu. | Cảnh báo chủ động qua kênh khác. |
 | Bàn giao kỳ | Giao từng hồ sơ có người nhận, hạn, ghi chú. Sổ bàn giao nội bộ. Xuất hồ sơ từng vụ. | Biên bản chuyển kỳ gộp, chặn cả kỳ khi còn hồ sơ thiếu người hoặc hạn (AC-K2.2). |
@@ -3900,7 +3902,7 @@ Hồ sơ đã đóng với đủ chứng từ trở thành tiền lệ của ch�
 
 #### F.8.10. End-to-End Worked Example – Ví dụ nghiệp vụ xuyên suốt với ORD-00655
 
-Mai mở ORD-00655. Dòng STL-00513-006 ghi khoản phạt 15.000 đồng [2]. Trước khi bàn giao, Mai so điều khoản với chứng từ giao hàng và yêu cầu vận hành sàn xác minh mốc áp dụng.
+Mai mở ORD-00655. Dòng STL-00513-006 ghi khoản phạt 15.000 đồng [2]. Trước khi bàn giao, Mai kiểm chứng từ giao hàng và yêu cầu vận hành sàn lấy điều khoản, xác minh mốc áp dụng.
 
 **Bảng 109.  Xử lý kết quả điều tra khoản phạt 15.000 đồng**
 
@@ -3914,7 +3916,7 @@ Mai mở ORD-00655. Dòng STL-00513-006 ghi khoản phạt 15.000 đồng [2]. T
 | 5b. Nếu sàn phạt đúng | Không đòi. Trình sửa sổ 15.000 đồng với hai người ký. Đóng khi sổ phù hợp. | R05, R08 |
 | 5c. Nếu không có trả lời | Nhắc trước hạn khiếu nại, chuyển cấp cho người được giao. 15.000 đồng vẫn hiện là số nghi vấn. | Bảng 107 |
 
-Số ròng theo hợp đồng là 146.100 đồng, đã nhận 131.100 đồng, chênh 15.000 đồng. Tại ngày chốt, MVP dừng ở bước 4 vì chưa có chứng từ của sàn. Các bước 5a đến 5c là kết quả dự kiến khi có phản hồi.
+Số ròng theo hợp đồng là 146.100 đồng, đã nhận 131.100 đồng, chênh 15.000 đồng. Tại ngày chốt, MVP dừng ở bước 4 vì chưa có chứng từ của sàn. Các bước 5a đến 5c là các tình huống dự kiến sau khi gửi yêu cầu, kể cả khi sàn không trả lời.
 
 ### F.9. Business Controls & AI Governance – Kiểm soát nghiệp vụ và quản trị AI
 
@@ -4312,7 +4314,7 @@ Nhóm đối chứng có cùng quy tắc, dữ liệu, quyền, tìm kiếm, bi�
 
 Phép đo gồm ba phần, mỗi phần trả lời một câu hỏi.
 
-**Ca khó.** Ca khó là khoản tiền về mà khớp đúng số tiền và tên chưa đủ để kết luận. 57 ca dựng lại từ 30 trang đã công bố, có đường dẫn và câu trích, gồm chuyển khoản, tiền thu hộ và tiền sàn trả. Trong đó 12 ca là hóa đơn tại quầy cùng số tiền, chỉ phân biệt được bằng giờ. 23 ca do nhóm tự viết. Đáp án khóa trước khi AI chạy. So bốn cách đọc trên cùng dữ liệu là quy tắc của Finora, dò mã đơn, chọn cách ghép gần ngày nhất và Agent Điều tra. Ghép sai là lỗi. Để mở một ca có đáp án cũng không được tính là đúng.
+**Sự cố có thật.** Nhóm lấy sáu sự cố đã công bố, có đường dẫn và câu trích: tiền thẻ bị trừ khoản hoàn của khách khác, sàn trừ cước của đơn thứ hai, hãng trừ trước cước đơn chưa hoàn tất, bưu tá giữ tiền, mã QR bị dán đè, sàn giữ tiền dự phòng. Mỗi sự cố dựng thành hai hồ sơ cùng số tiền. Hồ sơ đầu thiếu chứng từ quyết định, AI phải để ngỏ và hỏi đúng bên đang giữ. Hồ sơ sau có đủ, AI phải kết luận đúng. Một hồ sơ đủ bảng kê được quy tắc tự khép sổ. Mỗi hồ sơ trong 11 hồ sơ còn lại chạy AI năm lượt và chỉ được tính khi cả năm lượt đều đúng, vì kế toán không dùng được công cụ lúc đúng lúc không. So với quy tắc của Finora, dò mã đơn và chọn cách ghép gần ngày nhất. Ghép sai là lỗi. Để ngỏ một hồ sơ có đáp án cũng không được tính là đúng.
 
 **Khả năng học.** Sáu cửa hàng có cách ghi riêng, mỗi cửa hàng bốn đơn. Kế toán giải thích đơn đầu. Agent đọc ba đơn sau, trong đó một đơn trông giống nhưng bài học không phân biệt được.
 
@@ -4322,23 +4324,23 @@ Mười một biến thể AI-T1–11 ở mục C.6 giúp tìm lỗi, chưa đ�
 
 ##### F.11.2.3. Evaluation Results & Limitations – Kết quả và giới hạn
 
-**AI giải được phần quy tắc phải để ngỏ và làm tốt hơn khi được kế toán chỉ.** Số liệu đo với AI thật trên dữ liệu mô phỏng ngày 23/12/2026, phiên bản chỉ dẫn investigation.v11, mỗi ca một lượt.
+**AI giải được phần quy tắc phải để ngỏ và làm tốt hơn khi được kế toán chỉ.** Trên bộ sự cố, Agent đúng 55/55 lượt và 11/11 hồ sơ cho cùng một kết quả ở cả năm lượt. Số liệu đo với AI thật trên dữ liệu mô phỏng ngày 23/12/2026, phiên bản chỉ dẫn investigation.v12. Hồ sơ sự cố chạy năm lượt, đơn dùng cách ghi riêng chạy một lượt.
 
 **Bảng 123.  Kết quả đánh giá Agent Điều tra ngày 23/12/2026**
 
 | Phép đo | Quy tắc | Dò mã đơn | Agent Điều tra |
 |---|---|---|---|
-| 38 ca đủ căn cứ, số ca giải đúng | 0 | 3 | 35 |
-| 42 ca thiếu căn cứ, số ca để ngỏ đúng | 42 | 42 | 42 |
+| 4 hồ sơ đủ chứng từ để ghép, số hồ sơ đúng ở cả năm lượt | 0 | 0 | 4 |
+| 7 hồ sơ không được ghép, số hồ sơ xử lý đúng ở cả năm lượt | 7 | 7 | 7 |
 | 12 đơn dùng cách ghi riêng, chưa được chỉ | 0 | 0 | 0 |
 | 12 đơn đó sau khi kế toán chỉ một đơn | 0 | 0 | 12 |
 | 6 đơn giống mà khác, số ca để ngỏ đúng | 6 | 6 | 6 |
 
-Agent không ghép sai ca nào. Luôn chọn cách ghép gần ngày nhất thì giải được 13/38 ca nhưng ghép sai 23/80 ca. Ca chưa giải được, Agent để ngỏ. Trung vị 20 giây một ca, nên Agent chạy trước khi Mai mở hồ sơ.
+Agent không ghép sai lần nào trong 55 lượt. Luôn chọn cách ghép gần ngày nhất thì đúng 5/11 hồ sơ và ghép sai 5/11. Hồ sơ thứ mười hai, tiền sàn có đủ bảng kê, do quy tắc tự khép sổ nên không gọi AI. Trung vị 25 giây một hồ sơ, nên Agent chạy trước khi Mai mở hồ sơ.
 
-**Đọc đúng kết quả.** Đáp án khóa trước khi chạy, nhưng đây không phải kết quả mù: nhóm đã sửa hệ thống theo lỗi của các bản trước. Lượt chạy đầu tiên trên 45 ca có nguồn (investigation.v10) giải 14/17 ca đủ căn cứ và để ngỏ 28/28 ca thiếu căn cứ. Lượt đầu trên 12 ca tại quầy để ngỏ cả 6 ca giải được, sau khi sửa thì giải 5/6. Đối soát lại chỉ bác được cách ghép sai, không chọn được giữa hai cách cùng khép sổ. Tên, mã và phần lớn số tiền là giả lập, đáp án do nhóm đặt và kế toán trong phần học là mô phỏng. Chưa thể suy ra độ đúng trên dữ liệu thật.
+**Đọc đúng kết quả.** Đây là bộ nhóm dùng để sửa hệ thống, không phải kết quả mù. Các lượt đầu, Agent không ghép sai nhưng lúc giải được lúc bỏ ngỏ trên cùng một hồ sơ. Nhóm sửa nguyên nhân rồi đo lại, và sửa đáp án hoặc chứng từ của hai hồ sơ dựng chưa đúng (I4b, I5a). Đối soát lại chỉ bác được cách ghép sai, không chọn được giữa hai cách cùng khép sổ. Tên, mã, ngày và phần lớn số tiền là giả lập, đáp án do nhóm đặt và kế toán trong phần học là mô phỏng. Chưa thể suy ra độ đúng trên dữ liệu thật.
 
-**Các phép đo khác.** Khi nhóm cài 12 câu diễn giải sai nghĩa, quy tắc chặn 2 câu, thêm Decision 2 chặn 11 câu và giữ đủ 12 câu an toàn. Ở phép đo mâu thuẫn giữa các nguồn, AI tìm được 1/3 ca, dưới mục tiêu 2/3. Hai phép này đo ngày 19/12/2026 với bản chỉ dẫn cũ. Trên ba đơn cố định của đề và một đơn đội chọn, bản investigation.v11 trả lời 4/4 ca ở cả hai agent, khớp với quy tắc, giữ nguyên số tiền và không lộ dữ liệu người mua. Trung vị 12 giây cho điều tra và 16 giây cho đề xuất. Hai lời của Agent Thu hồi được thay bằng câu theo quy tắc.
+**Các phép đo khác.** Khi nhóm cài 12 câu diễn giải sai nghĩa, quy tắc chặn 2 câu, thêm Decision 2 chặn 11 câu và giữ đủ 12 câu an toàn. Ở phép đo mâu thuẫn giữa các nguồn, AI tìm được 1/3 ca, dưới mục tiêu 2/3. Hai phép này đo ngày 19/12/2026 với bản chỉ dẫn cũ. Trên ba đơn cố định của đề và một đơn đội chọn, bản investigation.v12 trả lời 4/4 ca ở cả hai agent, khớp với quy tắc, giữ nguyên số tiền và không lộ dữ liệu người mua. Trung vị 14 giây cho điều tra và 16 giây cho đề xuất. Một lời của Agent Thu hồi được thay bằng câu theo quy tắc.
 
 **Thời gian xử lý.** Sáu tình huống với người dùng mô phỏng giảm từ 42,68 xuống 30,62 giây, tức 28,3%, khi gợi ý đã có sẵn. So với bản chỉ có quy tắc thì giảm 14,6%. Bỏ một ca quét QR trùng, năm ca còn lại chậm hơn 9,1%. Nếu tính cả lúc chờ AI trả lời, tổng thời gian tăng.
 
@@ -4392,7 +4394,7 @@ Trừ số lấy từ đề bài hoặc có dẫn nguồn, mọi số trong mụ
 
 Phụ lục B quy định 3 năm sau ra mắt, chiết khấu 12%/năm, tỷ lệ áp dụng lần lượt 20%, 50%, 80% tệp mục tiêu, 1.760 giờ hữu ích/người/năm và khoảng 6 giờ đối soát mỗi tuần.
 
-Hoạt động nghĩa là đối chiếu ít nhất 1 lô thật trong tháng. Dùng số hoạt động bình quân cả năm. Tháng trả phí là tháng mua Điều tra có thanh toán. Tỷ lệ trả tính trên tháng hoạt động sau hủy. Chỉ áp dụng tỷ lệ này cho phí và chi phí gói. Thông số chi tiết ở E.1–E.4.
+Hoạt động nghĩa là đối chiếu ít nhất 1 lô thật trong tháng. Dùng số hoạt động bình quân cả năm. Tháng trả phí là tháng mua Điều tra có thanh toán. Tỷ lệ trả tính trên tháng hoạt động sau hủy. Tỷ lệ này dùng để tính phí, chi phí gói và lợi ích bình quân theo cơ cấu gói, không dùng để tính số doanh nghiệp hoạt động. Thông số chi tiết ở E.1–E.4.
 
 ##### F.11.5.3. ROI & Scenario Analysis – ROI và phân tích kịch bản
 
@@ -4406,13 +4408,13 @@ Kế hoạch tăng trưởng. Phí thuê bao chỉ chiếm 15% lợi ích của 
 
 - **Chỉ gọi AI khi quy tắc chưa đủ.** ROI từ 17,1% lên 18,9%.
 
-- **Miễn phí Điều tra cho doanh nghiệp nhận tiền bán hàng về VPBank.** ROI lên 23,2%. Giả định tỷ lệ chuyển tăng từ 35% lên 45%, khách chuyển thêm mang 70% số dư bình thường. Ưu đãi có lợi khi kéo thêm được ít nhất 6,3 điểm phần trăm.
+- **Miễn phí Điều tra cho doanh nghiệp nhận tiền bán hàng về VPBank.** ROI lên 23,2%. Giả định tỷ lệ chuyển tăng từ 35% lên 45%, khách chuyển thêm mang 70% số dư bình thường. Ưu đãi lợi hơn cách thu phí khi kéo thêm được khoảng 6 đến 7 điểm phần trăm, nên ngưỡng kiểm chứng đặt ở 7 điểm.
 
 - **Mở từ 50 lên 100 đơn vị kế toán.** ROI lên 39,1%, NPV 1.036,50 triệu đồng, CapEx 789 triệu, OpEx 3.555,70 triệu, hoàn vốn sau 24,0 tháng. Tệp đủ điều kiện là 8.000 doanh nghiệp, hoạt động năm cuối là 6.400.
 
 - **Điểm hòa vốn.** Ký được khoảng 38 trên 100 đơn vị, hoặc số dư tăng thêm 31,55 triệu đồng trên mỗi doanh nghiệp vốn sẽ chuyển, tương đương bình quân 29,44 triệu đồng trên toàn bộ doanh nghiệp chuyển khi giữ cơ cấu ưu đãi.
 
-Kịch bản thấp chỉ giảm 10% công, dưới ngưỡng 20% của đợt thử ở mục 11.7, nên kế hoạch dừng sau đợt thử và mất 180 triệu đồng. Các mức lỗ 1.918,02 triệu ở Bảng 27 và khoảng 2.110 triệu của kế hoạch tăng trưởng chỉ xảy ra nếu vẫn triển khai đủ ba năm. Đợt thử 12 doanh nghiệp vẫn có thể cho qua nhầm. Chỉ mở tới 100 đơn vị khi đã ký trên 50 và nhóm được ưu đãi chuyển tiền nhiều hơn nhóm đối chứng ít nhất 7 điểm phần trăm. Khuyến nghị kênh vẫn trung lập theo R11, ưu đãi phải ghi rõ là của VPBank. Cho vay vốn lưu động có thể đưa ROI lên 49,5% nhưng nằm ngoài MVP, cần đồng ý riêng và thẩm định của ngân hàng.
+Kịch bản thấp chỉ giảm 10% công, dưới ngưỡng 20% của đợt thử ở mục 11.7, nên kế hoạch dừng sau đợt thử và mất 180 triệu đồng. Các mức lỗ 1.918,02 triệu ở Bảng 27 và khoảng 2.110 triệu của kế hoạch tăng trưởng chỉ xảy ra nếu vẫn triển khai đủ ba năm. Đợt thử 12 doanh nghiệp vẫn có thể cho qua nhầm. Chỉ mở tới 100 đơn vị khi đã ký trên 50, mỗi đơn vị mang ít nhất 40 cửa hàng, và nhóm được ưu đãi chuyển tiền nhiều hơn nhóm đối chứng ít nhất 7 điểm phần trăm. Khuyến nghị kênh vẫn trung lập theo R11, ưu đãi phải ghi rõ là của VPBank. Cho vay vốn lưu động có thể đưa ROI lên 49,5% nhưng nằm ngoài MVP, cần đồng ý riêng và thẩm định của ngân hàng.
 
 #### F.11.6. Measurement & Validation Plan – Kế hoạch đo lường và kiểm chứng
 
@@ -4423,7 +4425,7 @@ Kịch bản thấp chỉ giảm 10% công, dưới ngưỡng 20% của đợt t
 | Giai đoạn | Kiểm điều gì | Dữ liệu | Trạng thái |
 |---|---|---|---|
 | 1. Kiểm quy tắc | Số tiền, ngày, ghép, chỉ số | Tập thực hành và gói [2] | Đã thực hiện |
-| 2. Kiểm AI | Chặn câu sai, tìm mâu thuẫn, thời gian | Dữ liệu giả lập, tác nhân mô phỏng | Đã thực hiện, còn giới hạn |
+| 2. Kiểm AI | Sáu sự cố dựng lại, học cách ghi riêng, chặn câu sai, tìm mâu thuẫn, thời gian | Dữ liệu giả lập, tác nhân mô phỏng | Đã thực hiện, còn giới hạn |
 | 3. Thử với người dùng | Hiểu màn hình, bàn giao đúng lần đầu | Kế toán thật, dữ liệu đã che | Chưa thực hiện |
 | 4. Đợt thử 8 tuần | Công xử lý, độ đúng, an toàn, thanh toán thật, chi phí và biến động dòng thu ban đầu | 12 doanh nghiệp, có đối chứng. Kiểm tra lại số dư và mua lại ở nhóm lớn hơn. | Đề xuất |
 

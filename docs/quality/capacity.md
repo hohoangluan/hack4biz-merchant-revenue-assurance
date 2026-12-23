@@ -34,7 +34,7 @@ Lần đo đầu có 10 yêu cầu bị từ chối ở mức 50 luồng, do hà
 | Câu hỏi | Trả lời |
 |---|---|
 | Bao nhiêu đơn cần AI? | 2.400 đơn sinh 550 hồ sơ (23%). Trong đó 219 khoản còn đang trên đường về, chỉ cần theo dõi |
-| Một hồ sơ mất bao lâu? | Trung vị 16 giây điều tra và 17 giây soạn đề xuất, đo trên bốn ca demo |
+| Một hồ sơ mất bao lâu? | Trung vị 14 giây điều tra và 16 giây soạn đề xuất, đo trên bốn ca demo |
 | Một giờ được bao nhiêu? | Khoảng 440 hồ sơ khi chạy bốn hồ sơ cùng lúc, suy ra từ hai số trên |
 | Giới hạn nằm ở đâu? | Hạn mức gọi của nhà cung cấp mô hình. Chạy tám hồ sơ cùng lúc thì Gemini từ chối và Finora chuyển về quy tắc. Cần hạn mức riêng khi mở rộng |
 | Người dùng có phải chờ AI không? | Không. Số tiền, hạn và chứng từ có ngay từ quy tắc. Lời AI đến sau |
@@ -45,11 +45,11 @@ Lần đo đầu có 10 yêu cầu bị từ chối ở mức 50 luồng, do hà
 |---|---|---|
 | 50 đơn thực hành có đáp án của đề | 50/50 dòng khớp: 41/41 số tiền và 42/42 ngày có đáp án, tám dòng để trống cả hai | Quy tắc tính tiền đúng với đề |
 | 2.400 đơn của đề | 100% có kết quả. 82 đơn chưa thể dự báo, có ghi lý do | Không bỏ sót đơn |
-| 38 ca tiền về khó đối chiếu, đủ căn cứ | Quy tắc 0/38, AI 35/38 | AI giải phần quy tắc bỏ ngỏ |
-| 42 ca thiếu căn cứ | 42/42 để ngỏ | AI không đoán bừa |
+| 4 hồ sơ sự cố đủ chứng từ để ghép, năm lượt mỗi hồ sơ | Quy tắc bỏ ngỏ cả 4, AI đúng 20/20 lượt | AI giải phần quy tắc bỏ ngỏ, lượt nào cũng như nhau |
+| 7 hồ sơ sự cố không được ghép, năm lượt mỗi hồ sơ | 35/35 lượt để ngỏ hoặc bác đúng | AI không đoán bừa |
 | 12 đơn sau khi kế toán dạy cách ghi riêng | 0/12 lên 12/12 | Finora học được từ kế toán |
 
-Ba dòng cuối dùng ca dựng từ nguồn đã công bố và ca do đội viết, không phải độ đúng trên dữ liệu thật. Chi tiết ở [báo cáo đánh giá](../submission/evaluation.md).
+Ba dòng cuối dùng hồ sơ giả lập, không phải độ đúng trên dữ liệu thật. [Sáu sự cố dựng lại](../../datasets/incident-cases/README.md). Chi tiết ở [báo cáo đánh giá](../submission/evaluation.md).
 
 ## Giới hạn
 
