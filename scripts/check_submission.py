@@ -14,8 +14,8 @@ DOCS = Path(__file__).resolve().parents[1] / 'docs'
 SUB = DOCS / 'submission'
 DECKS = tuple(SUB / 'deck-v2' / f'finora-deck-v2{suffix}.html' for suffix in ('', '-vi'))
 brd = run_path(str(Path(__file__).with_name('sync_brd.py')))
-SURVEY = {'revenue': r'(?:checking|matching) revenue from Shopee and TikTok',
-          'documents': 'lacked supporting documents from marketplaces',
+SURVEY = {'revenue': r'(?:checking|matching|reconciling) revenue from Shopee (?:and|or) TikTok',
+          'documents': r'lacked (?:supporting documents from marketplaces|accounting documents for transactions on digital platforms)',
           'returns': 'lacked procedures for controlling returns and discounts'}
 
 

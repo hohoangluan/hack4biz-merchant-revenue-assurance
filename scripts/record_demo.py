@@ -408,10 +408,11 @@ def film(d: Director, desk: Desk, hard: Desk, sources: list[str]) -> None:
            "Ba. Vẫn là Mai, ở cửa hàng Denim Dust. Sao kê khớp từng đồng mà vẫn sai: khách mua một đơn nhưng "
            "bị thu hai lần.")
     d.case(*CASES[1])
-    d.shot("Tiền của khách", "1 đơn hàng · 2 lần thu · Phải hoàn đủ 931.000 đ, không trừ phí",
+    d.shot("Tiền của khách", "1 đơn hàng · Thu lúc 11:12 và 11:15 · Phải hoàn đủ 931.000 đ, không trừ phí",
            "Chỉ nhìn sao kê thì không thấy lỗi. Finora đối chiếu theo từng đơn nên thấy lần thu thừa. Phải "
            "hoàn khách đủ 931.000 đồng.",
-           (0.08, lambda: d.zoom('main :text("Lần thu thừa")', 1.75)), (0.3, lambda: d.mark('main :text("Lần thu thừa")')), (0.92, d.wide))
+           (0.05, lambda: d.zoom('main :text("TXN-000362")', 1.6)),
+           (0.4, lambda: d.mark('main :text("14/09/2026 11:15:56")')), (0.94, d.wide))
     d.click('[data-cmd="disposition"]:visible')
     d.submit()
     d.click('main :text("Đã xác minh chưa yêu cầu hoàn")')
