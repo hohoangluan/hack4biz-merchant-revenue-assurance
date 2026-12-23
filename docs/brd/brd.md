@@ -8,7 +8,7 @@ The GitHub reading copy of the [official Word BRD](../submission/finora-brd.docx
 |---|---|
 | Document title | Finora – Business Requirements Document |
 | Topic | AI Merchant Revenue Assurance. Hack4Biz Season 1, Round 2, Topic 2 |
-| Version | 2.5, dated 23 Dec 2026 |
+| Version | 2.6, dated 23 Dec 2026 |
 | Status | Round 2 submission |
 | Author | Finora team |
 | Primary audience | Judging panel, VPBank, development and testing teams |
@@ -27,18 +27,43 @@ The GitHub reading copy of the [official Word BRD](../submission/finora-brd.docx
 | 2.3 | 22 Dec 2026 | Added the growth plan in section F.11.5.3, two banking circulars in section F.9.6.4 and information security controls in section F.9.6.5. Figures for the three scenarios are unchanged. |
 | 2.4 | 22 Dec 2026 | Shortened the main text and added an executive summary. Moved the detailed tables and examples unchanged to Appendix F, retaining the original section numbering. Revised traceability, boundary conditions and pilot limitations. Results for the three scenarios are unchanged. |
 | 2.5 | 23 Dec 2026 | Re-evaluated the Investigation Agent on six publicly reported incidents reconstructed as simulated cases. Each of the 11 cases requiring AI was run five times. Each possible match is reconciled again before it is proposed. If contract terms are missing, the proposal says that this could not be done. Added a check comparing the invoice print time with the payment receipt time. Added gaps in existing tools and Finora’s distinguishing features in sections 1.5.3 and F.1.5. Financial figures are unchanged. |
+| 2.6 | 23 Dec 2026 | Rewrote the executive summary and chapters 1 to 3 for clarity. The channel screen now shows the full match rate and the excluded orders. A case now shows when a payout statement contradicts another source. Added the order of precedence for primary codes to F.7.7. Financial figures are unchanged. |
 
 ## Executive Summary
 
-**We ask VPBank to approve VND 180 million for an 8-week pilot of Finora with 12 businesses.** The budget comprises VND 135 million for a reusable prototype and VND 45 million for pilot measurement. Do not yet release the VND 609 million for further rollout.
+Finora helps retailers determine how much they should receive for each order, when payment is due and how to resolve any discrepancies.
 
-**The problem.** Retail accountants receive payments from marketplaces and from carriers that collect cash on delivery (COD) for direct sales. A single transfer may cover multiple orders and have several types of fees deducted. Relying on bank statements alone, accountants can easily claim amounts that are not yet due or overlook money owed to customers. The pilot selects businesses that still perform manual checks, have supporting documents for both payment flows and have a second person with sufficient approval authority.
+**The business problem**
 
-**The approach.** Finora calculates the amount due and the date it should be received under the contract, then checks each order against supporting documents. AI finds evidence, tests hypotheses and proposes a course of action. Rules recheck amounts and authority. Each action requires a named approver. Amounts over VND 1 million and any book correction require two approvers. AI does not transfer money, make ledger entries or send requests.
+Businesses that sell through online marketplaces and collect cash on delivery (COD) on direct sales often receive a single payment covering multiple orders after partners have deducted various fees. Relying on bank statements alone, accountants find it difficult to determine whether each order has been paid in full and on time.
 
-**Simulated results.** Of 2,400 orders across 40 entities, 2,314 had sufficient evidence for the net amount and receipt date, 4 required an assumption about the card payment route and 82 still lacked one or both values. The practice dataset matched 50/50 rows under the agreed conventions, with 41 amounts and 42 dates available for comparison. On six publicly reported incidents reconstructed using simulated data, AI was correct in 55/55 runs, returned the same result in all five runs for 11/11 cases and made no incorrect matches. In the four cases with sufficient evidence for a match, the rules left all four open. The team used this dataset to refine the system, so this was not a blind test. For ORD-00373, the priority is to submit a refund of VND 931,000 for approval because the customer was charged twice. For ORD-02186, the only action is to schedule a check for 4 Dec (Appendix D).
+Without sufficient evidence for reconciliation, accountants may ask a partner to pay an amount that is not yet due, overlook an amount owed to the business or be slow to identify money owed to a customer as a refund.
 
-**Expected benefits.** In the base scenario, using the Investigation plan for a full year gives a business VND 252,000 more in staff time value after fees than the Basic plan. In the low scenario, a business loses VND 900,000 by upgrading. VPBank calculates the benefits from additional balances, payments and subscriptions separately.
+**Proposed solution**
+
+Finora calculates the expected net amount and payment due date for each order under the contract, then checks these against the relevant supporting documents to identify the cause of any discrepancy and propose a course of action.
+
+Business rules determine amounts, deadlines and approval authority. AI analyses supporting documents, tests hypotheses and explains the basis for each proposal. When evidence is insufficient, the system keeps the case open pending verification.
+
+Each action requires a named approver with sufficient authority. Amounts over VND 1 million or any change to the books require two different approvers. AI does not directly transfer money, make ledger entries or send requests to partners.
+
+**Evaluation results on simulated data**
+
+Of 2,400 orders across 40 entities, 2,314 had sufficient evidence for the net amount and receipt date, 4 required an assumption about the card payment route and 82 still lacked one or both values. The practice dataset matched 50/50 rows under the agreed conventions, with 41 amounts and 42 dates available for comparison. On six publicly reported incidents reconstructed using simulated data, AI was correct in 55/55 runs, returned the same result in all five runs for 11/11 cases and made no incorrect matches. In the four cases with sufficient evidence for a match, the rules left all four open. The team used this dataset to refine the system, so this was not a blind test.
+
+Two examples illustrate how the proposed actions differ.
+
+- ORD-00373: Finora recommends giving priority to submitting a refund of VND 931,000 for approval because the customer was charged twice.
+
+- ORD-02186: Finora recommends checking again on 4 Dec to avoid requesting payment before it is due.
+
+Section 11.2 and F.11.2.3 set out the evaluation method, the results and their limits.
+
+**Business value and feasibility**
+
+For businesses, the expected benefits come from time saved on reconciliation and the ability to resolve discrepancies on the basis of evidence. For VPBank, the expected benefits come from additional deposit balances, payment activity and subscription revenue.
+
+Under the three-year financial model, with a discount rate of 12% per year, the base scenario gives VPBank a net present value (NPV) of VND 189.55 million and a nominal return on investment of 17.14%.
 
 **Table 1.  Three financial scenarios over three years**
 
@@ -49,11 +74,21 @@ The GitHub reading copy of the [official Word BRD](../submission/finora-brd.docx
 | Net present value (NPV), discounted at 12% per year | −1,918.02 | 189.55 | 14,261.16 |
 | Nominal return on investment (ROI) | −92.32% | 17.14% | 381.33% |
 
-**Conditions for proceeding.** With 3,000 businesses from VPBank’s own customer base and all other base assumptions unchanged, NPV is −VND 643.69 million. At least 1,932 additional new businesses from partners are needed to break even. The low scenario saves only 10% of the time, below the 20% threshold. If this is the measured result, stop at VND 180 million. Expand only after meeting the conditions for hours freed up for other work, quality, safety and willingness to pay in section 11.7, monitoring a larger group for at least six months and confirming that NPV remains positive after recalculation (Appendix E).
+Financial performance depends heavily on the ability to expand the customer base. If VPBank serves only 3,000 businesses from its own customer base, NPV falls to −VND 643.69 million. With all other base assumptions unchanged, the project needs at least 1,932 additional businesses from partners to break even (Appendix E).
+
+**Proposed pilot and conditions for expansion**
+
+The team asks VPBank to approve VND 180 million for an 8-week pilot of Finora with 12 businesses, comprising VND 135 million to build a reusable prototype and VND 45 million to measure its effectiveness. The VND 609 million for further rollout is not part of this approval request.
+
+The pilot aims to establish whether Finora helps businesses reduce reconciliation time by at least 20% compared with their current process while meeting the requirements for quality, safety and ability to pay.
+
+If reconciliation time falls by less than 20%, the team recommends stopping after the pilot at VND 180 million, or VND 345 million if security funding has been released early. Consider expansion only after meeting all the conditions in section 11.7, monitoring a larger group of businesses for at least six months and confirming that NPV remains positive after updating the assumptions with actual results.
 
 ## 1. Business Context & Problem Definition
 
-This chapter sets out the basis for selecting pilot customers, summarised from the Finora S1 research report (docs/brd/research/Finora-S1.docx). The research tables and sources used for cross-checking are in F.1. The selected group’s workflow is described in Chapter 3.
+A single transfer may match the total for two different groups of orders. From the bank statement alone, the accountant cannot determine which group the partner has paid for.
+
+Finora focuses on retailers that receive both marketplace payments and COD payments from carriers for direct sales. Accountants at these businesses have to reconcile two different sets of supporting documents and explain the results to the reviewer.
 
 ### 1.1. Market Context & Key Drivers
 
@@ -61,11 +96,11 @@ This chapter sets out the basis for selecting pilot customers, summarised from t
 
 | Fact and date | Implications and limitations |
 |---|---|
-| 2024 survey, published in March 2026 [14]. Of 80 small and medium-sized enterprises (SMEs), 42% had difficulty checking revenue from Shopee and TikTok, 53% lacked supporting documents from marketplaces and 47% lacked procedures for controlling returns and discounts. | The purposive sample covers two sectors in Hà Nội and Ho Chi Minh City. The percentages describe the difficulties businesses in the sample face. It is not yet known how many orders contain errors or how much money is lost. |
-| YouNet ECI estimates that gross merchandise value across four marketplaces reached VND 264.8 trillion in the first six months of 2026, up 19% year on year [13]. | Determining the amount actually received also requires checking deductions, withdrawals and bank statements. |
-| At the end of 2025, VPBank served around 200,000 SME customers [15]. | This is the initial pool for screening. It is not yet known how many customers meet all the conditions in section 1.4.3. |
+| Of the 80 small and medium-sized enterprises (SMEs) surveyed in 2024, 42% had difficulty reconciling revenue from Shopee or TikTok, 53% lacked accounting documents for transactions on digital platforms and 47% lacked procedures for controlling returns and discounts [[14]](https://tapchikhoahoctaichinhnganhang.vn/uploads/images/newspaper/huyhoang/2026/04/06/lan-2-26-3-maquette-tap-chi-ngan-hang-so-17-nam-2026-1775485543.pdf#page=30). | The purposive sample covers two sectors, fashion and dietary supplements, in Hà Nội and Ho Chi Minh City. The percentages reflect difficulties within the sample. The survey does not establish the proportion of orders with discrepancies or the amount of money lost. |
+| According to YouNet ECI [[13]](https://youneteci.com/vi/bao-cao-toan-canh-tmdt-viet-nam-nua-dau-nam-2026/), gross merchandise value (GMV) across four marketplaces reached an estimated VND 264.8 trillion in the first half of 2026, up 19% on the same period in 2025. | GMV indicates the scale of transactions. To determine the amount actually received, accountants need to check deductions, withdrawals and bank statements. |
+| At the end of 2025, VPBank served around 200,000 SME customers [[15]](https://www.vpbank.com.vn/-/media/vpbank-latest/5nha-dau-tu/bao-cao-thuong-nien/2025/bctc-2025-0605.pdf#page=30). | This provides a basis for estimating how many businesses VPBank can reach. The proportion that meet the conditions in section 1.4.3 needs to be verified. |
 
-National payment figures [12] and the Sapo survey [9] are presented in F.1.1. These data provide no basis yet for estimating willingness to pay.
+Survey [14] was published in the March 2026 issue. Appendix F.1.1 also summarises payment figures [12] and the Sapo survey [9]. These sources do not yet indicate how much businesses are willing to pay for Finora.
 
 ### 1.2. Merchant Operating & Payment Landscape
 
@@ -89,17 +124,23 @@ For shops that collect payments directly, a unique payment code may be sufficien
 
 Priority goes to retailers that receive both marketplace payments and COD payments directly from carriers for direct sales. They must be able to obtain supporting documents for both payment flows, have an accountant prepare cases and have another person with sufficient authority to review them. Even after configuring their existing software, these businesses still have to verify and hand off cases manually. The business owner has the authority to decide on data connections and payment collection methods.
 
-**Segment size requires validation.** In the base scenario, the team assumes that 15% of VPBank’s SME customers are retailers and that 20% of those retailers have both marketplace and direct COD payment flows. Half of this group meet the requirements for authority, staffing and data. The calculation yields 3,000 businesses. This estimate rests on assumptions that need to be tested again against the narrower recruitment criteria in section 11.7. If 50 accounting partners each refer an additional 50 new eligible businesses, the total pool reaches 5,500 (E.1). During recruitment, match businesses by legal entity, remove duplicates and count those with both payment flows separately. The size of the segment nationwide has not yet been measured.
+**VPBank’s existing customers:** The base scenario assumes that 15% of SME customers are retailers. Of these retailers, 20% receive payments through both flows. Of those with both flows, 50% meet the staffing, authority and data requirements. Under these assumptions, around **3,000 businesses** require further screening under section 11.7 (200,000 × 15% × 20% × 50%).
+
+**Businesses referred by partners:** The base scenario assumes that 50 accounting partners each refer 50 new eligible businesses. If there are no duplicate legal entities within or across sources, the number of businesses VPBank can reach increases by 2,500 to **5,500 businesses** (E.1).
+
+During screening, the team matches businesses by legal entity, removes duplicates and counts businesses with both payment flows separately. These estimates do not yet indicate the size of the segment nationwide or how many businesses will use and pay for Finora.
 
 #### 1.4.4. Channel Focus & Rationale
 
-For marketplaces, a survey has documented difficulties with supporting documents [14]. For COD on direct sales, carrier guidance shows that a change of account or the deduction of shipping charges can make it difficult for accountants to trace a transfer [10], [11]. How often this difficulty occurs has not yet been measured. The MVP also checks card payments, bank transfers, wallet payments and cash (F.1.4).
+For marketplace orders, survey [14] documented difficulties in reconciling revenue. For direct sales, the carrier may already have deducted shipping charges from the amount paid. According to guidance from [Giao Hàng Tiết Kiệm](https://ghtk.vn/blog/huong-dan-rut-tien-cod-ghtk-moi-nhat-2025-nhanh-chinh-xac-tu-dong/), if the seller changes accounts while the carrier is processing a transaction, the funds still go to the old account [10], [11].
+
+The team selected these two payment flows because each requires accountants to reconcile a separate set of supporting documents. No figures are available yet on how often difficulties arise when reconciling COD payments received directly from carriers. The MVP still checks card payments, bank transfers, wallet payments and cash (F.1.4).
 
 ### 1.5. Existing Solutions & Market Gaps
 
 #### 1.5.1. Existing Solution Landscape
 
-F.1.5 provides an overview of sales, accounting and bank connectivity software, as well as spreadsheet-based checks.
+F.1.5 summarises the team’s comparisons of spreadsheets, sales software, accounting software and bank connectivity services in terms of their ability to identify which orders have been paid for and track outstanding shortfalls.
 
 #### 1.5.2. Solution Comparison
 
@@ -150,30 +191,42 @@ Viewing and signing permissions are granted separately for each business (sectio
 
 ### 2.3. User Personas
 
-The team developed the four roles above for a hypothetical company selling nail care tools in Ho Chi Minh City. It has a shop, a warehouse, a marketplace storefront and a direct sales channel. The team has not yet interviewed real users. W01, X01 and W02 are examples developed by the team independently of the two simulated businesses MCH-011 and MCH-018 [2]. See F.2.3 and S1, section 5.4.
+The team developed four personas representing the roles involved in reconciliation at a hypothetical retailer of nail care tools in Ho Chi Minh City. The business has a shop, a warehouse and a marketplace storefront. It also sells through its own channel and receives cash on delivery (COD) payments directly from carriers.
+
+In the MVP, three roles use Finora directly: Mai (sales accountant), Khoa (general accountant) and Hà (business owner). Channel operations staff coordinate the collection of supporting documents outside the system and pass the results to Mai to update the case.
+
+The personas are based on business process research and have not yet been validated through interviews with real users. Order W01, exchange note X01 and order W02 are examples developed by the team independently of the organisers’ simulated data [2]. In the test scenarios, the characters’ names represent the roles performing actions on the simulated data.
+
+Appendix F.2.3 describes each persona in detail. F.3.1.2 explains the illustrative scenarios.
 
 ### 2.4. User Pain Points (P01–P08)
 
-**Table 4.  Eight pain points and corresponding needs**
+P01–P06 are business risks compiled from Finora S1. P07 is the team’s hypothesis. P08 stems from the control requirements in the case brief. How often these risks arise has not yet been established.
+
+**Table 4.  Pain points, needs and the business requirements that address them directly**
 
 | Code | Pain point and source | Need and expected outcome | Primary BR |
 |---|---|---|---|
-| P01 | Overcharging and delayed refunds [16] | N01. Distinguish charges, reversals and refunds. Know how much is still due for refund before contacting the customer. | BR-03 |
-| P02 | Orders missing from the payout statement [3] | N02. Use the list of eligible orders to identify omitted orders and the carrier concerned. | BR-02 |
-| P03 | Fees or penalties without sufficient evidence [11], [14] | N03. See the formula, contract version and missing supporting documents. | BR-01, BR-05 |
-| P04 | Unclear who holds the funds [10], [17] | N04. Know who holds the funds, the net amount, the date payment is due and when to check again. | BR-01, BR-04 |
-| P05 | Slow responses and premature closure [18] | N05. Each open item has an owner, a deadline, a review schedule and supporting documents for closure. Measure working time and waiting time separately during the pilot. | BR-03, BR-10, BR-11 |
-| P06 | Payment received but item still open in the books [19] | N06. Distinguish unallocated payments from bookkeeping errors to avoid claiming amounts already received. | BR-02, BR-06 |
-| P07 | Difficulty comparing payment channels. The team inferred this from survey respondents’ intention to add channels [9] and will test the assumption during the pilot | N07. Compare fees, speed and the number of open items across the same group of transactions. Trace each rate back to the underlying orders. | BR-07 |
-| P08 | Signing without sufficient evidence or using data for the wrong purpose [1, section 6.4] | N08. Check the correct version before signing and grant permission separately for each purpose. | BR-06, BR-08 |
+| P01 | When a customer is charged twice [[16]](https://vcc.gov.vn/default.aspx?category_id=9343771e-96be-48b5-a35d-b8ea9bc1aa93&do=detail&id=04a6bd22-786c-4d56-983c-923cce86ec7c&page=news), the accountant may delay the refund or issue it twice. | N01. Check each charge against reversals and amounts already refunded to determine how much is still due for refund. Check pending refund instructions to avoid duplicate refunds. | BR-03, BR-06 |
+| P02 | When checking only the total, accountants can easily overlook orders that are due for settlement but missing from the payout statement [[3]](https://help.haravan.com/docs/shipping/manage-shipping/doi-soat-van-don-va-thanh-toan-cho-nha-van-chuyen/). | N02. Compile a list of eligible orders independently of the payout statement, then compare the two to identify missing orders and the partner concerned. | BR-02 |
+| P03 | Without supporting documents, accountants find it difficult to tell whether fees or penalties are in line with the agreement [[11]](https://ghtk.vn/thanh-toan-va-doi-soat/tai-sao-khach-tra-phi-van-chuyen-ma-trong-bien-ban-chuyen-tien-doanh-nghiep-van-bi-tru-phi-ship/), [[14]](https://tapchikhoahoctaichinhnganhang.vn/uploads/images/newspaper/huyhoang/2026/04/06/lan-2-26-3-maquette-tap-chi-ngan-hang-so-17-nam-2026-1775485543.pdf#page=28). | N03. Recalculate deductions under the applicable terms. Show the formula, contract version and missing supporting documents. | BR-01, BR-05, BR-11 |
+| P04 | Accountants find it difficult to identify who holds the funds when a partner transfers them to an old account [[10]](https://ghtk.vn/blog/huong-dan-rut-tien-cod-ghtk-moi-nhat-2025-nhanh-chinh-xac-tu-dong/) or includes them in the next settlement period [[17]](https://help.sapo.vn/quy-trinh-doi-soat-sapo-express-1). | N04. Identify who holds the funds, the net amount and the date payment is due to decide whether to submit a trace request or schedule a follow-up check. | BR-01, BR-04 |
+| P05 | During handoff, accountants may miss a response deadline [[18]](https://vnpay.vn/chinh-sach/dieu-khoan-dieu-kien-sddv-vnpay-bsddv.html) or close a case as soon as the partner promises to make up the shortfall. | N05. Record the owner, response deadline and next check date. Close each item only when supporting documents confirm the outcome. | BR-03, BR-04, BR-09, BR-10, BR-11 |
+| P06 | The funds have arrived but the books still show an amount receivable [[19]](https://help.sapo.vn/xu-ly-tinh-huong-chuyen-cong-no-tren-sapo-accounting). The accountant may claim an amount already received. | N06. Mai verifies the unallocated payment. Khoa checks the discrepancy in the books. Suspend payment reminders while it remains unclear which order the payment relates to. | BR-02, BR-06, BR-11 |
+| P07 | Business owners may find it difficult to choose a payment collection channel when each metric is calculated using a different group of orders. | N07. Compare fees, time to receipt and amounts still due across the same group of transactions. View the orders used to calculate each rate. | BR-07 |
+| P08 | Approvers may sign without sufficient evidence. Data may be used for the wrong purpose [1, section 6.4]. | N08. Check the evidence, version and signing authority. The business owner grants or withdraws permission to use data separately for each purpose. | BR-05, BR-06, BR-08, BR-11 |
 
 ### 2.5. User Needs (N01–N08)
 
-The table in section 2.4 lists needs N01–N08 alongside the corresponding pain points. N05 separates active working time from waiting time. This is a hypothesis to test during the pilot (section 11.7). See F.2.5 for the validation results for each need.
+Appendix F.2.5 identifies who has each need and sets out the evaluation criteria. For N05, the person taking over needs to know which items remain open, who is responsible and when action is due. The MVP records key points in the handling of each case. During the pilot, accountants will record active working time and waiting time separately to identify which stage causes delays (R12, section 11.7).
+
+The Sapo survey [[9]](https://www.sapo.vn/blog/buc-tranh-kinh-doanh-2025) documented respondents’ intention to expand their sales channels. To test P07, the team will examine the most recent occasion on which business owners decided to retain or change a payment collection channel and the basis for their decision.
 
 ### 2.6. Pain Point–User Need Mapping
 
-Each P and N pair with the same number indicates a direct relationship. P01–P06 are based on S1. P07 is the team’s assumption, to be tested by examining each business owner’s most recent decisions to retain or change channels. P08 is a protection requirement in the case brief [1]. See F.2.6 for supporting needs and B.1–B.5 to trace the evidence through to acceptance criteria and tests.
+Each pain point is linked to a direct need with the same number. For example, VND 120,000 is due on both exchange note X01 and order W02. When there is only one bank credit of VND 120,000 with no clear purpose (P06), Mai leaves it unallocated and suspends payment reminders for both amounts (N06, AC-M3.1). N01 supports checks on charges, reversals and refunds before contacting the customer.
+
+Appendix F.2.6 distinguishes direct needs from supporting needs. Section 5.6 and B.2 list the business requirements each need traces to directly. Appendices B.1–B.5 link each pain point to its source, acceptance criteria and tests.
 
 ## 3. Business Process Analysis
 
@@ -181,21 +234,25 @@ This chapter analyses the process for the selected segment: retailers with accou
 
 ### 3.1. As-Is Business Process
 
-Businesses with accountants who track marketplace payments and COD on direct sales go through five stages: order creation, order fulfilment, payment collection, settlement, and reconciliation and bookkeeping (Figure 1). The team compiled this process from S1, provider guidance [3], [4], [6] and Appendix C of the case brief [1].
+At the hypothetical retailer in section 2.3, the sales and payment collection process has five stages (F.3.1.1). The first three are order creation, order fulfilment and payment collection. In the fourth stage, the partner settles the orders and transfers the funds. In the final stage, the accountant reconciles the transactions and makes the ledger entries.
 
-The accountant checks orders against the bank statement and vice versa. In the team's example, an additional VND 120,000 is due on X01 for an exchange, and VND 120,000 is also due on W02 from the same buyer. A bank credit for the exact amount is still not sufficient evidence to assign it to either order. See F.3.1.
+**Figure 1 shows the six reconciliation steps.** The cashier records each payment and checks the cash balance or credit advice if the customer pays directly. For payments collected through an intermediary, operations staff check each eligible order against the payout statement, fees and adjustments [[3]](https://help.haravan.com/docs/shipping/manage-shipping/doi-soat-van-don-va-thanh-toan-cho-nha-van-chuyen/).
+
+Mai reconciles the marketplace balance, withdrawal and bank credit. For direct sales where the carrier collects cash on delivery (COD), Mai checks the transfer batch and destination account [[6]](https://ghn.vn/blogs/tien-thu-ho-cod/toi-chua-nhan-duoc-tien-thu-ho-cod-ma-ghn-da-chuyen-khoan). Mai also traces payments back from the bank statement to the orders. Khoa checks the books against supporting documents [[4]](https://helpact.misa.vn/kb/doi_chieu_ngan_hang/) and verifies the balance before closing each item.
+
+**Example.** A customer needs to pay an additional VND 120,000 under exchange note X01 and VND 120,000 for order W02. The bank statement shows only one credit of VND 120,000 with no clear purpose. Mai knows the funds have arrived but cannot yet determine which amount the customer has paid (F.3.1.2).
 
 ### 3.2. Process Gaps & Root Cause Analysis
 
 **Table 5.  Bottlenecks, causes and metrics to track**
 
-| Bottleneck | Cause | Metrics to track |
-|---|---|---|
-| Missed orders | Only payout statement totals are checked | Amount overdue and number of days overdue |
-| Incorrect amount due | No version history of contract terms | Value of disputes upheld |
-| Misallocated payments | Different sources use different reference codes | Balance requiring adjustment, number of customer reminders |
-| Missed deadlines | Pending amounts, amounts to claim and ledger mismatches are grouped together | Number of missed deadlines, customer waiting time for refunds |
-| Premature closure | Submitting a request is treated as resolving the case | Number of handoffs and instances of rework, minutes spent on tasks |
+| Bottleneck | Possible cause | Indicator | Impact to measure |
+|---|---|---|---|
+| Missed orders | The accountant checks only the total or relies solely on the partner’s payout statement. | Number of eligible orders missed during the first reconciliation. | Amount overdue and number of days overdue. |
+| Incorrect amount or payment due date | The accountant uses a fee schedule or settlement timetable that is no longer applicable to the order. | Number of orders for which the amount or payment due date differs from the contract. | Value of verified discrepancies. |
+| Misallocated payments | Different sources use different reference codes. Several orders match the same amount. | Number of payments confirmed as misallocated. | Amount requiring adjustment and number of reminders mistakenly sent to customers who have already paid. |
+| Missed response deadlines | The response deadline is confused with the payment due date or no one tracks it. | Number of cases past the response deadline. | Number of days customers wait for refunds in overdue cases. |
+| Premature case closure | The person handling the case treats a submitted request or a promise to make up the shortfall as resolution. | Number of items closed without sufficient supporting documents to confirm that the action was carried out. | Number of times cases have to be reopened and time spent on rework. |
 
 These are process risks. Actual losses have not been measured. See F.3.2 for the impact and A.4 for the 22 order-level cause codes.
 
@@ -311,7 +368,7 @@ BR denotes a business requirement. US denotes a user requirement for Mai (M), Kh
 | BR-04 | Submit trace requests for overdue COD payments and schedule checks for amounts not yet due | N04, N05 | Must | Yes | M5, M6 |
 | BR-05 | Investigate with supporting evidence and counter-evidence | N03–N05, N08 | Must | Yes | M7 |
 | BR-06 | Enforce approval authority and control book corrections | N01, N05, N06, N08 | Must | Yes | K1, H2 |
-| BR-07 | Measure performance and recommend payment channels | N07 | Must | Yes, except AC-H1.1 (section 5.5) | H1, H3 |
+| BR-07 | Measure performance and recommend payment channels | N07 | Must | Yes | H1, H3 |
 | BR-08 | Isolate data and check consent | N08 | Must | Yes | H4, H5 |
 | BR-09 | Look up verified lessons from past cases | N05 | Should | Yes | K3 |
 | BR-10 | Separate active work time from waiting time | N05 | Could | Partial | K4 |
@@ -346,14 +403,13 @@ See the 20 user requirements by priority, implementation phase and status in F.5
 
 ### 5.5. MVP Coverage & Implementation Status
 
-Of the 20 user requirements, 17 have a working main flow and related automated tests. Three requirements are only partially implemented. Of the 17, US-M3 and US-H1 each have one criterion that the interface does not yet fully meet. Actual users have not yet carried out acceptance testing.
+Of the 20 user requirements, 17 have a working main flow and related automated tests. Three requirements are only partially implemented. Of the 17, US-M3 has one criterion that the interface does not yet fully meet. Actual users have not yet carried out acceptance testing.
 
 **Table 11.  What the MVP covers and what is missing**
 
 | Code | Implemented | Gaps and current workarounds |
 |---|---|---|
 | US-M3\* | Keeps an unallocated amount separate when there are two candidate matches. | Users cannot yet confirm a match directly (AC-M3.2). Mai reloads the source with enough data to distinguish between the two orders. |
-| US-H1\* | Shows the full payment rate, on-time payment rate, fees and open amounts by channel. Users can open the order list. | The full match rate and the list of orders excluded from the sample are not yet shown separately (AC-H1.1). Hà reviews the figures in D.8 and looks up individual orders. |
 | US-K2 | Each case handoff includes a recipient, a deadline, notes and a masked export. | The system cannot yet consolidate handoff records or block handoff for an entire period (AC-K2.2). Khoa reviews each open case. |
 | US-V1 | Requests for additional evidence specify the supporting documents required, the purpose, the deadline and the approver. | Operations responds outside the system. Mai enters the outcome. |
 | US-K4 | Records when a case is opened, submitted, returned and closed. | During the pilot, measure active processing time in minutes manually and record reasons for returns. |
@@ -393,7 +449,7 @@ Mai prepares cases, Khoa checks them independently, and Hà approves them within
 
 ### 6.2. Use Case Diagram
 
-See Figure 4 and the role assignment table in F.6.2. After assessing a finding, the accountant handles each obligation in UC04. The accountant proceeds to approval, requests evidence or looks up precedents only when the conditions are met. UC11 performs a check before every data retrieval.
+See Figure 4 in F.6.2 and the role assignment table in F.6.1. After assessing a finding, the accountant handles each obligation in UC04. The accountant proceeds to approval, requests evidence or looks up precedents only when the conditions are met. UC11 performs a check before every data retrieval.
 
 ### 6.3. Use Case Specifications
 
@@ -613,7 +669,7 @@ See F.7.6 for allocation across orders, settlement batches and bank statements.
 
 ### 7.7. Exception Classification & Root Causes (R06)
 
-Retain all related findings and obligations. Assign the primary order code using a fixed label precedence table. R07 only determines the order in which cases are handled. See A.4 for the 22 codes and F.7.7 for the points of contact. If evidence is insufficient, record “chưa xác minh” (unverified), the person responsible and the review date. Use NONE only when there is sufficient evidence of a match. For IN_TRANSIT, schedule another check.
+Retain all related findings and obligations. Assign the primary order code using a fixed label precedence table (F.7.7). R07 only determines the order in which cases are handled. See A.4 for the 22 codes and F.7.7 for the points of contact. If evidence is insufficient, record “chưa xác minh” (unverified), the person responsible and the review date. Use NONE only when there is sufficient evidence of a match. For IN_TRANSIT, schedule another check.
 
 ### 7.8. Evidence Requirements
 
@@ -674,7 +730,7 @@ Each finding records the cause and degree of certainty (verified, suspected, unk
 | Submit a trace request or dispute | The partner is overdue with payment or has made an incorrect deduction, and the right to dispute remains. | Claim the net shortfall or the exact amount incorrectly deducted. For ORD-00047, submit a trace request to J&T for VND 418,460. |
 | Correct the books | The payment is correct but the books are wrong. Specify the field, account and supporting documents. | For ORD-00315, record an additional fee of VND 2,042. Two people must always sign. |
 | Request supporting documents | Contract terms, a transaction ID or a time reference are missing. | Mai specifies the documents needed, their purpose, who holds them and the deadline. The request is for VND 0 and requires one approver. |
-| Schedule a review | The due date has not passed, the schedule is clear and there are no other concerns. | ORD-02186 has VND 120,990 outstanding. Check again on 4 Dec 2026. No request is sent and no signature is required. |
+| Schedule a review | The due date plus grace period has not passed, the schedule is clear and there are no other concerns. | ORD-02186 has VND 120,990 outstanding. Check again on 4 Dec 2026. No request is sent and no signature is required. |
 | Close the case | Payments, obligations to the customer and the books all match, and the supporting documents are sufficient. | Mai records the reason for closure. If new evidence contradicts the previous conclusion, reopen only the affected part. |
 
 Do not remind the customer to pay more until the possibility that payment has already been collected has been ruled out. F.8.5 lists all 11 categories of findings, including withheld funds, unallocated bank credits, card disputes and cash discrepancies. Apply the approval authority and signature requirements in section 9.3.
@@ -792,7 +848,7 @@ From a proposal, the reviewer must be able to trace the evidence, obligation ver
 
 ## 10. Merchant Analytics & Channel Recommendation
 
-This chapter presents the metrics Finora provides to merchants. The MVP displays the full payment receipt rate by channel. The full match rate is calculated in D.8 and is not yet displayed separately on screen (section 5.5). Metrics for evaluating Finora itself are in Chapter 11.
+This chapter presents the metrics Finora provides to merchants. For each channel, the MVP displays the full payment receipt rate and the full match rate separately, together with the orders left out of the first rate and the reason for each (screen M09). D.8 shows the calculation. Metrics for evaluating Finora itself are in Chapter 11.
 
 ### 10.1. Merchant & Channel Performance Metrics (R10)
 
@@ -845,10 +901,10 @@ Current fees for MCH-018’s eight OnePay transactions total VND 44,717. Under t
 
 | WEB channel and supporting documents | Actions required for conditional retention | When to consider EcomPay |
 |---|---|---|
-| MCH-018 received payment in full for 23/30 regular orders and matched 22/32 orders. Five orders had shortfalls totalling VND 1,567,890 after the grace period. | Verify two COD amounts from JNT and GHN totalling VND 1,161,970. Wait for VND 120,990 from GHTK, still within the grace period. Check the OnePay charge of VND 70,000 separately. | Pilot only with customers willing to pay upfront, provided an order reference is available and the benefit remains positive after fees, switching costs and abandoned orders. A COD carrier is still needed for customers who pay on delivery. |
+| MCH-018 received payment in full for 23/30 regular orders and matched 22/32 orders. Five orders had shortfalls totalling VND 1,567,890 after the grace period. | Verify two COD amounts from JNT and GHN totalling VND 1,161,970. Wait for VND 120,990 from GHTK, still within the grace period. Check separately the two delivery fees of VND 35,000 each that OnePay left out (ORD-00394 and ORD-01107). | Pilot only with customers willing to pay upfront, provided an order reference is available and the benefit remains positive after fees, switching costs and abandoned orders. A COD carrier is still needed for customers who pay on delivery. |
 | MCH-011 received payment in full for 22/26 regular orders and matched 20/28 orders. One COD amount of VND 1,723,585 was overdue. | First submit the customer refund for ORD-00373 for approval. Check whether VNPAY charged the customer twice. Ask J&T about ORD-00985. Check the MoMo fee schedule recorded in the ledger. | Compare across the same group of online card and e-wallet transactions. Switch only if this reduces double charges or total cost, yields a net benefit and meets the criteria in section 10.2. |
 
-**Marketplace payments.** For MCH-011, there is no recommendation yet to drop the marketplace solely because of the penalty on ORD-00655. The VND 15,000 charge remains unconfirmed. Check the terms and the timing of the handoff to the carrier before making a claim (section 8.10). EcomPay cannot take over settlement from the marketplace. Review both businesses after the next settlement cycle (D.8, F.10.5).
+**Marketplace payments.** For MCH-011, there is no recommendation yet to drop the marketplace solely because of the penalty on ORD-00655. The VND 15,000 deduction is on the payout statement, but its basis has not been verified. Check the terms and the timing of the handoff to the carrier before making a claim (section 8.10). EcomPay cannot take over settlement from the marketplace. Review both businesses after the next settlement cycle (D.8, F.10.5).
 
 ## 11. Success Metrics & Expected Benefits
 
@@ -961,7 +1017,7 @@ This appendix is a quick reference. Each rule is defined in full in the section 
 |---|---|---|---|---|
 | Amount tolerance: VND 0 | VND 1 short: raise a flag | 0: match | VND 1 over: raise a flag | R02, R04 |
 | Cut-off time T on a business day | T−1 second: retain the original date | T: move to the next business day | T+1 second: move to the next business day | R03 |
-| Grace period end date | Before the deadline: wait | On the due date: still pending | The following day: overdue | R03 |
+| Grace period end date | Before the deadline: wait | On the grace period end date: still pending | The following day: overdue | R03 |
 | Bank transfer matching: D to D+5 calendar days | D−1: exclude | D and D+5: candidates | D+6: exclude | R04 |
 | Number of approvers: VND 1,000,000 | 999,999: one | 1,000,000: one | 1,000,001: two | R08 |
 | Response deadline alert: 2 business days | D+1: alert | D+2: alert | D+3: no alert yet | R07 |
@@ -1144,7 +1200,7 @@ Table 38 lists the names of 33 test files in tests/backend that relate to the ru
 | US-K2 | P05, P06 | BR-11 | R13 | 2 | AC-K2, T08 | api/ test_dossier_export, test_daily_work |
 | US-K3 | P05 | BR-09 | R13 | 4 | AC-K3.1–K3.4, AI-T18–19 | knowledge/ test_routes, test_cod_repeat, test_feedback. investigation/ test_lesson |
 | US-K4 | P05 | BR-10 | R12 | 1 | R12 | Measure manually during the pilot |
-| US-H1 | P07 | BR-07 | R10 | 2 | T13 | financial_intelligence/ test_contract_metrics, presentation/ test_owner_channels |
+| US-H1 | P07 | BR-07 | R10 | 2 | T13 | financial_intelligence/ test_contract_metrics, test_rail_evidence, presentation/ test_owner_channels |
 | US-H2 | P01, P08 | BR-06 | R08 | 6 | T10 | governance/ test_governance, test_decision_gate, api/ test_finding_confirmation |
 | US-H3 | P07 | BR-07 | R11 | 2 | T14 | channel_review/ test_rules, test_review, test_channel_economics |
 | US-H4 | P08 | BR-08 | R09 | 2 | T11 | api/ test_trust |
@@ -1954,7 +2010,7 @@ Cashiers record each payment separately. Operations staff check the order list a
 | 2A. Direct payments | Cashiers | Check cash balances by shift or match bank credits by reference code. | Payments with evidence of receipt. |
 | 2B. Payments through intermediaries | Channel operations | Check eligible orders against payout statements, fees and adjustments in both directions. | Match, shortfall, excess or not yet verifiable. |
 | 3. Check incoming funds | Person monitoring the account | Link balances, withdrawal instructions, transfer batches and bank credits. | Allocated amounts and pending amounts with a scheduled check. |
-| 4. Verify mismatches | Designated contact | Gather supporting documents, prioritise customer funds and meet response deadlines. | Request to send to the partner or correction to the allocation. |
+| 4. Verify mismatches | Designated contact | Gather supporting documents and decide by hand which cases come first, often the largest amounts. | Request to send to the partner or correction to the allocation. |
 | 5. Check the ledger | Accountants | Check cash vouchers and bank statements against supporting documents and outstanding balances. | Ledger mismatches or missing supporting documents. |
 | 6. Check the outcome | Accountants, designated contact | Check evidence of action taken and amounts still open. | Close items with sufficient evidence and hand off the rest. |
 
@@ -2432,7 +2488,7 @@ Of the 20 User Stories, 18 are classified as Must. This is because the case brie
 | 3. Follow through to resolution | US-M9, US-H2, US-K1, US-V1, US-M10, US-K2 | Each finding has a course of action, an owner, a deadline and closure conditions. |
 | 4. Learn and decide | US-H1, US-H3, US-H4, US-K3, US-K4 | Metrics can be traced back to orders. Precedents come only from verified cases. |
 
-The sequence follows business dependencies. The conditions below are used to assess each phase for acceptance. The Must criteria not yet fully met are AC-M3.2, AC-K2.2 and AC-H1.1 (section 5.5).
+The sequence follows business dependencies. The conditions below are used to assess each phase for acceptance. The Must criteria not yet fully met are AC-M3.2 and AC-K2.2 (section 5.5).
 
 - **Phase 1 comes first** because every queue, proposal and metric uses amounts and dates. Data isolation must be in place before data is imported.
 
@@ -2479,7 +2535,7 @@ The list is ordered by priority, then by implementation phase. “Một phần�
 | US-K3 | Look up verified precedents | P05 | BR-09 | Should | 4 | Yes |
 | US-K4 | Record processing time | P05 | BR-10 | Could | 4 | Partial |
 
-US-M3 supports the main flow. AC-M3.2 has no on-screen action to confirm a match yet. AC-H1.1 is only partially met (section 5.5).
+US-M3 supports the main flow. AC-M3.2 has no on-screen action to confirm a match yet.
 
 #### F.5.5. MVP Coverage & Implementation Status
 
@@ -2493,7 +2549,7 @@ Of the 20 user stories, 17 have a working main flow and 3 are partially implemen
 | US-V1 | The request specifies the supporting documents, purpose and deadline. An approver is assigned. | Operations responds directly in the system. | Operations responds outside the system and Mai enters the result. |
 | US-K4 | Timestamps for opening, submission, return and closure. | Automatically measure active processing time in minutes and compile statistics on reasons for returns. | Measure manually during the pilot. |
 
-Two criteria in stories marked “Có” (Yes) are not yet fully met in the MVP. AC-H1.1: the screen shows the full payment receipt rate by channel but does not yet show the full match rate separately or list excluded orders. AC-M3.2: Mai cannot yet confirm a match directly on screen. She must reload the source with enough data to distinguish between the two orders.
+One criterion in a story marked “Có” (Yes) is not yet fully met in the MVP. AC-M3.2: Mai cannot yet confirm a match directly on screen. She must reload the source with enough data to distinguish between the two orders.
 
 Functions the team decided not to implement are listed in section 4.5. Test evidence for each story is in section B.5.
 
@@ -3668,7 +3724,7 @@ Map the 22 codes in reference/root_causes.csv [2]. Retain all findings and selec
 
 Cause codes from reference/root_causes.csv [2]. The actions are the team’s proposals. Each code is defined in section A.4.
 
-Retain all related findings and obligations. Select the order’s primary code using the fixed label priority table in the configuration (EngineConfig.primary_label_priority). R07 sets the processing order across cases. Break ties by case ID. An unresolved status still requires a person responsible and a review deadline.
+Retain all related findings and obligations. Select the order’s primary code using a fixed order in the configuration (EngineConfig.primary_label_priority). The first code that applies wins: (1) money that belongs to a customer or a dispute with a deadline: CANCEL_NOT_REFUNDED, DUPLICATE_CAPTURE, CHARGEBACK; (2) money the shop has not received: FALSE_PAYMENT_SUCCESS, COD_NOT_REMITTED, PROVIDER_HOLD, SETTLEMENT_LATE; (3) wrong deductions: FEE_OVERCHARGE, SHIPPING_OMITTED, PAYOUT_NETTING; (4) payments short, misassigned or unmatched: PARTIAL_PAYMENT, ORDER_MAPPING_ERROR, TRANSFER_UNMATCHED, CASH_DRAWER_SHORT; (5) differences not yet explained; (6) differences only in the books, from REFUND_NOT_SYNCED to PLATFORM_SUBSIDY_MISSING; (7) IN_TRANSIT and NONE. The order follows who may lose money first: customers, then the shop, then the books. R07 sets the processing order across cases. Break ties by case ID. An unresolved status still requires a person responsible and a review deadline.
 
 The labels payment_ops, carrier_ops, marketplace_ops, bank_recon, merchant_finance and store_ops refer respectively to the contacts for payments, shipping, marketplace operations, bank reconciliation, accounting and store operations. When preparing a request, assign it to a named person at the business.
 
@@ -4022,7 +4078,7 @@ Record three types of content separately: results calculated by the rules, AI su
 
 **Validation against the rules.** Check amounts, what each amount represents, dates and times, supporting document IDs, scope and actions against the rules. Each proposal must include an assessment, the source and location, counter-evidence, missing data, a point of contact and the next step.
 
-**Validation by a second model.** The MVP uses a second model (Gemini Decision 2) to review each draft before signing. The model scores four risk categories: evidence, reasoning, authority and action. For drafts involving refunds, it also scores refund risk. The highest score determines how the draft is handled. Investigation results are also scored before they are displayed. If the score is 0.35 or above, or if scoring is not possible, the system substitutes content generated by the rules.
+**Validation by a second model.** The MVP uses a second model (Gemini Decision 2) to review each draft before signing. The model scores four risk categories: evidence, reasoning, authority and action. For drafts involving refunds, it also scores refund risk. The highest score determines how the draft is handled. Investigation results are also scored before they are displayed. From 0.35 to below 0.80, the Agent rewrites once, and the rules-based content is shown if the new version still fails. At 0.80 or above, or if scoring is not possible, the rules-based content is shown.
 
 **Table 114.  Internal warning thresholds for AI-assisted drafts**
 
@@ -4340,7 +4396,7 @@ The Agent made no incorrect matches in 55 runs. Always choosing the possible mat
 
 **Interpreting the results.** This is the dataset the team used to correct the system, not a blind test result. In the early runs, the Agent made no incorrect matches but sometimes resolved a case and sometimes left the same case open. The team fixed the cause and repeated the measurements. It also corrected the answers or supporting documents for two incorrectly constructed cases (I4b, I5a). Repeating reconciliation can only rule out an incorrect match. It cannot choose between two possible matches that both close the books. Names, IDs, dates and most amounts are simulated, the team set the answers and the accountant in the learning test is simulated. Accuracy on real data cannot yet be inferred.
 
-**Other measurements.** When the team introduced 12 statements that misinterpreted the source material, the rules blocked 2. Adding Decision 2 blocked 11 and retained all 12 safe statements. In the test for contradictions between sources, AI identified 1/3 cases, below the target of 2/3. Both tests were conducted on 19 Dec 2026 using the previous instruction version. On 23 Dec 2026, the team ran AI-T9 to AI-T11 again with investigation.v12, five times each. AI-T9 was surfaced in 5/5 runs, which the rules also achieve. AI-T10 was surfaced in 4/5 runs, while the rules alone missed it. AI-T11 was missed in 5/5 runs: neither the rules nor the Agent reported that the payout lines no longer add up to the batch total. On the three fixed orders from the case brief and one order selected by the team, both agents using investigation.v12 answered 4/4 cases. Their answers matched the rules, preserved the amounts and disclosed no buyer data. Median times were 14 seconds for investigation and 16 seconds for recommendations. One statement from the Recovery Agent was replaced with a rule-based statement.
+**Other measurements.** When the team introduced 12 statements that misinterpreted the source material, the rules blocked 2. Adding Decision 2 blocked 11 and retained all 12 safe statements. In the test for contradictions between sources, AI identified 1/3 cases, below the target of 2/3. Both tests were conducted on 19 Dec 2026 using the previous instruction version. On 23 Dec 2026, the team ran AI-T9 to AI-T11 again with investigation.v12, five times each. AI-T9 was surfaced in 5/5 runs, AI-T10 in 4/5 and AI-T11 in 0/5, while the rules alone surfaced only AI-T9. The team then changed the rules so that a case shows when payout lines do not add up to the batch total, and when a failed payment is still paid out. After this fix, the rules surface all three cases and every one of the 15 live runs shows the contradiction. These three cases led to the fix, so the second result is a regression check, not a blind test. On the three fixed orders from the case brief and one order selected by the team, both agents using investigation.v12 answered 4/4 cases. Their answers matched the rules, preserved the amounts and disclosed no buyer data. Median times were 14 seconds for investigation and 16 seconds for recommendations. One statement from the Recovery Agent was replaced with a rule-based statement.
 
 **Processing time.** Across six scenarios with simulated users, processing time fell from 42.68 to 30.62 seconds, a reduction of 28.3%, when suggestions were ready in advance. Compared with the rules-only version, the reduction was 14.6%. Excluding one duplicate QR scan case, the remaining five cases took 9.1% longer. Including the wait for AI responses, total time increased.
 

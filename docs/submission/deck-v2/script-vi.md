@@ -178,7 +178,7 @@ Bằng chứng: [sáu sự cố dựng lại](../../../datasets/incident-cases/R
 
 ### 2. AI nói sai thì sao?
 
-> AI không sửa được số tiền. Lời của AI phải qua quy tắc, rồi qua một mô hình khác chấm rủi ro, sau đó kế toán vẫn phải xác nhận nguyên nhân. Lớp kiểm này không hoàn hảo: ở phép thử cũ, nó bắt được 11 trên 12 câu sai cài sẵn. Với prompt hiện nay, Finora nêu ra được hai trên ba kiểu nguồn mâu thuẫn nhau và bỏ sót kiểu thứ ba ở cả năm lượt. Vì vậy người ký là bắt buộc.
+> AI không sửa được số tiền. Lời của AI phải qua quy tắc, rồi qua một mô hình khác chấm rủi ro, sau đó kế toán vẫn phải xác nhận nguyên nhân. Lớp kiểm này không hoàn hảo: ở phép thử cũ, nó bắt được 11 trên 12 câu sai cài sẵn. Phép thử nguồn mâu thuẫn của chính nhóm cũng tìm ra một chỗ hở trong quy tắc, và nhóm đã sửa ngày 23/12. Vì vậy người ký là bắt buộc.
 
 Bằng chứng: [evaluation.md](../evaluation.md), mục "Các phép đo trước đó"; [tổng quan hệ thống](../../finora-system-overview.md), mục 12.
 

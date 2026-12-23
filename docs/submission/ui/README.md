@@ -101,6 +101,10 @@ The rules generate the recommendations without calling AI. Both stores retain th
 - **Góc Bếp** checks the VND 70,000 in missing delivery fees across two OnePay orders. Current card fees are VND 44,717 on VND 2,152,000, approximately 2.08%. The VND 526 line in the screenshot is a separate e-wallet scenario and does not offset the OnePay shortfall.
 - **Denim Dust** updates the incorrectly recorded MoMo fee schedule. Current e-wallet fees are VND 86,085 on VND 5,739,000, approximately 1.50%.
 
+The analysis page of a channel shows two rates separately. For Denim Dust's Website channel, 22/26 eligible orders were paid in full (84.62%) and 20/28 of all orders are fully matched (71.43%). The two orders left out of the first rate are listed with the reason, and each order opens from the list.
+
+![Denim Dust: full receipt rate, full match rate and excluded orders](m09-ty-le-khop.png)
+
 Only consider EcomPay if its quote for the same group of transactions offers a lower total cost and payments arrive no later.
 
 ![Organic Góc Bếp: OnePay omitted delivery fees](m09-kenh-goc-bep.png)

@@ -2,7 +2,7 @@
 from collections import defaultdict
 from datetime import date, timedelta
 
-from .rail_evidence import rail_evidence
+from .rail_evidence import bound_index, channel_matching, rail_evidence
 
 MONEY = ('sales_vnd', 'due_vnd', 'received_vnd', 'within_vnd', 'overdue_vnd', 'refund_vnd', 'non_sales_vnd')
 
@@ -19,7 +19,12 @@ def channel_summary(release, ctx=None):
     bands = ('0-5', '6-20', '>20')
     ageing = defaultdict(lambda: [dict(band=band, unit='business_days_after_grace', amount_vnd=0, count=0)
                                   for band in bands])
-    for row, evidence in rail_evidence(release, ctx):
+    index = bound_index(release, ctx)
+    matching = channel_matching(release, index, ctx.as_of_date) if index is not None else {}
+    received = defaultdict(lambda: dict(numerator=0, denominator=0))
+    for row, evidence in rail_evidence(release, ctx, index):
+        for part, total in received[row['channel']].items():
+            received[row['channel']][part] = total + (row['metrics'].get('match_rate', {}).get(part) or 0)
         metrics, group = row['metrics'], groups[row['channel']]
         observed = ('match_rate', 'order_count', 'effective_fee_bps', 'settlement_business_days',
                     'settlement_business_days_p90', 'open_shortfall_vnd', 'open_excess_vnd',
@@ -55,6 +60,8 @@ def channel_summary(release, ctx=None):
         values = medians[channel] if group['settlement_samples'] else []
         group.update(settlement_min_bd=min(values, default=None), settlement_max_bd=max(values, default=None),
                      rails=rails[channel])
+        if channel in matching:
+            group['matching'] = dict(matching[channel], received=received[channel])
     return dict(merchant_id=release.merchant_id, start=baseline['window']['start'], end=baseline['window']['end'],
                 channels=[dict(channel=key, fee_bps=fee_bps(row), **row) for key, row in sorted(groups.items())])
 

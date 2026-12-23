@@ -58,8 +58,15 @@ def _review(fact: dict) -> dict:
         against = ('Tổng chi tiết khớp tổng lô.' if fact['stage'] == 'detail_minus_header'
                    else 'Tổng lô khớp số ngân hàng ghi nhận.')
         text = (f"Tổng chi tiết là {_money(fact['lines_vnd'])}, tổng lô là {_money(fact['header_vnd'])}, "
-                f"sao kê ghi nhận {_money(fact['bank_vnd'])}. "
+                + ('chưa thấy tiền trên sao kê. ' if fact['bank_vnd'] is None else
+                   f"sao kê ghi nhận {_money(fact['bank_vnd'])}. ") +
                 'Cần đối chiếu chứng từ cấp lô trước khi quy chênh lệch cho từng đơn.')
+    elif kind == 'failed_but_paid':
+        against = 'Giao dịch thất bại nên đối tác không trả tiền.'
+        payment, *paid = (ref.split(':', 1)[1] for ref in fact['source_refs'])
+        text = (f"Cổng thanh toán ghi giao dịch {payment} thất bại, nhưng bảng kê vẫn trả "
+                f"{_money(fact['amount_vnd'])} cho giao dịch này ở dòng {', '.join(paid)}. "
+                'Tạm dừng hoàn tiền và khiếu nại phí. Hỏi đối tác chứng từ nào đúng.')
     elif kind == 'penalty':
         against = 'Khoản khấu trừ đủ chứng minh việc phạt là hợp lệ.'
         text = f"Bảng kê có dòng phạt {_money(fact['amount_vnd'])}."

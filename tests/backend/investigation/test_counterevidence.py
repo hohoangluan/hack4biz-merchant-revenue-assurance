@@ -8,6 +8,7 @@ import pytest
 
 from backend.agents.fake import ScriptedLLM
 from backend.api.pipeline import DEFAULT_DATASET, run_pipeline
+from backend.contracts.cases import case_refs
 from backend.financial_intelligence.engine import evaluate
 from backend.governance import agreements
 from backend.governance.identity import Principal
@@ -275,3 +276,26 @@ def test_equal_pending_refunds_keep_separate_questions_and_retire_after_refresh(
     assert len({q['question_key'] for q in questions}) == 2
     assert {q['ref'] for q in report.trace['question_gaps']} == {'refunds:REF-A', 'refunds:REF-B'}
     assert not get_questions(CaseScope(ctx, original, key), report)
+
+
+@pytest.mark.parametrize('code,kind,words', [
+    ('AI-T10', 'failed_but_paid', ('PAY-000368', 'STL-00203-001', '931.000')),
+    ('AI-T11', 'batch', ('141.100', '131.100', 'STL-00513')),
+])
+def test_an_order_shows_when_its_payout_statement_contradicts_another_source(tmp_path, code, kind, words):
+    from backend.recovery.context import bind_context
+    from backend.recovery.policy import options_for
+    from scripts.hard_cases.conflicts import CASES, pipeline
+    entry, order = pipeline(code, tmp_path), CASES[code][1]
+    report = _report((entry.context, entry.release), order)
+    # The disagreement between the documents is read before anything that relies on one of them.
+    assert report.trace['counterevidence'][0]['kind'] == kind
+    assert all(word in report.explanation['accountant'] for word in words)
+    options = options_for(entry.context, bind_context(entry.context, entry.release, order), set())
+    assert {option.action.kind for option in options} == {'request_data'}
+
+
+def test_consistent_statements_raise_no_document_conflict(cases):
+    for context, release in cases.values():
+        for case in case_refs(release):
+            assert CaseScope(context, release, case.case_key)._statement_conflicts() == []

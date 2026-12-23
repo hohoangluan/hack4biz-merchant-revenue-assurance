@@ -106,7 +106,7 @@ export function mountOwnerToolbar({ container, api, actor, getDirectory, merchan
     });
   }
 
-  function relatedOrders(shopId = merchant(), group) {
+  function relatedOrders(shopId = merchant(), group, orderId = '') {
     const shop = getDirectory().find(item => item.id === shopId);
     if (!shop) return;
     const context = group ? `<div class="ow-order-scope"><strong>${esc(group.title)}</strong>
@@ -121,7 +121,10 @@ export function mountOwnerToolbar({ container, api, actor, getDirectory, merchan
       form.dataset.channel = group.channel;
       form.dataset.cause = group.cause;
       form.dataset.title = group.title;
-    } else form.elements.q.focus();
+    } else {
+      form.elements.q.value = orderId;
+      form.elements.q.focus();
+    }
     findOrders(form);
   }
 

@@ -6,6 +6,7 @@ import { channelBoard } from '../../src/frontend/public/js/components/recommenda
 import { planFees } from '../../src/frontend/public/js/components/verified-plan.js';
 import { bankReferences } from '../../src/frontend/public/js/data/bank-references.js';
 import { createOwnerFixture } from '../../src/frontend/public/js/data/mock-api/owner.js';
+import { matchingSummary } from '../../src/frontend/public/js/views/owner-timing.js';
 
 function sample() {
   const api = createOwnerFixture();
@@ -583,4 +584,21 @@ test('owner timing never substitutes legacy received-only samples, ambiguous ban
   assert.match(html, /Chưa có đơn đến hạn/);
   assert.doesNotMatch(html, /73\/74|123.456.789|NaN|undefined/);
   assert.match(prevention({ ...metrics, channels:[] }, { items:[] }, '', 'Shop'), /Chưa có đề xuất/);
+});
+
+test('full receipt and full match rates keep their own denominators and list the excluded orders', () => {
+  const matching = { matched:20, total:28, received:{numerator:22,denominator:26},
+    excluded:[{order_id:'ORD-00373',reason:'charged_twice'},{order_id:'ORD-00481',reason:'partial_payment'}],
+    unmatched:Array.from({length:8},(_,i)=>'ORD-'+i) };
+  const html = matchingSummary({matching});
+  assert.match(html, /22\/26 · 84,62%/);
+  assert.match(html, /20\/28 · 71,43%/);
+  assert.match(html, /ORD-00373[\s\S]*Khách bị thu trùng[\s\S]*ORD-00481[\s\S]*Khách mới trả một phần/);
+  assert.match(html, /data-ow="order" data-order="ORD-00373"/);
+  assert.equal(matchingSummary({}), '');
+  assert.equal(matchingSummary({matching:{...matching,total:29}}), '');
+  const none = matchingSummary({matching:{matched:0,total:1,received:{numerator:0,denominator:0},
+    excluded:[{order_id:'<b>',reason:'cash'}],unmatched:['<b>']}});
+  assert.match(none, /Chưa tính được/);
+  assert.doesNotMatch(none, /<b>/);
 });

@@ -365,6 +365,10 @@ export function mountOwner() {
         }, 'Xác nhận');
       return;
     }
+    if (action === 'order' && route === 'owner-prevention') {
+      toolbar.relatedOrders(merchant(), null, el.dataset.order);
+      return;
+    }
     if (action === 'related' && route === 'owner') {
       const { shop, cause, channel, title } = el.dataset;
       if (model.stores.some(item => item.id === shop)) {
