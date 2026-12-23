@@ -1,6 +1,6 @@
 """Build the two decks from one source: finora-deck-v2.html in English, finora-deck-v2-vi.html in Vietnamese.
 Layout and figures live once, in deck.src.html. vi.json holds the Vietnamese for each piece of text on a slide.
-Both get inline fonts, images and the speaker notes from script.md.
+Both get inline fonts, images and the speaker notes, from script.md in English and script-vi.md in Vietnamese.
 Usage: python build.py [--shots]"""
 import base64, io, json, re, sys
 from pathlib import Path
@@ -8,7 +8,8 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 FONTS = HERE / 'assets/fonts'
-MD = HERE / 'script.md'
+SCRIPT = {'en': ('script.md', '## Script by slide', '## Questions the judges are likely to ask'),
+          'vi': ('script-vi.md', '## Lời nói từng slide', '## Câu hỏi giám khảo')}
 OUT = {'en': HERE / 'finora-deck-v2.html', 'vi': HERE / 'finora-deck-v2-vi.html'}
 
 RANGES = {
@@ -26,9 +27,10 @@ def fonts_css():
                        f"src:url(data:font/woff2;base64,{b}) format('woff2');unicode-range:{rng}}}")
     return '\n'.join(out)
 
-def notes():
-    text = MD.read_text(encoding='utf-8')
-    parts = text[text.index('## Lời nói từng slide'):text.index('## Câu hỏi giám khảo')].split('### Slide ')[1:]
+def notes(language):
+    name, start, end = SCRIPT[language]
+    text = (HERE / name).read_text(encoding='utf-8')
+    parts = text[text.index(start):text.index(end)].split('### Slide ')[1:]
     return [' '.join(line[1:].strip() for line in part.splitlines() if line.startswith('>')) for part in parts]
 
 def inline_img(m):
@@ -73,7 +75,7 @@ def main():
     for language, out in OUT.items():
         html = vietnamese(source) if language == 'vi' else source
         html = html.replace('/*FONTS*/', fonts_css())
-        html = html.replace('/*NOTES*/[]', json.dumps(notes(), ensure_ascii=False))
+        html = html.replace('/*NOTES*/[]', json.dumps(notes(language), ensure_ascii=False))
         html = re.sub(r'src="(assets/[^"]+)"', inline_img, html)
         out.write_text(html, encoding='utf-8')
         print(f'{out.name}: {out.stat().st_size/1024:.0f} KB')

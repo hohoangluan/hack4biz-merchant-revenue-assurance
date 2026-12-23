@@ -1,282 +1,282 @@
-# Lời thuyết trình · Project Overview
+# Presentation script · Project Overview
 
-Đội Mây Trắng Qua Đồi · Finora · Hack4Biz S1, vòng 2, chủ đề 2. Viết theo 10 slide trong `deck.src.html`, bản ngày 23/12/2026.
+Team Mây Trắng Qua Đồi · Finora · Hack4Biz S1, round 2, topic 2. Based on the 10 slides in `deck.src.html`, version dated 23 Dec 2026.
 
-**Tổng thời lượng: khoảng 9 phút 46 giây** ở tốc độ 160 từ mỗi phút, tính cả câu chuyển slide. Thời lượng tính sau khi đổi số ra chữ (931.000 thành "chín trăm ba mươi mốt nghìn").
+**Total duration: approximately 9 minutes 46 seconds** at 160 words per minute, including slide transitions. Duration calculated after spelling out numbers (931,000 becomes "nine hundred and thirty-one thousand").
 
-**Đề không quy định thời lượng nói.** Đề chỉ giới hạn slide ở 10 trang và phim ở 3 đến 5 phút. Vòng 2 không thuyết trình trực tiếp, giám khảo đọc slide và xem phim. Vì vậy slide có hai bản riêng, tiếng Anh và tiếng Việt, cùng nội dung và đọc một mình vẫn hiểu. Bản này dùng để tập, để ghi vào phần ghi chú của PowerPoint và để chuẩn bị nếu vào Hackathon.
+**The case brief sets no time limit for the presentation.** It only limits the deck to 10 slides and the video to 3 to 5 minutes. There is no live presentation in round 2. The judges read the slides and watch the video. The deck therefore comes in two separate versions, English and Vietnamese, with the same content. Each can be understood on its own. This script is for rehearsals, PowerPoint speaker notes and preparation should we reach the Hackathon.
 
-| Slide | Thời lượng | Người nói |
+| Slide | Duration | Speaker |
 |---|---|---|
-| 1 · Finora | 44 giây | |
-| 2 · The Problem & Merchant Needs | 50 giây | |
-| 3 · Competitive Analysis | 54 giây | |
-| 4 · Business Workflow | 37 giây | |
-| 5 · System Architecture | 60 giây | |
-| 6 · Real Cases, and What Settles Them | 63 giây | |
-| 7 · Investigation Agent That Learns Your Shop | 85 giây | |
-| 8 · Sequence Diagram | 49 giây | |
-| 9 · Value for Merchants and VPBank | 62 giây | |
-| 10 · Business Case | 82 giây | |
+| 1 · Finora | 44 seconds | |
+| 2 · The Problem & Merchant Needs | 50 seconds | |
+| 3 · Finora fills the gap. VPBank can win the payment flow. | 49 seconds | |
+| 4 · Business Workflow | 37 seconds | |
+| 5 · System Architecture | 60 seconds | |
+| 6 · One payment, two orders. Which one was paid? | 48 seconds | |
+| 7 · Best Investigation Agent for Your Shop | 85 seconds | |
+| 8 · Sequence Diagram | 49 seconds | |
+| 9 · Value for Merchants and VPBank | 65 seconds | |
+| 10 · Business Case | 99 seconds | |
 
-**Nếu chỉ có 5 phút:** giữ nguyên slide 6 và 7, rút các slide còn lại. Slide 1 còn khoảng 20 giây, slide 2 còn 25, slide 5 còn 20, slide 10 còn 50. Slide 3, 4, 8 và 9 chỉ đọc dòng thông điệp, mỗi slide khoảng 10 giây.
+**If you only have 5 minutes:** keep slides 6 and 7 as they are and shorten the rest. Allow about 20 seconds for slide 1, 25 for slide 2, 20 for slide 5 and 50 for slide 10. For slides 3, 4, 8 and 9, read only the key message, about 10 seconds per slide.
 
-**Ba nhãn khi nói số.** Luôn nói kèm nhãn, để giám khảo không hiểu nhầm giả định là số đo.
+**Three labels to use when presenting figures.** Always state the label so the judges do not mistake assumptions for measurements.
 
-- **Giả định của nhóm:** số tiền, tỷ lệ và giờ tiết kiệm ở slide 9 và 10, trừ số liệu của hai cửa hàng mẫu ở slide 9. Riêng 3 năm, chiết khấu 12%, tỷ lệ áp dụng 20/50/80% và 6 giờ mỗi tuần là số của đề.
-- **Dữ liệu mô phỏng:** bốn đơn hàng và hai cửa hàng lấy từ gói của ban tổ chức. Slide 6 là sáu chuyện đã công bố, nhóm dựng lại thành hồ sơ giả lập. 55/55 lượt ở slide 6 và 7 đo trên bộ đó. Nhóm cũng dùng chính bộ đó để sửa hệ thống, nên đây không phải phép thử mù và không phải kết quả trên hồ sơ thật.
-- **Nguồn bên ngoài:** 42% và 53% ở slide 2, từ khảo sát 80 doanh nghiệp. Gần 60% từ trang hướng dẫn của MISA Store.
+- **Team assumptions:** amounts, rates and hours saved on slides 9 and 10, except for the figures for the two sample shops on slide 9. The figures for the 3 years, 12% discount rate, 20/50/80% adoption rates and 6 hours per week come from the case brief.
+- **Simulated data:** four orders and two shops come from the organisers’ data package. Slide 6 shows a case the team created and ran five times using real AI. The 55/55 runs mentioned on slide 7 were measured on six published accounts that the team reconstructed as eleven simulated cases. The team also used the same set to refine the system, so this was not a blind test and the results are not from real cases.
+- **External sources:** 42% and 53% on slide 2 come from a survey of 80 businesses. The figure of nearly 60% comes from a MISA Store help page.
 
-## Yêu cầu của đề và slide trả lời
+## Case brief requirements and the slides that address them
 
-Theo mục 8, dòng 1 (Project Overview) và mục 8.2 của đề.
+Based on section 8, row 1 (Project Overview), and section 8.2 of the case brief.
 
-| Yêu cầu | Slide | Đánh giá |
+| Requirement | Slide | Assessment |
 |---|---|---|
-| Tệp .pptx, tối đa 10 slide | Cả bộ | Đủ 10 slide, có lời nói trong ghi chú. Slide 5 chuyển cụm khi bấm. |
-| Problem | 2 | Gộp người dùng vào cùng slide. |
-| Solution | 3, 6, 7 | Slide 3 so với các cặp hợp tác của VPBank và nêu điểm khác biệt. Slide 6 nêu sáu sự cố có thật và kết quả khi dựng lại, slide 7 là kiến trúc điều tra, điểm khác biệt chính. |
-| Workflow | 4 | Thấy rõ chỗ AI làm và chỗ người ký. |
-| System architecture | 5 | Luồng sáu bước, ranh giới hệ thống và chỗ đặt kiểm soát bảo mật. Nơi triển khai, năng lực và chi phí AI ở câu hỏi 4, 5, 6. |
-| Sequence Diagram: người dùng, ứng dụng, AI, quy tắc, dữ liệu, hệ thống mô phỏng | 8 | Đủ sáu nhóm, 18 bước chính. Bản chi tiết có lời gọi API ở [bộ sơ đồ](../diagrams/index.html). |
-| Business value | 9 | Có cả hai phía. Quy mô khoảng 200.000 khách SME của VPBank nằm ở BRD §1.1 và trang Inputs của mô hình tài chính. |
-| CapEx, OpEx | 10 | CapEx chia bốn khoản, OpEx cơ sở chia ba nhóm, đủ ba kịch bản. So các nơi triển khai ở câu hỏi 4 và [tài liệu riêng](../../quality/deployment-capex-opex.md). |
-| Lợi ích kỳ vọng | 9, 10 | Có giờ công, số dư và phí. Tiền thu hồi cố ý không tính, nêu ở BRD §11.3 và trang Scenarios của mô hình tài chính. |
-| ROI ba kịch bản low, base, high | 10 | Có thêm NPV và thời gian hoàn vốn. |
-| 8.2 gói trong 1 đến 2 slide | 9, 10 | Đạt |
-| Tham số Phụ lục B | 10 | 1.760 giờ mỗi người mỗi năm nằm trong BRD và trang Inputs của mô hình tài chính. |
+| .pptx file, maximum 10 slides | Entire deck | 10 slides, with the script in the speaker notes. Slide 5 moves between groups on click. |
+| Problem | 2 | Users are covered on the same slide. |
+| Solution | 3, 6, 7 | Slide 3 sets out the value for shops and VPBank, with a strip comparing Finora with existing partnerships. Slide 6 shows a case where the rules could not identify the order but the Investigation Agent could. Slide 7 shows the investigation architecture, the key differentiator. |
+| Workflow | 4 | Clearly shows where AI does the work and where a person signs. |
+| System architecture | 5 | Six-step flow, system boundaries and placement of security controls. Questions 4, 5 and 6 cover deployment options, capacity and AI costs. |
+| Sequence Diagram: users, application, AI, rules, data, simulated systems | 8 | All six groups and 18 main steps. The detailed version with API calls is in the [diagram set](../diagrams/index.html). |
+| Business value | 9 | Covers both parties. VPBank’s customer base of approximately 200,000 SMEs is documented in BRD §1.1 and on the Inputs sheet of the financial model. |
+| CapEx, OpEx | 10 | CapEx is broken down into four items and base-case OpEx into three groups. All three scenarios are covered. Deployment options are compared in question 4 and a [separate document](../../quality/deployment-capex-opex.md). |
+| Expected benefits | 9, 10 | Covers staff hours, balances and fees. Recoveries are deliberately excluded, as noted in BRD §11.3 and on the Scenarios sheet of the financial model. |
+| ROI for three scenarios: low, base, high | 10 | Also includes NPV and payback period. |
+| 8.2 covered in 1 to 2 slides | 9, 10 | Met |
+| Appendix B parameters | 10 | The figure of 1,760 hours per person per year is in the BRD and on the Inputs sheet of the financial model. |
 
-## Lời nói từng slide
+## Script by slide
 
 ### Slide 1 · Finora
 
-**Thời lượng:** 44 giây
+**Duration:** 44 seconds
 
-**Thông điệp:** Sao kê khớp chưa chắc đã đúng.
+**Key message:** Even if the bank statement matches, something may still be wrong.
 
-> Kính chào ban giám khảo. Chúng em xin bắt đầu bằng một đơn hàng 931.000 đồng. Khách thanh toán xong, ba phút sau lại bị trừ tiền thêm lần nữa. Cổng thanh toán chuyển cả hai khoản về cửa hàng. Kế toán mở sao kê, số tiền khớp đến từng đồng. Ai cũng nghĩ là đã xong. Nhưng cửa hàng đang giữ 931.000 đồng của khách. Đơn này nằm trong dữ liệu mô phỏng của ban tổ chức. Finora được làm ra để tìm những khoản như vậy. Chúng em là đội Mây Trắng Qua Đồi.
+> Welcome, judges. Let’s start with an order worth VND 931,000. The customer paid and three minutes later was charged again. The payment gateway sent both payments to the shop. The accountant opened the bank statement. The amount matched down to the last dong. Everyone thought that was the end of it. But the shop was holding VND 931,000 of the customer’s money. This order comes from the organisers’ simulated data. We built Finora to find payments like these. We are team Mây Trắng Qua Đồi.
 
-**Chuyển sang slide 2:** "Người phải phát hiện ra chuyện đó thường là kế toán."
+**Transition to slide 2:** "The person who has to spot that is usually the accountant."
 
-**Chỉ vào:** thẻ bên phải, đúng đơn đang kể. Dừng ở 931.000 đồng.
+**Point to:** the card on the right, showing the order in the story. Pause at VND 931,000.
 
 ### Slide 2 · The Problem & Merchant Needs
 
-**Thời lượng:** 50 giây
+**Duration:** 50 seconds
 
-**Thông điệp:** Cùng là một khoản lệch, nhưng có đơn phải chờ, có đơn phải đòi, có đơn phải hoàn.
+**Key message:** The same mismatch can mean waiting for one order, making a claim for another or issuing a refund for a third.
 
-> Một dòng tiền về có thể gộp nhiều đơn, mà mỗi bên lại trừ phí một kiểu. Cùng là một khoản lệch, có đơn chỉ cần chờ, có đơn phải đòi, có đơn lại phải hoàn cho khách. Làm nhầm là đòi sai người. Trong một khảo sát 80 doanh nghiệp nhỏ và vừa, 42% khó đối chiếu doanh thu Shopee và TikTok. Ngay cửa hàng của MISA cũng ghi gần 60% khoản khách chuyển chưa được tự động ghép vào đơn. Người gánh việc đó là Mai, kế toán. Khoa kiểm lại khi khóa sổ, Hà là chủ và là người quyết định.
+> A single incoming payment can cover several orders, and each party deducts fees differently. The same mismatch can mean we simply need to wait, make a claim or refund the customer. Get it wrong and we make a claim against the wrong party. In a survey of 80 small and medium-sized businesses, 42% had difficulty matching revenue figures from Shopee and TikTok. Even MISA Store reports that nearly 60% of customer transfers are not automatically matched to orders. That work falls to Mai, the accountant. Khoa checks again when the books close. Hà is the business owner and makes the decisions.
 
-**Chuyển sang slide 3:** "VPBank đã đi cùng những ai để giải việc này?"
+**Transition to slide 3:** "What does VPBank gain from finding those payments?"
 
-**Chỉ vào:** ô đen "Bank statement" ở giữa, rồi năm nhánh bên phải. Sau đó chỉ 42%, cuối cùng là thẻ Mai ở hàng dưới.
+**Point to:** the black "Bank statement" box in the centre, then the five branches on the right. Next, point to the black "The situation today" card and finally the Personas row, starting with Mai.
 
-### Slide 3 · Competitive Analysis
+### Slide 3 · Finora fills the gap. VPBank can win the payment flow.
 
-**Thời lượng:** 54 giây
+**Duration:** 49 seconds
 
-**Thông điệp:** Khi nhiều lời giải cùng khớp số tiền, Finora không đoán.
+**Key message:** Finora fills the gap. VPBank can win the payment flow.
 
-> VPBank đã đi cùng MISA, SePay và Haravan. Khi mã đơn và số tiền rõ, các công cụ này làm tốt, nên Finora đứng cạnh chứ không thay họ. Khó là lúc nhiều đơn cùng khớp. Tài liệu của MISA viết phần còn lại do người dùng đối chiếu thủ công. Finora làm ba việc ở đúng chỗ đó. Một, đặt các cách ghép đủ tiền cạnh nhau và đối soát lại từng cách. Hai, nói rõ cần đúng chứng từ nào để phân định. Ba, khi kế toán giải thích một ca, trợ lý phải tự giải lại được ca đó thì bài học mới được lưu. Nhóm chưa thấy hai việc sau trong tài liệu công khai đã đọc, nhưng không khẳng định là họ không có.
+> Finora is an AI assistant that finds sales proceeds that are held up, shows who to claim from and who to refund, then follows up until the money arrives. Every shop needs to know whether an order has been paid for. Everyone can do that. The gap is knowing who to claim from, who to refund and how to see it through. Finora runs on VPBank’s own services: NeoBiz receives marketplace and COD payments, while EcomPay and VietQR collect customer payments. Filling that gap gives VPBank three benefits. First, it brings in payments from marketplaces, COD and payment gateways. Second, it retains business account balances because the AI is free when payments come into VPBank. Third, trace requests reach the bank with all the codes and supporting documents already in place.
 
-**Chuyển sang slide 4:** "Để làm được vậy mà tiền vẫn an toàn, công việc đi qua bốn bước."
+**Point to:** the lime-green strip at the top, the two "Not seen" rows for the three partners, then the three rows showing what VPBank gains.
 
-**Chỉ vào:** hai hàng tick đầu của cả ba đối tác, rồi ba hàng giữa ở cột Finora, cuối cùng là hàng "Potential gain for VPBank".
+**Move to slide 4:** "To do this while keeping the money safe, we split the work into four steps."
 
 ### Slide 4 · Business Workflow
 
-**Thời lượng:** 37 giây
+**Duration:** 37 seconds
 
-**Thông điệp:** Người xác nhận và ký. Hồ sơ chỉ đóng khi có chứng từ mới.
+**Message:** People confirm and sign. A case closes only when new evidence arrives.
 
-> Bước một, quy tắc ghép chứng từ, tính số tiền và ngày phải nhận. Bước hai, AI tìm nguyên nhân và giấy tờ còn thiếu, rồi Mai xác nhận hoặc bác bỏ. Bước ba, AI soạn đề nghị, Mai ký. Trên một triệu đồng, hoặc có sửa sổ, thì cần thêm người thứ hai. Bước bốn, doanh nghiệp tự thực hiện ở bên ngoài. Finora không chuyển tiền, không ghi sổ. Ký rồi cũng chưa phải là xong. Phải có chứng từ mới thì hồ sơ mới đóng.
+> Step one: the rules match the evidence and calculate the amount due and the date it should arrive. Step two: AI identifies the cause and any missing documents, then Mai confirms or rejects the finding. Step three: AI drafts a proposal and Mai signs it. If the amount exceeds one million dong or the proposal involves a book correction, a second person must also sign. Step four: the business carries out the action itself outside Finora. Finora neither transfers money nor posts entries to the books. Signing is not the end of the process. The case closes only when new evidence arrives.
 
-**Chuyển sang slide 5:** "Hệ thống bên dưới cũng chia việc đúng như vậy."
+**Move to slide 5:** "The underlying system divides the work in exactly the same way."
 
-**Chỉ vào:** đi theo số 1, 2, 3, 4. Màu xanh đậm là người, màu tím là AI. Dừng ở ô "Close only when proof arrives".
+**Point to:** follow the numbers 1, 2, 3, 4. Dark blue represents people and purple represents AI. Pause at the "Close only on checked proof" box.
 
 ### Slide 5 · System Architecture
 
-**Thời lượng:** 60 giây
+**Duration:** 60 seconds
 
-**Thông điệp:** Quy tắc tính tiền, AI đọc chứng từ, con người quyết định. Dữ liệu được bảo vệ ở từng bước.
+**Message:** Rules calculate amounts, AI reads the evidence and people decide. Data is protected at every step.
 
-> Đây là toàn bộ hệ thống, đánh số theo đường đi của một hồ sơ. Chỉ lõi đối soát được xác lập số tiền. Hai trợ lý AI không sửa được số đó. Câu trả lời của AI phải qua quy tắc, rồi qua một mô hình khác chấm rủi ro. Không đạt thì chưa ký được. Hệ thống có các vòng phản hồi. Đến hạn hoặc có chứng từ mới thì kiểm lại hồ sơ. Bài học kế toán đã xác nhận giúp điều tra ca sau. Lỗi lặp lại thì chủ được đề nghị sửa quy trình hoặc đổi kênh. Về bảo mật, nhóm đối chiếu với ISO 27001 bản 2022, chuẩn VPBank đang duy trì. Thông tin người mua được che trước khi gửi cho AI. Nhật ký bị sửa thì kiểm lại là thấy. Bản sao lưu được mã hóa.
+> Here is the whole system, numbered to show how a case moves through it. Only the reconciliation core can set the amount. Neither AI agent can change it. The rules check the AI response, then another model scores the risk. Signing is blocked until the response passes. The system has feedback loops. It checks the case again when the due date arrives or new evidence comes in. Lessons confirmed by the accountant help with subsequent investigations. If an error recurs, the system suggests that the business owner change the process or switch channels. For security, the team checked the system against the 2022 edition of ISO 27001, the standard VPBank currently maintains. Buyer data is masked before it goes to AI. A check of the logs reveals any tampering. Backups are encrypted.
 
-**Chuyển sang slide 6:** "Bước khó nhất là điều tra. Trước hết, xin nói về những chuyện làm kế toán bí."
+**Move to slide 6:** "Investigation is the hardest step. Let me start with the situations that leave accountants stuck."
 
-**Chỉ vào:** mỗi lần bấm sáng một cụm, bấm 6 lần là hết: 1–3 dữ liệu, 4–6 đối soát, 7–9 điều tra, 10–13 quyết định, 14–15 theo dõi, A–D cải tiến kênh. Bản HTML còn bấm được nút trên đầu slide để nhảy tới một cụm. Dừng lại ở khung "AI Output Validation" nằm giữa AI và người duyệt. Bấm lần nữa sau cụm cuối mới sang slide 6.
+**Point to:** Each click highlights one group. It takes 6 clicks to cover them all: 1–3: data, 4–6: reconciliation, 7–9: investigation, 10–13: decisions, 14–15: follow-up, A–D: channel improvements. In the HTML version, you can also use the buttons at the top of the slide to jump to a group. Pause at the "AI Output Validation" box between AI and the approver. Click again after the last group to advance to slide 6.
 
-### Slide 6 · Real Cases, and What Settles Them
+### Slide 6 · One payment, two orders. Which one was paid?
 
-**Thời lượng:** 63 giây
+**Duration:** 48 seconds
 
-**Thông điệp:** Số tiền không đủ để kết luận. Việc của Finora là biết cần chứng từ nào và hỏi đúng bên đang giữ.
+**Message:** The amount and time cannot tell us which order was paid. The customer's note can, and the Investigation Agent can read it.
 
-> Đây là sáu chuyện đã có người công bố. Khoản về nhỏ hơn mọi đơn vì đã trừ tiền hoàn của khách khác. Khoản chi trả đầu bị hụt vì trừ phí gửi của đơn thứ hai. Hãng trừ trước cước của đơn chưa hoàn tất. Bưu tá bị đề nghị truy tố vì giữ tiền thu hộ. Mã QR bị dán đè. Sàn trả thiếu, có thể vì giữ tiền dự phòng. Ở mỗi chuyện, số tiền không đủ để kết luận, phải có thêm chứng từ. Nhóm dựng lại từng chuyện hai lần trên dữ liệu giả lập, cùng số tiền. Lần đầu thiếu chứng từ: trợ lý để ngỏ và hỏi đúng bên đang giữ. Lần hai có đủ: hồ sơ được kết luận đúng. AI thật chạy năm lượt trên mười một hồ sơ, cả 55 lượt đều đúng. Nhóm dùng bộ này để hoàn thiện Finora, nên đây chưa phải bài thi mù.
+> Four hundred and fifty thousand dong has just reached the account. But the shop has two orders for the same amount, placed one minute apart. The point-of-sale system failed, so neither order was marked as paid. Which order was this payment for? The rules check the amount and time. Both orders match, so the rules cannot choose between them. The Investigation Agent also reads the customer’s transfer note: chuyển khoản áo màu kem size M (bank transfer for a cream shirt, size M). Only order one was for a cream shirt in size M. So order one is paid and order two is still awaiting payment. Mai, the accountant, just needs to confirm. We ran this case five times using real AI. It got all five right. But if the customer writes only CK (bank transfer), the agent leaves the case open rather than guessing.
 
-**Chuyển sang slide 7:** "Đây là cách trợ lý điều tra làm việc với những chuyện đó."
+**Move to slide 7:** "How does the agent do that?"
 
-**Chỉ vào:** đi theo từng hàng, từ chuyện sang dữ liệu phân định. Đến câu "dựng lại từng chuyện hai lần" thì chỉ hai cột cuối. Hàng thứ hai là chuyện trên eBay, nhóm dựng lại thành khoản chi trả của hãng vận chuyển. Hàng cuối, người bán trên Amazon chưa được xác nhận nguyên nhân, nên slide ghi "cause unconfirmed". Hàng cuối ghi "Settled by rules" vì khi có bảng kê, quy tắc tự khép được, không cần AI.
+**Point to:** the amount the bank received, the two shirts at the same price, then the grey strip "Both orders fit. Cannot decide." Next, point to the words "cream shirt size M", the arrow to order 1 and the lime-green strip. The shop and the two orders on the slide are simulated. The quotation shows that matching amounts are a real issue.
 
-### Slide 7 · Investigation Agent That Learns Your Shop
+### Slide 7 · Best Investigation Agent for Your Shop
 
-**Thời lượng:** 85 giây
+**Duration:** 85 seconds
 
-**Thông điệp:** Điểm mạnh của Finora: một trợ lý điều tra biết tự kiểm, chỉ hỏi khi thiếu, và càng làm càng hiểu cửa hàng.
+**Message:** Finora's strength is an Investigation Agent that checks its own work, asks only when information is missing and learns more about the shop with each case.
 
-> Đây là phần đáng giá nhất của Finora. Trợ lý điều tra được ba điều. Học nhanh: kế toán dạy một lần là dùng lại được. Hợp với cửa hàng: nó theo thói quen ghi chép và hợp đồng của chính cửa hàng. Đúng và ổn định: đáp án nào cũng thử trên sổ trước, thiếu gì mới hỏi. Trên bộ sự cố dựng lại, cả 55 lượt chạy AI thật đều đúng, lượt nào cũng như lượt nào. Nhìn vào cụm điều tra của kiến trúc ở slide 5, phóng to. Trợ lý nhận hồ sơ kèm sẵn chứng từ và mọi cách ghép đủ tiền, cùng bộ nhớ: bài học, cách làm từng đúng, hợp đồng, danh mục chứng từ. Nó đặt giả thuyết và đưa vào mô phỏng, bộ đối soát chạy lại trên bản sao sổ, không ghi gì. Không khép hoặc hai cách cùng khép thì trợ lý mới đọc thêm, và chứng từ phải qua cổng quyền và che dữ liệu. Kết quả qua quy tắc kiểm, rồi một AI khác chấm rủi ro. Kế toán xác nhận một cách, hoặc biết đang thiếu chứng từ nào. Chứng từ đó về thì vào lại kho và hồ sơ được điều tra lại. Kế toán dạy một dấu hiệu, Finora giải lại được ca đó mới lưu.
+> This is the most valuable part of Finora. The Investigation Agent does three things well. It learns quickly: the accountant teaches it once and it can reuse the lesson. It fits your shop: it follows your shop's own record-keeping practices and contracts. It is always accurate: it tests every answer against the books first and asks only for what is missing. On the set of reconstructed incidents, all 55 live AI runs were correct, with consistent results every time. Here is a closer look at the investigation section of the architecture on slide 5. The agent receives the case with the evidence and every possible match that adds up to the full amount. It also has access to its memory: lessons, approaches that worked before, contracts and a catalogue of evidence. It forms a hypothesis and submits it for simulation. The reconciliation engine runs again on a copy of the books without writing anything. Only if the books fail to close or two possible matches both close the books does the agent read more. The evidence must pass through access controls and data masking. The rules check the result, then another AI scores the risk. The accountant can confirm one possible match or see which evidence is missing. When that evidence arrives, it goes back into the evidence store and the case is investigated again. When the accountant teaches Finora a clue, Finora saves it only if it can solve the case again.
 
-**Chuyển sang slide 8:** "Xem một hồ sơ đi qua cả hệ thống."
+**Move to slide 8:** "Let's follow one case through the whole system."
 
-**Chỉ vào:** số 7, lên Simulate, sang Ask for more và Access gate, quay về Agent, xuống số 8, sang số 9, theo vòng tím về Evidence Store, rồi lên Memory.
+**Point to:** number 7, up to Simulate, across to Ask for more and Access gate, back to Agent, down to number 8, across to number 9, along the purple loop back to Evidence Store, then up to Memory.
 
 ### Slide 8 · Sequence Diagram
 
-**Thời lượng:** 49 giây
+**Duration:** 49 seconds
 
-**Thông điệp:** Ứng dụng gọi AI. AI không ký, không chuyển tiền, không ghi dữ liệu.
+**Message:** The application calls the AI. The AI does not sign, transfer money or post entries to the ledger.
 
-> Sơ đồ này dùng cho hồ sơ cần người ký. Lấy đơn 931.000 đồng ở đầu bài làm ví dụ. Quy tắc tính số tiền và khóa lại. AI chỉ nhận hồ sơ đã che, trả về nguyên nhân kèm chứng từ. Câu trả lời phải qua bước kiểm. Mai xác nhận nguyên nhân. Quy tắc lọc hành động được phép, AI soạn đề nghị hoàn, rồi đề nghị cũng phải qua bước kiểm. Mai ký, rồi Hà ký, vì đơn này có sửa sổ. Khi có chứng từ hoàn, quy tắc kiểm lại rồi mới đóng hồ sơ. Nếu bị từ chối, hồ sơ mở lại. Mai thấy kết quả trên màn hình.
+> This diagram covers cases that require a human signature. Take the VND 931,000 order from the start of the presentation. The rules calculate the amount and lock it. AI receives only the masked case and returns the cause with supporting evidence. The response must pass a check. Mai confirms the cause. The rules filter the actions to show only those permitted. AI drafts a refund proposal, which must also pass a check. Mai signs, then Hà signs because this order involves a book correction. When evidence of the refund arrives, the rules check the case again before it closes. If the proposal is rejected, the case reopens. Mai sees the result on screen.
 
-**Chuyển sang slide 9:** "Những việc này đổi ra được gì cho cửa hàng và cho VPBank?"
+**Move to slide 9:** "What does all this mean for the shop and for VPBank?"
 
-**Chỉ vào:** ba phần Find, Decide, Close từ trên xuống. Dừng ở ô đỏ (không đạt thì khóa ký) và khung nét đứt "if needed" (người ký thứ hai, khi cần). Kết thúc ở bước 18, "Show result".
+**Point to:** the three sections Find, Decide, Close, from top to bottom. Pause at the red box (signing is blocked if the check fails) and the dashed box labelled "if needed" (a second signatory, when required). Finish at step 18, "Show result".
 
 ### Slide 9 · Value for Merchants and VPBank
 
-**Thời lượng:** 62 giây
+**Duration:** 65 seconds
 
-**Thông điệp:** Cửa hàng được thêm giờ và biết khi nào mới nên đổi kênh. Ngân hàng được dòng tiền.
+**Message:** Shops gain time and know what to do first. The bank benefits when sales proceeds flow into VPBank accounts.
 
-> Theo giả định của nhóm, gói miễn phí giúp mỗi cửa hàng có lại khoảng 17 giờ một năm, tương đương 1,73 triệu đồng. Trả thêm cho gói có AI thì lợi thêm 252.000 đồng. Finora cũng cho chủ biết nên giữ hay đổi kênh. Cả hai cửa hàng mẫu đều nên giữ website. Chỉ nên cân nhắc EcomPay của VPBank khi tính đủ mọi chi phí vẫn có lợi, tiền về không chậm hơn, vẫn đối soát được, và chủ cửa hàng đồng ý. Phía ngân hàng, nhóm đề xuất tặng AI cho cửa hàng nhận tiền về VPBank, giả định 45% sẽ chuyển. Tính bình quân trên mọi cửa hàng đang dùng, mỗi cửa hàng mang lại khoảng 504.000 đồng một năm trước chi phí phục vụ, ba phần tư là biên vốn từ số dư tăng thêm.
+> Under our assumptions, the free basic plan saves each shop about 17 hours a year, worth VND 1.73 million. With AI, that rises to nearly 32 hours. AI is free if the shop receives payments through VPBank. Finora also shows what to do first. Denim Dust needs to refund two customers, then ask J&T about an overdue cash on delivery order. Góc Bếp needs to ask its partner about five overdue orders. Should a shop switch to VPBank’s EcomPay? Only if the fees are lower than it currently pays and payments arrive no later. For the bank, each shop generates an average of about VND 433,000 a year after servicing costs. Three quarters of the benefit comes from higher account balances. These are assumptions, so the pilot needs to be followed by a larger controlled test.
 
-**Chuyển sang slide 10:** "Nhân lên ba năm, bài toán trông như thế này."
+**Move to slide 10:** "Over three years, the numbers look like this."
 
-**Chỉ vào:** hai số lớn bên trái, dòng "Consider VPBank EcomPay only if", rồi số 503,604 và thanh màu bên phải.
+**Point to:** the two figures for hours on the left, the "Do first" row, the "Switch to VPBank EcomPay?" row, then the figure 432,950 and the four lines of additions and deductions on the right.
 
 ### Slide 10 · Business Case
 
-**Thời lượng:** 82 giây
+**Duration:** 99 seconds
 
-**Thông điệp:** Kế hoạch tăng trưởng đưa ROI từ 17,1% lên 39,1%, nhưng chỉ xin 180 triệu đồng để thử trước.
+**Message:** We are asking for just VND 180 million for an initial pilot. Further spending depends on meeting all four conditions.
 
-> Làm trọn phương án cơ sở cần CapEx 744 triệu đồng và OpEx khoảng 2,6 tỷ trong ba năm. ROI ba kịch bản là âm 92,3%, 17,1% và 381,3%. Kế hoạch tăng trưởng làm ba việc: chỉ gọi AI khi quy tắc chưa đủ, tặng AI cho cửa hàng nhận tiền về VPBank, và mở từ 50 lên 100 đơn vị kế toán. ROI lên 39,1%, NPV hơn một tỷ đồng, hoàn vốn sau 24 tháng. Chỉ ký được nửa số đơn vị kế toán, hoặc số dư thấp hơn một phần năm, kế hoạch vẫn dương. Đây là giả định. Vì vậy chúng em chỉ xin 180 triệu đồng để thử với 12 doanh nghiệp trong 8 tuần. Thời gian xử lý phải giảm ít nhất 20% và không có lỗi an toàn. Kịch bản thấp chỉ giảm 10%, nên sẽ dừng ở đây và mất tối đa 180 triệu. Với đơn 931.000 đồng lúc đầu, sao kê đã khớp mà khách vẫn mất tiền. Finora giúp kế toán thấy điều đó và đưa đến đúng người ký. Chúng em xin cảm ơn.
+> This table answers three questions: how much will it cost, how much will it return and how long will payback take? The base scenario requires VND 744 million to build the system and nearly VND 2.6 billion to run it for three years, with an ROI of 17.1%. The low scenario shows a loss of 92.3%, the high scenario a gain of 381.3%. The growth plan adds three measures: expanding from 50 to 100 accounting firms, offering free AI to shops that receive payments through VPBank, and calling the AI only when the rules are not enough. ROI rises to 39.1%, with payback after 24 months. When we consider each risk separately, such as signing up only half the accounting firms, NPV remains positive. These are all assumptions. That is why we are asking for just VND 180 million for an 8-week pilot with 12 shops. We will spend more only if all four conditions are met: time spent falls by at least 20%, at least half the hours saved are put to other uses, there are no safety failures, and NPV remains positive when calculated using actual measurements. The low scenario saves only 10% of the time, so we would stop here. For the VND 931,000 order we opened with, the bank statement matched, yet the customer still lost money. Finora helps the accountant spot that and refer the case to the right person for signature. Thank you.
 
-**Câu kết:** không có slide sau. Dừng lại, chờ câu hỏi.
+**Closing line:** there is no next slide. Pause and wait for questions.
 
-**Chỉ vào:** ba cột Low, Base, High ở dòng ROI, rồi cột xanh "Growth plan", hai thẻ CapEx và OpEx, cuối cùng là dải xanh "Approve VND 180M".
+**Point to:** the three columns Low, Base, High in the ROI row, then the green "Growth plan" column, the black card on the right and finally the green "We ask for VND 180M" strip and the four conditions.
 
-## Câu hỏi giám khảo dễ hỏi
+## Questions the judges are likely to ask
 
-### 1. Đã có quy tắc rồi, sao còn cần AI?
+### 1. If you already have rules, why do you need AI?
 
-> Quy tắc đủ dùng khi số tiền và mã đơn khớp rõ. Nó dừng khi thông tin nằm trong lời ghi, ví dụ "trừ cước đơn 8904". Nhóm dựng lại sáu sự cố có thật. Ở bốn hồ sơ đã đủ chứng từ để ghép, quy tắc bỏ ngỏ cả bốn, AI ghép đúng cả bốn, năm lượt như một. Nếu cứ chọn cách đủ tiền gần ngày nhất thì ghép sai 5 trên 11 hồ sơ. Nhưng ở việc chọn cách xử lý, AI chưa hơn quy tắc: 34 trên 34 ca đều chọn giống nhau.
+> Rules are enough when the amount and order ID clearly match. They reach their limit when the information is in a note, for example "trừ cước đơn 8904" (deduct shipping charges for the order). The team reconstructed six real incidents. In the four cases with enough evidence to make a match, the rules left all four open. AI matched all four correctly in each of five runs. Simply choosing the possible match with the right total and the closest date would give the wrong match in 5 out of 11 cases. But AI has not outperformed the rules in deciding what action to take: both made the same choice in 34 out of 34 cases.
 
-Bằng chứng: [sáu sự cố dựng lại](../../../datasets/incident-cases/README.md), [evaluation.md](../evaluation.md).
+Evidence: [six reconstructed incidents](../../../datasets/incident-cases/README.md), [evaluation.md](../evaluation.md).
 
-### 2. AI nói sai thì sao?
+### 2. What if AI gets it wrong?
 
-> AI không sửa được số tiền. Lời của AI phải qua quy tắc, rồi qua một mô hình khác chấm rủi ro, sau đó kế toán vẫn phải xác nhận nguyên nhân. Lớp kiểm này không hoàn hảo: ở phép thử cũ, nó bắt được 11 trên 12 câu sai cài sẵn, và AI chỉ tìm ra 1 trên 3 ca nguồn mâu thuẫn nhau. Vì vậy người ký là bắt buộc.
+> AI cannot change the amounts. Its statements must pass a rules check, then a separate model scores the risk. The accountant must still confirm the cause. These checks are not perfect: in an earlier test, they caught 11 out of 12 deliberately planted false statements, and AI identified only 1 out of 3 cases where sources contradicted one another. That is why a human must sign off.
 
-Bằng chứng: [evaluation.md](../evaluation.md), mục "Các phép đo trước đó"; [tổng quan hệ thống](../../finora-system-overview.md), mục 12.
+Evidence: [evaluation.md](../evaluation.md), section "Previous measurements"; [system overview](../../finora-system-overview.md), section 12.
 
-### 3. Dữ liệu cá nhân của người mua được bảo vệ thế nào?
+### 3. How do you protect buyers’ personal data?
 
-> Tên được thay bằng "Người A", "Người B". Số điện thoại, địa chỉ, số tài khoản bị bỏ trước khi gửi cho AI. Mỗi tài khoản chỉ mở được cửa hàng được giao, và mọi quyết định có nhật ký. Bản thi chạy trên dữ liệu mô phỏng. Trước khi dùng dữ liệu thật còn phải có đăng nhập thật nhiều lớp, mã hóa nơi lưu tệp, hợp đồng với bên cung cấp AI và hồ sơ đánh giá tác động.
+> Names are replaced with "Người A" (Person A), "Người B" (Person B). Phone numbers, addresses and account numbers are removed before the data goes to AI. Each account can access only its assigned retailers, and every decision is logged. The competition version runs on simulated data. Before using real data, we still need production-grade multi-factor authentication, encryption for file storage, a contract with the AI provider and impact assessment documentation.
 
-Nếu hỏi sâu, nói thẳng hai điểm yếu: bộ dò có thể sót tên lạ, và ảnh gửi đọc bằng OCR đám mây không được che. Tính năng OCR này tùy chọn, phải tắt với dữ liệu thật khi chưa có hợp đồng.
+If pressed, be frank about two weaknesses: the detector may miss unfamiliar names, and images sent to cloud OCR are not masked. This OCR feature is optional and must be switched off for real data until a contract is in place.
 
-**Nếu hỏi "có dùng bảo mật của VPBank không?"**
+**If asked "Do you use VPBank’s security systems?"**
 
-> Hiện chưa kết nối, vì đây là bản thi. Nhưng nhóm thiết kế theo những gì VPBank đã công bố: chuẩn ISO 27001 bản 2022, đăng nhập tập trung CIAM, SmartOTP khi ký, và nền tảng AI riêng CAIP. Trong bản thi, nhật ký đã được niêm nên bị sửa thì phát hiện được khi kiểm, bản sao lưu đã mã hóa AES-256, và mọi thư viện được quét lỗ hổng. Khi triển khai, nhóm thay phần nối, không viết lại hệ thống.
+> We have not connected to them yet because this is the competition version. But the team based the design on what VPBank has publicly disclosed: the 2022 edition of ISO 27001, centralised login through CIAM, SmartOTP for signing and its own AI platform, CAIP. In the competition version, logs are already sealed so checks can detect tampering, backups are encrypted with AES-256, and all libraries are scanned for vulnerabilities. At deployment, the team will replace the connectors, not rewrite the system.
 
-Bằng chứng: [an toàn thông tin](../../quality/security.md), mục "Khớp với hệ thống VPBank đang dùng"; [điều khoản dữ liệu AI](../../legal/ai-data-terms.md); BRD §9.6; [tổng quan hệ thống](../../finora-system-overview.md), mục 11, 12 và 16.
+Evidence: [information security](../../quality/security.md), section "Compatibility with VPBank’s existing systems"; [AI data terms](../../legal/ai-data-terms.md); BRD §9.6; [system overview](../../finora-system-overview.md), sections 11, 12 and 16.
 
-### 4. Triển khai ở đâu? Sao không đưa thẳng lên cloud nước ngoài như AWS?
+### 4. Where will you deploy it? Why not go straight to an overseas cloud provider such as AWS?
 
-> Luật không cấm. Thông tư 09/2020 của Ngân hàng Nhà nước cho dùng điện toán đám mây kèm điều kiện: đánh giá rủi ro, chọn nhà cung cấp theo Điều 34, hợp đồng theo Điều 35. Nhưng nếu dữ liệu cá nhân ra nước ngoài thì phải lập thêm hồ sơ đánh giá tác động theo Luật 91/2025. Vì vậy nhóm chọn mặc định đặt trong nước, và đã so 18 phương án. Đặt trên nền tảng sẵn có của VPBank: CapEx 744 triệu đồng, OpEx ba năm 2.585 triệu, NPV cơ sở dương 189,5 triệu, ROI 17,1%. Cloud trong nước cỡ gọn: NPV dương 95,2 triệu. Tự thuê AWS Singapore cùng cỡ: NPV âm 159,5 triệu. VPBank đã có 28 ứng dụng trên AWS, nên nếu ngân hàng cho dùng chung môi trường đó thì tính như phương án đầu. Muốn ROI cao hơn thì đổi phí lấy dòng tiền: tặng AI cho cửa hàng nhận tiền về VPBank và mở tới 100 đơn vị kế toán, ROI cơ sở lên 39,1%. Các con số này là giả định, kịch bản thấp vẫn lỗ.
+> The law does not prohibit it. State Bank of Vietnam Circular 09/2020 allows cloud computing subject to conditions: a risk assessment, provider selection under Article 34 and a contract under Article 35. But transferring personal data abroad requires additional impact assessment documentation under Law 91/2025. That is why the team chose domestic hosting as the default and compared 18 options. On VPBank’s existing platform, CapEx is VND 744 million, three-year OpEx is VND 2,585 million, base NPV is positive at VND 189.5 million and ROI is 17.1%. A small-scale domestic cloud deployment gives a positive NPV of VND 95.2 million. Contracting directly with AWS Singapore for the same capacity gives a negative NPV of VND 159.5 million. VPBank already has 28 applications on AWS, so if the bank lets us share that environment, we treat it as the first option. To raise ROI, we can trade fee income for payment flows: offer free AI to retailers who receive payments into VPBank accounts and expand to 100 accounting firms. Base ROI rises to 39.1%. These figures are assumptions. The low scenario still makes a loss.
 
-Nói rõ thêm: bản thi hiện chạy trên một máy và có gọi mô hình AI đặt ngoài hệ thống, nên chỉ dùng dữ liệu mô phỏng.
+Also make clear that the competition version currently runs on a single machine and calls an AI model hosted outside the system, so it uses only simulated data.
 
-Bằng chứng: BRD F.9.6.4; [điều khoản dữ liệu AI](../../legal/ai-data-terms.md), mục "Việc pháp lý trước khi dùng dữ liệu thật". Phép so 18 cách triển khai: [deployment-capex-opex.md](../../quality/deployment-capex-opex.md).
+Evidence: BRD F.9.6.4; [AI data terms](../../legal/ai-data-terms.md), section "Legal steps before using real data". Comparison of 18 deployment options: [deployment-capex-opex.md](../../quality/deployment-capex-opex.md).
 
-### 5. Hệ thống xử lý được bao nhiêu đơn? Chất lượng ra sao?
+### 5. How many orders can the system process? How good are the results?
 
-> Phần tính tiền chạy bằng quy tắc, đo được 12.000 đơn của 200 cửa hàng trong 51,5 giây, dùng một nhân của một laptop. 50 người gọi cùng lúc không có lời gọi nào lỗi. AI không chạy trên mọi đơn, chỉ chạy trên hồ sơ cần điều tra, trung vị 14 giây để điều tra và 16 giây để soạn đề nghị trên bốn ca demo. Sáu sự cố dựng lại mất trung vị 25 giây. Về chất lượng, cả 2.400 đơn đều có kết quả, và 50 trên 50 dòng mẫu của ban tổ chức khớp, trong đó 41 dòng có số tiền và 42 dòng có ngày để so.
+> The financial calculations use rules. We measured 12,000 orders from 200 retailers in 51.5 seconds using a single laptop core. With 50 users making calls at the same time, no calls failed. AI runs only on cases that need investigation, not on every order. Across four demo cases, the median time was 14 seconds to investigate and 16 seconds to draft a recommendation. The median time for the six reconstructed incidents was 25 seconds. As for quality, all 2,400 orders produced a result, and 50 out of 50 sample rows from the organisers matched. Of these, 41 rows had an amount and 42 had a date to check against.
 
-Trong 2.400 đơn có 82 đơn chưa thể dự báo, hệ thống ghi rõ lý do. Bộ mẫu 50 đơn chưa kiểm nguyên nhân lệch.
+For 82 of the 2,400 orders, a forecast was not yet possible. The system explicitly records why. The sample of 50 orders has not yet been used to check the causes of mismatches.
 
-Bằng chứng: BRD §11.1, D.2 và D.3; [evaluation.md](../evaluation.md).
+Evidence: BRD §11.1, D.2 and D.3; [evaluation.md](../evaluation.md).
 
-### 6. Chi phí AI bao nhiêu? Có dùng mô hình rẻ cho việc dễ không?
+### 6. How much does AI cost? Do you use a cheaper model for easy tasks?
 
-> Phần tính tiền, tra hợp đồng và khuyến nghị kênh không gọi AI, nên không tốn phí mô hình. Hồ sơ có AI tốn khoảng 500 đồng, thấp hơn mức 1.000 đồng nhóm dành trong bài toán tài chính. Nhóm đã thử bốn mô hình trên 23 ca khó. Mô hình rẻ nhất trong nhóm GPT chỉ tốn 78 đồng, làm đúng cả bốn đơn demo, nhưng không giải được ca khó nào. Nên nhóm đề xuất: hồ sơ thường dùng mô hình rẻ, tiền chưa nối được với đơn mới dùng mô hình mạnh. Cách này còn khoảng 175 đồng một hồ sơ nếu 80% là hồ sơ thường. Bản thi hiện vẫn dùng một mô hình cho cả hai trợ lý, và một mô hình khác chỉ để chấm rủi ro.
+> Calculating amounts, looking up contracts and recommending channels do not involve AI, so there are no model costs for these tasks. A case that uses AI costs about VND 500, below the VND 1,000 the team budgeted in the financial model. The team tested four models on 23 difficult cases. The cheapest GPT model cost just VND 78 and handled all four demo orders correctly, but could not solve any of the difficult cases. So the team proposes using a cheaper model for routine cases and a more powerful model only when payments have yet to be linked to orders. This brings the cost down to about VND 175 per case if 80% of cases are routine. The competition version still uses one model for both agents and a separate model solely for risk scoring.
 
-Bằng chứng: [so sánh mô hình](../../quality/model-tiers.md); BRD §11.3 và Bảng 54; [mô hình tài chính](../financial-model.xlsx), trang Unit economics; [prompt-engineering.md](../prompt-engineering.md), mục "Model và tham số".
+Evidence: [model comparison](../../quality/model-tiers.md); BRD §11.3 and Table 54; [financial model](../financial-model.xlsx), Unit economics sheet; [prompt-engineering.md](../prompt-engineering.md), section "Model and parameters".
 
-### 7. Kịch bản thấp lỗ gần 2 tỷ. Sao vẫn nên làm?
+### 7. The low scenario shows a loss of nearly VND 2 billion. Why go ahead?
 
-> Con số đó là khi vẫn cố triển khai hết ba năm. Kịch bản thấp chỉ giảm 10% công, trong khi đợt thử đòi ít nhất 20%, nên sẽ dừng ngay sau đợt thử. Khi đó mất 180 triệu đồng, trong đó 135 triệu là nguyên mẫu. Không chi tiếp phần còn lại, 609 triệu ở phương án cơ sở hoặc 654 triệu ở kế hoạch tăng trưởng.
+> That figure assumes we press ahead for the full three years. The low scenario reduces labour by just 10%, while the pilot requires at least 20%, so we would stop immediately after the pilot. The loss would then be VND 180 million, of which VND 135 million is for the prototype. We would not spend the remaining VND 609 million under the base scenario or VND 654 million under the growth plan.
 
-Bằng chứng: BRD F.11.5.3, §11.7 và Bảng 58.
+Evidence: BRD F.11.5.3, §11.7 and Table 58.
 
-### 8. Vì sao VPBank nên làm việc này?
+### 8. Why should VPBank do this?
 
-> VPBank có khoảng 200.000 khách doanh nghiệp nhỏ và vừa, và có sẵn NEOBiz để đưa Finora đến họ. Khi đối soát dễ hơn nhờ tiền về VPBank, khách có lý do dùng VPBank làm tài khoản chính. Ở kịch bản cơ sở, mỗi khách đang dùng mang lại khoảng 402.000 đồng một năm sau chi phí phục vụ. Đây là giả định của nhóm, đợt thử sẽ kiểm.
+> VPBank has about 200,000 small and medium-sized business customers and already has NEOBiz to bring Finora to them. If receiving payments through VPBank makes reconciliation easier, customers have a reason to use VPBank as their main account. In the base scenario, each active customer contributes about VND 402,000 a year after service costs. This is the team's assumption, which the pilot will test.
 
-Bằng chứng: BRD §1.1, §1.7.2 và Bảng 125.
+Evidence: BRD §1.1, §1.7.2 and Table 125.
 
-### 9. Lấy đâu ra 5.500 doanh nghiệp?
+### 9. Where will the 5,500 businesses come from?
 
-> Nhóm giả định 3.000 từ khách sẵn có của VPBank và 2.500 từ các công ty dịch vụ kế toán. Phần đối tác này chưa ký với ai. Nếu chỉ có khách sẵn có, NPV cơ sở âm khoảng 644 triệu đồng, nên tìm đối tác là điều kiện, không phải phần thêm.
+> The team assumes 3,000 will come from VPBank's existing customers and 2,500 from accounting services firms. No such partnership agreements have been signed yet. With existing customers alone, the base NPV is about negative VND 644 million, so securing partners is a requirement, not an optional extra.
 
-Bằng chứng: BRD Bảng 53 và 58; [mô hình tài chính](../financial-model.xlsx), trang Scenarios.
+Evidence: BRD Tables 53 and 58; [financial model](../financial-model.xlsx), Scenarios sheet.
 
-### 10. Kết quả 55/55 có đáng tin không khi nhóm tự dựng ca?
+### 10. Is the 55/55 result credible when the team built the cases itself?
 
-> Chuyện là thật, có dẫn trang và câu trích. Hồ sơ là giả lập: tên, mã, ngày và phần lớn số tiền do nhóm đặt. Đây là bộ nhóm dùng để sửa hệ thống, không phải bài thi mù. Những lượt đầu, trợ lý không ghép sai nhưng lúc giải được lúc không, nên nhóm sửa nguyên nhân và chỉ tính một hồ sơ khi cả năm lượt đều đúng. Con số cho thấy trợ lý giải ổn định đúng mười một hồ sơ này, chưa cho biết đúng bao nhiêu phần trăm ngoài thực tế. Bước tiếp theo là chấm mù trên hồ sơ thật trong đợt thử 8 tuần.
+> The incidents are real, with page references and quotations. The cases are simulated: the team made up the names, codes, dates and most of the amounts. This is the set the team used to improve the system, not a blind test. In the early runs, the agent made no incorrect matches but could not solve the cases consistently. So the team addressed the causes and counted a case only if all five runs were correct. The result shows that the agent consistently solves these eleven cases correctly. It does not yet tell us its real-world accuracy rate. The next step is a blind assessment using real cases during the 8-week pilot.
 
-Bằng chứng: [sáu sự cố dựng lại](../../../datasets/incident-cases/README.md), mục "Đọc kết quả cho đúng"; BRD §11.6 và §11.7.
+Evidence: [six reconstructed incidents](../../../datasets/incident-cases/README.md), section "How to interpret the results"; BRD §11.6 and §11.7.
 
-### 11. Finora có thiên vị VPBank khi khuyên đổi kênh không?
+### 11. Does Finora favour VPBank when recommending a change of channel?
 
-> Không. Cả hai cửa hàng trên slide đều được khuyên giữ kênh hiện tại. Finora luôn nêu phương án VPBank gần nhất, kèm mức phí mà VPBank phải thấp hơn. Khuyến nghị do quy tắc tính, không gọi AI, và chủ cửa hàng là người quyết định.
+> No. Both shops on the slide were advised to keep their current channel. Finora always shows the closest VPBank alternative and the fee threshold VPBank would have to beat. Rules generate the recommendation without calling AI, and the business owner decides.
 
-Bằng chứng: BRD §10.3 đến §10.5; [README](../../../README.md#hai-cửa-hàng-của-chủ-lê-hà).
+Evidence: BRD §10.3 to §10.5; [README](../../../README.md#business-owner-lê-hàs-two-shops).
 
-### 12. Sao không để AI tự hoàn tiền cho nhanh?
+### 12. Why not let AI issue refunds automatically to save time?
 
-> Đề yêu cầu AI chỉ đề xuất, và mọi việc phải có người duyệt có tên. Hoàn nhầm hoặc hoàn hai lần thì rất khó lấy lại tiền. Với đơn 931.000 đồng, Mai còn phải kiểm xem có lệnh hoàn nào đang chờ không rồi mới ký.
+> The case brief requires AI to make proposals only, with a named approver for every action. If a refund is issued in error or twice, it is very difficult to recover the money. For the VND 931,000 order, Mai still has to check for pending refund instructions before signing.
 
-Có thể nói thêm: Thông tư 53/2026/TT-NHNN, Điều 3, cũng nêu AI không thay thế thẩm quyền và trách nhiệm của con người.
+You can also mention that Article 3 of Circular 53/2026/TT-NHNN states that AI does not replace human authority and responsibility.
 
-Bằng chứng: đề, mục 6.4; BRD §9.3 và D.5; [Thông tư 53/2026/TT-NHNN](https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/10/53-nhnn.signed.pdf).
+Evidence: case brief, section 6.4; BRD §9.3 and D.5; [Circular 53/2026/TT-NHNN](https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/10/53-nhnn.signed.pdf).
 
-### 13. Trợ lý "học" nghĩa là gì? Có huấn luyện lại mô hình không?
+### 13. What does it mean for the agent to "learn"? Is the model retrained?
 
-> Không. Mô hình giữ nguyên. Thứ thay đổi là bài học: một câu ngắn kế toán đã xác nhận, chỉ dùng trong cửa hàng đó và rút lại được. Với bài học về cách ghép tiền, trước khi lưu, trợ lý phải giải lại đúng ca kế toán vừa giải, chỉ với bài học đó và không thấy đáp án. Mã chương trình so kết quả, không do AI tự chấm. Ra khác thì không lưu. Bài học sửa nguyên nhân không có cách ghép để thử thì ghi rõ là chưa kiểm, và vẫn phải có người xác nhận. Lời kiểu "lấy đơn cũ hơn" bị bỏ vì đó là đoán. Nhóm từng thêm bước tự luyện trên đơn giả lập, đo thấy không đổi kết quả nên đã bỏ.
+> No. The model stays the same. What changes is the lesson: a short statement confirmed by an accountant that applies only to that shop and can be withdrawn. Before saving a lesson on how to match payments, the agent must correctly solve the case the accountant has just solved, using only that lesson and without seeing the answer. Code compares the results. The AI does not grade itself. If the results differ, the lesson is not saved. If a lesson corrects the cause and there is no possible match to test, it is explicitly marked as unverified and still requires human confirmation. Advice such as "lấy đơn cũ hơn" (pick the older order) is discarded because it amounts to guessing. The team once added a self-training step using simulated orders, but removed it after measuring no change in results.
 
-Bằng chứng: [prompt-engineering.md](../prompt-engineering.md); [C03](../../components/c03-ai-verification.md).
+Evidence: [prompt-engineering.md](../prompt-engineering.md); [C03](../../components/c03-ai-verification.md).
 
-### 14. Các công cụ khác cũng có AI đối soát. Finora khác gì?
+### 14. Other tools also use AI for reconciliation. What makes Finora different?
 
-> Nhiều công cụ đã đọc nội dung, gợi ý, học từ sửa đổi và biết dừng. Nhóm không coi đó là điểm khác. Hai việc nhóm chưa thấy trong tài liệu công khai đã đọc là: nêu đúng một chứng từ phân định được các cách ghép cùng đủ tiền, và bắt trợ lý giải lại ca gốc trước khi lưu bài học. Ngoài ra, mỗi cách ghép đều được đối soát lại cả cửa hàng trước khi đề xuất. Nhóm chưa chạy sản phẩm nào khác trên cùng bộ ca nên không nói là chính xác hơn họ.
+> Many tools already read payment descriptions, make suggestions, learn from corrections and know when to stop. The team does not see those as differentiators. There are two things the team has not seen in the public documentation it has read: identifying the single piece of evidence that distinguishes between possible matches that all add up to the full amount, and requiring the agent to solve the original case again before saving a lesson. Finora also reruns reconciliation for the entire shop for each possible match before proposing it. The team has not run any other product on the same set of cases, so it does not claim Finora is more accurate.
 
-Bằng chứng: [khoảng trống của sản phẩm hiện nay](../../brd/research/investigation-gap.md).
+Evidence: [gaps in existing products](../../brd/research/investigation-gap.md).
 
-### 15. Sao cần thêm một AI kiểm lời của AI?
+### 15. Why use another AI to check what the first AI says?
 
-> Người viết khó tự thấy lỗi của mình. Trợ lý điều tra đi tìm lời giải, còn lớp kiểm chỉ hỏi một câu: chứng từ có đỡ được kết luận này không. Nó nhận cả lập luận lẫn chứng từ trợ lý đã đọc. Nhóm cố tình cài 26 đề xuất ghép sai, nó giữ lại cả 26, và cho qua 44 trong 45 báo cáo không cài lỗi. Nó chỉ được giữ lại hoặc cho qua, không sửa được số tiền và không thay người ký.
+> Writers find it hard to spot their own mistakes. The Investigation Agent looks for a solution, while the verification layer asks just one question: does the evidence support this conclusion? It receives both the agent's reasoning and the evidence the agent reviewed. The team deliberately introduced 26 incorrect match proposals. The verification layer held back all 26 and passed 44 of the 45 reports with no errors deliberately introduced. It can only hold back or pass a report. It cannot change amounts or take the place of the person who signs.
 
-Bằng chứng: [giá trị của lớp kiểm](../../quality/output-check.md).
+Evidence: [value of the verification layer](../../quality/output-check.md).
 
-## Trước khi nộp
+## Before submission
 
-Các số tài chính trên slide 9 và 10 khớp với BRD chương 11, Phụ lục E và `financial-model.xlsx`. Cột "Growth plan" lấy từ BRD F.11.5.3 và [growth-plans.md](../../quality/growth-plans.md). Sửa slide thì chạy lại `build.py` rồi `export_pptx.py`. Ghi chú trong .pptx và trong bản HTML (phím N) đều lấy từ file này.
+The financial figures on slides 9 and 10 match Chapter 11 of the BRD, Appendix E and `financial-model.xlsx`. The "Growth plan" column comes from BRD F.11.5.3 and [growth-plans.md](../../quality/growth-plans.md). After editing the slides, rerun `build.py` and then `export_pptx.py`. The notes in the .pptx and HTML versions (N key) come from this file for the Vietnamese version and from [script.md](script.md) for the English version.
 
-**Nên biết khi trả lời**
+**What to know when answering questions**
 
-- **Slide 10, khoản xin 180 triệu** gồm 135 triệu cho nguyên mẫu. Giám khảo có thể hỏi vì sao còn xin tiền cho thứ đã làm. BRD Bảng 54 ghi là "nguyên mẫu dùng lại", chưa giải thích ai đã trả. Đội cần thống nhất câu trả lời.
+- **Slide 10, the VND 180 million funding request** includes VND 135 million for the prototype. The judges may ask why the team is requesting funding for something it has already built. BRD Table 54 calls it a "reused prototype" but does not explain who paid for it. The team needs to agree on an answer.
 

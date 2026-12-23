@@ -16,6 +16,8 @@ from pptx.oxml import parse_xml
 from pptx.oxml.ns import nsdecls
 from pptx.util import Emu, Pt
 
+from build import SCRIPT
+
 HERE = Path(__file__).parent
 EASE = [float(v) for v in re.search(r'--e:cubic-bezier\(([^)]*)\)', (HERE / 'deck.src.html').read_text(encoding='utf-8'))[1].split(',')]
 FILL = 'fill="hold"'
@@ -25,8 +27,9 @@ vietnamese = sys.argv[2:] == ['vi']
 source = HERE / f"finora-deck-v2{'-vi' if vietnamese else ''}.html"
 if out.exists():
     sys.exit(f'{out} already exists')
-script = (HERE / 'script.md').read_text(encoding='utf-8')
-script = script[script.index('## Lời nói từng slide'):script.index('## Câu hỏi giám khảo')]
+name, start, end = SCRIPT['vi' if vietnamese else 'en']
+script = (HERE / name).read_text(encoding='utf-8')
+script = script[script.index(start):script.index(end)]
 notes = ['\n'.join(line[1:].strip() for line in part.splitlines() if line.startswith('>'))
          for part in script.split('### Slide ')[1:]]
 
