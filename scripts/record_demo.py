@@ -451,7 +451,7 @@ def film(d: Director, desk: Desk, hard: Desk, sources: list[str]) -> None:
            "tiền thiếu và tiền phải hoàn khách.")
     d.go("ACC-LEHA", f"shop={DENIM}#owner-prevention/WEB/plan", ".oc-match")
     d.app.locator(".oc-match summary").first.click()
-    d.shot("MCH-011 · Kênh Website", "Nhận đủ tiền 22/26 đơn · 2 đơn không tính, có ghi lý do · Giữ kênh, hỏi J&T 1.723.585 đ quá hạn",
+    d.shot("MCH-011 · Kênh Website", "Nhận đủ tiền 22/26 đơn đủ điều kiện · Đơn không tính có ghi lý do · Giữ kênh, hỏi J&T 1.723.585 đ quá hạn",
            "Riêng website, 22 trong 26 đơn đã nhận đủ tiền. Đơn nào không tính đều ghi rõ lý do. Finora khuyên "
            "giữ kênh, và hỏi J&T 1.723.585 đồng quá hạn.",
            (0.08, lambda: d.zoom(".oc-match", 1.5)), (0.68, d.wide), (0.74, lambda: d.mark('main :text("1.723.585")')))
@@ -514,8 +514,8 @@ def hard_cases(d: Director, desk: Desk, sources: list[str]) -> None:
            "<p>Chưa rõ thì nói cần xin chứng từ nào</p></article><article><b>3 · Nhớ</b><p>Điều kế toán đã dạy và xác nhận</p></article>"
            "<article><b>4 · Kiểm</b><p>Quy tắc và một mô hình khác, rồi mới đến Mai</p></article></div>")
     d.shot(tag, "Investigation Agent · AI điều tra vì sao tiền chưa khớp",
-           "Đến đây là phần đề bài yêu cầu. Nhưng có những ca nhìn số tiền không thể biết. Khi đó, AI của "
-           "Finora thử từng cách giải thích, hỏi chứng từ còn thiếu và nhớ điều kế toán dạy.")
+           "Giờ là phần khác biệt nhất của Finora: những ca nhìn số tiền không thể biết. AI thử từng cách giải "
+           "thích, hỏi chứng từ còn thiếu và nhớ điều kế toán dạy.")
 
     d.card("Sự cố có thật 1 · Diễn đàn QuickBooks, 2023 · Dựng lại bằng số mô phỏng", "Tiền thẻ về<br>nhỏ hơn mọi đơn.",
            "<div class=sums><span>Khách trả bằng thẻ</span><b>1.650.000 đ</b><span>Trừ phí thẻ của OnePay</span><b>− 29.040 đ</b>"
@@ -528,8 +528,8 @@ def hard_cases(d: Director, desk: Desk, sources: list[str]) -> None:
     d.click(proof)
     d.app.locator(".ac-ask").first.wait_for()
     d.shot(tag + "<br>Bản 1: thiếu chứng từ", "Bản 1: Thiếu chứng từ · Chưa chọn đơn · Cần xin OnePay bảng kê khoản này",
-           "Khi thiếu chứng từ, hai đơn đều có thể khớp. AI không đoán, mà chỉ rõ Mai cần xin OnePay bảng kê "
-           "nào.",
+           "Cửa hàng có hai đơn cùng số tiền, đơn nào cũng có thể khớp. Thiếu chứng từ nên AI không đoán, mà "
+           "chỉ rõ cần xin OnePay bảng kê nào.",
            (0.08, lambda: d.zoom(".ac-ask")), (0.3, lambda: d.mark(".ac-ask")))
     d.case(*NETTED)
     d.click(proof)
@@ -551,8 +551,8 @@ def hard_cases(d: Director, desk: Desk, sources: list[str]) -> None:
     d.app.locator(".ac-match").first.wait_for()
     d.shot(tag + "<br>Đọc lời, không chỉ đọc số", "Hãng: “bưu tá đã thu tiền, sẽ nộp chậm” · Tiền về: “bưu tá nộp chậm”",
            "Số tiền giống nhau, nên AI đọc lời trong chứng từ. Một khách khiếu nại, hãng trả lời: bưu tá đã "
-           "thu tiền, sẽ nộp chậm. Khoản tiền về cũng ghi: bưu tá nộp chậm. Vậy đây là tiền của khách đó. AI "
-           "đề xuất, Mai duyệt.",
+           "thu tiền, sẽ nộp chậm. Khoản tiền về cũng ghi: bưu tá nộp chậm. AI đề xuất đơn của khách đó, để "
+           "Mai quyết định.",
            (0.05, lambda: d.zoom(".ac-match")), (0.45, lambda: d.mark(".ac-match")))
 
     d.stage(WEB_HARD)
