@@ -74,9 +74,12 @@ def live_figures():
     assert outcomes == {case: ['correct'] * repeat for case in ('S1', 'S2')}, 'The slide 6 case changed'
     incidents = json.loads((data / 'incident-cases/results.json').read_text(encoding='utf-8'))['incident']
     assert {(case['runs'], case['correct']) for case in incidents['stable'].values()} == {(incidents['repeat'],) * 2}, 'Unstable incident'
-    every = incidents['repeat']
-    return ((f'right in {repeat} of {repeat} runs', f'left open, {repeat} of {repeat} runs', f'right in all {every} live runs'),
-            (f'đúng cả {repeat}/{repeat} lượt', f'để ngỏ cả {repeat}/{repeat} lượt', f'đúng cả {every} lượt AI thật'))
+    every, cases = incidents['repeat'], len(incidents['stable'])
+    total = every * cases
+    return ((f'right in {repeat} of {repeat} runs', f'left open, {repeat} of {repeat} runs', f'Right in {total} of {total} Runs',
+             f'{cases} simulated cases, {every} live AI runs each'),
+            (f'đúng cả {repeat}/{repeat} lượt', f'để ngỏ cả {repeat}/{repeat} lượt', f'Đúng {total}/{total} lượt chạy',
+             f'{cases} ca mô phỏng, mỗi ca {every} lượt AI thật'))
 
 
 def decision(gate, reduction, reuse, accuracy_change, *, safe=True, adequate=True):

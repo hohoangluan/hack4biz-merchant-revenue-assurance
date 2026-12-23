@@ -120,13 +120,13 @@ Theo mục 8, dòng 1 (Project Overview) và mục 8.2 của đề.
 
 **Chỉ vào:** số tiền ngân hàng nhận, hai chiếc áo cùng giá, rồi dải xám "Both orders fit. Cannot decide." Sau đó chỉ chữ "cream shirt size M", mũi tên sang đơn 1 và dải màu chanh. Cửa hàng và hai đơn trên slide là mô phỏng; câu trích cho thấy chuyện trùng tiền là có thật.
 
-### Slide 7 · Best Investigation Agent for Your Shop
+### Slide 7 · An Investigation Agent for Your Shop
 
 **Thời lượng:** 85 giây
 
 **Thông điệp:** Điểm mạnh của Finora: một trợ lý điều tra biết tự kiểm, chỉ hỏi khi thiếu, và càng làm càng hiểu cửa hàng.
 
-> Đây là phần đáng giá nhất của Finora. Trợ lý điều tra được ba điều. Học nhanh: kế toán dạy một lần là dùng lại được. Hợp tiệm bạn: nó theo thói quen ghi chép và hợp đồng của chính cửa hàng. Luôn chính xác: đáp án nào cũng thử trên sổ trước, thiếu gì mới hỏi. Trên bộ sự cố dựng lại, cả 55 lượt chạy AI thật đều đúng, lượt nào cũng như lượt nào. Nhìn vào cụm điều tra của kiến trúc ở slide 5, phóng to. Trợ lý nhận hồ sơ kèm sẵn chứng từ và mọi cách ghép đủ tiền, cùng bộ nhớ: bài học, cách làm từng đúng, hợp đồng, danh mục chứng từ. Nó đặt giả thuyết và đưa vào mô phỏng, bộ đối soát chạy lại trên bản sao sổ, không ghi gì. Không khép hoặc hai cách cùng khép thì trợ lý mới đọc thêm, và chứng từ phải qua cổng quyền và che dữ liệu. Kết quả qua quy tắc kiểm, rồi một AI khác chấm rủi ro. Kế toán xác nhận một cách, hoặc biết đang thiếu chứng từ nào. Chứng từ đó về thì vào lại kho và hồ sơ được điều tra lại. Kế toán dạy một dấu hiệu, Finora giải lại được ca đó mới lưu.
+> Đây là phần đáng giá nhất của Finora. Trợ lý điều tra được ba điều. Học nhanh: kế toán dạy một lần là dùng lại được. Hợp tiệm bạn: nó theo thói quen ghi chép và hợp đồng của chính cửa hàng. Biết tự kiểm: đáp án nào cũng thử trên sổ trước, thiếu gì mới hỏi. Trên mười một ca dựng lại từ sự cố có thật, cả 55 lượt chạy AI thật đều đúng. Nhóm dùng bộ này để hoàn thiện Finora nên đây chưa phải phép thử mù. Nhìn vào cụm điều tra của kiến trúc ở slide 5, phóng to. Trợ lý nhận hồ sơ kèm sẵn chứng từ và mọi cách ghép đủ tiền, cùng bộ nhớ: bài học, cách làm từng đúng, hợp đồng, danh mục chứng từ. Nó đặt giả thuyết và đưa vào mô phỏng, bộ đối soát chạy lại trên bản sao sổ, không ghi gì. Không khép hoặc hai cách cùng khép thì trợ lý mới đọc thêm, và chứng từ phải qua cổng quyền và che dữ liệu. Kết quả qua quy tắc kiểm, rồi một AI khác chấm rủi ro. Kế toán xác nhận một cách, hoặc biết đang thiếu chứng từ nào. Chứng từ đó về thì vào lại kho và hồ sơ được điều tra lại. Kế toán dạy một dấu hiệu, Finora giải lại được ca đó mới lưu.
 
 **Chuyển sang slide 8:** "Xem một hồ sơ đi qua cả hệ thống."
 
@@ -162,7 +162,7 @@ Theo mục 8, dòng 1 (Project Overview) và mục 8.2 của đề.
 
 **Thông điệp:** Chỉ xin 180 triệu đồng để thử trước. Đạt cả bốn điều mới chi tiếp.
 
-> Bảng này trả lời ba câu: tốn bao nhiêu, thu về bao nhiêu, bao lâu hoàn vốn. Phương án cơ sở cần 744 triệu đồng để xây và gần 2,6 tỷ để vận hành trong ba năm, ROI 17,1%. Kịch bản thấp lỗ 92,3%, kịch bản cao lãi 381,3%. Kế hoạch tăng trưởng thêm ba việc: mở từ 50 lên 100 đơn vị kế toán, tặng AI cho cửa hàng nhận tiền về VPBank, và chỉ gọi AI khi quy tắc chưa đủ. ROI lên 39,1%, hoàn vốn sau 24 tháng. Từng rủi ro một, như chỉ ký được nửa số đơn vị kế toán, NPV vẫn dương. Tất cả là giả định. Vì vậy chúng em chỉ xin 180 triệu đồng để thử với 12 cửa hàng trong 8 tuần. Đạt cả bốn điều mới chi tiếp: giảm ít nhất 20% thời gian, dùng lại ít nhất một nửa số giờ đó, không có lỗi an toàn, và NPV tính bằng số đo thật vẫn dương. Kịch bản thấp chỉ giảm 10%, nên sẽ dừng ở đây. Với đơn 931.000 đồng lúc đầu, sao kê đã khớp mà khách vẫn mất tiền. Finora giúp kế toán thấy điều đó và đưa đến đúng người ký. Chúng em xin cảm ơn.
+> Bảng này trả lời ba câu: tốn bao nhiêu, thu về bao nhiêu, bao lâu hoàn vốn. Phương án cơ sở cần 744 triệu đồng để xây và gần 2,6 tỷ để vận hành trong ba năm, ROI 17,1%. Kịch bản thấp lỗ 92,3%, kịch bản cao lãi 381,3%. Kế hoạch tăng trưởng thêm ba việc: mở từ 50 lên 100 đơn vị kế toán, tặng AI cho cửa hàng nhận tiền về VPBank, và chỉ gọi AI khi quy tắc chưa đủ. ROI lên 39,1%, hoàn vốn sau 24 tháng. Từng rủi ro một, như chỉ ký được nửa số đơn vị kế toán, NPV vẫn dương. Nếu không đơn vị nào ký thì NPV xuống âm 697 triệu, nên phải ký được đối tác trước khi chi tiếp. Tất cả là giả định. Vì vậy chúng em chỉ xin 180 triệu đồng để thử với 12 cửa hàng trong 8 tuần. Đạt cả bốn điều mới chi tiếp: giảm ít nhất 20% thời gian, dùng lại ít nhất một nửa số giờ đó, không có lỗi an toàn, và NPV tính bằng số đo thật vẫn dương. Kịch bản thấp chỉ giảm 10%, nên sẽ dừng ở đây. Với đơn 931.000 đồng lúc đầu, sao kê đã khớp mà khách vẫn mất tiền. Finora giúp kế toán thấy điều đó và đưa đến đúng người ký. Chúng em xin cảm ơn.
 
 **Câu kết:** không có slide sau. Dừng lại, chờ câu hỏi.
 
@@ -178,7 +178,7 @@ Bằng chứng: [sáu sự cố dựng lại](../../../datasets/incident-cases/R
 
 ### 2. AI nói sai thì sao?
 
-> AI không sửa được số tiền. Lời của AI phải qua quy tắc, rồi qua một mô hình khác chấm rủi ro, sau đó kế toán vẫn phải xác nhận nguyên nhân. Lớp kiểm này không hoàn hảo: ở phép thử cũ, nó bắt được 11 trên 12 câu sai cài sẵn, và AI chỉ tìm ra 1 trên 3 ca nguồn mâu thuẫn nhau. Vì vậy người ký là bắt buộc.
+> AI không sửa được số tiền. Lời của AI phải qua quy tắc, rồi qua một mô hình khác chấm rủi ro, sau đó kế toán vẫn phải xác nhận nguyên nhân. Lớp kiểm này không hoàn hảo: ở phép thử cũ, nó bắt được 11 trên 12 câu sai cài sẵn. Với prompt hiện nay, Finora nêu ra được hai trên ba kiểu nguồn mâu thuẫn nhau và bỏ sót kiểu thứ ba ở cả năm lượt. Vì vậy người ký là bắt buộc.
 
 Bằng chứng: [evaluation.md](../evaluation.md), mục "Các phép đo trước đó"; [tổng quan hệ thống](../../finora-system-overview.md), mục 12.
 
@@ -272,11 +272,6 @@ Bằng chứng: [khoảng trống của sản phẩm hiện nay](../../brd/resea
 
 Bằng chứng: [giá trị của lớp kiểm](../../quality/output-check.md).
 
-## Trước khi nộp
+## Giữ số liệu khớp nhau
 
 Các số tài chính trên slide 9 và 10 khớp với BRD chương 11, Phụ lục E và `financial-model.xlsx`. Cột "Growth plan" lấy từ BRD F.11.5.3 và [growth-plans.md](../../quality/growth-plans.md). Sửa slide thì chạy lại `build.py` rồi `export_pptx.py`. Ghi chú trong .pptx và trong bản HTML (phím N) của bản tiếng Việt lấy từ file này, của bản tiếng Anh lấy từ [script.md](script.md).
-
-**Nên biết khi trả lời**
-
-- **Slide 10, khoản xin 180 triệu** gồm 135 triệu cho nguyên mẫu. Giám khảo có thể hỏi vì sao còn xin tiền cho thứ đã làm. BRD Bảng 54 ghi là "nguyên mẫu dùng lại", chưa giải thích ai đã trả. Đội cần thống nhất câu trả lời.
-
