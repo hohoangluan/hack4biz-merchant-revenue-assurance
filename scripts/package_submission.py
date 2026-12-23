@@ -2,7 +2,7 @@
 
 The ZIP follows sections 6.1 and 9.2 of the Round 2 booklet: one file per deliverable at the root, named after the team,
 and everything else in "Supporting files".
-Requires markdown-it-py (3 or 4), pypdf, python-docx and Playwright with Microsoft Edge. Video verification additionally needs ffprobe.
+Requires markdown-it-py (3 or 4), pypdf and Playwright with Microsoft Edge. Video verification additionally needs ffprobe.
 Example: python -B scripts/package_submission.py --commit <sha> --video film.mp4 --subtitles film.srt
 """
 from __future__ import annotations
@@ -299,34 +299,6 @@ pre{white-space:pre-wrap}code,pre{font-size:8.5pt}img{display:block;margin:auto;
 .box{background:#e7f1eb;padding:10px 18px}"""
 
 
-def use_cases(brd):
-    """Chapter 6 and Appendix F.6 of the BRD as a Word file of their own. The text, tables and styles are the BRD's."""
-    from docx import Document
-    document = Document(BytesIO(brd))
-    names = {s.style_id: s.name for s in document.styles}
-    kept, found = False, []
-    for node in list(document.element.body):
-        style = node.find("{*}pPr/{*}pStyle")
-        name = names.get(next(iter(style.attrib.values()))) if style is not None else ""
-        text = "".join(t.text or "" for t in node.iter("{*}t")) if name in ("Heading 1", "Heading 2") else ""
-        if name == "Heading 1" or (name == "Heading 2" and re.match(r"F\.\d", text)):
-            kept = text.startswith(("6. ", "F.6. "))
-            found += [text] * kept
-        if not kept and not node.tag.endswith("}sectPr"):
-            node.getparent().remove(node)
-    require(len(found) == 2, f"Use case chapters: {found}")
-    used = set(re.findall(r'(?:embed|link|id)="(rId\d+)"', document.element.xml))
-    for rid, rel in list(document.part.rels.items()):
-        if rel.reltype.endswith("/image") and rid not in used:
-            del document.part.rels[rid]
-    document.paragraphs[0].insert_paragraph_before("Chapter 6 and Appendix F.6 of the Finora BRD. References to other sections, "
-                                                   "figures and tables point to the BRD.", style="Normal")
-    document.core_properties.title = "Finora | Use Cases & User Stories"
-    out = BytesIO()
-    document.save(out)
-    return out.getvalue()
-
-
 def documents(files, sha):
     """The deliverables the booklet wants as PDF or PNG, printed from the same Markdown and diagrams as the repository."""
     from playwright.sync_api import sync_playwright
@@ -367,7 +339,7 @@ def documents(files, sha):
                                 ("sequence-investigation", "1. Investigation"),
                                 ("sequence-recovery", "2. Approval and handoff"),
                                 ("sequence-owner", "3. Business owner and data rights")))}
-    out = {f"../{TEAM}_Use Cases & User Stories.docx": use_cases(files[SUB + "finora-brd.docx"])}
+    out = {}
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge")
         page = browser.new_page()
