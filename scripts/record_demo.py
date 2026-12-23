@@ -27,7 +27,7 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 import edge_tts
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs/submission/video"
@@ -40,6 +40,8 @@ WEB, WEB_HARD, WEB_SOURCED, WEB_COUNTER = (f"http://127.0.0.1:{port}" for port i
 SIZE = {"width": 1600, "height": 900}
 FOOT = 108
 VOICE = "vi-VN-HoaiMyNeural"
+# With an ElevenLabs key in the environment the film is read by "Nhật Phong" instead.
+ELEVEN_VOICE, ELEVEN_MODEL = "6adFm46eyy74snVn6YrT", "eleven_v3"
 ORGANIC, DENIM = "MCH-018", "MCH-011"
 CASES = [(ORGANIC, "ORD-00047"), (DENIM, "ORD-00373"), (ORGANIC, "ORD-02186"), (DENIM, "ORD-00655")]
 # Rebuilt from published situations: a payout with another parcel's freight taken off. See S38 and S39 in datasets/sourced-cases.
@@ -98,6 +100,15 @@ def spoken(text: str) -> str:
         return " ".join(_triple(part, index > 0) + unit for index, (part, unit) in enumerate(zip(groups, units)) if part)
 
     return re.sub(r"\d{1,3}(?:\.\d{3})+", amount, text).replace("J&T", "Giây en Ti").replace("ZaloPay", "Za lo Pay").replace(" CK", " xê ca")
+
+
+def eleven_speech(words: str, key: str, target: Path) -> None:
+    request = urllib.request.Request(
+        f"https://api.elevenlabs.io/v1/text-to-speech/{ELEVEN_VOICE}?output_format=mp3_44100_128",
+        data=json.dumps({"text": words, "model_id": ELEVEN_MODEL, "language_code": "vi"}).encode(),
+        headers={"xi-api-key": key, "Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=90) as response:
+        target.write_bytes(response.read())
 
 
 def seconds_of(path: Path) -> float:
@@ -257,8 +268,16 @@ class Director:
     def go(self, account, where, ready):
         assert self.page.request.post(self.web + "/api/session", data={"account_id": account}).ok
         self.app.goto("about:blank")
-        self.app.goto(f"{self.web}/?{where}")
-        self.app.locator(ready).first.wait_for()
+        for attempt in range(3):  # A copy of the product can load blank once when the machine is busy.
+            self.app.goto(f"{self.web}/?{where}")
+            try:
+                self.app.locator(ready).first.wait_for()
+                break
+            except PlaywrightTimeout:
+                if attempt == 2:
+                    raise
+                print(f"Page not ready, loading again: {where}", flush=True)
+                self.app.goto("about:blank")
         self.page.wait_for_timeout(1200)
         self.page.locator("#card").evaluate("el=>el.hidden=true")
 
@@ -485,9 +504,17 @@ def hard_cases(d: Director, desk: Desk, sources: list[str]) -> None:
            "Mai chỉ ra khoản tiền, rồi giải thích một lần: chốt live là đơn mua lúc livestream, mã LV.",
            (0.05, lambda: note.press_sequentially(
                "chốt live là khách mua lúc mình livestream, đơn đó ghi chú mã LV, còn IB là nhắn tin đặt", delay=30)))
-    form.locator("[type=submit]").click()
     keep = d.app.locator("dialog.ac-dialog").filter(has_text="Ghi nhớ này đúng chưa?")
-    keep.wait_for(timeout=300000)
+    silent = form.get_by_text("AI chưa trả lời")
+    for attempt in range(3):  # The wait is cut from the film. A silent model is asked again, as the accountant would.
+        form.locator("[type=submit]").click()
+        d.page.wait_for_timeout(1500)
+        keep.or_(silent).first.wait_for(timeout=300000)
+        if keep.count():
+            break
+        print(f"Lesson: the model did not answer (try {attempt + 1})", flush=True)
+        d.page.wait_for_timeout(20000)
+    keep.wait_for(timeout=1000)
     if not keep.locator("p", has_text="Đã thử lại").count():
         raise RuntimeError("The lesson was not tried on its own case. Film again.")
     d.shot("Thử lại rồi mới nhớ", "Giấu đáp án · Giải lại đúng đơn đó · Ra cùng kết quả",
@@ -573,7 +600,7 @@ def publish(movie: Path, actual: float, scenes: list[tuple], sources: list[str],
     (OUT / "script.md").write_text("\n".join([
         "# Kịch bản phim demo", "",
         f"Thời lượng {clock(actual)}. Phim quay ứng dụng thật trên dữ liệu mô phỏng, chốt 02/12/2026. Bốn tình huống và hai "
-        "cửa hàng dùng dữ liệu của Ban tổ chức. Ba ca mơ hồ đầu dựng lại từ tình huống có nguồn, ca dạy AI do đội viết. Có lời đọc tiếng Việt và [phụ đề](finora-demo.srt).", "",
+        "cửa hàng dùng dữ liệu của Ban tổ chức. Ba ca mơ hồ đầu dựng lại từ tình huống có nguồn, ca dạy AI do đội viết. Có lời đọc tiếng Việt bằng giọng tổng hợp và [phụ đề](finora-demo.srt).", "",
         f"- **AI thật.** {sources.count('ai')}/{len(sources)} câu trả lời của hai Agent trong phim do mô hình tạo, "
         f"trước khi quay hoặc giữa hai cảnh, trong đó {again} lần phải hỏi lại vì mô hình trả lời chậm hoặc câu trả lời không qua kiểm soát. "
         "Phần chờ được cắt, nên phim không cho biết tốc độ của AI."
@@ -605,16 +632,22 @@ def main():
         if options.seed:
             copy_database(options.seed, database)
 
+        key = os.environ.get("ELEVENLABS_API_KEY") or os.environ.get("elevenlab_api_key")
+
         def voice(text):
             words = spoken(text)
-            path = VOICES / f"{hashlib.sha256((VOICE + words).encode()).hexdigest()[:16]}.mp3"
+            name = ELEVEN_VOICE + ELEVEN_MODEL if key else VOICE
+            path = VOICES / f"{hashlib.sha256((name + words).encode()).hexdigest()[:16]}.mp3"
             if path.exists():
                 return path
             VOICES.mkdir(exist_ok=True)
             part = path.with_suffix(".part")
             for wait in (3, 10, 30, None):  # The speech service drops a connection now and then.
                 try:
-                    asyncio.run(edge_tts.Communicate(words, VOICE, rate="+8%").save(str(part)))
+                    if key:
+                        eleven_speech(words, key, part)
+                    else:
+                        asyncio.run(edge_tts.Communicate(words, VOICE, rate="+8%").save(str(part)))
                     return part.replace(path)
                 except Exception as error:
                     if wait is None:
@@ -648,6 +681,8 @@ def main():
             context = browser.new_context(viewport=SIZE, record_video_dir=temp, record_video_size=SIZE, locale="vi-VN",
                                           timezone_id="Asia/Ho_Chi_Minh")
             page = context.new_page()
+            page.on("pageerror", lambda error: print("Page error:", error, flush=True))
+            page.on("requestfailed", lambda request: print("Request failed:", request.url, request.failure, flush=True))
             director = Director(page, lambda text: speaker.submit(voice, text).result())
             try:
                 film(director, desk, hard, sources)

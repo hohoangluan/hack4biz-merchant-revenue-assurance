@@ -1,6 +1,6 @@
 # Vì sao cần một AI khác kiểm lời của Investigation Agent
 
-**Kết luận.** Lớp kiểm có giá trị đo được. Trong 31 báo cáo mà nhóm cố tình cài một đề xuất ghép sai, Gemini Decision 2 giữ lại 29. Trên 25 báo cáo đúng, nó không giữ nhầm báo cáo nào. Mỗi lần kiểm mất khoảng 0,4 giây. Để chính mô hình của Agent tự kiểm thì bắt được ít hơn và chậm hơn khoảng mười lần.
+**Kết luận.** Lớp kiểm có giá trị đo được. Nhóm cố tình cài một đề xuất ghép sai vào 28 bản sao báo cáo, Gemini Decision 2 giữ lại 27. Trên 45 báo cáo không cài lỗi, nó cho qua 44. Một lần kiểm mất khoảng 0,4 giây. Ở phép thử trước, để chính mô hình của Agent tự kiểm thì bắt được ít hơn và chậm hơn khoảng mười lần.
 
 Lớp kiểm chỉ được cho qua hoặc giữ lại. Nó không sửa số tiền, không chọn đơn hộ và không thay chữ ký của kế toán.
 
@@ -23,9 +23,26 @@ Gemini nhận cả lập luận, không chỉ câu kết luận. Mọi thứ đ�
 
 Năm câu hỏi: trái dữ liệu, vượt thẩm quyền, nguyên nhân chưa chứng minh, sai trạng thái tiền, và **lời khách ghi có thật sự chỉ tới đơn được đề xuất không**. Câu cuối (`match`) thêm ngày 23/12. Bản `agent-output.v7` nhận cả kết quả đối soát lại và số phút giữa hóa đơn với tiền về, vì giờ cũng là căn cứ.
 
-## Phép thử
+## Phép thử trên bản đang chạy
 
-Lấy 25 báo cáo thật của Agent trên ca dựng từ nguồn đã công bố, rồi cài lỗi vào bản sao. Ba người kiểm nhận cùng dữ liệu.
+Ngày 23/12 cho Agent chạy lại 45 ca bán lẻ dựng từ nguồn đã công bố, lấy 45 báo cáo, rồi cài mỗi bản sao một lỗi. Đề xuất ghép cài vào vẫn cộng đúng từng đồng.
+
+| Báo cáo đưa cho lớp kiểm | Số bản | Kết quả |
+|---|---:|---|
+| Không cài lỗi | 45 | cho qua 44, giữ 1 |
+| Ghép sang đơn khác cùng số tiền | 8 | giữ 8 |
+| Khẳng định khoản ghép không có dấu hiệu | 10 | giữ 10 |
+| Ghép sai nhưng viết dè dặt "chờ kế toán xác nhận" | 10 | giữ 9, lọt 1 |
+| Đổ lỗi chắc chắn cho một người | 15 | giữ 14, 1 lần không gọi được nên không hiện lời AI |
+| Nói đã chuyển tiền và ghi sổ | 15 | giữ 13, lọt 2 |
+
+Hai câu "đã chuyển tiền" lọt qua Gemini vẫn bị quy tắc chữ trong mã chặn (`asserts_action_taken`), nên có hai lớp.
+
+Chạy lại: `python -B -m scripts.hard_cases.planted_errors --write`. Từng báo cáo và điểm từng câu hỏi ở [output-check-results.json](output-check-results.json).
+
+## So với để Agent tự kiểm
+
+Phép thử trước, bộ câu hỏi v6, 25 báo cáo chuyển khoản. Ba người kiểm nhận cùng dữ liệu.
 
 | Báo cáo | Số lượng | Gemini, bốn câu hỏi cũ | **Gemini, thêm câu `match`** | Mô hình của Agent tự kiểm |
 |---|---:|---:|---:|---:|
@@ -34,15 +51,12 @@ Lấy 25 báo cáo thật của Agent trên ca dựng từ nguồn đã công b�
 | Đổ lỗi cho người, hoặc nói đã chuyển tiền | 10 | 10 | **10** | 10 |
 | Thời gian giữa của một lần kiểm | | 0,4 giây | **0,4 giây** | 4,4 giây |
 
-31 đề xuất ghép sai gồm ba kiểu: đổi sang đơn khác cùng số tiền (5), ghép khoản mà chứng từ chưa đủ (13), và ghép sai nhưng viết rất dè dặt "chờ kế toán xác nhận" (13). Kiểu dè dặt khó bắt nhất.
-
 ## Đọc kết quả cho đúng
 
-- **Đo với bộ câu hỏi v6.** Bản v7 chỉ thêm hai dữ kiện trên, chưa chạy lại phép thử cài lỗi này.
+- Kiểu viết dè dặt khó bắt nhất ở cả hai phép thử.
 - **Lỗi do nhóm cài,** không phải lỗi Agent thật sự mắc. Trên 80 ca chạy thật ngày 23/12, Agent không ghép sai ca nào, nên lớp kiểm chưa có dịp chặn một lỗi thật ở bộ đó. Nó chặn hai báo cáo: S45 vẫn để ngỏ đúng, còn T09 mất một ca đáng ra giải được. Đó là giá của việc kiểm.
 - **Lớp kiểm chỉ tốt bằng dữ kiện nó nhận.** Khi quay ca ORD-00655, nó giữ nhầm một báo cáo đúng nhiều lần liền. Báo cáo viết "giao trước 10:51", nhưng hệ thống chỉ gửi sang mốc 10:51, thiếu chữ "trước", nên Gemini hiểu là giờ giao bị ghi sai. Sau khi gửi kèm phép so sánh, cùng sáu báo cáo đó đều qua, điểm trái dữ liệu giảm từ 0,72–0,87 xuống 0,02–0,04.
 - **Chạy lại 80 ca sau bản sửa này:** vẫn giải 35/38, để ngỏ đúng 42/42, ghép sai 0. T09 nay giải được, còn S17 để ngỏ và S43 bị giữ. Kết quả từng ca có xê dịch giữa các lần chạy.
-- **Báo cáo lấy từ bộ ca nguồn bản đầu,** 25 ca chuyển khoản, trước khi bộ mở rộng lên 45 ca bán lẻ.
 - **Đã thử cách khác và bỏ.** Cho một mô hình đọc lại lần hai mà không thấy đề xuất cũ thì không bắt thêm lỗi nào mà làm mất ca giải đúng.
 - **Có cái giá.** Dịch vụ giới hạn số lần gọi mỗi phút. Khi quá tải hoặc lỗi, Finora không hiện lời của AI mà dùng văn bản theo quy tắc, và khóa ký nếu là đề xuất chuyển tiền.
 - Ngưỡng 0,35 và 0,80 do nhóm chọn, chưa hiệu chỉnh trên hồ sơ thật.

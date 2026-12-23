@@ -268,7 +268,7 @@ Bằng chứng: [khoảng trống của sản phẩm hiện nay](../../brd/resea
 
 ### 15. Sao cần thêm một AI kiểm lời của AI?
 
-> Người viết khó tự thấy lỗi của mình. Trợ lý điều tra đi tìm lời giải, còn lớp kiểm chỉ hỏi một câu: chứng từ có đỡ được kết luận này không. Nó nhận cả lập luận lẫn chứng từ trợ lý đã đọc. Nhóm cố tình cài 31 đề xuất ghép sai, nó giữ lại 29, và không giữ nhầm báo cáo nào trong 25 báo cáo đúng. Nó chỉ được giữ lại hoặc cho qua, không sửa được số tiền và không thay người ký.
+> Người viết khó tự thấy lỗi của mình. Trợ lý điều tra đi tìm lời giải, còn lớp kiểm chỉ hỏi một câu: chứng từ có đỡ được kết luận này không. Nó nhận cả lập luận lẫn chứng từ trợ lý đã đọc. Nhóm cố tình cài 28 đề xuất ghép sai, nó giữ lại 27, và cho qua 44 trong 45 báo cáo đúng. Nó chỉ được giữ lại hoặc cho qua, không sửa được số tiền và không thay người ký.
 
 Bằng chứng: [giá trị của lớp kiểm](../../quality/output-check.md).
 
