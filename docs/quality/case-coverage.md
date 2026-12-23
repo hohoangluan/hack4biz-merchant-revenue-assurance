@@ -1,6 +1,6 @@
 # Every case has an action, a responsible team and an approval level
 
-**Conclusion.** The organisers’ 2,400 orders generated 550 cases. All 550 cases have a rule-based action, a responsible team and a required number of signatures. In 219 cases, payment is not yet due, so only a follow-up check is scheduled. The remaining 331 cases require a trace request, a customer refund, a book correction or a request for supporting documents.
+**Conclusion.** The organisers’ 2,400 orders generated 550 cases. All 550 cases have a rule-based action, a responsible team and a required number of signatures. In 219 cases, payment is not yet due, so only a follow-up check is scheduled. The remaining 331 cases require a trace request, a customer refund, a book correction, a request for supporting documents or a reminder to a customer who still owes a balance.
 
 ## From order to recommendation
 

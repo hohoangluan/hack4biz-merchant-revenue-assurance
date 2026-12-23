@@ -120,13 +120,13 @@ Based on section 8, row 1 (Project Overview), and section 8.2 of the case brief.
 
 **Point to:** the amount the bank received, the two shirts at the same price, then the grey strip "Both orders fit. Cannot decide." Next, point to the words "cream shirt size M", the arrow to order 1 and the lime-green strip. The shop and the two orders on the slide are simulated. The quotation shows that matching amounts are a real issue.
 
-### Slide 7 · Best Investigation Agent for Your Shop
+### Slide 7 · An Investigation Agent for Your Shop
 
 **Duration:** 85 seconds
 
 **Message:** Finora's strength is an Investigation Agent that checks its own work, asks only when information is missing and learns more about the shop with each case.
 
-> This is the most valuable part of Finora. The Investigation Agent does three things well. It learns quickly: the accountant teaches it once and it can reuse the lesson. It fits your shop: it follows your shop's own record-keeping practices and contracts. It is always accurate: it tests every answer against the books first and asks only for what is missing. On the set of reconstructed incidents, all 55 live AI runs were correct, with consistent results every time. Here is a closer look at the investigation section of the architecture on slide 5. The agent receives the case with the evidence and every possible match that adds up to the full amount. It also has access to its memory: lessons, approaches that worked before, contracts and a catalogue of evidence. It forms a hypothesis and submits it for simulation. The reconciliation engine runs again on a copy of the books without writing anything. Only if the books fail to close or two possible matches both close the books does the agent read more. The evidence must pass through access controls and data masking. The rules check the result, then another AI scores the risk. The accountant can confirm one possible match or see which evidence is missing. When that evidence arrives, it goes back into the evidence store and the case is investigated again. When the accountant teaches Finora a clue, Finora saves it only if it can solve the case again.
+> This is the most valuable part of Finora. The Investigation Agent does three things well. It learns quickly: the accountant teaches it once and it can reuse the lesson. It fits your shop: it follows your shop's own record-keeping practices and contracts. It checks its own work: it tests an answer against the books first and asks only for what is missing. On eleven cases rebuilt from real incidents, all 55 live AI runs were correct. We used those cases to improve Finora, so this is not a blind test. Here is a closer look at the investigation section of the architecture on slide 5. The agent receives the case with the evidence and every possible match that adds up to the full amount. It also has access to its memory: lessons, approaches that worked before, contracts and a catalogue of evidence. It forms a hypothesis and submits it for simulation. The reconciliation engine runs again on a copy of the books without writing anything. Only if the books fail to close or two possible matches both close the books does the agent read more. The evidence must pass through access controls and data masking. The rules check the result, then another AI scores the risk. The accountant can confirm one possible match or see which evidence is missing. When that evidence arrives, it goes back into the evidence store and the case is investigated again. When the accountant teaches Finora a clue, Finora saves it only if it can solve the case again.
 
 **Move to slide 8:** "Let's follow one case through the whole system."
 
@@ -162,7 +162,7 @@ Based on section 8, row 1 (Project Overview), and section 8.2 of the case brief.
 
 **Message:** We are asking for just VND 180 million for an initial pilot. Further spending depends on meeting all four conditions.
 
-> This table answers three questions: how much will it cost, how much will it return and how long will payback take? The base scenario requires VND 744 million to build the system and nearly VND 2.6 billion to run it for three years, with an ROI of 17.1%. The low scenario shows a loss of 92.3%, the high scenario a gain of 381.3%. The growth plan adds three measures: expanding from 50 to 100 accounting firms, offering free AI to shops that receive payments through VPBank, and calling the AI only when the rules are not enough. ROI rises to 39.1%, with payback after 24 months. When we consider each risk separately, such as signing up only half the accounting firms, NPV remains positive. These are all assumptions. That is why we are asking for just VND 180 million for an 8-week pilot with 12 shops. We will spend more only if all four conditions are met: time spent falls by at least 20%, at least half the hours saved are put to other uses, there are no safety failures, and NPV remains positive when calculated using actual measurements. The low scenario saves only 10% of the time, so we would stop here. For the VND 931,000 order we opened with, the bank statement matched, yet the customer still lost money. Finora helps the accountant spot that and refer the case to the right person for signature. Thank you.
+> This table answers three questions: how much will it cost, how much will it return and how long will payback take? The base scenario requires VND 744 million to build the system and nearly VND 2.6 billion to run it for three years, with an ROI of 17.1%. The low scenario shows a loss of 92.3%, the high scenario a gain of 381.3%. The growth plan adds three measures: expanding from 50 to 100 accounting firms, offering free AI to shops that receive payments through VPBank, and calling the AI only when the rules are not enough. ROI rises to 39.1%, with payback after 24 months. When we consider each risk separately, such as signing up only half the accounting firms, NPV remains positive. If no firm signs at all, it falls to minus VND 697 million, so signing partners comes before spending. These are all assumptions. That is why we are asking for just VND 180 million for an 8-week pilot with 12 shops. That sum does not cover the security work for real data: VPBank either provides those controls or releases VND 165 million early. We will spend more only if all four conditions are met: time spent falls by at least 20%, at least half the hours saved are put to other uses, there are no safety failures, and NPV remains positive when calculated using actual measurements. The low scenario saves only 10% of the time, so we would stop here. For the VND 931,000 order we opened with, the bank statement matched, yet the customer still lost money. Finora helps the accountant spot that and refer the case to the right person for signature. Thank you.
 
 **Closing line:** there is no next slide. Pause and wait for questions.
 
@@ -178,9 +178,9 @@ Evidence: [six reconstructed incidents](../../../datasets/incident-cases/README.
 
 ### 2. What if AI gets it wrong?
 
-> AI cannot change the amounts. Its statements must pass a rules check, then a separate model scores the risk. The accountant must still confirm the cause. These checks are not perfect: in an earlier test, they caught 11 out of 12 deliberately planted false statements, and AI identified only 1 out of 3 cases where sources contradicted one another. That is why a human must sign off.
+> AI cannot change the amounts. Its statements must pass a rules check, then a separate model scores the risk. The accountant must still confirm the cause. These checks are not perfect: in an earlier test, they caught 11 out of 12 deliberately planted false statements. With the current prompt, Finora surfaced two of the three kinds of contradiction between sources and missed the third in all five runs. That is why a human must sign off.
 
-Evidence: [evaluation.md](../evaluation.md), section "Previous measurements"; [system overview](../../finora-system-overview.md), section 12.
+Evidence: [evaluation.md](../evaluation.md), sections "When two sources disagree" and "Earlier measurements"; [system overview](../../finora-system-overview.md), section 12.
 
 ### 3. How do you protect buyers’ personal data?
 
@@ -272,11 +272,6 @@ Evidence: [gaps in existing products](../../brd/research/investigation-gap.md).
 
 Evidence: [value of the verification layer](../../quality/output-check.md).
 
-## Before submission
+## Keeping the figures in step
 
 The financial figures on slides 9 and 10 match Chapter 11 of the BRD, Appendix E and `financial-model.xlsx`. The "Growth plan" column comes from BRD F.11.5.3 and [growth-plans.md](../../quality/growth-plans.md). After editing the slides, rerun `build.py` and then `export_pptx.py`. The notes in the .pptx and HTML versions (N key) come from this file for the English version and from [script-vi.md](script-vi.md) for the Vietnamese version.
-
-**What to know when answering questions**
-
-- **Slide 10, the VND 180 million funding request** includes VND 135 million for the prototype. The judges may ask why the team is requesting funding for something it has already built. BRD Table 54 calls it a "reused prototype" but does not explain who paid for it. The team needs to agree on an answer.
-

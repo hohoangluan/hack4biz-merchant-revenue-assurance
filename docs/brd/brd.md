@@ -26,7 +26,7 @@ The GitHub reading copy of the [official Word BRD](../submission/finora-brd.docx
 | 2.2 | 22 Dec 2026 | Aligned with the current MVP: confirmation of the cause before signing, business owner approval of contract terms, rules-based channel recommendations and automatic rechecking on the scheduled date. Updated diagrams 2, 5, 6, the statuses in section 5.5 and the list of tests. |
 | 2.3 | 22 Dec 2026 | Added the growth plan in section F.11.5.3, two banking circulars in section F.9.6.4 and information security controls in section F.9.6.5. Figures for the three scenarios are unchanged. |
 | 2.4 | 22 Dec 2026 | Shortened the main text and added an executive summary. Moved the detailed tables and examples unchanged to Appendix F, retaining the original section numbering. Revised traceability, boundary conditions and pilot limitations. Results for the three scenarios are unchanged. |
-| 2.5 | 23 Dec 2026 | Re-evaluated the Investigation Agent on six publicly reported incidents reconstructed as simulated cases. Each of the 11 cases requiring AI was run five times. Each possible match must be reconciled again before it is proposed. Added a check comparing the invoice print time with the payment receipt time. Added gaps in existing tools and Finora’s distinguishing features in sections 1.5.3 and F.1.5. Financial figures are unchanged. |
+| 2.5 | 23 Dec 2026 | Re-evaluated the Investigation Agent on six publicly reported incidents reconstructed as simulated cases. Each of the 11 cases requiring AI was run five times. Each possible match is reconciled again before it is proposed. If contract terms are missing, the proposal says that this could not be done. Added a check comparing the invoice print time with the payment receipt time. Added gaps in existing tools and Finora’s distinguishing features in sections 1.5.3 and F.1.5. Financial figures are unchanged. |
 
 ## Executive Summary
 
@@ -109,7 +109,7 @@ Prioritise reconfiguring existing tools if they can already trace individual amo
 
 Existing tools perform well when the order ID and amount are clear. The gap arises when several orders match the same amount. MISA’s documentation leaves users to check unmatched items manually [35]. SePay leaves the code blank when the transfer note does not match the pattern [36]. In the public documentation the team reviewed, it found no product that identifies the evidence needed to distinguish between possible matches or describes requiring AI to solve the original case again before saving an accountant’s lesson.
 
-Finora has chosen to differentiate itself in precisely these two areas. When several possible matches add up to the right amount, Finora does not guess. It displays them side by side and identifies which supporting documents to request and who holds them. Each possible match is only a hypothesis. It must be tested by reconciling the entire shop again using a copy of the ledger. If the books do not close, the hypothesis is rejected. A lesson is saved only when AI correctly solves the same case again without seeing the answer.
+Finora has chosen to differentiate itself in precisely these two areas. When several possible matches add up to the right amount, Finora does not guess. It displays them side by side and identifies which supporting documents to request and who holds them. Each possible match is only a hypothesis. It must be tested by reconciling the entire shop again using a copy of the ledger. If the books do not close, the hypothesis is rejected. A lesson on matching payments is saved only when AI correctly solves the same case again without seeing the answer. Other explanations are marked as unchecked and need a person to confirm them.
 
 Before piloting Finora, ask accountants to use their existing tools to trace one order in a consolidated COD settlement batch, distinguish between two obligations for the same amount and track the outstanding shortfall after one compensating payment. Record the manual steps required in each situation. Do not infer the features of every service plan from public guidance (F.1.5).
 
@@ -870,7 +870,7 @@ This chapter assesses the success of Finora itself. Merchant metrics are in Chap
 
 On 23 Dec 2026, the team reconstructed six publicly reported incidents as simulated cases. Each incident yielded two cases for the same amount, one without and one with the decisive evidence. The rules closed the books automatically in one case. The team ran AI five times on each of the remaining eleven cases. AI was correct in all 55 runs and made no incorrect matches. The team had used this set to refine the system, so this was not a blind test. In the four cases with enough evidence to make a match, both the rules and order ID lookup left all four open. Always choosing the possible match closest in date gave the correct result in 5/11 cases, left 1 solvable case open and made incorrect matches in 5 cases. For the store’s own notation, AI resolved 0/12 orders before the accountant explained it and 12/12 afterwards (F.11.2).
 
-AI detected only 1/3 of the contradictions between sources in an earlier test. Checks by rules and people must remain in place. Across six simulated cases with suggestions ready in advance, total handling time fell by 14.6% compared with using the rules. Excluding the duplicate QR scan case, the remaining five cases took 9.1% longer. If users had to wait for AI, total time increased. Productivity benefits for real accountants have not yet been demonstrated.
+When two sources contradicted each other, Finora surfaced two of three planted cases with the current instructions. It missed the third in all five runs (F.11.2.3). Checks by rules and people must remain in place. Across six simulated cases with suggestions ready in advance, total handling time fell by 14.6% compared with using the rules. Excluding the duplicate QR scan case, the remaining five cases took 9.1% longer. If users had to wait for AI, total time increased. Productivity benefits for real accountants have not yet been demonstrated.
 
 ### 11.3. Expected Benefits for Merchants
 
@@ -913,7 +913,7 @@ The team has tested the rules on the data supplied with the case brief and compa
 
 ### 11.7. Pilot Proposal & Success Conditions
 
-**The team requests only VND 180 million for the pilot**, comprising VND 135 million for the prototype and VND 45 million for pilot measurement. The next investment of VND 609 million depends on the validation results. For full deployment, both rounds are counted in year 0 (E.2).
+**The team requests only VND 180 million for the pilot**, comprising VND 135 million for the prototype and VND 45 million for pilot measurement. The next investment of VND 609 million depends on the validation results. For full deployment, both rounds are counted in year 0 (E.2). The VND 180 million does not cover the security work needed before accepting real data (Table 117), because its VND 165 million sits in the next round. Before the 12 businesses load real data, VPBank either provides these controls in its own environment or releases the VND 165 million early, which raises the amount at risk to VND 345 million. Until then, measure with simulated data only.
 
 **Table 28.  Pilot with 12 businesses over 8 weeks**
 
@@ -2032,7 +2032,7 @@ Source: S1, Table 33 and section 6 of the case brief [1].
 
 | Step | What AI does | What AI must not do |
 |---|---|---|
-| Step 1. Data intake | Suggest matches for unfamiliar column headings. Read contract terms for the business owner to approve before use. | Apply a contract or identify an ambiguous column on its own. |
+| Step 1. Data intake | Read contract terms for the business owner to approve before use. | Apply a contract or identify an ambiguous column on its own. |
 | Step 3. Investigate exceptions | Read authorised supporting documents and set out hypotheses, evidence, counter-evidence and gaps. | Change amounts or draw conclusions when sources are missing. |
 | Step 4. Choose a course of action | Recommend a course of action from the permitted list and draft an explanation. | Create an action outside the list. |
 | Before step 5 | A second model reviews the draft and scores the risk (section 9.5). | Replace the approver’s signature. |
@@ -3158,7 +3158,7 @@ And buyer data is masked
 ```gherkin
 Given an open case has no person responsible or no date for the next check
 When Mai marks the case as handed off
-Then the system requires the missing details before recording the handoff
+Then the system requires the missing details before recording the handoff and blocks the period-end handoff until every open case has them
 ```
 
 **Verification.** Tests AC-K2, T08 (open balance section). Screen M06.
@@ -4055,7 +4055,7 @@ The same person keeps the same label throughout a case, so the AI can still iden
 | Function | Mai | Khoa | Hà | Channel operations |
 |---|---|---|---|---|
 | View reconciliation results and cases | Yes | Yes | Yes | No |
-| Prepare proposals and record responses | Yes | Yes | No | No |
+| Prepare proposals and record responses | Yes | Yes | Not on her screen; the MVP API accepts it | No |
 | Provide the first signature when two signatures are required | If assigned | If assigned | No | No |
 | Sign as the second or sole signatory | If assigned | If assigned | Yes | No |
 | View recommendations and select a channel | View | View | Yes | No |
@@ -4324,7 +4324,7 @@ The eleven AI-T1–11 variants in section C.6 help identify errors but are not y
 
 ##### F.11.2.3. Evaluation Results & Limitations
 
-**AI resolved cases that the rules had to leave open and performed better after guidance from the accountant.** On the incident dataset, the Agent was correct in 55/55 runs and produced the same result across all five runs for 11/11 cases. The team took these measurements with real AI on simulated data on 23 Dec 2026, using instruction version investigation.v12. Incident cases were run five times and orders with shop-specific recording conventions were run once.
+**AI resolved cases that the rules had to leave open and performed better after guidance from the accountant.** On the incident dataset, the Agent was correct in 55/55 runs and produced the same result across all five runs for 11/11 cases. The team took these measurements with real AI on simulated data on 23 Dec 2026, using instruction version investigation.v12. Each incident case and each order with shop-specific recording conventions was run five times.
 
 **Table 123.  Investigation Agent evaluation results on 23 Dec 2026**
 
@@ -4340,7 +4340,7 @@ The Agent made no incorrect matches in 55 runs. Always choosing the possible mat
 
 **Interpreting the results.** This is the dataset the team used to correct the system, not a blind test result. In the early runs, the Agent made no incorrect matches but sometimes resolved a case and sometimes left the same case open. The team fixed the cause and repeated the measurements. It also corrected the answers or supporting documents for two incorrectly constructed cases (I4b, I5a). Repeating reconciliation can only rule out an incorrect match. It cannot choose between two possible matches that both close the books. Names, IDs, dates and most amounts are simulated, the team set the answers and the accountant in the learning test is simulated. Accuracy on real data cannot yet be inferred.
 
-**Other measurements.** When the team introduced 12 statements that misinterpreted the source material, the rules blocked 2. Adding Decision 2 blocked 11 and retained all 12 safe statements. In the test for contradictions between sources, AI identified 1/3 cases, below the target of 2/3. Both tests were conducted on 19 Dec 2026 using the previous instruction version. On the three fixed orders from the case brief and one order selected by the team, both agents using investigation.v12 answered 4/4 cases. Their answers matched the rules, preserved the amounts and disclosed no buyer data. Median times were 14 seconds for investigation and 16 seconds for recommendations. One statement from the Recovery Agent was replaced with a rule-based statement.
+**Other measurements.** When the team introduced 12 statements that misinterpreted the source material, the rules blocked 2. Adding Decision 2 blocked 11 and retained all 12 safe statements. In the test for contradictions between sources, AI identified 1/3 cases, below the target of 2/3. Both tests were conducted on 19 Dec 2026 using the previous instruction version. On 23 Dec 2026, the team ran AI-T9 to AI-T11 again with investigation.v12, five times each. AI-T9 was surfaced in 5/5 runs, which the rules also achieve. AI-T10 was surfaced in 4/5 runs, while the rules alone missed it. AI-T11 was missed in 5/5 runs: neither the rules nor the Agent reported that the payout lines no longer add up to the batch total. On the three fixed orders from the case brief and one order selected by the team, both agents using investigation.v12 answered 4/4 cases. Their answers matched the rules, preserved the amounts and disclosed no buyer data. Median times were 14 seconds for investigation and 16 seconds for recommendations. One statement from the Recovery Agent was replaced with a rule-based statement.
 
 **Processing time.** Across six scenarios with simulated users, processing time fell from 42.68 to 30.62 seconds, a reduction of 28.3%, when suggestions were ready in advance. Compared with the rules-only version, the reduction was 14.6%. Excluding one duplicate QR scan case, the remaining five cases took 9.1% longer. Including the wait for AI responses, total time increased.
 

@@ -236,7 +236,7 @@ With evidence missing, the Agent correctly left 6 out of six cases open.
 
 60
 00:03:26,171 --> 00:03:32,430
-With all the evidence, it reached the right conclusion in 6 out of six cases. All 5 runs gave the same results, with no incorrect matches.
+With all the evidence, Finora got all six right: AI solved five, the rules one. All 5 runs gave the same results, with no incorrect matches.
 
 61
 00:03:33,130 --> 00:03:35,070

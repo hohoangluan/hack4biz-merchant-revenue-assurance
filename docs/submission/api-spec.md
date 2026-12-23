@@ -32,24 +32,24 @@ The [one-page summary](#one-page-summary) is enough to understand the main flow.
 
 ### Fourteen operations in the main user journey
 
-KT stands for accountant and CDN for business owner.
+ACC stands for accountant and OWNER for business owner.
 
 | # | Operation | Caller | Input | Output | Specific errors |
 |---|---|---|---|---|---|
 | 1 | `POST /api/session` | Everyone | `account_id` | `principal` and cookie | 403 unknown account |
-| 2 | `GET M/workspace` | KT, CDN | None | `queue[]`, `closed[]`, `alerts[]`, `release_id` | 403 |
-| 3 | `GET K/workspace` | KT, CDN | None | `case`, `trace`, `evidence`, `report`, `confirmation`, `proposal`, `status` | 404 |
-| 4 | `GET K/policy` | KT, CDN | None | `claims[].lookup`, `contracts`, `resolution_paths` | 404 |
-| 5 | `POST K/investigation/run` | KT, CDN | `{}` | `report` with `source` set to `ai` or `fallback` | 400, 404 |
-| 6 | `POST K/disposition` | KT confirms | `disposition`, `release_id`, `note` | `disposition`, `cause_status` | 400 `reason_required`, 403, 409 |
-| 7 | `POST K/propose` | KT, CDN | `{}` | `proposal` containing the action, amount and `decision_review` | 400, 404, 409 |
-| 8 | `POST P/approve` | KT, CDN. If two signatures are required, KT signs first | `version`, `note`. The signer at step 1 of a refund proposal also sends `refund_verification` | `approval` | 400, 404, 409 `confirmation_required`, `review_blocked`; 403 `duplicate_signer` |
-| 9 | `GET /api/owner/approvals` | CDN | Optional `merchant_id` | `items[]`, `amendments[]` | 403 |
-| 10 | `POST K/approvals/step-2` | CDN | `proposal_id`, `proposal_version`, `decision`, `note` | `status`, `approval` | 400, 403, 409 |
-| 11 | `POST K/handoff` | KT, CDN | `proposal_id`, `version` | `handoff` with `simulated: true` | 409 `approval_required` |
-| 12 | `POST K/progress` | KT | `status`, `partner_reference` | `progress` | 403, 409 if handoff has not taken place |
-| 13 | `POST M/receipts/preview` | KT, CDN | `release_id`, `csv` | `changes[]`, `can_apply`, `preview_id` | 400, 409, 413 |
-| 14 | `POST M/receipts/apply` | KT, CDN | As in step 13, plus `preview_id`, `confirm` | `applied`, new `release_id` | 400, 409, 413 |
+| 2 | `GET M/workspace` | ACC, OWNER | None | `queue[]`, `closed[]`, `alerts[]`, `release_id` | 403 |
+| 3 | `GET K/workspace` | ACC, OWNER | None | `case`, `trace`, `evidence`, `report`, `confirmation`, `proposal`, `status` | 404 |
+| 4 | `GET K/policy` | ACC, OWNER | None | `claims[].lookup`, `contracts`, `resolution_paths` | 404 |
+| 5 | `POST K/investigation/run` | ACC, OWNER | `{}` | `report` with `source` set to `ai` or `fallback` | 400, 404 |
+| 6 | `POST K/disposition` | ACC confirms | `disposition`, `release_id`, `note` | `disposition`, `cause_status` | 400 `reason_required`, 403, 409 |
+| 7 | `POST K/propose` | ACC, OWNER | `{}` | `proposal` containing the action, amount and `decision_review` | 400, 404, 409 |
+| 8 | `POST P/approve` | ACC, OWNER. If two signatures are required, ACC signs first | `version`, `note`. The signer at step 1 of a refund proposal also sends `refund_verification` | `approval` | 400, 404, 409 `confirmation_required`, `review_blocked`; 403 `duplicate_signer` |
+| 9 | `GET /api/owner/approvals` | OWNER | Optional `merchant_id` | `items[]`, `amendments[]` | 403 |
+| 10 | `POST K/approvals/step-2` | OWNER | `proposal_id`, `proposal_version`, `decision`, `note` | `status`, `approval` | 400, 403, 409 |
+| 11 | `POST K/handoff` | ACC, OWNER | `proposal_id`, `version` | `handoff` with `simulated: true` | 409 `approval_required` |
+| 12 | `POST K/progress` | ACC | `status`, `partner_reference` | `progress` | 403, 409 if handoff has not taken place |
+| 13 | `POST M/receipts/preview` | ACC, OWNER | `release_id`, `csv` | `changes[]`, `can_apply`, `preview_id` | 400, 409, 413 |
+| 14 | `POST M/receipts/apply` | ACC, OWNER | As in step 13, plus `preview_id`, `confirm` | `applied`, new `release_id` | 400, 409, 413 |
 
 ### Errors
 
@@ -344,17 +344,17 @@ Code: [workspace.py](../../src/backend/api/routes/workspace.py), [investigation.
 
 | Operation | Inputs, outputs and errors |
 |---|---|
-| `GET M/workspace` | **WORK.** Add `?work=1` to receive `work`, which includes assignments, improvement tasks and recipients. |
+| `GET M/workspace` | **ACT.** Add `?work=1` to receive `work`, which includes assignments, improvement tasks and recipients. |
 | `GET M/queue`, `GET K` | **READ.** Queue and lifecycle state: `status`, `deadline`, `proposal`, `approvals`, `handoff`, `progress`, `outcome`. |
-| `GET M/ai-progress` | **WORK.** Returns `pending`, `failed`, `ai`, `rules`, `review.passed`, `review.held` and `monitoring`. Periodic monitoring only reruns reconciliation. It does not call the model. |
+| `GET M/ai-progress` | **ACT.** Returns `pending`, `failed`, `ai`, `rules`, `review.passed`, `review.held` and `monitoring`. Periodic monitoring only reruns reconciliation. It does not call the model. |
 | `GET K/investigation` | **READ.** Existing report and confirmations. Each proposed payment match includes `checks.recheck` (reconciliation rerun result and number of alternative matches tested) and `checks.clock` when the transaction time is available. Returns 404 if there is no report yet for this snapshot. |
 | `GET K/questions`, `GET K/trace` | **READ.** Questions for the accountant and a trace from order through payment collection, batch, bank and ledger, with supporting document IDs. |
 | `POST K/disposition` | Optional fields: `corrected_code`, `note` of up to 2,000 characters, `save_as_knowledge`, `evidence_status` (`reported_remittance`, `reviewed_original`), `reviewed_version`. |
-| `POST K/lesson` | **WORK.** A named accountant teaches the agent how to solve a case it could not resolve. Send `release_id`, `note` describing the identifying signs, `links[]` listing the matched payments and transactions, and `reach` specifying the scope of application. Returns `status`: `ready` (with `item` awaiting confirmation), `needs_sign` (with `ask`), `duplicate`, `conflict`, `not_helpful` (the agent still could not reproduce the accountant’s answer on a rerun), `not_tested` (the AI did not respond, so the lesson could not be tested and was not saved) or `already_solved`. `missed` describes what the agent overlooked. The lesson is used only after a call to `POST M/knowledge/{id}/confirm`. 400 `invalid_lesson`, 409 if the snapshot has changed. |
-| `GET K/note` | **WORK.** Short note: `pending`, `confirmed`, `review`, `degraded`, `note`, `source`. |
-| `POST K/propose` | **WORK.** The request body must be empty because the amount comes from the snapshot. `proposal` includes `action_code`, `action_kind`, `recoverable_vnd`, `amount_basis`, `rationale`, `evidence_checklist`, `draft_package`, `valid_actions`, `approval_requirement`, `decision_review`. |
-| `POST K/revise` | **WORK.** Send `version`, `message` to revise the draft letter. This creates a new version that must be checked and signed again. |
-| `POST P/reject` | **WORK.** Send `version`, `note`. Returns `approval` with `decision: "reject"`. |
+| `POST K/lesson` | **ACT.** A named accountant teaches the agent how to solve a case it could not resolve. Send `release_id`, `note` describing the identifying signs, `links[]` listing the matched payments and transactions, and `reach` specifying the scope of application. Returns `status`: `ready` (with `item` awaiting confirmation), `needs_sign` (with `ask`), `duplicate`, `conflict`, `not_helpful` (the agent still could not reproduce the accountant’s answer on a rerun), `not_tested` (the AI did not respond, so the lesson could not be tested and was not saved) or `already_solved`. `missed` describes what the agent overlooked. The lesson is used only after a call to `POST M/knowledge/{id}/confirm`. 400 `invalid_lesson`, 409 if the snapshot has changed. |
+| `GET K/note` | **ACT.** Short note: `pending`, `confirmed`, `review`, `degraded`, `note`, `source`. |
+| `POST K/propose` | **ACT.** The request body must be empty because the amount comes from the snapshot. `proposal` includes `action_code`, `action_kind`, `recoverable_vnd`, `amount_basis`, `rationale`, `evidence_checklist`, `draft_package`, `valid_actions`, `approval_requirement`, `decision_review`. |
+| `POST K/revise` | **ACT.** Send `version`, `message` to revise the draft letter. This creates a new version that must be checked and signed again. |
+| `POST P/reject` | **ACT.** Send `version`, `note`. Returns `approval` with `decision: "reject"`. |
 | `POST K/progress` | `status` accepts `submitted`, `partner_acknowledged`, `partner_requested_evidence`, `partner_declined`, `partner_reported_paid`, `no_response`. Optionally add `handoff_id` and `release_id`, with `credit_ref` to identify a credit entry. A report from the partner does not close the case. |
 | `GET K/audit` | **READ.** Use `?version=1` to filter by proposal version. Each row contains `actor`, `action`, `subject_ref`, `detail`, `at`. |
 | `GET K/similar` | **READ.** `?k=` ranges from 1 to 50. Returns `similar_cases[]` as context, not evidence. |
@@ -370,7 +370,7 @@ Three types of proposal outcome, all from the run above:
 
 ### `GET K/export`
 
-**WORK.** Exports an internal copy without sending it. Code: [exports.py](../../src/backend/api/routes/exports.py). All five parameters are required: `format`, `release_id`, `version`, `status`, `signatures`. `version` is the proposal version (0 if there is no proposal yet), and `signatures` is the number of signatures currently displayed.
+**ACT.** Exports an internal copy without sending it. Code: [exports.py](../../src/backend/api/routes/exports.py). All five parameters are required: `format`, `release_id`, `version`, `status`, `signatures`. `version` is the proposal version (0 if there is no proposal yet), and `signatures` is the number of signatures currently displayed.
 
 | `format` | Response |
 |---|---|
@@ -382,7 +382,7 @@ Returns 400 if a parameter is missing. Returns 409 if the status or signatures h
 
 ### Source data import
 
-**WORK.** Code: [source_files.py](../../src/backend/api/routes/source_files.py), [source_import.py](../../src/backend/api/routes/source_import.py). Accepts `.xlsx` or UTF-8 CSV files up to 2 MiB after decoding. Errors in the file return **HTTP 200** with `errors[]`, so the client must read `errors` and `can_apply`.
+**ACT.** Code: [source_files.py](../../src/backend/api/routes/source_files.py), [source_import.py](../../src/backend/api/routes/source_import.py). Accepts `.xlsx` or UTF-8 CSV files up to 2 MiB after decoding. Errors in the file return **HTTP 200** with `errors[]`, so the client must read `errors` and `can_apply`.
 
 | Operation | Inputs, outputs and errors |
 |---|---|
@@ -404,17 +404,17 @@ Code: [channel_review.py](../../src/backend/api/routes/channel_review.py), [stra
 | `GET M/orders` | **READ.** Filters: `q`, `state`, `channel`, `cause`; pagination: `page`, `size` up to 200; `view=ledger`; `sort` is `expected`, `received` or `books`. Returns `total`, `pages`, `rows[]`. |
 | `GET M/channels` | **READ.** Metrics by channel, data coverage and non-sales bank credits. `?view=owner` returns a summary. |
 | `GET M/recommendations` | **READ.** `recommendations[]` and `suggestions[]`. `?view=owner` returns `items[]` with `decision`, `rationale`, `metrics`, `scenarios`, `options`, `questions`, plus `version`. |
-| `POST M/recommendations/suggest` | KT sends a suggestion (`action: "send"`, `id`, `release_id`, `note` up to 500 characters). The business owner marks it as seen (`action: "seen"`, `id`, `release_id`). |
-| `POST M/recommendations/assign` | CDN assigns a task: `task_id`, `expected_version`, `release_id`, `recipient`, `due`, `version`. |
-| `POST M/context` | CDN saves the store's goals and conditions: `expected_version`, `answers`. Returns `status`, `version`. |
-| `POST M/strategy/select` | CDN selects a decision still listed in the channel's `options`: `expected_version`, `channel`, `decision`. This only records the decision. It does not change the live channel. |
+| `POST M/recommendations/suggest` | ACC sends a suggestion (`action: "send"`, `id`, `release_id`, `note` up to 500 characters). The business owner marks it as seen (`action: "seen"`, `id`, `release_id`). |
+| `POST M/recommendations/assign` | OWNER assigns a task: `task_id`, `expected_version`, `release_id`, `recipient`, `due`, `version`. |
+| `POST M/context` | OWNER saves the store's goals and conditions: `expected_version`, `answers`. Returns `status`, `version`. |
+| `POST M/strategy/select` | OWNER selects a decision still listed in the channel's `options`: `expected_version`, `channel`, `decision`. This only records the decision. It does not change the live channel. |
 | `GET M/strategy/trials`, `POST …/trials/compare` | **ACT.** Retrieve pilots or compare two periods using `release_id`, `channel`, `method`, `days`, `start`. Returns `metrics.before`, `metrics.after`, `metrics.complete`. |
-| `POST M/strategy/trials` | CDN starts, pauses, resumes or stops a pilot: `release_id`, `version`, `action`, `channel`, `confirmed: true`. To start a pilot, also include `method`, `start`, `days`, `selection_version`. |
-| `POST M/strategy/trials/time` | CDN sends `release_id`, `version`, `channel`, `confirmed: true` and `minutes` containing `before`, `after` or both, in whole minutes. Returns `options[]`, `trials[]`, `release_id`, `as_of`. |
+| `POST M/strategy/trials` | OWNER starts, pauses, resumes or stops a pilot: `release_id`, `version`, `action`, `channel`, `confirmed: true`. To start a pilot, also include `method`, `start`, `days`, `selection_version`. |
+| `POST M/strategy/trials/time` | OWNER sends `release_id`, `version`, `channel`, `confirmed: true` and `minutes` containing `before`, `after` or both, in whole minutes. Returns `options[]`, `trials[]`, `release_id`, `as_of`. |
 
 ### Business owner dashboard and consent
 
-Code: [owner.py](../../src/backend/api/routes/owner.py). All endpoints are **CDN**.
+Code: [owner.py](../../src/backend/api/routes/owner.py). All endpoints are **OWNER**.
 
 | Operation | Inputs, outputs and errors |
 |---|---|
@@ -446,7 +446,7 @@ The sharing preview lists field names only. It does not send any data externally
 
 ### Policy sources for a store
 
-**ACT**, except for approval, which is **CDN**. Code: [policy_sources.py](../../src/backend/api/routes/policy_sources.py). Requires a named user session and accepts no query parameters. Approved documents are used for citations. Changes to conditions, rights or amounts still require a separate amendment.
+**ACT**, except for approval, which is **OWNER**. Code: [policy_sources.py](../../src/backend/api/routes/policy_sources.py). Requires a named user session and accepts no query parameters. Approved documents are used for citations. Changes to conditions, rights or amounts still require a separate amendment.
 
 | Operation | Inputs, outputs and errors |
 |---|---|
