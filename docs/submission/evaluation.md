@@ -87,6 +87,18 @@ With four orders, p95 is close to the maximum value. This is an operational chec
 
 All three results came from AI, passed Decision 2 and allocated no payments. One note (4.8 seconds) and one batch of contract procedure readings (4.1 seconds) also ran correctly.
 
+## When two sources disagree · 23 Dec 2026
+
+BRD section C.6 fixed three cases in advance (AI-T9 to AI-T11). Each changes one record of a demo order so that two sources contradict each other. A run counts only if the accountant can read both sides of the contradiction in the report. The check was written before the first live run, and every run is reported.
+
+| Record changed | Rules alone | With the Investigation Agent, five live runs |
+|---|---:|---:|
+| AI-T9 · The carrier marks the COD as remitted, but no bank credit exists | Surfaced | 5/5, the same finding as the rules |
+| AI-T10 · The first payment becomes failed, but the payout statement still pays for two sales | Missed | 4/5. In the fifth run Decision 2 did not respond, so the rules-based wording was used |
+| AI-T11 · A penalty line changes, so the payout lines no longer add up to the batch total | Missed | 0/5 |
+
+**What this shows.** The Agent adds one contradiction that the rules miss. The third is a gap in both: Finora reports the new sum of the lines without saying that it differs from the batch total by VND 10,000. The fix belongs in the reconciliation rules. Until then, the accountant must compare the lines with the batch total. Three cases are too few to estimate a detection rate. See [every run](../quality/conflicting-sources-results.json).
+
 ## Comparing low-cost and powerful models · 22 Dec 2026
 
 The team used the same 23 difficult cases from 22 Dec, changing only the agent’s model. No model reached an incorrect conclusion.
@@ -129,7 +141,7 @@ These figures are for older prompts. They indicate a trend, not the scores for t
 ## Where AI has not helped
 
 - **Choosing an action.** The rules and AI made the same choice in 34/34 cases. Three of the four demo orders in that run had only one valid option, so this measurement left little room for AI to make a difference.
-- **Detecting conflicting sources.** The 19 Dec run caught 1/3 errors. This dataset is too small and has not been tested again with the current prompt.
+- **Detecting conflicting sources.** One of the three kinds of contradiction still goes unnoticed in all five runs. See [the measurement](#when-two-sources-disagree--23-dec-2026).
 - **Tables with unfamiliar column names.** The current filter does not send unfamiliar column names to the model, so AI could not match any additional columns in the old test set (0/12 eligible tables). In the new set, [the rules correctly matched 36/36 columns](../../tests/backend/api/test_reviewed_headers.py).
 - **Generating suggestions as soon as a case opens.** In the 20 Dec run, the median time was 52.18 seconds with AI and 0.15 seconds with rules. AI saves time only when suggestions are prepared in advance.
 
