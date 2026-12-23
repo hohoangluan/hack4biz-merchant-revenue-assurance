@@ -249,3 +249,9 @@ Exact versions are in the [library inventory](docs/quality/sbom.json). Market so
 ![Finora architecture](docs/architecture/page-1.png)
 
 The browser calls the [Node web server](src/frontend/), which forwards `/api/*` requests to the [Python application](src/backend/). SQLite is embedded in the application. [Financial calculation engine](src/backend/financial_intelligence/) → [Investigation](src/backend/investigation/) → [accountant confirms the cause](src/backend/investigation/) → [Recovery Agent drafts a proposal](src/backend/recovery/) → [review and sign](src/backend/governance/) → [simulated handoff and tracking](src/backend/resolution/). [Policy Engine](src/backend/policy_engine/) and [Channel Review](src/backend/channel_review/) run in code without calling a model. For details, see the [system overview](docs/finora-system-overview.md) and the [diagram-to-source-code map](docs/architecture/implementation-map.md).
+
+## License
+
+Original project source code and project-authored documentation are licensed under the [Apache License 2.0](LICENSE) to the extent the respective copyright holders have granted those rights and unless separately specified. Copyright and attribution notices must be preserved as required by the license; see [NOTICE](NOTICE).
+
+The Hack4Biz case brief, organiser-provided datasets and reference tables, challenge materials, third-party resources, fonts, model outputs or assets governed by other terms, and trademarks are not relicensed by this grant. See [Third-party resources](#third-party-resources) for existing notices.
