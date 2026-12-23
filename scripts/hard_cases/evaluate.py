@@ -186,6 +186,7 @@ def main():
     parser.add_argument('--repeat', type=int, default=1)
     parser.add_argument('--workers', type=int, default=4)
     parser.add_argument('--taught', action='store_true', help='learning only: teach through the product, then read the later cases')
+    parser.add_argument('--untaught', action='store_true', help='learning only: every case without any lesson')
     parser.add_argument('--loose', action='store_true', help='with --taught: the accountant explains carelessly')
     parser.add_argument('--write', action='store_true', help='save results.json')
     parser.add_argument('--save', help='save under this name instead of the split')
@@ -215,6 +216,8 @@ def main():
                                outcome=grade(expected, found), must_stay_open=not expected))
         if args.live:
             arms = ('agent',) if args.split != 'learning' else ('agent', 'agent_memory') if row['split'] != 'first' else ('agent',)
+            if args.untaught:
+                arms = ('agent',)
             if args.taught:
                 arms = ('agent_taught',) if row['split'] != 'first' else ()
             jobs += [(row, arm, turn) for arm in arms for turn in range(args.repeat)]

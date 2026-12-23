@@ -12,7 +12,7 @@ from zipfile import ZipFile
 sys.stdout.reconfigure(encoding='utf-8')  # Vietnamese text also prints when Windows pipes the output
 DOCS = Path(__file__).resolve().parents[1] / 'docs'
 SUB = DOCS / 'submission'
-DECKS = tuple(SUB / 'deck-v2' / f'finora-deck-v2{suffix}.html' for suffix in ('',))
+DECKS = tuple(SUB / 'deck-v2' / f'finora-deck-v2{suffix}.html' for suffix in ('', '-vi'))
 brd = run_path(str(Path(__file__).with_name('sync_brd.py')))
 SURVEY = {'Khó đối chiếu doanh thu hai sàn': 'khó đối chiếu doanh thu Shopee, TikTok',
           'Thiếu chứng từ từ sàn': 'thiếu chứng từ từ sàn',
@@ -59,22 +59,31 @@ def check_deck(source, rates, npv):
     assert len(re.findall(r'<section\b', source)) == 10, 'Expected 10 slides'
     assert f"{int(rates['Khó đối chiếu doanh thu hai sàn'])}%" in text, 'Survey rate'
     text = text.replace('.', ',').replace('-', '−')  # English and Vietnamese swap the two separators
-    for figure in (*(value.replace('.', ',') for value in npv), *live_figures()):
+    for figure in (*(value.replace('.', ',') for value in npv), *live_figures()['<html lang="vi">' in source]):
         assert figure in text, figure
 
 
 def live_figures():
-    """What slides 6 and 7 may say, read from the saved runs: every incident right in every run, and the lesson reused."""
+    """What slides 6 and 7 may say, in English and in Vietnamese, read from the saved runs: every incident right in every run, and the lesson reused."""
     data = DOCS.parent / 'datasets'
     saved = json.loads((data / 'incident-cases/results.json').read_text(encoding='utf-8'))['incident']
     runs = [run for run in saved['runs'] if run['arm'] == 'agent']
     assert {(case['runs'], case['correct']) for case in saved['stable'].values()} == {(saved['repeat'],) * 2}, 'Unstable incident'
     right, wrong = (sum(run['outcome'] == name for run in runs) for name in ('correct', 'wrong'))
     learned = json.loads((data / 'hard-cases/results.json').read_text(encoding='utf-8'))
-    before = learned['learning_v12']['summary']['agent/repeat/solvable']
-    after = learned['learning_taught_v12']['summary']['agent_taught/repeat/solvable']
-    return (f'{right} of {len(runs)} live AI runs right, {wrong} wrong matches', f'{right} of {len(runs)} runs right',
-            f"{before.get('correct', 0)} to {after['correct']} of {sum(after.values())} later orders")
+    # Taught or not, every run of a later order must end the same way before the slide may quote it.
+    solved = {}
+    for name, arm in (('learning_untaught_v12_repeat', 'agent'), ('learning_taught_v12_repeat', 'agent_taught')):
+        later = {run['case'] for run in learned[name]['runs'] if run['arm'] == arm and run['split'] == 'repeat'}
+        counts = [learned[name]['stable'][f'{arm}/{case}'] for case in later]
+        assert all(row['correct'] in (0, row['runs']) for row in counts), f'Unstable lesson: {name}'
+        solved[arm] = sum(row['correct'] == row['runs'] for row in counts), len(counts)
+    records, repeat = len(saved['stable']), saved['repeat']
+    before, (after, later) = solved['agent'][0], solved['agent_taught']
+    return ((f'{records} records × {repeat} live AI runs: {right} of {len(runs)} right, {wrong} wrong matches',
+             f'{records} records × {repeat} runs: {right} of {len(runs)} right', f'{before} to {after} of {later} later orders'),
+            (f'{records} hồ sơ × {repeat} lượt AI thật: đúng {right}/{len(runs)}, ghép sai {wrong}',
+             f'{records} hồ sơ × {repeat} lượt: đúng {right}/{len(runs)}', f'đúng từ {before} lên {after}/{later}'))
 
 
 def decision(gate, reduction, reuse, accuracy_change, *, safe=True, adequate=True):
@@ -121,7 +130,7 @@ def check():
     for deck in DECKS:
         check_deck(deck.read_text(encoding='utf8'), rates, npv)
     print('BRD · Word khớp Markdown · thử nghiệm 19% / 60% / giữ nguyên → chưa đạt')
-    print('Slide · bản tiếng Anh, 10 trang, số liệu khớp BRD')
+    print('Slide · bản Anh và bản Việt, mỗi bản 10 trang, số liệu khớp BRD')
 
 
 if __name__ == '__main__':

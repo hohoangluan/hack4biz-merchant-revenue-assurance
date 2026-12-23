@@ -47,9 +47,9 @@ CASES = [(ORGANIC, "ORD-00047"), (DENIM, "ORD-00373"), (ORGANIC, "ORD-02186"), (
 SHORT, NETTED = ("MCH-410", "ORD-70001"), ("MCH-411", "ORD-70003")
 TWINS, KEPT = ("MCH-440", "ORD-70019"), ("MCH-441", "ORD-70022")
 # Written by the team, with answers in datasets/hard-cases/answers.csv.
-TAUGHT, LATER = ("MCH-802", "ORD-70085"), ("MCH-802", "ORD-70087")
+TAUGHT, LATER = ("MCH-805", "ORD-70109"), ("MCH-805", "ORD-70111")
 EXPECTED = {SHORT: set(), NETTED: {("BNK-700002", "PAY-700003"), ("BNK-700002", "RFD-700005")},
-            TWINS: set(), KEPT: {("BNK-700008", "PAY-700022")}, TAUGHT: set(), LATER: {("BNK-700051", "PAY-700087")}}
+            TWINS: set(), KEPT: {("BNK-700008", "PAY-700022")}, TAUGHT: set(), LATER: {("BNK-700063", "PAY-700111")}}
 VOICES = Path(tempfile.gettempdir()) / "finora-voices"  # Speech is kept between runs.
 LIMIT = 295  # BTC asks for three to five minutes.
 
@@ -106,7 +106,7 @@ def spoken(text: str) -> str:
         units = ["", " nghìn", " triệu", " tỷ"][: len(groups)][::-1]
         return " ".join(_triple(part, index > 0) + unit for index, (part, unit) in enumerate(zip(groups, units)) if part)
 
-    return re.sub(r"\d{1,3}(?:\.\d{3})+", amount, text).replace("J&T", "Giây en Ti").replace("ZaloPay", "Za lo Pay").replace(" CK", " xê ca")
+    return re.sub(r"\d{1,3}(?:\.\d{3})+", amount, text).replace("J&T", "Giây en Ti").replace("ZaloPay", "Za lo Pay").replace(" CK", " xê ca").replace("GB0", "gê bê không ").replace("không 1", "không một").replace("không 2", "không hai")
 
 
 def eleven_speech(words: str, key: str, target: Path) -> None:
@@ -523,21 +523,21 @@ def hard_cases(d: Director, desk: Desk, sources: list[str]) -> None:
            (0.3, lambda: d.mark(".ac-match")))
 
     d.stage(WEB_HARD)
-    d.scenario("Thói quen riêng của cửa hàng", "Khách ghi “chốt live”.<br>Máy không hiểu.", "Hai đơn cùng số tiền, chỉ ghi mã LV hoặc IB.",
+    d.scenario("Thói quen riêng của cửa hàng", "Khách ghi “hộp quà”.<br>Máy không hiểu.", "Hai đơn cùng 275.000 đ, chỉ ghi gói GB01 hoặc GB02.",
                "Lời chuyển khoản không có mã đơn nào.", "Học từ kế toán, một lần.")
-    d.shot("Kịch bản · Học từ Mai", "Khách ghi “tien chot live” · Đơn chỉ ghi mã LV, IB",
-           "Còn đây là thói quen riêng của một cửa hàng. Khách ghi chốt live, đơn chỉ ghi mã LV hoặc IB. Chỉ người trong shop mới hiểu.")
+    d.shot("Kịch bản · Học từ Mai", "Khách ghi “tien hop qua” · Đơn chỉ ghi gói GB01, GB02",
+           "Còn đây là thói quen riêng của một cửa hàng. Khách ghi hộp quà, còn đơn chỉ ghi mã gói. Chỉ người trong shop mới hiểu.")
     d.case(*TAUGHT)
     d.click(proof)
     d.page.wait_for_timeout(700)
     d.click('[data-cmd="teach"]:visible')
     form = d.app.locator("dialog.ac-dialog").last
-    form.locator('input[value="bank_statement:BNK-700050"]').check()
+    form.locator('input[value="bank_statement:BNK-700062"]').check()
     note = form.locator("[name=note]")
     d.shot(tag + "<br>Học nhanh", "Mai giải thích một lần, bằng lời của mình",
-           "Agent để ngỏ. Mai giải thích đúng một lần: chốt live là đơn mua lúc livestream, mã LV.",
+           "Agent để ngỏ. Mai giải thích đúng một lần: hộp quà là gói GB02, còn GB01 là túi vải.",
            (0.05, lambda: note.press_sequentially(
-               "chốt live là khách mua lúc mình livestream, đơn đó ghi chú mã LV, còn IB là nhắn tin đặt", delay=30)))
+               "khách ghi hộp quà tức là gói GB02, GB01 là túi vải thôi", delay=30)))
     keep = d.app.locator("dialog.ac-dialog").filter(has_text="Ghi nhớ này đúng chưa?")
     silent = form.get_by_text("AI chưa trả lời")
     for attempt in range(3):  # The wait is cut from the film. A silent model is asked again, as the accountant would.
@@ -560,8 +560,8 @@ def hard_cases(d: Director, desk: Desk, sources: list[str]) -> None:
     d.case(*LATER)
     d.click(proof)
     d.app.locator(".ac-match").first.wait_for()
-    d.shot(tag + "<br>Hợp từng cửa hàng", "ORD-70087 · Dùng điều Mai đã xác nhận · Vẫn chờ Mai duyệt",
-           "Ba tuần sau, khách lại ghi chốt live. Lần này Agent tự chỉ ra đúng đơn.",
+    d.shot(tag + "<br>Hợp từng cửa hàng", "ORD-70111 · Dùng điều Mai đã xác nhận · Vẫn chờ Mai duyệt",
+           "Ba tuần sau, khách lại ghi hộp quà. Lần này Agent tự chỉ ra đúng đơn.",
            (0.2, lambda: d.mark(".ac-match")))
     d.card("★ Đo với AI thật · Dữ liệu mô phỏng từ sáu sự cố đã công bố", f"Cùng số tiền, thêm một chứng từ.<br><em>{m['turns']} lượt chạy, kết quả như nhau.</em>",
            f"<div class='grid score'><article><b>{m['before']}/6</b><p>thiếu chứng từ: để ngỏ và hỏi đúng bên</p></article>"
@@ -576,19 +576,19 @@ def hard_cases(d: Director, desk: Desk, sources: list[str]) -> None:
 
 def cut(raw: Path, scenes: list[tuple], temp: Path) -> tuple[Path, float]:
     ff = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
-    marker = run(*ff, "-i", raw, "-vf", "fps=25,crop=8:8:1592:892,scale=1:1:flags=area,format=rgb24", "-f", "rawvideo",
+    level = run(*ff, "-i", raw, "-vf", "fps=25,crop=8:8:1592:892,scale=1:1:flags=area,format=rgb24", "-f", "rawvideo",
                  "-", capture_output=True).stdout[::3]
     cursor, clips = 0, []
     for index, (length, _, _, _, voice) in enumerate(scenes, 1):
         while True:
-            while cursor < len(marker) and marker[cursor] >= 231:
+            while cursor < len(level) and level[cursor] >= 231:
                 cursor += 1
             start = cursor
-            while cursor < len(marker) and marker[cursor] < 231:
+            while cursor < len(level) and level[cursor] < 231:
                 cursor += 1
-            if cursor >= len(marker):
+            if cursor >= len(level):
                 raise RuntimeError(f"Missing sync marker for scene {index}")
-            samples = sorted(marker[start:cursor])
+            samples = sorted(level[start:cursor])
             if len(samples) >= 25 and abs(samples[len(samples) // 2] - marker(index)) <= 4:
                 break
         clip = temp / f"clip-{index:02}.mp4"

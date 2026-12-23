@@ -24,7 +24,8 @@ from markdown_it import MarkdownIt
 ROOT = Path(__file__).resolve().parents[1]
 SUB = "docs/submission/"
 ENTRY = SUB + "index.html"
-OFFICE = ("finora-brd.docx", "financial-model.xlsx", "finora-project-overview.pptx")
+OFFICE = ("finora-brd.docx", "financial-model.xlsx", "finora-project-overview.pptx",
+          "finora-project-overview-vi.pptx")
 DECK = SUB + "deck-v2/finora-deck-v2"
 CORE = {"README.md", "docs/brd/brd.md", "docs/finora-system-overview.md", "docs/examples/showcase/README.md",
         *(SUB + f for f in ("README.md", "ui/README.md", "prompt-engineering.md",
@@ -83,7 +84,7 @@ def snapshot(commit):
 
 
 def validate(files):
-    required = CORE | {ENTRY, SUB + "diagrams/index.html", DECK + ".html",
+    required = CORE | {ENTRY, SUB + "diagrams/index.html", DECK + ".html", DECK + "-vi.html",
                        "scripts/run_services.py", "pyproject.toml", ".env.example"}
     require(not required.difference(files), f"Missing: {sorted(required.difference(files))}")
     for name, data in files.items():
@@ -234,7 +235,7 @@ def reader(files, sha, media):
                                 location, source)
     for original, dest, anchor in refs:
         # The deck opens a slide by its number: finora-deck-v2.html#7
-        slides = files[DECK + ".html"].count(b'<section class="slide') if dest == f"source/{DECK}.html" else 0
+        slides = files[DECK + ".html"].count(b'<section class="slide') if dest in (f"source/{DECK}.html", f"source/{DECK}-vi.html") else 0
         if anchor.isdigit() and 1 <= int(anchor) <= slides:
             continue
         if f'id="{anchor}"'.encode() not in extra.get(dest, files.get(dest.removeprefix("source/"), b"")):
