@@ -1,7 +1,24 @@
 # Finora · Hack4Biz submission package
 
 **Mây Trắng Qua Đồi · Round 2 · Topic 2**
-Open the [11-item submission package](index.html) in a browser. If using the ZIP package, extract all files, then open `index.html` in the root folder. No server is needed to read the submission package.
+Open the [11-item submission package](index.html) in a browser. If using the ZIP package, extract all files, then open `index.html` in `Supporting files`. No server is needed to read the submission package.
+
+## Files in the ZIP package
+
+The package is `Mây Trắng Qua Đồi_Round 2_Deliverables.zip`. It holds one file for each deliverable in section 6.1 of the Round 2 booklet. Each name starts with `Mây Trắng Qua Đồi_`.
+
+| No. | Deliverable | File |
+|---|---|---|
+| 01 | Project Overview | `Project Overview.pptx`, 10 slides. The same deck in Vietnamese: `Project Overview (Vietnamese).pptx`. Calculations: `Financial Model.xlsx` |
+| 02 | Business Requirements Document | `BRD.docx` |
+| 03 | Business Flow Diagram | `Business Flow.png`, As-Is and To-Be |
+| 04 | Use Cases & User Stories | In `BRD.docx`, Chapter 6 and Appendix F.6 |
+| 05 | Wireframe / UI Mockup | `UI Mockup.pdf`, screens of the running product |
+| 06 | Sequence Diagram | `Sequence Diagram.pdf`, and slide 8 of the Project Overview |
+| 07 | API Specification | `API Specification.pdf`, `API Specification.yaml` in OpenAPI 3.1 |
+| 08 | Prompt Engineering Document | `Prompt Engineering.pdf` |
+| 09 | Source Code & README | `Source Code & README.pdf` with the repository link and the submitted commit. A copy of the code is in `Supporting files/source` |
+| 10 | Video Demo | `Video Demo.mp4`, 4 minutes 47 seconds, with English subtitles in `Video Demo.srt` |
 
 ## Reading guide by judging criterion
 

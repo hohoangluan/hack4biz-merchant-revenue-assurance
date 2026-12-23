@@ -81,7 +81,7 @@ The combined dataset contains 2,456 orders and 44 stores in `var/merchant-scenar
 
 ## Sources and assumptions
 
-The rules in [sections 4–5 of the case brief](../../docs/competition/H4B%20S1_Round%202_Topic%202_Case.pdf) allow additional simulated scenarios if the sources and purpose are stated. The mechanisms described in the references below informed the choice of cases. The references were accessed on 14 Dec 2026.
+The rules in sections 4–5 of the case brief allow additional simulated scenarios if the sources and purpose are stated. The mechanisms described in the references below informed the choice of cases. The references were accessed on 14 Dec 2026.
 
 - [Square on split payments](https://developer.squareup.com/docs/commerce/scenarios/split-online-payment) informed P01–P03. [Stripe on duplicate events](https://docs.stripe.com/webhooks) informed P05 and R07.
 - [Stripe on the refund lifecycle](https://docs.stripe.com/refunds) informed R02–R12. [Stripe’s payout reconciliation report](https://docs.stripe.com/reports/payout-reconciliation) provided the basis for matching batch details against transfers. The team simulated the size of the mismatches, the number of transfers and the reversals in B01–B10.

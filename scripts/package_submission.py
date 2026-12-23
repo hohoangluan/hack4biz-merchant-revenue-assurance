@@ -1,11 +1,14 @@
 """Build a local, auditable judge bundle without staging, publishing or reading .env.
 
-Requires markdown-it-py (3 or 4). Video verification additionally needs ffprobe.
+The ZIP follows sections 6.1 and 9.2 of the Round 2 booklet: one file per deliverable at the root, named after the team,
+and everything else in "Supporting files".
+Requires markdown-it-py (3 or 4), pypdf and Playwright with Microsoft Edge. Video verification additionally needs ffprobe.
 Example: python -B scripts/package_submission.py --commit <sha> --video film.mp4 --subtitles film.srt
 """
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import html
 import json
@@ -24,6 +27,16 @@ from markdown_it import MarkdownIt
 ROOT = Path(__file__).resolve().parents[1]
 SUB = "docs/submission/"
 ENTRY = SUB + "index.html"
+TEAM = "Mây Trắng Qua Đồi"
+REPO = "https://github.com/hohoangluan/hack4biz-merchant-revenue-assurance"
+EXTRAS = "Supporting files"
+# Paths below are relative to EXTRAS, so "../" is the root of the ZIP.
+NAMED = {SUB + "finora-project-overview.pptx": f"../{TEAM}_Project Overview.pptx",
+         SUB + "finora-project-overview-vi.pptx": f"../{TEAM}_Project Overview (Vietnamese).pptx",
+         SUB + "finora-brd.docx": f"../{TEAM}_BRD.docx",
+         SUB + "openapi.yaml": f"../{TEAM}_API Specification.yaml",
+         SUB + "financial-model.xlsx": f"../{TEAM}_Financial Model.xlsx"}
+FILM, CUES = f"../{TEAM}_Video Demo.mp4", f"../{TEAM}_Video Demo.srt"
 OFFICE = ("finora-brd.docx", "financial-model.xlsx", "finora-project-overview.pptx",
           "finora-project-overview-vi.pptx")
 DECK = SUB + "deck-v2/finora-deck-v2"
@@ -32,7 +45,7 @@ CORE = {"README.md", "docs/brd/brd.md", "docs/finora-system-overview.md", "docs/
                            "api-spec.md", "evaluation.md", "video/script.md"))}
 # Do not include live video or build artefacts in the Git archive.
 BLOCK = re.compile(r"(?i)(?:^|/)(?:\.env(?!\.example$)[^/]*|\.git|\.venv|\.cache|var|__pycache__|"
-                   r"node_modules|\.claude|\.codex|H4B S1_Round 2_Topic 2_dataset)(?:/|$)|"
+                   r"node_modules|\.claude|\.codex|H4B S1_Round 2_Topic 2_dataset|docs/competition)(?:/|$)|"
                    r"\.(?:log|sqlite.*|db|pem|pfx|key|pyc|mp4|srt|webm|mov)$|"
                    r"^docs/submission/(?:deck-v2/shots[^/]*|video/frames)/")
 # Tracked on purpose, but left out here: the film is passed in with --video, raw measurements stay in the repository.
@@ -182,11 +195,13 @@ def reader(files, sha, media):
             target = (path.normpath(path.join(path.dirname(original), unquote(url.path)))
                       if url.path else original)
             if SKIP.match(target) and "/video/" in target:  # The film sits beside the index in the package.
-                return m["start"] + quote(path.relpath("video/" + path.basename(target), path.dirname(location))) + m["end"]
+                return m["start"] + quote(path.relpath(FILM if target.endswith("mp4") else CUES, path.dirname(location))) + m["end"]
             if target.startswith("../") or (target not in files and target not in directories):
                 errors.append(f"{original} -> {target}")
                 return m[0]
-            if target in markdown or target in (SUB + "diagrams/index.html", ENTRY):
+            if target in NAMED:
+                destination = NAMED[target]
+            elif target in markdown or target in (SUB + "diagrams/index.html", ENTRY):
                 destination = "index.html" if target == ENTRY else "reader/" + target + ".html"
             elif target.endswith((".py", ".js", ".mjs", ".mmd", ".md")):
                 source_pages.add(target)
@@ -216,11 +231,11 @@ def reader(files, sha, media):
     if media:
         index = index.replace("<!--VIDEO_BUTTON-->", '<a href="#video">Watch the demo film</a>')
         index = index.replace("<!--VIDEO_PLAYER-->", '<section id="video"><h2>The demo film, recorded on the submitted code</h2>'
-                              '<video controls playsinline preload="metadata" src="video/finora-demo.mp4">'
+                              '<video controls playsinline preload="metadata" src="' + quote(FILM) + '">'
                               'Open the MP4 file in a player on your computer.</video>'
-                              '<a href="video/finora-demo.srt">English subtitles · SRT</a></section>')
+                              '<a href="' + quote(CUES) + '">English subtitles · SRT</a></section>')
         index = re.sub("<!--VIDEO_LINK-->.*?<!--/VIDEO_LINK-->", '<a href="#video">Watch</a>'
-                       '<a href="video/finora-demo.mp4">MP4</a><a href="video/finora-demo.srt">SRT</a>', index)
+                       f'<a href="{quote(FILM)}">MP4</a><a href="{quote(CUES)}">SRT</a>', index)
     else:
         index = re.sub("<!--VIDEO_LINK-->.*?<!--/VIDEO_LINK-->", "This preview does not include the film.", index)
     extra["index.html"] = index.encode()
@@ -274,18 +289,92 @@ def inspect_media(video, subtitles, sha):
         require(last <= to_seconds(start) < to_seconds(end) <= seconds + 0.1, f"SRT timing near {start}")
         last = to_seconds(end)
     print(f"Video {seconds:.2f}s, {len(times)} cues")
-    return {"video/finora-demo.mp4": video.read_bytes(), "video/finora-demo.srt": sub}
+    return {FILM: video.read_bytes(), CUES: sub}
+
+
+PRINT = """@page{size:A4 landscape;margin:12mm}body{max-width:none;padding:0;font-size:10.5pt}h1{font-size:22pt}
+h2{font-size:15pt;margin-top:22px}h1,h2,h3,h4{break-after:avoid}table{font-size:9pt}td,th{min-width:0;padding:6px 8px}
+pre{white-space:pre-wrap}code,pre{font-size:8.5pt}img{display:block;margin:auto;max-height:165mm}.sheet{break-before:page}
+.box{background:#e7f1eb;padding:10px 18px}"""
+
+
+def documents(files, sha):
+    """The deliverables the booklet wants as PDF or PNG, printed from the same Markdown and diagrams as the repository."""
+    from playwright.sync_api import sync_playwright
+    from pypdf import PdfWriter
+
+    def data_uri(name):
+        kind = {"svg": "svg+xml", "png": "png"}[name.rsplit(".", 1)[1]]
+        return f"data:image/{kind};base64," + base64.b64encode(files[name]).decode()
+
+    def body(original):
+        def replace(m):
+            url = urlsplit(html.unescape(m["url"]))
+            if url.scheme or not url.path:
+                return m[0]
+            target = path.normpath(path.join(path.dirname(original), unquote(url.path)))
+            if m["start"].startswith("src"):
+                return m["start"] + data_uri(target) + m["end"]
+            kind = "blob" if target in files or SKIP.match(target) else "tree"
+            return m["start"] + f"{REPO}/{kind}/{sha}/{quote(target)}" + ("#" + url.fragment if url.fragment else "") + m["end"]
+        return REF.sub(replace, render_markdown(files[original].decode("utf-8-sig"))).replace("<details>", "<details open>")
+
+    def figure(name, title):
+        return f'<h2>{title}</h2><img src="{data_uri(SUB + "diagrams/" + name + ".svg")}">'
+
+    links = (f'<div class="box"><h2 style="border:0;margin:0;padding:0">Source code and demo video</h2><ul>'
+             f'<li>GitHub repository: <a href="{REPO}">{REPO}</a></li>'
+             f'<li>Submitted commit: <a href="{REPO}/tree/{sha}">{sha}</a></li>'
+             f'<li>Clone: <code>git clone {REPO}.git</code>, then <code>git checkout {sha}</code></li>'
+             f'<li>Demo video: <a href="{REPO}/blob/{sha}/{SUB}video/finora-demo.mp4">on GitHub</a>, also in this package as '
+             f'{html.escape(path.basename(FILM))}</li></ul></div>')
+    pages = {
+        "UI Mockup": body(SUB + "ui/README.md"),
+        "Prompt Engineering": body(SUB + "prompt-engineering.md"),
+        "API Specification": body(SUB + "api-spec.md"),
+        "Source Code & README": links + body("README.md"),
+        "Sequence Diagram": "<h1>Finora · Sequence diagrams</h1><p>Slide 8 of the Project Overview shows the whole case on one page. "
+                            "These three diagrams go down to the API calls.</p>" + '<div class="sheet"></div>'.join((
+                                figure("sequence-investigation", "1. Investigation"),
+                                figure("sequence-recovery", "2. Approval and handoff"),
+                                figure("sequence-owner", "3. Business owner and data rights")))}
+    out = {}
+    with sync_playwright() as p:
+        browser = p.chromium.launch(channel="msedge")
+        page = browser.new_page()
+        for name, content in pages.items():
+            page.set_content(f'<!doctype html><html lang="en"><meta charset="utf-8"><title>Finora | {html.escape(name)}</title>'
+                             f"<style>{STYLE}{PRINT}</style>{content}</html>")
+            page.evaluate("Promise.all([...document.images].map(i => i.decode()))")
+            pdf = PdfWriter(clone_from=BytesIO(page.pdf(prefer_css_page_size=True, print_background=True)))
+            pdf.add_metadata({"/Title": f"Finora | {name}", "/Author": "Finora"})
+            raw = BytesIO()
+            pdf.write(raw)
+            out[f"../{TEAM}_{name}.pdf"] = raw.getvalue()
+        page = browser.new_page(viewport={"width": 1900, "height": 1000}, device_scale_factor=1.5)
+        page.set_content(f"<style>{STYLE}body{{max-width:none;padding:30px}}img{{width:100%}}h2{{border:0;margin:20px 0}}</style>"
+                         + figure("business-flow-as-is", "As-Is · The accountant collects and matches by hand")
+                         + figure("business-flow-to-be", "To-Be · Rules calculate, AI investigates and drafts, people confirm and sign"))
+        page.evaluate("Promise.all([...document.images].map(i => i.decode()))")
+        out[f"../{TEAM}_Business Flow.png"] = page.screenshot(full_page=True)
+        browser.close()
+    for name, data in out.items():
+        require(not SECRET.search(data), f"Check sensitive material: {name}")
+    return out
 
 
 def write_bundle(sha, files, executable, media, output):
     validate(files)
     pages = reader(files, sha, bool(media))
-    payload = {"source/" + name: data for name, data in files.items()}
+    payload = {NAMED.get(name, "source/" + name): data for name, data in files.items()}
     payload.update(pages)
+    payload.update(documents(files, sha))
     payload.update(media)
     payload["COMMIT.txt"] = (sha + "\n").encode("ascii")
     payload["SHA256SUMS.txt"] = "".join(
         f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(payload.items())).encode()
+    payload = {path.normpath(f"{EXTRAS}/{name}"): data for name, data in payload.items()}
+    source = EXTRAS + "/source/"
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as private:
         draft = Path(private) / output.name
@@ -293,7 +382,7 @@ def write_bundle(sha, files, executable, media, output):
             for name, data in sorted(payload.items()):
                 info = ZipInfo(name)
                 info.compress_type = ZIP_STORED if name.endswith(".mp4") else ZIP_DEFLATED
-                info.external_attr = (0o100755 if name.removeprefix("source/") in executable else 0o100644) << 16
+                info.external_attr = (0o100755 if name.removeprefix(source) in executable else 0o100644) << 16
                 bundle.writestr(info, data)
         with ZipFile(draft) as bundle:
             require(bundle.testzip() is None and set(bundle.namelist()) == set(payload), "ZIP verification")
@@ -311,7 +400,7 @@ def main():
     args = parser.parse_args()
     sha, files, executable = snapshot(args.commit)
     media = inspect_media(args.video, args.subtitles, sha)
-    output = args.output or ROOT / "var/submission" / ("Finora-Hack4Biz.zip" if media else "Finora-Preview.zip")
+    output = args.output or ROOT / "var/submission" / (f"{TEAM}_Round 2_Deliverables.zip" if media else "Finora-Preview.zip")
     require(output.suffix.lower() == ".zip", "Output must be a ZIP")
     write_bundle(sha, files, executable, media, output)
 

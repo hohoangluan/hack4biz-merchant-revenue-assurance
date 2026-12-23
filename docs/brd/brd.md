@@ -4415,6 +4415,7 @@ The Investigation plan costs VND 99,000/month and covers up to 10 cases. The Inv
 | Annual metric | Basic | Investigation |
 |---|---|---|
 | Hours redeployed | 17.28 | 31.68 |
+| Shops needed to free one full-time equivalent (FTE), at 1,760 hours a year | 102 | 56 |
 | Value before fees, VND | 1,728,000 | 3,168,000 |
 | Fees, VND | 0 | 1,188,000 |
 | Value after fees, VND | 1,728,000 | 1,980,000 |

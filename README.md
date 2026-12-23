@@ -25,7 +25,7 @@ The product is built for Vietnamese accountants, so its screens, the voice in th
 | 6 | [Slide 8](docs/submission/deck-v2/finora-deck-v2.html#8) · [Investigation](docs/submission/diagrams/sequence-investigation.svg) · [Approval and handoff](docs/submission/diagrams/sequence-recovery.svg) · [Business owner](docs/submission/diagrams/sequence-owner.svg) |
 | 7 | [API specification](docs/submission/api-spec.md) · [OpenAPI 3.1](docs/submission/openapi.yaml) · 95 HTTP operations with demo mode enabled, including 4 session operations |
 | 8 | [Prompt Engineering](docs/submission/prompt-engineering.md) · [AI evaluation](docs/submission/evaluation.md) |
-| 9 | [Source code](src/) · [Architecture, 6 pages](docs/architecture/finora-system-architecture.pdf) · [Information security](docs/quality/security.md). The submitted commit is listed on the form, in `COMMIT.txt` and on the first page of the ZIP package. The opening frame of the video shows the `src/` tree hash as `6209154088`. Verify it with `git rev-parse <commit>:src` |
+| 9 | [Source code](src/) · [Architecture, 6 pages](docs/architecture/finora-system-architecture.pdf) · [Information security](docs/quality/security.md). The submitted commit is listed on the form and on the first page of `Mây Trắng Qua Đồi_Source Code & README.pdf` in the ZIP package. The opening frame of the video shows the `src/` tree hash as `47a4787aff`. Verify it with `git rev-parse <commit>:src` |
 | 10 | This README · [Testing](#testing) |
 | 11 | [Demo video](docs/submission/video/finora-demo.mp4) · [English subtitles](docs/submission/video/finora-demo.srt) · [Scene-by-scene narration](docs/submission/video/script.md) |
 
@@ -217,6 +217,22 @@ The `build` command creates the team's 52 simulated scenarios, separate from the
 - Demo login is no substitute for SSO. Embedded SQLite is suitable for a single machine. [Tests on one laptop](docs/quality/capacity.md) showed that the system processed 12,000 orders from 200 stores in 51.5 seconds and handled 50 concurrent users without errors. It has not yet been tested under real-world load.
 - Across four demo cases, the AI took a median of 14 seconds to investigate and 16 seconds to draft a proposal. Rule-based results appear first while users wait.
 - OCR for scanned pages requires an additional installation using `python scripts/setup_policy_ocr.py --install --download`. [Download a sample contract and view citations](docs/examples/policy/README.md) · [Sample files for data import](docs/examples/merchant-import/README.md).
+
+## Third-party resources
+
+| Resource | Used for | Licence |
+|---|---|---|
+| openpyxl, et-xmlfile | Reading Excel files | MIT |
+| pypdf | Reading PDF files | BSD-3-Clause |
+| defusedxml | Safe XML parsing | PSF |
+| tzdata | Time zones on Windows | Apache-2.0 |
+| cryptography (optional) | Encrypting backups | Apache-2.0 or BSD-3-Clause |
+| pypdfium2, Pillow, tesserocr, opencv-python-headless, onnxruntime, numpy, pywin32 (optional) | Reading scanned contracts | BSD-3-Clause and Apache-2.0, MIT-CMU, MIT, Apache-2.0, MIT, BSD, PSF |
+| Be Vietnam Pro, Plus Jakarta Sans | Fonts | [SIL OFL 1.1](src/frontend/public/assets/font/OFL.txt), [SIL OFL 1.1](src/frontend/public/assets/font/PlusJakartaSans-OFL.txt) |
+| `cx/gpt-6.1-terra`, `gemini-decision-2` | The two Agents and the independent check, called through APIs | Provider terms, [data terms](docs/legal/ai-data-terms.md) |
+| ElevenLabs | Synthetic voice in the demo video | Provider terms |
+
+Exact versions are in the [library inventory](docs/quality/sbom.json). Market sources are cited in the [BRD](docs/brd/brd.md) and the [source register](docs/brd/research/source-register.md). The team used AI tools to help write code and documents. The case brief and dataset belong to the organisers and are not republished as separate files here. Each package under `datasets/` uses the organisers' file layout, three of their reference tables and their summary of VPBank services so that it can run.
 
 ## Security, capacity and costs
 

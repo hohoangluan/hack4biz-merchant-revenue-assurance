@@ -4,7 +4,7 @@
 
 **How to read this document.** §1–6 contain `[NGHIÊN CỨU]` (research) from public sources. Each source title links to the original document. The date shown is the publication or update date, or the access date if neither is given. `not found` means the **exact measure and scope** could not be verified in the sources checked. It does not mean the value is zero. **High** confidence: official statistics, official documents or terms published by the party applying them. **Medium**: commercial estimates or surveys with a narrow sample. **Low**: self-reported accounts without independent measurement. Confidence applies to the specific claim and does not extend to VPBank merchants.
 
-**Limits of the evidence.** The [case brief, §4, §6.3, §8](../../competition/H4B%20S1_Round%202_Topic%202_Case.md) is tagged `[BTC]` (the organisers). Hypotheses and roles come from the [BRD](../brd.md). Summaries of internal interviews without interview records do not count as market research. Do not use `[DATA]` observations to estimate market share, mismatch probability, contract prices or amounts recovered. The proposals in §7–8 are not measured results.
+**Limits of the evidence.** The case brief, §4, §6.3, §8, is tagged `[BTC]` (the organisers). Hypotheses and roles come from the [BRD](../brd.md). Summaries of internal interviews without interview records do not count as market research. Do not use `[DATA]` observations to estimate market share, mismatch probability, contract prices or amounts recovered. The proposals in §7–8 are not measured results.
 
 ## Evidence summary
 
