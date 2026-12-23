@@ -2,7 +2,7 @@
 
 20 Dec 2026 · Six simulated cases · Four agents acting as accountants · 24 processing runs
 
-The investigation prompt used in the study predates v7, the version currently in use. Results for the current version are in the [evaluation report](../submission/evaluation.md).
+The study used an investigation prompt older than v7. The current version is v12. Results for the current version are in the [evaluation report](../submission/evaluation.md).
 
 **With suggestions already available, handling time across six cases fell by 12.07 seconds compared with reviewing supporting documents alone, a reduction of 28.3%.** Both methods produced 6/6 correct answers. If readers have to wait for Finora to generate suggestions on demand, system processing time exceeds the handling time saved. These measurements are for simulated agents. No measurements are available yet for practising accountants.
 

@@ -1,6 +1,6 @@
 # Finora · Six real incidents reconstructed before and after the evidence became available
 
-Slide 6 describes six publicly reported incidents and the data that resolves each one. This dataset tests exactly that. Each incident is reconstructed as **two cases with the same amount**:
+This dataset rebuilds six publicly reported incidents and the data that resolves each one. Slide 7 quotes its results. Each incident is reconstructed as **two cases with the same amount**:
 
 - **Version a:** the retailer does not yet have the decisive evidence. Finora must leave the case open and ask the party that holds the evidence.
 - **Version b:** only that evidence is added. Finora must reach the right conclusion.

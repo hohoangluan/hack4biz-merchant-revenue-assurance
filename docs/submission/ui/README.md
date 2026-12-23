@@ -8,7 +8,7 @@ Screenshots taken on 22 Dec 2026. The screens are in Vietnamese, the language of
 |---|---|
 | Denim Dust Studio (MCH-011) | ORD-00373 charged twice: [M03](m03-thu-trung.png) → [M05](m05-hai-chu-ky.png) → [M06, after adding receipts](m06-theo-doi.png) |
 | Denim Dust Studio (MCH-011) | Penalty on ORD-00655: [M02](m02-doi-chieu.png) → [M04](m04-can-cu-phat.png) |
-| Organic Góc Bếp (MCH-018) | [M01](m01-hang-doi.png) → [M07, overdue so an enquiry is needed](m07-cod-qua-han.png) or [M08, not yet due so wait](m08-dang-ve.png) |
+| Organic Góc Bếp (MCH-018) | [M01](m01-hang-doi.png) → [M07, overdue so an enquiry is needed](m07-cod-qua-han.png) or [M08, not overdue so wait](m08-dang-ve.png) |
 
 ## Accountant
 
@@ -50,9 +50,9 @@ J&T collected VND 436,000. After a fee of VND 17,540, VND 418,460 remains to be 
 
 ![Overdue COD payment for ORD-00047](m07-cod-qua-han.png)
 
-### M08 · Payment not yet due
+### M08 · Payment in transit, not overdue
 
-Here too, the money has not arrived, but the VND 120,990 for ORD-02186 is not yet due. Finora schedules another check for 4 Dec 2026 and does not recommend making a claim.
+Here too, the money has not arrived, but the VND 120,990 for ORD-02186 is due today, 2 Dec 2026, and not overdue because the grace period runs to 3 Dec. Finora schedules another check for 4 Dec 2026 and does not recommend making a claim.
 
 ![Payment in transit for ORD-02186](m08-dang-ve.png)
 
@@ -90,7 +90,7 @@ Payments received, payments in transit, shortfalls and refunds due to customers 
 
 ### M05 · Second signature
 
-Nguyễn Thu Mai has signed at step 1. Although the amount is only VND 931,000, this proposal changes the books, so Lê Hà must sign at step 2. Hà can request a review or approve the proposal and perform a simulated handoff. Finora does not transfer money. The signing process appears in the [video](../video/finora-demo.mp4) from 01:31 to 01:40.
+Nguyễn Thu Mai has signed at step 1. Although the amount is only VND 931,000, this proposal changes the books, so Lê Hà must sign at step 2. Hà can request a review or approve the proposal and perform a simulated handoff. Finora does not transfer money. The signing process appears in the [video](../video/finora-demo.mp4) from 01:11 to 01:28.
 
 ![Business owner’s approval inbox](m05-hai-chu-ky.png)
 
