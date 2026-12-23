@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from backend.common.canonical import to_plain
 from backend.policy_catalog.actions import ActionSpec, actions_for, get_action
+from backend.policy_catalog.evidence import on_file  # noqa: F401
 # Recovery reads these through the engine, never from the catalogue.
 from backend.policy_catalog.case_priority import deadline_at_risk, policy_day, priority_rank, response_deadline  # noqa: F401
 from backend.policy_catalog.parameters import get_parameter

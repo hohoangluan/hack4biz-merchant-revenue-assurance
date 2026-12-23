@@ -1,0 +1,3 @@
+﻿settlement_id,merchant_id,provider_code,settlement_date,status,gross_credit_vnd,gross_debit_vnd,net_vnd,bank_reference,bank_account_no,paid_out_at
+STL-70065,MCH-632,SHOPEE,2026-10-03,paid,150000,13500,136500,E2ESTL-70065,TEST632,2026-10-03T17:30:00+07:00
+STL-70071,MCH-635,TIKTOK,2026-10-05,paid,120000,13200,106800,E2ESTL-70071,TEST635,2026-10-05T17:30:00+07:00

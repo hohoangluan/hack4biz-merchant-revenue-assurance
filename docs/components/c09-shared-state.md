@@ -1,85 +1,85 @@
 # C09 · Shared State
 
-## 1. Mục đích
+## 1. Purpose
 
-Trả lời câu hỏi: "Con số và chữ ký này lấy từ bản nào, ai ghi, ghi lúc nào?". C09 lưu mọi kết quả theo phiên bản trong SQLite nhúng ngay trong tiến trình backend. Không có máy chủ cơ sở dữ liệu riêng.
+Answers the question: "Which version did this figure and signature come from, who recorded them, and when?" C09 stores every result by version in SQLite embedded directly in the backend process. There is no separate database server.
 
-Mã nguồn: [`src/database/store.py`](../../src/database/store.py) và [`shared_state/zones.py`](../../src/backend/shared_state/zones.py). Tệp dữ liệu mặc định là `var/finora.sqlite`.
+Source code: [`src/database/store.py`](../../src/database/store.py) and [`shared_state/zones.py`](../../src/backend/shared_state/zones.py). The default data file is `var/finora.sqlite`.
 
-## 2. Quyết định gì, không quyết định gì
+## 2. What it decides and what it does not
 
-| Quyết định | Không quyết định |
+| Decides | Does not decide |
 |---|---|
-| Ai được ghi vùng nào | Nội dung nghiệp vụ của bản ghi |
-| Bản nào đang dùng, bản nào đã cũ | Ai có quyền làm việc gì (C11) |
-| Ghi trọn hay không ghi gì | Khi nào tính lại (C10) |
+| Who can write to each zone | The business content of records |
+| Which version is current and which versions are outdated | Who is authorised to do what (C11) |
+| Whether to write everything or nothing | When to recalculate (C10) |
 
-## 3. Đầu vào, đầu ra và quyền ghi
+## 3. Inputs, outputs and write permissions
 
-### 3.1 Giao diện
+### 3.1 Interface
 
 - `ZoneStore`: `put`, `get`, `get_entry`, `list`, `history`, `emit`, `outbox`, `audit`, `audit_trail`, `transaction`, `require_active_release`.
-- `Store` trong `store.py` có thêm `publish`, `store_access`, tài khoản và liên hệ cửa hàng.
-- `InMemoryZoneStore` thay thế trong kiểm thử.
+- `Store` in `store.py` adds `publish`, `store_access`, accounts and store contacts.
+- `InMemoryZoneStore` is used instead in tests.
 
-### 3.2 Bảng chính
+### 3.2 Main tables
 
 `source_snapshots`, `intake_receipts`, `evidence_refs`, `financial_releases`, `active_release`, `ui_views`, `artifacts`, `active_pointers`, `outbox`, `audit_log`, `accounts`, `account_merchants`, `store_access_versions`, `merchant_contacts`.
 
-### 3.3 Ownership: mỗi vùng một nơi ghi
+### 3.3 Ownership: one writer per zone
 
-| Vùng | Nội dung | Package | Component ghi |
+| Zone | Content | Package | Writing component |
 |---|---|---|---|
-| Z1 | Snapshot nguồn, biên nhận nhập | `data_integration` | C01 |
-| Z2 | Bản chính sách ghim theo bản chốt | `policy_catalog` | C12 |
-| Z3 | Bản chốt tài chính | `financial_intelligence` | C02 |
-| Z4a | Báo cáo điều tra | `investigation` | C03 |
-| Z4b | Đánh giá của kế toán | `investigation` | C04 |
-| Z5 | Đề xuất xử lý | `recovery` | C05 |
-| Z6 | Trạng thái hồ sơ, biên nhận bàn giao, phân công | `resolution` | C06 |
-| Z7a | Khuyến nghị kênh, câu trả lời của chủ | `channel_review` | C07 |
-| Z7b | Kết quả đo sau thay đổi | `channel_review` | C07 |
-| Z7c | Lựa chọn của chủ, lần thử, việc được giao | `orchestrator` | C10 |
-| Z8 | Mục tiêu và giới hạn do chủ nhập | `orchestrator` | C13 |
-| Z9 | Chữ ký, sự đồng ý, phụ lục và nguồn chính sách | `governance` | C11 |
-| Z10 | Biên nhận sự kiện, dấu mốc xử lý | `orchestrator` | C10 |
-| Z11 | Kinh nghiệm, hồ sơ doanh nghiệp, tùy chọn hiển thị | `knowledge` | C14 |
+| Z1 | Source snapshots, import receipts | `data_integration` | C01 |
+| Z2 | Policy versions pinned to the close version | `policy_catalog` | C12 |
+| Z3 | Financial close version | `financial_intelligence` | C02 |
+| Z4a | Investigation reports | `investigation` | C03 |
+| Z4b | Accountant assessments | `investigation` | C04 |
+| Z5 | Proposed actions | `recovery` | C05 |
+| Z6 | Case status, handoff receipts, assignments | `resolution` | C06 |
+| Z7a | Channel recommendations, business owner responses | `channel_review` | C07 |
+| Z7b | Measurement results after changes | `channel_review` | C07 |
+| Z7c | Business owner choices, trials, assigned tasks | `orchestrator` | C10 |
+| Z8 | Goals and limits entered by the business owner | `orchestrator` | C13 |
+| Z9 | Signatures, consent, appendices and policy sources | `governance` | C11 |
+| Z10 | Event receipts, processing milestones | `orchestrator` | C10 |
+| Z11 | Lessons learned, business profiles, display preferences | `knowledge` | C14 |
 
-Z8 thuộc C13 về nội dung, C10 ghi thay. Vùng nội bộ `AI` là bộ nhớ đệm của `agents`, không phải dữ liệu nghiệp vụ. Bảng này được [`test_boundaries.py`](../../tests/backend/architecture/test_boundaries.py) đối chiếu với code.
+C13 owns the content of Z8, and C10 writes it on its behalf. The internal `AI` zone is a cache for `agents`, not business data. [`test_boundaries.py`](../../tests/backend/architecture/test_boundaries.py) checks this table against the code.
 
-### 3.4 Quy tắc lưu
+### 3.4 Storage rules
 
-Yêu cầu [BR-08](../brd/brd.md#br-08), [US-H5](../brd/brd.md#us-h5), quy tắc R09.
+Requirements [BR-08](../brd/brd.md#br-08), [US-H5](../brd/brd.md#us-h5) and rule R09.
 
-1. **Một nơi ghi cho mỗi vùng.** `validate_artifact_write` từ chối package khác.
-2. **Tách theo cửa hàng.** Mọi lệnh đọc và ghi đều có `merchant_id`. Nội dung chứa mã cửa hàng khác bị từ chối (AC-H5.1).
-3. **Không ghi đè.** Mỗi lần ghi thêm một phiên bản. Con trỏ chỉ tới bản đang dùng.
-4. **Kiểm phiên bản khi ghi.** Người gọi gửi `expected_version`. Bản đã đổi thì nhận `VersionConflict`.
-5. **Gắn với bản chốt.** Z4a, Z5, Z7a, Z7b tự gắn bản chốt đang dùng. Bản chốt đã đổi thì không ghi được kết quả cũ.
-6. **Ghi trọn gói.** Snapshot, bản chốt, dữ liệu màn hình, biên nhận, nhật ký và sự kiện vào cùng một giao dịch. Chữ ký và trạng thái hồ sơ cũng vậy.
-7. **Khóa theo cửa hàng.** `merchant_lock` được lấy trước giao dịch để hai người không ghi xen nhau.
-8. **Nhật ký chỉ thêm.** Có người, hành động, đối tượng và thời điểm. Thông tin cá nhân đã được che.
+1. **One writer per zone.** `validate_artifact_write` rejects writes from other packages.
+2. **Separate data by store.** Every read and write includes `merchant_id`. Content containing another store's ID is rejected (AC-H5.1).
+3. **No overwrites.** Each write adds a version. A pointer identifies the current version.
+4. **Check the version on write.** The caller sends `expected_version`. If the version has changed, the caller receives `VersionConflict`.
+5. **Link to the close version.** Z4a, Z5, Z7a and Z7b automatically link to the current close version. If the close version has changed, old results cannot be written.
+6. **Write atomically.** The snapshot, close version, screen data, receipts, logs and events are written in the same transaction. The same applies to signatures and case status.
+7. **Lock by store.** The `merchant_lock` is acquired before the transaction so that two users' writes cannot interleave.
+8. **Append-only log.** It records who acted, what they did, what they acted on and when. Personal information is masked.
 
-## 4. Lỗi và dự phòng
+## 4. Errors and fallback
 
-- `VersionConflict` trả HTTP 409 `stale_version`. Người dùng tải lại, không mất bản đã lưu.
-- `DatabaseUnavailable` trả HTTP 503. Không dùng dữ liệu tạm để thay.
-- Lỗi giữa giao dịch: hoàn tác toàn bộ, kể cả giao dịch lồng nhau.
-- SQLite chạy chế độ WAL và một kết nối ghi. Tiến trình khởi động lại đọc tiếp từ tệp.
+- `VersionConflict` returns HTTP 409 `stale_version`. The user reloads without losing the saved version.
+- `DatabaseUnavailable` returns HTTP 503. Temporary data is not used as a substitute.
+- An error during a transaction rolls back everything, including nested transactions.
+- SQLite runs in WAL mode with one write connection. When the process restarts, it resumes reading from the file.
 
-## 5. Kiểm thử
+## 5. Testing
 
 - [`tests/database/`](../../tests/database/): `test_store.py`, `test_artifacts.py`, `test_membership_transactions.py`.
-- [`test_zones.py`](../../tests/backend/shared_state/test_zones.py): quyền ghi, phiên bản, giao dịch lồng nhau.
-- [`test_store_access.py`](../../tests/backend/api/test_store_access.py): cấp và rút quyền kế toán theo cửa hàng.
+- [`test_zones.py`](../../tests/backend/shared_state/test_zones.py): write permissions, versioning and nested transactions.
+- [`test_store_access.py`](../../tests/backend/api/test_store_access.py): granting and revoking accountant access by store.
 
-## 6. Giới hạn
+## 6. Limitations
 
-- Thiết kế cho một tiến trình backend. Chạy nhiều máy cần cơ sở dữ liệu khác và khóa phân tán.
-- Tệp SQLite chưa được mã hóa. Tách cửa hàng thực hiện ở tầng ứng dụng, chưa ở tầng cơ sở dữ liệu.
-- Chưa có chính sách tự xóa bản cũ. Sao lưu mã hóa chạy bằng tay qua [`backup_store.py`](../../scripts/backup_store.py), chưa có lịch tự động.
+- Designed for one backend process. Running on multiple machines requires a different database and distributed locking.
+- The SQLite file is not yet encrypted. Store isolation is enforced at the application layer, not yet at the database layer.
+- There is no policy yet for automatically deleting old versions. Encrypted backups are run manually using [`backup_store.py`](../../scripts/backup_store.py). There is no automatic schedule yet.
 
-## 7. Lịch sử thay đổi
+## 7. Revision History
 
-- 22/12/2026: viết lại theo SQLite nhúng, cập nhật bảng quyền ghi.
-- 22/12/2026: thêm bảng `audit_chain`. Mỗi dòng nhật ký được niêm bằng SHA-256 trong cùng giao dịch, cơ sở dữ liệu từ chối sửa và xóa, `verify_audit()` kiểm cả chuỗi. Kho cũ được niêm một lần khi mở. Hợp đồng `append_audit` và `list_audit` không đổi nên nơi gọi không phải sửa.
+- 22 Dec 2026: rewritten to reflect the use of embedded SQLite. Updated the write permissions table.
+- 22 Dec 2026: added the `audit_chain` table. Each audit log entry is sealed with SHA-256 in the same transaction. The database rejects updates and deletions, and `verify_audit()` checks the entire chain. An existing store is sealed once when opened. The `append_audit` and `list_audit` contracts are unchanged, so callers do not need to change.

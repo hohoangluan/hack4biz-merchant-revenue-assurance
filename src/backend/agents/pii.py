@@ -29,13 +29,18 @@ _SURNAMES = ('nguyễn', 'nguyen', 'trần', 'tran', 'lê', 'phạm', 'pham', 'h
 # The range À-Ỹ also holds lower-case letters, which made "ghi chú đơn" read as a person called Đơn.
 _UPPER = 'A-Z' + ''.join(filter(str.isupper, map(chr, range(0xC0, 0x1EFA))))
 _TITLE = rf'[{_UPPER}][a-zà-ỹđ]+'
+_PART = (r'(?-i:[Pp]han\s+(?:con\s+(?:lai|thieu|no)|mem|chenh|lech|phi|cuoi|thieu|du|sau|truoc|dau|coc'
+         r'|tien\s+(?:hang|con|don|coc|thieu|no|ship|du))\b)')
 _PERSONAL = [
     re.compile(r'\b(?:lives? at|living at|sống tại|ở tại|địa chỉ|address)\b', re.I),
     re.compile(r'\b\d+[\w/-]*\s+(?:\w+\s+){0,4}?(?:street|st|road|rd|lane|drive|grove|court|avenue|ave|boulevard)\b',
                re.I),
     re.compile(r'\b(?:đường|phố|ngõ|ngách|hẻm|phường|quận|huyện|xã|thôn|ấp)\s+(?:số\s+)?[\wÀ-ỹ]', re.I),
-    re.compile(rf'\b(?:anh|chị|chi|em|cô|chú|bác|ông|bà|mr|mrs|ms|miss)\.?\s+{_TITLE}'),
-    re.compile(rf'\b(?:{"|".join(_SURNAMES)})\s+{_TITLE}', re.I),
+    re.compile(rf'\b(?:anh|chị|chi|em|cô|(?<![Gg]hi )chú|bác|ông|bà|mr|mrs|ms|miss)\.?\s+{_TITLE}'),
+    # "ghi chú Lan" may name a person; "ghi chú Combo B" names a code.
+    re.compile(rf'\b[Gg]hi chú\s+{_TITLE}\b(?!\s+(?:[A-Z]\b|[A-Z]*\d))'),
+    # Typed without accents, "phan" is also "phần": "tra truoc 1 phan tien hang" names nobody.
+    re.compile(rf'\b(?!{_PART})(?:{"|".join(_SURNAMES)})\s+{_TITLE}', re.I),
 ]
 
 

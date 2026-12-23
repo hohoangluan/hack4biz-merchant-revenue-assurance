@@ -1,4 +1,5 @@
-"""Learn from a case an accountant solved: rewrite the reason as a reusable lesson, then test it before keeping it.
+"""Learn from a case an accountant solved: rewrite the reason as a reusable lesson, then make the investigator
+solve that case again with it before keeping it.
 
 The lesson is context for later investigations. It never books money or changes a released finding.
 """
@@ -28,10 +29,10 @@ from .tools import snapshot_pii
 MIN_NOTE, MAX_NOTE, MAX_STATEMENT = 12, 1000, 600
 SCOPES = ('channel', 'shop')
 _SCHEMA = {'type': 'object', 'additionalProperties': False,
-           'required': ['usable', 'statement', 'ask', 'same_as', 'conflicts_with'],
+           'required': ['usable', 'statement', 'ask', 'same_as', 'conflicts_with', 'missed'],
            'properties': {'usable': {'type': 'boolean'}, 'statement': {'type': 'string', 'maxLength': MAX_STATEMENT},
                           'ask': {'type': 'string', 'maxLength': 300},
-                          'same_as': {'type': ['string', 'null']}, 'conflicts_with': {'type': ['string', 'null']}}}
+                          'missed': {'type': 'string', 'maxLength': 300}, 'same_as': {'type': ['string', 'null']}, 'conflicts_with': {'type': ['string', 'null']}}}
 # A code, a long number or a person's label ties the text to one case, so it cannot be a lesson.
 _ONE_CASE = re.compile(r'\b[A-Z]{2,}[-_]?\d{3,}\b|\d{4,}|\d{1,3}(?:[.,]\d{3})+|\bNgười [A-Z]{1,2}\b')
 ASK = 'Dấu hiệu nào trong nội dung chuyển khoản hoặc ghi chú đơn giúp bạn nhận ra? Không ghi mã đơn, số tiền hay tên khách.'
@@ -41,6 +42,8 @@ _REASON = {
     'amounts_differ': 'Tổng tiền báo có chưa bằng tổng tiền các đơn đã chọn.',
     'credit_not_free': 'Có khoản báo có đã được phân bổ cho đơn khác.',
     'payment_not_open': 'Có đơn đã ghi nhận đủ tiền.',
+    'paid_before_order': 'Khoản này về trước khi có đơn đã chọn.',
+    'does_not_reconcile': 'Đối soát lại với cách ghép này thì đơn vẫn chưa khép.',
 }
 
 
@@ -51,7 +54,7 @@ def options(scope: CaseScope) -> dict:
     own = {order.order_id for order in scope.orders}
     credits = [dict(ref=row.ref.short(), amount_vnd=row.get('amount_vnd'), date=row.get('booking_date').isoformat(),
                     text=row.get('description') or '') for row in rows
-               if row.collection == 'bank_statement' and scope.is_free_credit(row.key)]
+               if row.collection == 'bank_statement' and scope.is_free_credit(row.key) and scope.partner_of(row) is None]
     payments = [dict(ref=row.ref.short(), order_id=row.get('order_id'), amount_vnd=row.get('amount_vnd'),
                      own=row.get('order_id') in own) for row in rows
                 if row.collection == 'payments' and scope.is_open_transfer(row.key)]
@@ -88,28 +91,38 @@ def _answer(scope: CaseScope, links: list[dict], note: str) -> list[dict]:
     return accepted
 
 
-def _rewrite(scope, ctx, note, answer, cause, lessons, llm, mode) -> dict | None:
+def _rewrite(scope, ctx, note, answer, cause, lessons, earlier, llm, mode) -> dict | None:
     refs = {value for item in answer for link in item['links'] for value in link.values()}
     rows = case_file(scope, scope.people)
-    result = run_agent(load_prompt('lesson', 1), merchant_id=scope.case.merchant_id, context=dict(
+    result = run_agent(load_prompt('lesson', 3), merchant_id=scope.case.merchant_id, context=dict(
         merchant_id=scope.case.merchant_id, typed=scope.people.text(note),
         answer=[link for item in answer for link in item['links']], **({'cause': cause} if cause else {}),
+        **({'earlier': earlier} if earlier else {}),
         case_file={ref: row for ref, row in rows.items() if ref in refs or ref.startswith('sales_orders:')},
         lessons=lessons), schema=_SCHEMA, fallback=lambda reason: {},
         llm=llm, mode=mode, known_pii=snapshot_pii(scope, ctx.snapshot), timeout=40)
     return result.payload if result.source == 'ai' else None
 
 
-def _replay(ctx, release, case_key, subject, statement, answer, llm, as_of, mode) -> str:
-    """Give the investigator this case again with only this lesson. A separate store keeps the trial out of the shop."""
+def _reader(subject, statement, llm, as_of, mode):
+    """An investigator that knows only this lesson. A separate store keeps the trial out of the shop."""
     from backend.knowledge import api as knowledge
-    trial, mid = InMemoryZoneStore(), ctx.merchant_id
-    item = knowledge.submit_candidate(trial, mid, dict(subject=subject, statement=statement,
-                                                       source_refs=['trial:lesson@1']), 'trial')
-    knowledge.confirm(trial, Principal('trial', 'trial', {mid: 'accountant'}, explicit=True), item.item_id, item.version,
-                      merchant_id=mid)
+
+    def read(ctx, release, case_key):
+        trial, mid = InMemoryZoneStore(), ctx.merchant_id
+        item = knowledge.submit_candidate(trial, mid, dict(subject=subject, statement=statement,
+                                                           source_refs=['trial:lesson@1']), 'trial')
+        knowledge.confirm(trial, Principal('trial', 'trial', {mid: 'accountant'}, explicit=True), item.item_id,
+                          item.version, merchant_id=mid)
+        return run_investigation(trial, ctx, release, case_key, llm, as_of, mode=mode, force=True)
+
+    return read
+
+
+def _replay(read, ctx, release, case_key, answer) -> str:
+    """Give the investigator the solved case again with only this lesson."""
     for _ in range(2):  # An unanswered check says nothing about the lesson, so ask once more.
-        report = run_investigation(trial, ctx, release, case_key, llm, as_of, mode=mode, force=True)
+        report = read(ctx, release, case_key)
         if report.source == 'ai':
             break
     else:
@@ -150,7 +163,12 @@ def teach(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRelea
         return dict(status='already_solved')
     known = {item['item_id']: item['statement'] for item in knowledge.current_knowledge(
         store, mid, knowledge.case_subject(ctx, release, case_key), as_of, 20) if item['tier'] == 'verified'}
-    draft = _rewrite(scope, ctx, note.strip(), answer, cause, known, llm, mode)
+    earlier = None
+    if answer and current and current.release_id == release.release_id and current.source == 'ai':
+        tried = current.trace.get('proposed_links', ())
+        earlier = dict(did='matched other records' if tried else 'left the money open',
+                       reasoning=current.explanation.get('accountant', '')[:900])
+    draft = _rewrite(scope, ctx, note.strip(), answer, cause, known, earlier, llm, mode)
     if draft and not draft['usable']:
         ask = draft['ask'].strip()
         return dict(status='needs_sign', ask=ask if ask and not one_case_only(ask) else ASK)
@@ -163,9 +181,12 @@ def teach(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRelea
         if draft and draft[name] in known:
             return dict(status=status, statement=statement,
                         existing=dict(item_id=draft[name], statement=known[draft[name]]))
-    check = _replay(ctx, release, case_key, subject, statement, answer, llm, as_of, mode) if draft and answer else 'unchecked'
+    check = _replay(_reader(subject, statement, llm, as_of, mode), ctx, release, case_key, answer) if draft and answer else 'unchecked'
     if check in ('still_open', 'different'):
         return dict(status='not_helpful', statement=statement, check=check)
+    if answer and check != 'solved':
+        # A lesson that chooses where money goes is kept only after it has worked once.
+        return dict(status='not_tested', statement=statement, check=check)
     with store.transaction(mid):
         item = knowledge.submit_candidate(store, mid, dict(
             subject=subject, statement=statement, source_refs=[f'lesson:{case_key}@{release.release_id}']),
@@ -173,4 +194,5 @@ def teach(store: ZoneStore, ctx: EvaluationContext, release: FinancialStateRelea
         record_audit(store, mid, principal, 'LessonTaught', case_key, dict(
             item_id=item.item_id, check=check, rewritten=bool(draft), release_id=release.release_id,
             links=[link for group in answer for link in group['links']]))
-    return dict(status='ready', check=check, item=item.to_dict())
+    return dict(status='ready', check=check, missed=draft['missed'].strip() if draft and earlier else '',
+                item=item.to_dict())

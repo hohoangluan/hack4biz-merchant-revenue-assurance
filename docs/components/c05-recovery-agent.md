@@ -1,70 +1,70 @@
 # C05 · Recovery Agent
 
-## Mục đích
+## Purpose
 
-Trả lời câu hỏi của kế toán: "Bây giờ nên làm gì, với ai, bao nhiêu tiền, cần chứng từ nào?". Recovery Agent là Agent thứ hai của Finora. Code dựng danh sách phương án được phép kèm số tiền. Agent chọn một phương án, giải thích và soạn nội dung để kế toán sửa.
+Answers the accountant's question: "What should I do now, who with, how much money is involved, and what supporting documents do I need?" The Recovery Agent is Finora's second Agent. The code builds a list of permitted options with their amounts. The Agent chooses an option, explains it and drafts text for the accountant to edit.
 
-Mã nguồn: [`src/backend/recovery/`](../../src/backend/recovery/), lời nhắc [`recovery.v6.md`](../../src/backend/agents/prompts/recovery.v6.md), mô hình `cx/gpt-6.1-terra`.
+Source code: [`src/backend/recovery/`](../../src/backend/recovery/), prompt: [`recovery.v6.md`](../../src/backend/agents/prompts/recovery.v6.md), model: `cx/gpt-6.1-terra`.
 
-## Quyết định gì, không quyết định gì
+## What it decides and what it does not decide
 
-| Code quyết định | Agent làm | Không ai trong C05 được làm |
+| What the code decides | What the Agent does | What no one in C05 can do |
 |---|---|---|
-| Hành động nào đủ điều kiện | Chọn một phương án theo mã ngắn `OPT-n-xxxxxx` | Ký hoặc hạ số chữ ký |
-| Số tiền, bên nhận, hạn, chứng từ | Viết lý do, so sánh phương án, soạn tin nhắn | Gửi yêu cầu, chuyển tiền, ghi sổ |
+| Which actions are eligible | Choose an option by its short code `OPT-n-xxxxxx` | Sign or reduce the number of signatures required |
+| Amount, recipient, deadline and supporting documents | Explain the choice, compare options and draft a message | Send a request, transfer money or post a ledger entry |
 
-## Đầu vào và đầu ra
+## Inputs and outputs
 
-- `propose(...) -> ResolutionProposal`: đọc bản chốt của C02, báo cáo C03, đánh giá C04, chính sách C12 và kinh nghiệm C14.
-- `revise(...)`: kế toán sửa nội dung, tạo phiên bản mới.
-- Mỗi đề xuất lưu ở Z5 với mã `RPL-…` và số phiên bản. Trường `source` cho biết phần viết là `ai` hay `fallback`.
-- API: `POST .../propose`, `POST .../revise`. Sự kiện: `ResolutionPlanProposed`.
+- `propose(...) -> ResolutionProposal`: reads the finalised version from C02, the C03 report, the C04 assessment, the C12 policy and past experience from C14.
+- `revise(...)`: the accountant edits the text, creating a new version.
+- Each proposal is stored in Z5 with an `RPL-…` code and a version number. The `source` field indicates whether the text came from `ai` or `fallback`.
+- API: `POST .../propose`, `POST .../revise`. Event: `ResolutionPlanProposed`.
 
-## Quy tắc
+## Rules
 
-Yêu cầu [BR-03](../brd/brd.md#br-03), [BR-04](../brd/brd.md#br-04), [BR-11](../brd/brd.md#br-11), quy tắc R13.2 và R13.3.
+Requirements [BR-03](../brd/brd.md#br-03), [BR-04](../brd/brd.md#br-04), [BR-11](../brd/brd.md#br-11), and rules R13.2 and R13.3.
 
-**Danh mục hành động** ([`actions.py`](../../src/backend/policy_catalog/actions.py)):
+**Action catalogue** ([`actions.py`](../../src/backend/policy_catalog/actions.py)):
 
-| Nhóm | Hành động | Số tiền |
+| Group | Action | Amount |
 |---|---|---|
-| Đòi đối tác | `claim_cod`, `claim_payout`, `dispute_penalty`, `chargeback_response` | Số ròng còn thiếu |
-| Khách hàng | `refund_customer`, `collect_customer_balance` | Số khách đã trả hoặc còn thiếu |
-| Sổ sách | `correct_books`, `adjust_invoice` | Phần lệch sổ |
-| Kiểm tra | `request_evidence`, `provide_hold_evidence`, `investigate_pos` | Không kèm yêu cầu tiền |
-| Không gửi gì | `wait_and_recheck`, `no_action` | 0 đồng |
+| Claims against partners | `claim_cod`, `claim_payout`, `dispute_penalty`, `chargeback_response` | Net shortfall |
+| Customer | `refund_customer`, `collect_customer_balance` | Amount the customer paid or still owes |
+| Books | `correct_books`, `adjust_invoice` | Difference in the books |
+| Checks | `request_evidence`, `provide_hold_evidence`, `investigate_pos` | No request for money |
+| Send nothing | `wait_and_recheck`, `no_action` | VND 0 |
 
-1. **Chỉ nguyên nhân `verified` mới mở đề nghị tiền.** Nghi vấn hoặc chưa rõ chỉ được xin chứng từ hay hẹn kiểm (AC-M9.2).
-2. **Tiền khách xử lý trước.** Còn lệnh hoàn đang chờ thì chỉ cho kiểm lại vào ngày làm việc kế tiếp (AC-M8.2).
-3. **Còn trong hạn thì chờ.** Hồ sơ nhận `wait_and_recheck` kèm ngày kiểm. ORD-02186 kiểm lại 04/12/2026 (AC-M6.1).
-4. **Phạt sàn cần quyết định của C12.** Chưa rõ điều khoản hoặc hạn thì xin căn cứ, 0 đồng. ORD-00655 thuộc trường hợp này.
-5. **Một nghĩa vụ, một hướng.** Hành động đang mở trên cùng nghĩa vụ chặn hành động trùng.
-6. **Hãng báo đã chuyển hoặc kế toán phản đối phát hiện.** Chỉ còn `request_evidence` 0 đồng.
-7. **Kinh nghiệm cũ chỉ là gợi ý.** Khi C14 có đủ quan sát về thời gian tiền về, code thêm phương án kiểm lại một ngày làm việc. Phương án đòi vẫn còn.
-8. **Kiểm lại lựa chọn của Agent.** `verify` so mã phương án, hành động, số tiền, căn cứ và trích dẫn. Sai một điểm thì dùng phương án của quy tắc.
-9. **Khối số tiền trong tin nhắn do code viết.** Kế toán sửa phần lời, tối đa 2.000 ký tự. Phiên bản mới không mang theo chữ ký cũ.
+1. **Only a `verified` cause allows a proposal involving money.** If the cause is suspected or unclear, the only options are to request evidence or schedule a recheck (AC-M9.2).
+2. **Handle customer money first.** If a refund instruction is still pending, the only option is to recheck on the next business day (AC-M8.2).
+3. **Wait if the due date has not passed.** The case gets `wait_and_recheck` with a recheck date. ORD-02186 is due for recheck on 4 Dec 2026 (AC-M6.1).
+4. **Marketplace penalties require a C12 decision.** If the terms or deadline are unclear, request evidence with an amount of VND 0. This applies to ORD-00655.
+5. **One obligation, one course of action.** An open action on the same obligation blocks duplicate actions.
+6. **The carrier reports that it has transferred the money, or the accountant disputes the finding.** Only `request_evidence` remains available, at VND 0.
+7. **Past experience is only a guide.** When C14 has enough observations on when money arrives, the code adds an option to recheck in one business day. The claim option remains available.
+8. **Check the Agent's choice.** `verify` checks the option code, action, amount, basis and citations. If any check fails, use the option set by the rules.
+9. **The code writes the amount block in the message.** The accountant can edit the wording, up to 2,000 characters. The new version does not carry over previous signatures.
 
-Decision 2 chấm từng phiên bản trước khi ký. Số chữ ký và ý nghĩa điểm ghi ở [C11](c11-trust-governance.md). Phương án có thể được soạn trước khi kế toán xác nhận nguyên nhân, nhưng chưa ký được ([C04](c04-human-verification.md)).
+Decision 2 scores each version before signing. The number of signatures and the meaning of the score are set out in [C11](c11-trust-governance.md). An option can be drafted before the accountant confirms the cause, but cannot yet be signed ([C04](c04-human-verification.md)). Requesting evidence at VND 0, scheduling a recheck and taking no action do not require that confirmation.
 
-## Lỗi và dự phòng
+## Errors and fallback
 
-- Mô hình lỗi, hết giờ, chọn sai mã hoặc trích dẫn sai: `fallback` chọn phương án theo thứ tự cố định và dùng câu mẫu. Số tiền không đổi.
-- Nội dung AI bị giữ vì thiếu căn cứ: màn hình hiện câu của quy tắc và lý do giữ.
-- Bản chốt đổi trong lúc soạn: trả lỗi phiên bản, không lưu đề xuất cũ.
-- Bấm hai lần trên cùng hồ sơ: lần sau bị từ chối vì đang soạn.
+- If the model fails, times out, selects the wrong code or cites the wrong evidence, `fallback` selects an option in a fixed order and uses template wording. The amount stays the same.
+- If AI text is withheld for lack of evidence, the screen shows the rules-based wording and the reason it was withheld.
+- If the finalised version changes during drafting, the system returns a version error and does not save the outdated proposal.
+- If the button is clicked twice for the same case, the second request is rejected because drafting is already in progress.
 
-## Kiểm thử
+## Testing
 
 - [`tests/backend/recovery/`](../../tests/backend/recovery/): `test_proposals.py`, `test_evidence_gate.py`, `test_review_guards.py`, `test_decision_review.py`, `test_advisory.py`, `test_business_owner.py`, `test_case_language.py`, `test_routes.py`, `test_service_promotion.py`.
-- [`test_recommendation_board.py`](../../tests/backend/test_recommendation_board.py): cấu trúc bảng so sánh phương án.
-- **AI thật, 22/12/2026, bốn hồ sơ demo, `recovery.v6`:** 4/4 có `source=ai`, 4/4 giữ đúng số tiền của C02, 4 lần gọi, p50 16,3 giây, p95 20,2 giây. ORD-00655 hiện câu theo quy tắc thay lời AI vì phạt là nhóm nhạy cảm.
+- [`test_recommendation_board.py`](../../tests/backend/test_recommendation_board.py): structure of the option comparison table.
+- **Live AI, 22 Dec 2026, four demo cases, `recovery.v6`:** 4/4 had `source=ai`, 4/4 kept the correct amount from C02, 4 calls, p50 16.3 seconds, p95 20.2 seconds. ORD-00655 shows rules-based wording instead of AI text because penalties are a sensitive category.
 
-## Giới hạn
+## Limitations
 
-- Mỗi hồ sơ có một phương án đang hiệu lực tại một thời điểm. Các phần khác nằm trong danh sách phương án còn lại.
-- Chưa có mẫu yêu cầu chính thức của từng đối tác. Kế toán phải kiểm nội dung trước khi gửi ngoài Finora.
-- Đầu mối liên hệ và thời hạn khiếu nại của đối tác trong gói dữ liệu là "chưa biết", trừ khi có phụ lục đã duyệt.
+- Each case has one active option at a time. The other options appear in the list of remaining options.
+- Official request templates for individual partners are not yet available. The accountant must check the text before sending it outside Finora.
+- Partner contacts and dispute deadlines in the data package are marked "chưa biết" (unknown) unless there is an approved appendix.
 
-## Lịch sử thay đổi
+## Change history
 
-- 22/12/2026: viết lại theo mã đang chạy.
+- 22 Dec 2026: rewritten to reflect the code currently in use.

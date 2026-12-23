@@ -1,0 +1,1 @@
+﻿refund_id,payment_id,order_id,merchant_id,provider_refund_id,requested_at,completed_at,status,amount_vnd,reason_code,reason_text

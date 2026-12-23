@@ -1,68 +1,68 @@
 # C08 · Strategy Simulation
 
-## Mục đích
+## Purpose
 
-Trả lời câu hỏi của chủ cửa hàng: "Nếu thay đổi cách thu tiền thì được gì, và sau khi đổi có tốt hơn không?". Hiện tại C08 không phải một package riêng. Phần đang chạy gồm ba phép tính nhỏ nằm trong C02, C07 và C10.
+Answers the shop owner's question: "What would I gain by changing how I collect payments, and would things be better after the change?" C08 is not currently a separate package. The functionality in use consists of three small calculations in C02, C07 and C10.
 
-## Phần đang chạy và phần chưa có
+## What is running and what is missing
 
-| Phần | Trạng thái | Nơi chạy |
+| Function | Status | Where it runs |
 |---|---|---|
-| Tính lợi ích ròng của đổi, thêm, bỏ kênh | Đang chạy | [`channel_review/economics.py`](../../src/backend/channel_review/economics.py) |
-| Ghi nhận thay đổi và so trước, sau | Đang chạy | [`orchestrator/trials.py`](../../src/backend/orchestrator/trials.py), [`trial_metrics.py`](../../src/backend/financial_intelligence/trial_metrics.py) |
-| Ba kịch bản thấp, giữa, cao về phí và tốc độ | API trả về, chưa có màn hình dùng | [`channel_review/simulation.py`](../../src/backend/channel_review/simulation.py) |
-| Dự báo nhu cầu, tối ưu nhiều mục tiêu, suy luận nhân quả | Chưa có | |
-| AI tư vấn kênh | Không có | |
+| Calculate the net benefit of switching, adding or removing a channel | Running | [`channel_review/economics.py`](../../src/backend/channel_review/economics.py) |
+| Record changes and compare before and after | Running | [`orchestrator/trials.py`](../../src/backend/orchestrator/trials.py), [`trial_metrics.py`](../../src/backend/financial_intelligence/trial_metrics.py) |
+| Low, base and high scenarios for fees and speed | Returned by the API, but not yet used by any screen | [`channel_review/simulation.py`](../../src/backend/channel_review/simulation.py) |
+| Demand forecasting, multi-objective optimisation and causal inference | Not yet available | |
+| AI advice on channel choice | Not available | |
 
-`simulate_allocation` của Investigation là phép thử ghép tiền, thuộc [C03](c03-ai-verification.md). `replay_outcome` phát lại chứng từ giả lập cho demo, thuộc [C10](c10-workflow-orchestrator.md).
+Investigation's `simulate_allocation` tests a possible payment match and is part of [C03](c03-ai-verification.md). `replay_outcome` replays simulated evidence for the demo and is part of [C10](c10-workflow-orchestrator.md).
 
-## Quyết định gì, không quyết định gì
+## What it decides and what it does not decide
 
-- **Quyết định:** mức chênh lệch tính từ số đã chốt và số do chủ nhập; mẫu có đủ để so trước và sau hay không.
-- **Không quyết định:** chọn kênh thay chủ, kết luận thay đổi là nguyên nhân của kết quả, hoặc coi mức giả định là báo giá.
+- **Decides:** the difference calculated from finalised figures and figures entered by the owner, and whether the sample is large enough for a before-and-after comparison.
+- **Does not decide:** which channel the owner should choose, whether the change caused the result, or whether assumed rates can be treated as quotes.
 
-## Đầu vào và đầu ra
+## Inputs and outputs
 
-- `alternatives(segments, context, release_id)` trả lợi ích, chi phí, lợi ích ròng và từng điều kiện của mỗi phương án.
-- `record(...)` ghi `start`, `pause`, `continue`, `stop` cho một kênh. Chỉ chủ được ghi, kèm xác nhận đã áp dụng ngoài Finora.
-- `record_time(...)` ghi số phút xử lý do chủ khai cho kỳ đã qua.
-- `tracking(...)` và `preview(...)` trả bảng so sánh hai kỳ bằng nhau.
-- Lưu ở Z7c. Kết quả đo gắn với bản chốt lưu ở Z7b.
+- `alternatives(segments, context, release_id)` returns the benefits, costs, net benefit and individual conditions for each option.
+- `record(...)` records `start`, `pause`, `continue` and `stop` for a channel. Only the owner can record these actions and must confirm that they were applied outside Finora.
+- `record_time(...)` records the processing time in minutes reported by the owner for the previous period.
+- `tracking(...)` and `preview(...)` return a table comparing two periods of equal length.
+- Stored in Z7c. Measurement results are linked to the finalised version stored in Z7b.
 - API: `GET/POST .../strategy/trials`, `POST .../strategy/trials/compare`, `POST .../strategy/trials/time`.
 
-## Quy tắc
+## Rules
 
-Yêu cầu [BR-07](../brd/brd.md#br-07), quy tắc R10 và R11.
+Requirement [BR-07](../brd/brd.md#br-07), rules R10 and R11.
 
-1. **Chọn khác với bắt đầu.** Chủ chọn phương án chưa có nghĩa là đã đổi. Phải có lệnh `start` riêng, gắn với đúng phiên bản lựa chọn.
-2. **Hai kỳ bằng nhau.** So 14 hoặc 28 ngày trước và sau ngày bắt đầu, cùng cửa hàng, cùng kênh bán, cùng phương thức.
-3. **Bốn chỉ số.** Phí bình quân mỗi đơn, số ngày nhận đủ tiền (trung vị), tỷ lệ về trễ, số tiền còn mở.
-4. **Mẫu tối thiểu 5 đơn mỗi bên.** Thiếu mẫu hoặc chưa hết kỳ thì để trống phần chênh lệch, không ước lượng.
-5. **Đơn bị loại khỏi mẫu:** tiền mặt, đơn hủy, đơn phải hoàn khách, đơn thu nhiều lần, đơn có dòng phí dùng chung.
-6. **Giờ công chỉ lấy từ số người dùng khai.** Không quy đổi từ tiền sang giờ.
-7. **Ba kịch bản về phí và tốc độ** dùng mức giả định của nhóm: nhanh hơn −1, 1, 2 ngày; phí giảm −25, 25, 50 bps; chi phí vốn 12% một năm ([tham số C12](c12-policy-engine.md#tham-số)). Mọi giá trị ghi `basis` là `observed` hoặc `assumed`.
+1. **Choosing is not the same as starting.** When the owner chooses an option, that does not mean the change has been made. A separate `start` command must be linked to the correct version of the selection.
+2. **Two periods of equal length.** Compare the 14 or 28 days before and after the start date, using the same shop, sales channel and payment method.
+3. **Four metrics.** Average fee per order, median number of days to receive payment in full, late payment rate and amount still open.
+4. **At least 5 orders in each period.** If the sample is too small or the period has not ended, leave the difference blank. Do not estimate it.
+5. **Orders excluded from the sample:** cash orders, cancelled orders, orders requiring a customer refund, orders with multiple collections and orders with a shared fee entry.
+6. **Staff time comes only from figures reported by users.** Do not convert money into hours.
+7. **Three scenarios for fees and speed** use the team's assumptions: −1, 1 and 2 days faster; fee reductions of −25, 25 and 50 bps; and an annual cost of capital of 12% ([C12 parameters](c12-policy-engine.md#parameters)). The `basis` for each value is recorded as `observed` or `assumed`.
 
-Phép tính lợi ích ròng và điều kiện chọn ghi ở [C07](c07-channel-review.md).
+The net benefit calculation and the conditions for choosing an option are documented in [C07](c07-channel-review.md).
 
-## Lỗi và dự phòng
+## Errors and fallback
 
-- Bản chốt hoặc lựa chọn đã đổi: từ chối và yêu cầu tải lại.
-- Muốn bắt đầu lại sau khi tạm dừng phải nhập ngày bắt đầu mới.
-- Thiếu dữ liệu đầu kỳ: vẫn hiện số quan sát được, đánh dấu chưa đủ kỳ.
+- If the finalised version or the selection has changed, reject the request and ask the user to reload.
+- To restart after a pause, enter a new start date.
+- If data from the start of the period is missing, still show the observed figures and flag the period as incomplete.
 
-## Kiểm thử
+## Testing
 
-- [`test_strategy_trials.py`](../../tests/backend/api/test_strategy_trials.py): quyền, phiên bản, đủ kỳ, đủ mẫu, ghi giờ.
-- [`test_channel_economics.py`](../../tests/backend/channel_review/test_channel_economics.py): lợi ích ròng và biên 0 đồng.
-- [`test_channel_baseline.py`](../../tests/backend/channel_review/test_channel_baseline.py): đơn vị và giá trị chưa biết của ba kịch bản.
-- `tests/frontend/strategy-tracking-browser.py`: thao tác trên màn hình chủ.
+- [`test_strategy_trials.py`](../../tests/backend/api/test_strategy_trials.py): permissions, versioning, period completeness, sample size and time recording.
+- [`test_channel_economics.py`](../../tests/backend/channel_review/test_channel_economics.py): net benefit and the VND 0 boundary.
+- [`test_channel_baseline.py`](../../tests/backend/channel_review/test_channel_baseline.py): units and unknown values for the three scenarios.
+- `tests/frontend/strategy-tracking-browser.py`: actions on the owner's screen.
 
-## Giới hạn
+## Limitations
 
-- So trước và sau không loại được ảnh hưởng của mùa vụ, khuyến mãi hay thay đổi cơ cấu khách.
-- Dữ liệu demo kết thúc ngày 02/12/2026 nên chưa có kỳ "sau thay đổi" thật.
-- Màn Cải tiến vận hành của kế toán có phép ước tính chuyển COD sang QR chạy trong trình duyệt. Phép này chỉ lưu số tổng hợp trên thiết bị và không tạo khuyến nghị.
+- A before-and-after comparison cannot rule out the effects of seasonality, promotions or changes in the customer mix.
+- The demo data ends on 2 Dec 2026, so there is no actual "after the change" period yet.
+- The accountant's Cải tiến vận hành (Operational Improvement) screen has a browser-based estimate for switching from COD to QR. It stores only aggregate figures on the device and does not generate recommendations.
 
-## Lịch sử thay đổi
+## Change history
 
-- 22/12/2026: viết lại, ghi rõ phần đang chạy và phần chưa có.
+- 22 Dec 2026: rewritten to clarify what is running and what is missing.

@@ -38,7 +38,7 @@ def test_structure_and_live_cells(data):
             for r in addresses:
                 assert formulas[sheet][c+r].data_type == "f"
     for r in range(4, 70):
-        assert data["Inputs"][f"F{r}"].value in ("[Đề]", "[Nguồn]", "[Giả thuyết]")
+        assert data["Inputs"][f"F{r}"].value in ("[Case]", "[Source]", "[Assumption]")
         assert data["Inputs"][f"G{r}"].value
         assert set(data["Inputs"][f"H{r}"].value.split(", ")) <= {c.value for c in data["Sources"]["A"]}
     for r in range(5, 14):
@@ -94,7 +94,7 @@ def simulate(a, option="D", size=1, margin=1, cost=1):
         cash.append(income-out)
         prev = rate
     npv = sum(x/(1+a[4])**j for j,x in enumerate(cash))
-    payback = "Chưa trong 36 tháng"
+    payback = "Not within 36 months"
     for j in range(1,4):
         if sum(cash[:j+1]) >= 0:
             payback = 12*(j-1+abs(sum(cash[:j]))/cash[j])

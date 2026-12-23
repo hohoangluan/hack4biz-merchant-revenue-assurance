@@ -13,7 +13,7 @@ export function evidence(item) {
   const data = [];
   const match = m.match_rate;
   if (match?.denominator > 0 && Number.isFinite(match.numerator))
-    data.push(['Đơn đã khớp', `${match.numerator}/${match.denominator}`]);
+    data.push(['Đơn nhận đủ tiền', `${match.numerator}/${match.denominator}`]);
   if (m.partial_receipt_orders?.value > 0)
     data.push(['Nhận một phần', `${m.partial_receipt_orders.value} đơn`]);
   if (m.open_shortfall_vnd?.value > 0) data.push(['Còn thiếu', money(m.open_shortfall_vnd.value)]);

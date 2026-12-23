@@ -1,88 +1,88 @@
 # C13 · Merchant Experience
 
-## Mục đích
+## Purpose
 
-Mỗi vai trò mở Finora để trả lời một câu hỏi khác nhau. Kế toán hỏi: "Hôm nay khoản nào cần xử lý và vì sao?". Chủ hỏi: "Tiền đang ở đâu, tôi cần ký gì, kênh nào nên đổi?". C13 trình bày dữ liệu đã chốt và nhận quyết định của người dùng.
+Each role opens Finora to answer a different question. The accountant asks: "Which items need attention today and why?" The business owner asks: "Where is the money, what do I need to sign, and which channel should I change?" C13 displays the finalised data and captures users' decisions.
 
-Mã nguồn: giao diện ở [`src/frontend/public/`](../../src/frontend/public/), API ở [`src/backend/api/`](../../src/backend/api/), phần chuyển dữ liệu sang màn hình ở [`src/backend/presentation/`](../../src/backend/presentation/).
+Source code: the interface is in [`src/frontend/public/`](../../src/frontend/public/), the API in [`src/backend/api/`](../../src/backend/api/), and the code that prepares screen data in [`src/backend/presentation/`](../../src/backend/presentation/).
 
-## Quyết định gì, không quyết định gì
+## What it decides and what it does not decide
 
-| Quyết định | Không quyết định |
+| Decides | Does not decide |
 |---|---|
-| Thứ tự, câu chữ và mức chi tiết trên màn hình | Số tiền, nguyên nhân (C02) |
-| Phiên đăng nhập và lỗi trả cho người dùng | Quyền và số chữ ký ([C11](c11-trust-governance.md)) |
-| Nội dung hồ sơ xuất ra | Phương án xử lý ([C05](c05-recovery-agent.md)) |
+| Order, wording and level of detail on screen | Amounts and causes (C02) |
+| Login sessions and errors shown to users | Permissions and number of signatures ([C11](c11-trust-governance.md)) |
+| Contents of exported cases | Proposed action ([C05](c05-recovery-agent.md)) |
 
-## Đầu vào và đầu ra
+## Inputs and outputs
 
-- Trình duyệt gọi `/api/*` ở cổng 8080. [`server.mjs`](../../src/frontend/server.mjs) chuyển tiếp tới backend ở cổng 8000.
-- `presentation/accountant.py`, `owner.py`, `owner_position.py`, `owner_work.py`, `journey.py`, `evidence.py` dựng dữ liệu cho từng màn hình từ bản chốt và Shared State.
-- `case_note`: ghi chú ngắn do AI viết cho một hồ sơ.
-- `GET .../export`: hồ sơ XLSX hoặc ZIP.
-- Mục tiêu và giới hạn của chủ lưu ở Z8.
+- The browser calls `/api/*` on port 8080. [`server.mjs`](../../src/frontend/server.mjs) forwards requests to the backend on port 8000.
+- `presentation/accountant.py`, `owner.py`, `owner_position.py`, `owner_work.py`, `journey.py`, `evidence.py` prepare the data for each screen from the finalised snapshot and Shared State.
+- `case_note`: a short note written by AI for a case.
+- `GET .../export`: case in XLSX or ZIP format.
+- The business owner's goals and limits are stored in Z8.
 
-## Quy tắc
+## Rules
 
-Yêu cầu [US-H1](../brd/brd.md#us-h1), [US-H2](../brd/brd.md#us-h2), [US-H4](../brd/brd.md#us-h4), [US-V1](../brd/brd.md#us-v1), [BR-08](../brd/brd.md#br-08).
+Requirements [US-H1](../brd/brd.md#us-h1), [US-H2](../brd/brd.md#us-h2), [US-H4](../brd/brd.md#us-h4), [US-V1](../brd/brd.md#us-v1), [BR-08](../brd/brd.md#br-08).
 
-**Màn hình của kế toán**
+**Accountant screens**
 
-| Màn hình | Người dùng làm gì |
+| Screen | What the user does |
 |---|---|
-| Tổng quan | Xem khoản cần xử lý trong ngày và tình hình tiền |
-| Đối soát | Mở từng đơn: số tiền, chứng từ, kết quả điều tra, đánh giá, phương án, ký và bàn giao |
-| Theo dõi | Ghi phản hồi đối tác, xem ngày kiểm lại |
-| Nguồn dữ liệu | Nhập tệp, đọc hợp đồng, xem phiên bản điều khoản |
-| Cải tiến vận hành | Xem lỗi lặp và việc được giao |
+| Tổng quan (Overview) | See what needs attention today and check the cash position |
+| Đối soát (Reconciliation) | Open individual orders to review amounts, evidence, investigation results, assessments and proposed actions, then sign and hand off |
+| Theo dõi (Follow-up) | Record partner responses and see when to check again |
+| Nguồn dữ liệu (Data sources) | Import files, read contracts and view versions of the terms |
+| Cải tiến vận hành (Operational improvements) | Review recurring errors and assigned tasks |
 
-**Màn hình của chủ**
+**Business owner screens**
 
-| Màn hình | Người dùng làm gì |
+| Screen | What the user does |
 |---|---|
-| Tổng quan | Xem tiền đã nhận, đang về, còn thiếu theo cửa hàng và kênh. Phân loại khoản báo có chưa rõ nguồn |
-| Hộp duyệt | Đọc căn cứ, ký hoặc từ chối phương án |
-| Tiến độ xử lý | Theo dõi hồ sơ sau khi ký |
-| Phân tích cửa hàng | So sánh các cửa hàng |
-| Cải tiến vận hành | Trả lời câu hỏi về kênh, xem khuyến nghị, giao việc |
-| Nguồn dữ liệu | Đọc và duyệt điều khoản |
-| Quyền dữ liệu | Cấp và rút sự đồng ý, xem trước trường dữ liệu |
-| Hộp thoại phân quyền trên thanh công cụ | Cấp hoặc thu quyền kế toán theo cửa hàng |
+| Tổng quan (Overview) | See amounts received, in transit and still missing by store and channel. Classify bank credits whose source is unclear |
+| Hộp duyệt (Approval inbox) | Read the supporting evidence and sign or reject proposed actions |
+| Tiến độ xử lý (Case progress) | Track cases after signing |
+| Phân tích cửa hàng (Store analysis) | Compare stores |
+| Cải tiến vận hành (Operational improvements) | Answer questions about channels, review recommendations and assign tasks |
+| Nguồn dữ liệu (Data sources) | Read and approve terms |
+| Quyền dữ liệu (Data permissions) | Grant and withdraw consent and preview data fields |
+| Permissions dialogue on the toolbar | Grant or revoke accountant access by store |
 
-1. **Số nào cũng mở được nguồn.** Chỉ số có tử, mẫu, khoản loại trừ và danh sách đơn (AC-H1.1). Mẫu rỗng hiện "chưa tính được".
-2. **Một cách gọi cho một trạng thái.** Màn hình tách: đã nhận, đang về, đang thiếu, phải hoàn khách, đã mất, lệch sổ, chưa xác định.
-3. **Ghi rõ phần do AI viết.** Khi AI bị giữ hoặc không phản hồi, màn hình dùng nội dung của quy tắc.
-4. **Ghi chú ngắn.** Số và ngày trong ghi chú phải khớp dữ liệu, rồi qua Decision 2. Không đạt hoặc quá 30 giây thì hiện hai dữ kiện đầu của hồ sơ.
-5. **Yêu cầu chứng từ** nêu chứng từ, điều cần chứng minh, hạn và giá trị 0 đồng (AC-V1.1).
-6. **Bản gửi đối tác** chỉ tạo được khi đủ chữ ký còn hiệu lực. Finora không tự gửi.
-7. **Sửa sổ thử.** Bản demo cho áp dụng bốn loại sửa phí, hoa hồng, khấu trừ vào một bản dữ liệu mới của Finora sau hai chữ ký. Sổ thật không đổi.
+1. **The source can be opened for every figure.** Each metric shows its numerator, denominator, exclusions and order list (AC-H1.1). If the denominator is empty, the screen shows "chưa tính được" (cannot yet be calculated).
+2. **One label per status.** The screen distinguishes between received, in transit, missing, refund due to the customer, lost, ledger mismatch, and undetermined.
+3. **Clearly label AI-written content.** If AI output is held back or the AI does not respond, the screen uses content from the rules.
+4. **Short notes.** Figures and dates in the note must match the data, and the note must then pass Decision 2. If it fails or takes more than 30 seconds, the screen shows the first two facts from the case.
+5. **Evidence requests** specify the evidence, what it needs to prove, the deadline and a value of VND 0 (AC-V1.1).
+6. **The copy for the partner** can only be created once enough valid signatures are in place. Finora does not send it automatically.
+7. **Trial book corrections.** The demo lets users apply four types of corrections to fees, commissions and deductions to a new copy of Finora's data after two signatures. The actual ledger is unchanged.
 
-**Phiên làm việc.** Người dùng chọn một tài khoản demo: hai kế toán, một chủ. Cookie có chữ ký HMAC, `HttpOnly`, `SameSite=Strict`, hạn 8 giờ. Quyền theo cửa hàng được đọc lại ở mỗi yêu cầu, nên thu quyền có hiệu lực ngay.
+**Sessions.** Users select one demo account: there are two accountant accounts and one business owner account. The cookie is HMAC-signed, uses `HttpOnly` and `SameSite=Strict`, and expires after 8 hours. Store-level permissions are checked on every request, so revocations take effect immediately.
 
-## Lỗi và dự phòng
+## Errors and fallback
 
-| Mã | Khi nào | Người dùng thấy |
+| Code | When it occurs | What the user sees |
 |---|---|---|
-| 400 | Dữ liệu nhập sai | Thông báo dữ liệu chưa hợp lệ |
-| 401 | Chưa có phiên | Màn chọn tài khoản |
-| 403 | Không đủ quyền hoặc ký hai lần | Lý do từ chối |
-| 409 | Bản đang xem đã cũ, cần xác nhận hoặc bị Decision 2 chặn | Yêu cầu tải lại hoặc kiểm lại |
-| 503 | Kho dữ liệu không truy cập được | Thông báo thử lại, không dùng số tạm |
+| 400 | Invalid input | A message saying the input is invalid |
+| 401 | No active session | The account selection screen |
+| 403 | Insufficient permissions or a second attempt to sign | The reason for rejection |
+| 409 | The version on screen is out of date, confirmation is required or Decision 2 has blocked the action | A prompt to reload or check again |
+| 503 | The data store is inaccessible | A prompt to try again, with no provisional figures shown |
 
-Khi AI đang chạy, các màn hình đọc vẫn mở được. `GET .../ai-progress` cho biết bước hiện tại.
+Read-only screens remain available while the AI is running. `GET .../ai-progress` shows the current step.
 
-## Kiểm thử
+## Testing
 
-- Giao diện: [`tests/frontend/`](../../tests/frontend/). Các tệp `*.test.mjs` như `accountant.test.mjs`, `owner.test.mjs`, `agent-text.test.mjs` kiểm logic. Các tệp `*-browser.py` như `approval-browser.py`, `owner-browser.py`, `session-browser.py` mở trình duyệt thật.
+- Interface: [`tests/frontend/`](../../tests/frontend/). Files matching `*.test.mjs`, such as `accountant.test.mjs`, `owner.test.mjs` and `agent-text.test.mjs`, test the logic. Files matching `*-browser.py`, such as `approval-browser.py`, `owner-browser.py` and `session-browser.py`, open a real browser.
 - [`tests/backend/presentation/`](../../tests/backend/presentation/): `test_finding_vi.py`, `test_order_journey.py`, `test_owner_channels.py`, `test_owner_position.py`, `test_plain.py`.
 - [`tests/backend/api/`](../../tests/backend/api/): `test_api.py`, `test_order_status.py`, `test_dossier_export.py`, `test_book_adjustment.py`, `test_owner_results.py`, `test_store_access.py`.
 
-## Giới hạn
+## Limitations
 
-- Chọn tài khoản demo thay cho đăng nhập thật. Chưa có xác thực nhiều lớp.
-- Nhân viên vận hành kênh chưa có tài khoản. Kế toán nhập kết quả họ trả lời.
-- Vai trò "quản lý" có trong code ở mức chỉ xem, chưa có trong BRD.
+- Users select a demo account instead of signing in. There is no multi-factor authentication yet.
+- Channel operations staff do not yet have accounts. The accountant enters their responses.
+- The "manager" role exists in the code with read-only access, but is not yet in the BRD.
 
-## Lịch sử thay đổi
+## Change history
 
-- 22/12/2026: viết lại theo các màn hình đang chạy của kế toán và chủ.
+- 22 Dec 2026: rewritten to reflect the current accountant and business owner screens.

@@ -54,7 +54,13 @@ def test_given_name_points_to_the_only_known_person_and_stays_hidden():
 
 @pytest.mark.parametrize(('text', 'personal'), [
     ('Mã nhân viên nằm trong ghi chú đơn.', False),
+    ('Trả cho đơn có ghi chú Combo B.', False),
+    ('Đơn có ghi chú Mã CT08.', False),
     ('Kế toán xem lại ghi chú ở sổ quầy.', False),
+    ('tra truoc 1 phan tien hang', False),
+    ('GHN chuyen COD phan con lai sau khi bu vi am', False),
+    ('PHAN TIEN DUNG da chuyen', True),
+    ('tien cua phan van an', True),
     ('Theo ghi chú Lan đã trả tiền.', True),
     ('Gọi chú Đông để hỏi.', True),
     ('chị Ánh nhận hàng', True),

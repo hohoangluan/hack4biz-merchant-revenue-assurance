@@ -1,0 +1,13 @@
+﻿case_id,kind,split,group,merchant_id,order_id,answer,why,lesson,asks,cites
+I1a,netted_refund,incident,IN07,MCH-410,ORD-70001,,Khoản về nhỏ hơn mọi đơn. Chưa có chứng từ hoàn tiền nào.,,payment_provider|platform,
+I1b,netted_refund,incident,IN07,MCH-411,ORD-70003,BNK-700002>PAY-700003|BNK-700002>RFD-700005,Có chứng từ hoàn 600.000 đ cho khách khác và bảng kê ghi rõ hai đơn.,,,
+I2a,label_of_another_order,incident,IN02,MCH-420,ORD-70006,,"Hai đơn bằng tiền, hai đơn khác cùng cước. Bốn cách ghép cùng đúng từng đồng.",,carrier,
+I2b,label_of_another_order,incident,IN02,MCH-421,ORD-70010,BNK-700004>PAY-700010|BNK-700004>SHP-700013,Bảng kê ghi đơn nào bị trừ cước.,,,
+I3a,freight_taken_first,incident,VN06,MCH-430,ORD-70014,,Về thiếu 27.000 đ. Chưa biết cước của đơn nào.,,carrier,
+I3b,freight_taken_first,incident,VN06,MCH-431,ORD-70016,BNK-700006>PAY-700016|BNK-700006>PAY-700017|BNK-700006>SHP-700018,Có cước 27.000 đ của đơn chưa giao xong.,,,
+I4a,courier_kept_cash,incident,VN07,MCH-440,ORD-70019,,Hai đơn cùng số tiền. Chưa biết bưu tá giữ tiền của đơn nào.,,carrier,
+I4b,courier_kept_cash,incident,VN07,MCH-441,ORD-70022,BNK-700008>PAY-700022,"Khách của một đơn nói đã trả tiền mặt, hãng trả lời bưu tá đã thu và nộp chậm.",,,
+I5a,pasted_qr,incident,VN12,MCH-450,ORD-70023,,Khoản duy nhất về không nói của ai.,,payer,
+I5b,pasted_qr,incident,VN12,MCH-451,ORD-70025,,Biên lai cho thấy tiền đi tài khoản khác. Không được ghép khoản này vào đơn.,,,ticket
+I6a,reserve,incident,IN23,MCH-460,ORD-70027,,Không tổ hợp đơn nào ra đúng số tiền về.,,platform,
+I6b,reserve,incident,IN23,MCH-461,ORD-70030,,Bảng kê có dòng trả lại dự phòng cũ và giữ dự phòng mới.,,,

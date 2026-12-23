@@ -23,6 +23,7 @@ class FieldSpec:
     trim: bool = False            # profile allows strip() (kept raw value + rule id)
     tokens: bool = False          # extract explicit reference tokens from this free-text field
     pii: bool = False             # masked in diagnostics; never in issue details
+    optional: bool = False        # the export may leave the whole column out
 
 
 @dataclass(frozen=True)
@@ -138,7 +139,7 @@ BTC_COLLECTIONS: tuple[CollectionSpec, ...] = (
         F("statement_line_id", required=True), F("merchant_id", required=True), F("bank_name"),
         F("account_no", pii=True), F("booking_date", DATE, required=True), F("value_date", DATE),
         F("amount_vnd", VND, required=True), F("balance_after_vnd", VND), F("counterparty", pii=True),
-        F("description", tokens=True), F("bank_ref"), F("end_to_end_id"),
+        F("description", tokens=True), F("bank_ref"), F("end_to_end_id"), F("transaction_at", INSTANT, optional=True),
     ), role="transaction", ingestion_mode=FR, time_field="booking_date"),
     CollectionSpec("bank_accounts", "data/bank_accounts.csv", ("merchant_id", "account_no"), (
         F("merchant_id", required=True), F("bank_name"), F("account_no", required=True, pii=True),

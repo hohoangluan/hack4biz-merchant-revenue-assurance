@@ -1,273 +1,274 @@
-# Finora: tổng quan hệ thống
+# Finora: system overview
 
-**Finora cho kế toán biết tiền nào phải về, tiền nào còn thiếu, ai đang giữ và bước tiếp theo là gì.** Mã nguồn tính mọi con số. Hai agent AI tìm nguyên nhân và soạn đề xuất. Con người xác nhận, ký và thực hiện việc đó bên ngoài Finora.
+**Finora tells accountants which payments are due, how much is still missing, who is holding the money and what to do next.** The code calculates every figure. Two AI agents identify causes and draft proposals. People confirm, sign and carry out the actions outside Finora.
 
-Đây là tài liệu kiến trúc chính thức mức L0 và L1. Thiết kế chi tiết nằm trong [C01 đến C14](components/). [Bản đồ triển khai](architecture/implementation-map.md) nối từng ô trong sơ đồ với mã và bài kiểm thử. Sơ đồ có bản [PDF](architecture/finora-system-architecture.pdf) và [draw.io](architecture/finora-system-architecture.drawio).
+This is the official L0 and L1 architecture document. Detailed designs are in [C01 to C14](components/). The [implementation map](architecture/implementation-map.md) links each box in the diagram to the code and tests. The diagram is available in [PDF](architecture/finora-system-architecture.pdf) and [draw.io](architecture/finora-system-architecture.drawio) formats.
 
-## 1. Bài toán và người dùng
+## 1. The problem and the users
 
-Một cửa hàng đa kênh nhận tiền qua cổng thanh toán, ví, thẻ, COD, sàn và chuyển khoản. Mỗi đường có phí, lịch và bảng kê riêng. Tổng tiền có thể trông đúng khi một đơn thiếu và một khách bị thu hai lần.
+A multichannel retailer receives payments through payment gateways, wallets, cards, COD, marketplaces and bank transfers. Each channel has its own fees, schedule and payout statement. The total can look right even when one order is short and one customer has been charged twice.
 
-| Người dùng | Cần quyết định | Màn hình |
+| User | Decisions to make | Screen |
 |---|---|---|
-| Kế toán, người dùng chính | Nguyên nhân có đúng không, làm gì với khoản này, ký bước một | Không gian kế toán |
-| Chủ doanh nghiệp, người mua | Ký bước hai, giữ hay đổi kênh, cho dùng dữ liệu vào việc gì | Màn chủ doanh nghiệp |
+| Accountant, primary user | Whether the cause is correct, what to do about the amount, whether to sign at step one | Accountant workspace |
+| Business owner, buyer | Whether to sign at step two, whether to keep or switch channels, what the data may be used for | Business owner screen |
 
-MVP không có màn hình cho ngân hàng.
+The MVP has no screen for banks.
 
-## 2. Nguyên tắc
+## 2. Principles
 
-1. **Mã nguồn xác lập sự thật tài chính.** Số ròng, ngày đến hạn, phép ghép, nghĩa vụ và số được đề nghị do Core tính.
-2. **AI đề xuất, mã kiểm lại.** AI không đổi được số tiền, trạng thái, quyền hoặc người duyệt.
-3. **Con người quyết định.** Kế toán xác nhận nguyên nhân. Người có thẩm quyền ký.
-4. **Không đủ căn cứ thì nói rõ.** Khoản mơ hồ ở lại mục chưa phân bổ. Dữ liệu thiếu hiện là chưa biết, không hiện thành 0.
-5. **Mỗi quyết định gắn với một phiên dữ liệu.** Dữ liệu đổi thì phải quyết định lại.
-6. **Finora không chuyển tiền, không ghi sổ thật, không gửi khiếu nại.** Bàn giao cho đối tác và ngân hàng là mô phỏng.
+1. **The code establishes the financial facts.** Core calculates net amounts, due dates, matches, obligations and proposed amounts.
+2. **AI proposes, the code checks.** AI cannot change amounts, statuses, permissions or approvers.
+3. **People decide.** The accountant confirms the cause. An authorised person signs.
+4. **Make it clear when there is insufficient evidence.** Ambiguous amounts remain in the unallocated section. Missing data appears as unknown, not 0.
+5. **Each decision is tied to a data snapshot.** If the data changes, a new decision is required.
+6. **Finora does not transfer money, post entries to live books or submit disputes.** Handoffs to partners and banks are simulated.
 
-## 3. Kiến trúc tổng quan
+## 3. Architecture overview
 
-![Trang 1: tổng quan hệ thống, từ nguồn dữ liệu đến bàn giao và chứng từ mới](architecture/page-1.png)
+![Page 1: system overview, from data sources to handoff and new evidence](architecture/page-1.png)
 
-Đọc theo số 1 đến 15. Dữ liệu (1) được kiểm nguồn (2) rồi chốt thành một phiên trong Evidence Store (3). Core tính số và ngày (4), ghi nghĩa vụ (5), mở hồ sơ (6). Investigation Agent tìm nguyên nhân (7), văn bản AI được kiểm (8), kế toán xác nhận (9). Recovery Agent soạn đề xuất (10), đề xuất được kiểm lần nữa (11), người có quyền ký (12). Finora tạo biên nhận mô phỏng (13), việc được làm ở hệ thống khác (14). Bộ theo dõi chờ chứng từ và kiểm lại khi đến hạn (15). Chứng từ mới quay lại bước 1.
+Follow the numbers from 1 to 15. The system checks the source (2) of the data (1), then freezes the data as a snapshot in the Evidence Store (3). Core calculates amounts and dates (4), records obligations (5) and opens cases (6). The Investigation Agent identifies the cause (7), the system checks the AI-generated text (8) and the accountant confirms the cause (9). The Recovery Agent drafts a proposal (10), the system checks the proposal again (11) and an authorised person signs (12). Finora generates a simulated receipt (13). The action is carried out in another system (14). The monitoring component waits for evidence and checks again on the due date (15). New evidence goes back to step 1.
 
-**Chữ ký và biên nhận không làm giảm nghĩa vụ.** Chỉ chứng từ mới qua Core mới đóng được hồ sơ.
+**Signatures and receipts do not reduce obligations.** Only new evidence processed by Core can close a case.
 
-## 4. Công nghệ và tiến trình
+## 4. Technology and processes
 
-MVP chạy hai tiến trình bằng `python -B scripts/run_services.py`.
+The MVP runs two processes using `python -B scripts/run_services.py`.
 
-| Tiến trình | Việc | Mã |
+| Process | Function | Code |
 |---|---|---|
-| Web gateway, cổng 8080 | Phục vụ giao diện, chuyển tiếp `/api/*` | [`src/frontend/server.mjs`](../src/frontend/server.mjs) |
-| Ứng dụng, cổng 8000 | API, Core, hai agent, bộ hẹn giờ và SQLite nhúng | [`src/backend/api/server.py`](../src/backend/api/server.py) |
+| Web gateway, port 8080 | Serves the user interface and forwards `/api/*` requests | [`src/frontend/server.mjs`](../src/frontend/server.mjs) |
+| Application, port 8000 | API, Core, two agents, scheduler and embedded SQLite | [`src/backend/api/server.py`](../src/backend/api/server.py) |
 
-Ứng dụng là modular monolith. [Test ranh giới](../tests/backend/architecture/test_boundaries.py) chặn package gọi sai chiều. Cả hai cổng chỉ nghe trên máy cục bộ.
+The application is a modular monolith. [Boundary tests](../tests/backend/architecture/test_boundaries.py) prevent packages from making calls in the wrong direction. Both ports listen only on the local machine.
 
-## 5. Các lớp và thành phần
+## 5. Layers and components
 
-Ba lớp năng lực là Understand, Resolve và Prevention & Improvement, trên một nền chung.
+The three capability layers are Understand, Resolve and Prevention & Improvement. They share a common foundation.
 
-| Lớp | Thành phần | Trách nhiệm | Không được quyết định | Mã |
+| Layer | Component | Responsibilities | Outside its decision authority | Code |
 |---|---|---|---|---|
-| Nền | C01 Data Integration | Nhận tệp, chuẩn hóa, kiểm nguồn và trùng, tạo phiên dữ liệu | Khớp hay lệch, nguyên nhân | [`data_integration`](../src/backend/data_integration/) |
-| Understand | C02 Financial Intelligence | Dự báo, ghép, nghĩa vụ, mã nguyên nhân, chỉ số | Hành động, người duyệt | [`financial_intelligence`](../src/backend/financial_intelligence/) |
-| Understand | C03 Investigation Agent | Giả thuyết, dẫn chứng, phản chứng, chứng từ thiếu | Số tiền, đóng hồ sơ | [`investigation`](../src/backend/investigation/) |
-| Understand | C04 Human Verification | Ghi quyết định của kế toán về nguyên nhân | Số tiền, chữ ký duyệt | [`investigation/human.py`](../src/backend/investigation/human.py) |
-| Resolve | C05 Recovery | Lọc hành động, chọn một, soạn nháp | Số tiền, quyền ký, tự gửi | [`recovery`](../src/backend/recovery/) |
-| Resolve | C06 Resolution | Vòng đời hồ sơ, bàn giao mô phỏng, đóng và mở lại | Tự coi biên nhận là tiền về | [`resolution`](../src/backend/resolution/) |
-| Prevention & Improvement | C07 Channel Review | Khuyến nghị kênh theo quy tắc | Tự đổi nhà cung cấp | [`channel_review`](../src/backend/channel_review/) |
-| Prevention & Improvement | C08 Kịch bản kênh | Tính lại chi phí theo giả định của chủ | Đưa giả định thành số liệu thật | [`channel_review/simulation.py`](../src/backend/channel_review/simulation.py), [`economics.py`](../src/backend/channel_review/economics.py) |
-| Nền | C09 Shared State | Phiên, giao dịch, outbox, nhật ký | Nghiệp vụ | [`shared_state`](../src/backend/shared_state/), [`src/database`](../src/database/) |
-| Nền | C10 Orchestrator | Thứ tự công việc, giao sự kiện, chống lặp | Kết luận tài chính | [`orchestrator`](../src/backend/orchestrator/) |
-| Nền | C11 Trust & Governance | Quyền, ngưỡng ký, consent, kiểm đầu ra AI | Nguyên nhân, số tiền | [`governance`](../src/backend/governance/) |
-| Nền | C12 Policy Engine | Tra hợp đồng, phí, hạn, SOP đúng ngày | Tự duyệt tài liệu, chọn hành động | [`policy_engine`](../src/backend/policy_engine/), [`policy_catalog`](../src/backend/policy_catalog/) |
-| Nền | C13 Merchant Experience | Hai giao diện và bản đọc cho từng vai trò | Tính lại số tiền | [`presentation`](../src/backend/presentation/), [`src/frontend/public`](../src/frontend/public/) |
-| Nền | C14 Business Knowledge | Mẫu lặp, ca tương tự, ghi chú đã xác nhận | Dùng tri thức làm bằng chứng | [`knowledge`](../src/backend/knowledge/) |
+| Foundation | C01 Data Integration | Receive files, standardise data, check sources and duplicates, create data snapshots | Whether there is a match or mismatch, the cause | [`data_integration`](../src/backend/data_integration/) |
+| Understand | C02 Financial Intelligence | Forecasting, matching, obligations, cause codes, metrics | Actions, approvers | [`financial_intelligence`](../src/backend/financial_intelligence/) |
+| Understand | C03 Investigation Agent | Hypotheses, supporting evidence, counter-evidence, missing evidence | Amounts, case closure | [`investigation`](../src/backend/investigation/) |
+| Understand | C04 Human Verification | Record the accountant’s decision on the cause | Amounts, approval signatures | [`investigation/human.py`](../src/backend/investigation/human.py) |
+| Resolve | C05 Recovery | Filter actions, select one and prepare a draft | Amounts, signing authority, sending automatically | [`recovery`](../src/backend/recovery/) |
+| Resolve | C06 Resolution | Case lifecycle, simulated handoff, closure and reopening | Automatically treating a receipt as payment received | [`resolution`](../src/backend/resolution/) |
+| Prevention & Improvement | C07 Channel Review | Rules-based channel recommendations | Switching providers automatically | [`channel_review`](../src/backend/channel_review/) |
+| Prevention & Improvement | C08 Channel Scenarios | Recalculate costs using the business owner’s assumptions | Treating assumptions as actual figures | [`channel_review/simulation.py`](../src/backend/channel_review/simulation.py), [`economics.py`](../src/backend/channel_review/economics.py) |
+| Foundation | C09 Shared State | Snapshots, transactions, outbox, logs | Business logic | [`shared_state`](../src/backend/shared_state/), [`src/database`](../src/database/) |
+| Foundation | C10 Orchestrator | Task sequencing, event delivery, duplicate prevention | Financial conclusions | [`orchestrator`](../src/backend/orchestrator/) |
+| Foundation | C11 Trust & Governance | Permissions, signing thresholds, consent, AI output checks | Causes, amounts | [`governance`](../src/backend/governance/) |
+| Foundation | C12 Policy Engine | Look up contracts, fees, deadlines and SOPs applicable on the relevant date | Approving documents on its own, selecting actions | [`policy_engine`](../src/backend/policy_engine/), [`policy_catalog`](../src/backend/policy_catalog/) |
+| Foundation | C13 Merchant Experience | Two user interfaces and role-specific read models | Recalculating amounts | [`presentation`](../src/backend/presentation/), [`src/frontend/public`](../src/frontend/public/) |
+| Foundation | C14 Business Knowledge | Recurring patterns, similar cases, confirmed notes | Using knowledge as evidence | [`knowledge`](../src/backend/knowledge/) |
 
-## 6. Hiểu đúng khoản tiền
+## 6. Understanding the payment
 
-![Trang 2: Core đối soát theo từng nghĩa vụ](architecture/page-2.png)
+![Page 2: Core reconciliation by obligation](architecture/page-2.png)
 
-- **Số ròng và ngày.** Tính theo hợp đồng, phụ lục A, giờ chốt và lịch nghỉ. COD tính hạn từ lúc đặt đơn, cộng 7 ngày làm việc.
-- **Ghép (R04).** Lệch 0 đồng. Chuyển khoản xét từ ngày D đến D+5. Phép ghép phải duy nhất ở cả hai chiều. Nếu còn hai khả năng, nguyên nhân chỉ ở mức nghi vấn.
-- **Phân loại (R06).** 22 mã của BTC, thêm mã kỹ thuật `ENG_*` khi chưa kết luận được.
-- **Ưu tiên (R07).** Tiền khách trước, sau đó là khoản sắp hết hạn phản hồi, rồi đến số tiền.
+- **Net amount and dates.** Calculated using the contract, Appendix A, cut-off time and holiday calendar. For COD, the due date is 7 business days after the order is placed.
+- **Matching (R04).** The difference must be VND 0. Bank transfers are considered from day D to D+5. The match must be unique in both directions. If two possibilities remain, the cause is only suspected.
+- **Classification (R06).** The organisers’ 22 codes, plus technical codes `ENG_*` when no conclusion can be reached.
+- **Priority (R07).** Customers’ money comes first, followed by payments nearing the response deadline, then by amount.
 
-Ví dụ ORD-00047: đơn vị vận chuyển đã thu 436.000 đồng, phí 17.540 đồng. Số ròng 418.460 đồng đến hạn 14/9, hết ân hạn 15/9. ORD-02186 còn 120.990 đồng chưa hết ân hạn, nên chỉ hẹn kiểm ngày 4/12.
+Example ORD-00047: the carrier collected VND 436,000 and charged a fee of VND 17,540. The net amount of VND 418,460 was due on 14 Sep, and the grace period ended on 15 Sep. For ORD-02186, VND 120,990 is still within the grace period, so the only action is to schedule a check for 4 Dec.
 
-**Simulation Tool** trả lời câu hỏi: nếu ghép theo cách này thì có mâu thuẫn không? [Công cụ](../src/backend/investigation/simulation.py) dùng lại đúng bộ ghép R04 trên bản sao, trả về duy nhất, mơ hồ, không khả thi hoặc đã khớp. Mỗi giả thuyết thử tối đa 8 cặp. Kết quả mang nhãn "Phép thử, không phải bằng chứng", không ghi số dư và không được dùng để chứng minh một nhận định.
+**Simulation Tool** treats each possible match as a hypothesis. The [tool](../src/backend/investigation/simulation.py) finds matches that account for the full amount on a copy of the data, then [reconciles the entire shop again](../src/backend/investigation/recheck.py) as if the match were correct. It rejects a match if an order receives an amount other than expected, a fee differs from the contract or the outstanding amount on another order increases. If a contract term is missing, the tool records that the check could not be completed. If two matches both close the books, the wording in the evidence or the transaction time must distinguish between them. Otherwise, the question is left open. The code extracts the order IDs mentioned and prepares a record of each possible match for the Agent to compare. If the Agent leaves the question open when only one match allocates the payments correctly to the orders identified by ID, it is asked to reconsider once. Each hypothesis tests up to 8 pairs. Results are labelled "Phép thử, không phải bằng chứng" (Test, not evidence). They do not update balances and cannot be used to substantiate a claim.
 
-![Trang 3: điều tra, kiểm đầu ra AI và cổng R13](architecture/page-3.png)
+![Page 3: investigation, AI output checks and the R13 gate](architecture/page-3.png)
 
-**Cổng R13.** Kế toán xác nhận, sửa hoặc bác bỏ nguyên nhân. Sửa và bác bỏ phải có lý do. Số tiền không đổi trong cả ba trường hợp. Finora có thể soạn nháp trước, nhưng bản nháp có tiền chưa ký hoặc bàn giao được khi chưa có xác nhận. API trả 409 `confirmation_required`. Yêu cầu chứng từ 0 đồng và lịch hẹn kiểm không cần xác nhận này. Dữ kiện đổi thì xác nhận cũ hết hiệu lực.
+**R13 gate.** The accountant confirms, corrects or rejects the cause. Corrections and rejections require a reason. The amount remains unchanged in all three cases. Finora can prepare a draft in advance, but a draft involving money cannot be signed or handed off without confirmation. The API returns 409 `confirmation_required`. Evidence requests for VND 0 and scheduled checks do not require this confirmation. If the facts change, the previous confirmation is no longer valid.
 
-## 7. Xử lý khoản tiền
+## 7. Handling the payment
 
-![Trang 4: đề xuất, ký, bàn giao, đóng và mở lại](architecture/page-4.png)
+![Page 4: proposal, signing, handoff, closure and reopening](architecture/page-4.png)
 
-1. [Recovery Planner](../src/backend/recovery/policy.py) hỏi Policy Engine, rồi lọc hành động được phép cùng số tiền, chứng từ và đường ký.
-2. Recovery Agent chọn một hành động trong danh sách đó. Nếu mô hình lỗi, quy tắc chọn thay.
-3. [Quy tắc ký](../src/backend/governance/approval.py) cần hai người khác nhau nếu tổng các phần liên quan trên 1.000.000 đồng hoặc hành động sửa sổ. Đúng 1.000.000 đồng cần một người. Người ký đầu là kế toán.
-4. Bàn giao kiểm lại phiên, nghĩa vụ, xác nhận, điểm kiểm và quyền người ký trong một giao dịch. Gửi lại cùng yêu cầu trả đúng biên nhận cũ.
-5. Hồ sơ chỉ đóng khi Core thấy chứng từ đủ và đúng khoản.
+1. [Recovery Planner](../src/backend/recovery/policy.py) queries the Policy Engine, then filters for permitted actions and their associated amounts, evidence and signing routes.
+2. The Recovery Agent selects one action from that list. If the model fails, the rules make the selection instead.
+3. The [signing rules](../src/backend/governance/approval.py) require two different people if the related amounts total more than VND 1,000,000 or the action involves a book correction. If the total is exactly VND 1,000,000 and there is no book correction, one person is required. When two people are required, the accountant signs first.
+4. At handoff, the system rechecks the version, obligation, confirmation, checkpoint and signer permissions in a single transaction. Resubmitting the same request returns the original receipt.
+5. The case closes only when Core finds that the evidence is sufficient and relates to the correct payment.
 
-Ví dụ ORD-00373 có hai lần thu 931.000 đồng cho một đơn. Tiền dư thuộc về khách. Nếu một lệnh hoàn 400.000 đồng đang chờ, số được đề nghị thêm là 0. Khi lệnh đó hoàn tất, còn 531.000 đồng và cần bản đề xuất mới.
+Example ORD-00373: the customer was charged VND 931,000 twice for one order. The excess belongs to the customer. If a refund instruction for VND 400,000 is pending, the additional amount that can be proposed is 0. Once that instruction is completed, VND 531,000 remains and a new proposal is required.
 
-**Policy Engine** là mã tất định, không gọi mô hình. Nó trả một trong sáu trạng thái: `resolved`, `not_found`, `expired`, `not_effective`, `conflict`, `unknown`. AI có thể giúp đọc thủ tục trong hợp đồng tải lên. Nội dung đó chỉ có hiệu lực sau khi chủ doanh nghiệp duyệt. Phụ lục đã duyệt đổi thủ tục hoặc hạn, không sửa số tiền đã chốt.
+**Policy Engine** is deterministic code and makes no model calls. It returns one of six statuses: `resolved`, `not_found`, `expired`, `not_effective`, `conflict`, `unknown`. AI can help read the procedures in an uploaded contract. Those procedures take effect only after the business owner approves them. An approved appendix changes procedures or deadlines, not amounts already finalised.
 
-## 8. Khuyến nghị kênh và đồng ý dùng dữ liệu
+## 8. Channel recommendations and data consent
 
-![Trang 5: chỉ số kênh, khuyến nghị và consent](architecture/page-5.png)
+![Page 5: channel metrics, recommendations and consent](architecture/page-5.png)
 
-[Channel Review](../src/backend/channel_review/rules.py) chỉ dùng quy tắc. Mỗi kênh của mỗi doanh nghiệp nhận quyết định giữ, đổi, thêm hoặc bỏ. Chỉ đề nghị đổi khi khách dùng được, chủ đồng ý và lợi ích ròng dương trên cùng nhóm giao dịch. Nếu chưa đủ, kết quả là giữ có điều kiện kèm ngày xem lại. Phương án VPBank gần nhất luôn được nêu, kể cả khi chưa có giá để so.
+[Channel Review](../src/backend/channel_review/rules.py) uses rules only. Each channel for each business receives a decision: keep, switch, add or remove. A switch is recommended only if customers can use the alternative, the owner agrees and the net benefit is positive for the same set of transactions. If these conditions are not yet met, the decision is to keep the channel provisionally, with a review date. The closest VPBank alternative is always listed, even when pricing is not yet available for comparison.
 
-Chủ doanh nghiệp cấp hoặc rút consent theo từng mục đích. MVP chỉ cho xem trước tên các trường.
+The business owner grants or withdraws consent for each purpose separately. The MVP only allows a preview of field names.
 
-## 9. Dữ liệu và giao dịch
+## 9. Data and transactions
 
-Một tệp SQLite giữ toàn bộ trạng thái. [Tài liệu thư viện](../src/database/README.md) nêu cách sao lưu.
+A single SQLite file holds the entire state. The [library documentation](../src/database/README.md) explains how to back it up.
 
-- **Lịch sử không bị ghi đè.** Mỗi lần sửa tạo phiên mới. Con trỏ chỉ phiên đang dùng.
-- **Mỗi vùng dữ liệu có một chủ.** [`zones.py`](../src/backend/shared_state/zones.py) từ chối component ghi vào vùng của component khác.
-- **So phiên trước khi ghi.** Người ghi nêu phiên đã đọc. Lệch phiên thì trả 409 và không ghi gì.
-- **Cùng thành công hoặc cùng hủy.** Thay đổi hồ sơ, nhật ký và sự kiện nằm trong một giao dịch `BEGIN IMMEDIATE`.
-- **Không gọi mô hình khi đang giữ giao dịch.**
+- **History is never overwritten.** Each edit creates a new version. A pointer identifies the version currently in use.
+- **Each data zone has one owner.** [`zones.py`](../src/backend/shared_state/zones.py) prevents a component from writing to another component’s zone.
+- **Check the version before writing.** The writer specifies the version it read. If the versions differ, the system returns 409 and writes nothing.
+- **All changes succeed or all are rolled back.** Case changes, log entries and events are part of a single `BEGIN IMMEDIATE` transaction.
+- **No model calls while a transaction is open.**
 
 ## 10. Component interaction
 
-Thao tác tức thời là lời gọi hàm. Việc sau khi ghi đi qua outbox trong cùng SQLite. [`events.py`](../src/backend/orchestrator/events.py) là danh sách chính thức.
+Immediate operations are function calls. Post-write tasks go through an outbox in the same SQLite database. [`events.py`](../src/backend/orchestrator/events.py) is the authoritative list.
 
-| Event / command | Phát → nhận | Cách chạy trong MVP |
+| Event / command | Sender → recipient | How it runs in the MVP |
 |---|---|---|
-| DataSnapshotReady | C01 → C02 | Gọi trực tiếp trong pipeline |
-| ReconcileRequested | C13 → C02 | Lệnh tính lại |
-| FindingsPublished / FindingChanged | C02 → C06, C07 | Đi cùng bản đối soát đã chốt. C13 và C14 cũng đọc FindingsPublished |
-| VerificationRequired | C02 → C03, C04 | Đi cùng bản đối soát đã chốt |
-| EvidenceProposed / HumanDecisionRecorded | C03, C04 → C02 | **Chưa làm.** Bằng chứng mới vào qua C01 |
+| DataSnapshotReady | C01 → C02 | Direct call in the pipeline |
+| ReconcileRequested | C13 → C02 | Recalculation command |
+| FindingsPublished / FindingChanged | C02 → C06, C07 | Included with the finalised reconciliation. C13 and C14 also read FindingsPublished |
+| VerificationRequired | C02 → C03, C04 | Included with the finalised reconciliation |
+| EvidenceProposed / HumanDecisionRecorded | C03, C04 → C02 | **Not yet implemented.** New evidence comes in through C01 |
 | InvestigationCompleted / HumanDispositionRecorded | C03, C04 → C14 | Outbox |
-| VerifiedDraftCandidate | C05 → C11 | Gọi trực tiếp để kiểm nháp |
+| VerifiedDraftCandidate | C05 → C11 | Direct call to check the draft |
 | ResolutionPlanProposed | C05 → C06, C11 | Outbox |
 | ApprovalRecorded | C11 → C06 | Outbox |
-| RequestHandoff / ReportProgress | C13 → C06 | Lệnh của người dùng |
-| HandoffRecorded / CaseReopened | C06 → C13 | Bản đọc trên màn hình |
+| RequestHandoff / ReportProgress | C13 → C06 | User command |
+| HandoffRecorded / CaseReopened | C06 → C13 | On-screen read model |
 | CaseOutcomeRecorded | C06 → C14 | Outbox |
-| OutcomeEvidenceReceived | C01 → C02, C06 | Phát lại chứng từ mô phỏng |
-| OutcomeVerified | C02 → C06, C07 | Đi cùng bản đối soát đã chốt |
-| NewMonitoringData | C01 → C07 | Bản đọc sau khi có dữ liệu mới |
+| OutcomeEvidenceReceived | C01 → C02, C06 | Replay of simulated evidence |
+| OutcomeVerified | C02 → C06, C07 | Included with the finalised reconciliation |
+| NewMonitoringData | C01 → C07 | Read model after new data arrives |
 | GoalsOrConstraintsChanged / StrategySelected | C10 → C07 | Outbox |
-| KnowledgeUpdated | C14 → C03, C05, C07, C13 | Bản đọc |
-| ConfirmKnowledge / RejectKnowledge / AddBusinessNote / EscalateAlert | C13 → C11, C14 | Lệnh của người dùng |
+| KnowledgeUpdated | C14 → C03, C05, C07, C13 | Read model |
+| ConfirmKnowledge / RejectKnowledge / AddBusinessNote / EscalateAlert | C13 → C11, C14 | User commands |
 | ConsentGranted / ConsentRevoked | C11 → C10 | Outbox |
 
 **Consistency rules:**
 
-- Sự kiện chỉ phát sau khi dữ liệu đã ghi. Giao lại cùng sự kiện không tạo kết quả thứ hai.
-- Báo cáo, đề xuất và chữ ký ghim vào một bản đối soát. Kết quả về muộn của bản cũ bị từ chối.
+- Events are only published after the data has been written. Redelivering the same event does not produce a second result.
+- Reports, recommendations and signatures are tied to a specific reconciliation version. Late results from an earlier version are rejected.
 
-## 11. An toàn thông tin
+## 11. Information security
 
-![Trang 6: ba lớp kiểm mỗi yêu cầu, che dữ liệu trước khi gửi AI, niêm nhật ký và sao lưu mã hóa](architecture/page-6.png)
+![Page 6: three layers of checks on each request, data masking before sending to AI, log sealing and encrypted backups](architecture/page-6.png)
 
-Finora bảo vệ dữ liệu ở ba chỗ. **Vào hệ thống:** mỗi yêu cầu qua cổng web, kiểm quyền rồi kiểm chữ ký. **Ra mô hình AI:** che thông tin người mua trước, kiểm câu trả lời sau. **Lưu trữ:** nhật ký sửa là lộ, bản sao lưu được mã hóa và khôi phục thử.
+Finora protects data at three points. **On entry to the system:** each request passes through the web gateway, followed by permission and signature checks. **When communicating with the AI model:** buyer data is masked first and the response is checked afterwards. **In storage:** logs are tamper-evident, backups are encrypted and restores are tested.
 
-Các kiểm soát được đối chiếu với Phụ lục A của ISO/IEC 27001:2022, chuẩn VPBank đang duy trì, cùng Thông tư 09/2020 và 53/2026 của Ngân hàng Nhà nước. Đây là đội tự đối chiếu, chưa có chứng nhận. Finora chưa kết nối hệ thống nào của VPBank. Bảng đầy đủ, điểm nối và tám việc còn thiếu nằm ở [an toàn thông tin](quality/security.md).
+The team has checked the controls against Annex A of ISO/IEC 27001:2022, the standard VPBank maintains, and Circulars 09/2020 and 53/2026 of the State Bank of Vietnam. This is a self-assessment by the team. Finora is not yet certified. Finora is not yet connected to any VPBank system. The full table, integration points and eight outstanding tasks are in [information security](quality/security.md).
 
-| Rủi ro | Cách chặn |
+| Risk | Preventive measures |
 |---|---|
-| Đọc nhầm doanh nghiệp khác | Kiểm quyền ở API, công cụ của agent và kho dữ liệu. Mọi bản ghi mang mã doanh nghiệp |
-| Tự duyệt hoặc ký hai lần | Hai tài khoản khác nhau. Quyền được kiểm lại khi ký và khi bàn giao |
-| Chia nhỏ để né ngưỡng | Cộng các phần liên quan của cùng nghĩa vụ trước khi so ngưỡng |
-| Dùng dữ liệu sai mục đích | Consent riêng cho từng mục đích, có phiên. Chỉ chủ doanh nghiệp cấp hoặc rút |
-| Không truy được quyết định | Nhật ký ghi người, giờ, hành động và phiên trong cùng giao dịch |
-| Sửa hoặc xóa nhật ký | Cơ sở dữ liệu từ chối lệnh sửa, xóa. Mỗi dòng niêm bằng SHA-256 nối với dòng trước, nên sửa thẳng vào tệp cũng bị phát hiện |
-| Lộ người mua cho mô hình AI | Thay tên bằng nhãn, bỏ số điện thoại, email, địa chỉ, số tài khoản, rồi quét lại trước khi gửi |
-| Mất dữ liệu, lộ bản sao lưu | Sao lưu mã hóa AES-256-GCM khi hệ thống đang chạy. Có lệnh khôi phục thử |
-| Thư viện có lỗ hổng | Danh mục thành phần [SBOM](quality/sbom.json) và lệnh quét theo danh sách lỗ hổng công khai |
+| Inadvertently reading another business’s data | Permissions are checked at the API, in the agent’s tools and in the data store. Every record carries a business ID |
+| Self-approval or signing twice | Two separate accounts are required. Permissions are checked again at signing and handoff |
+| Splitting amounts to bypass a threshold | Related portions of the same obligation are added together before the total is checked against the threshold |
+| Using data for the wrong purpose | Separate, versioned consent for each purpose. Only the business owner can grant or withdraw consent |
+| Inability to trace a decision | The log records the person, time, action and version in the same transaction |
+| Altering or deleting logs | The database rejects update and delete commands. Each entry is sealed with a SHA-256 hash linked to the previous entry, so even direct changes to the file are detected |
+| Exposing buyer data to the AI model | Names are replaced with labels. Phone numbers, email addresses, addresses and account numbers are removed. The data is scanned again before it is sent |
+| Data loss or exposure of backups | Backups are encrypted with AES-256-GCM while the system is running. A command is available to test restores |
+| Vulnerable libraries | A component inventory [SBOM](quality/sbom.json) and a command to scan against public vulnerability lists |
 
-Phiên đăng nhập dùng cookie ký, `HttpOnly`, `SameSite=Strict`, hiệu lực 8 giờ. Nó chọn tài khoản demo, chưa phải xác thực danh tính thật. Đặt `FINORA_COOKIE_SECURE=1` khi chạy sau HTTPS.
+Login sessions use a signed cookie with `HttpOnly` and `SameSite=Strict`, valid for 8 hours. It selects a demo account and does not yet authenticate the user’s actual identity. Set `FINORA_COOKIE_SECURE=1` when running behind HTTPS.
 
-Máy chủ web gắn header an toàn vào mọi phản hồi và giới hạn 1.200 lời gọi mỗi phút cho một phiên, 60 lần đăng nhập mỗi phút cho một địa chỉ. Vượt mức thì trả `429`. Bảng đối chiếu tiêu chuẩn và phần còn thiếu ở [an toàn thông tin](quality/security.md).
+The web server adds security headers to every response and limits calls to 1,200 per minute per session and login attempts to 60 per minute per address. It returns `429` if either limit is exceeded. The standards mapping table and outstanding gaps are in [information security](quality/security.md).
 
-## 12. AI làm gì và dừng ở đâu
+## 12. What AI does and where it stops
 
-**AI có ích khi phải đọc nhiều chứng từ, cân nhắc giả thuyết và viết cho người bận rộn hiểu.** Phần tính tiền cần đúng từng đồng, lặp lại được và kiểm được, nên là mã.
+**AI is useful for reading large volumes of supporting documents, weighing hypotheses and writing explanations that busy people can understand.** Financial calculations must be accurate to the last dong, repeatable and verifiable, so they are handled by code.
 
 | | Investigation Agent (C03) | Recovery Agent (C05) |
 |---|---|---|
-| Câu hỏi | Vì sao có khoản lệch, còn thiếu chứng từ nào? | Trong các việc được phép, nên làm việc nào trước? |
-| Công cụ | Chín công cụ chỉ đọc, trong đó có `read_trace`, `read_records`, `read_contract`, `find_similar_cases` và `simulate_allocation` | Không có công cụ. Nhận sẵn danh sách hành động đã lọc |
-| Giới hạn | 8 lượt gọi công cụ, 6 vòng | Phải giữ nguyên hành động, số tiền và cơ sở tính |
-| Dừng khi | Có báo cáo hợp lệ, hết thời gian, hết lượt, sai phạm vi hoặc sai định dạng hai lần | Có lựa chọn hợp lệ, hết thời gian hoặc đổi dữ kiện |
-| Khi không đạt | Báo cáo theo quy tắc | Phương án theo quy tắc |
+| Question | What caused the difference and what evidence is still missing? | Which of the permitted actions should come first? |
+| Tools | Nine read-only tools, including `read_trace`, `read_records`, `read_contract`, `find_similar_cases` and `simulate_allocation` | No tools. Receives a pre-filtered list of actions |
+| Limits | 8 tool calls, 6 rounds | Must preserve the actions, amounts and basis of calculation |
+| Stops when | The report is valid, time runs out, the call limit is reached, the scope is breached or the format is wrong twice | The selection is valid, time runs out or the facts are changed |
+| Fallback | Rules-based report | Rules-based course of action |
 
-Mỗi lượt chạy có 75 giây theo mặc định, mỗi lần gọi tối đa 45 giây. Xem [tài liệu prompt](submission/prompt-engineering.md).
+The default time limit is 75 seconds per run, with a maximum of 45 seconds per call. See the [prompt documentation](submission/prompt-engineering.md).
 
-**Investigation Agent được nạp nghề trước khi đọc hồ sơ.** System prompt của mỗi lượt chạy có bài học kế toán đã xác nhận, cách làm đã được đồng ý, điều khoản đang áp dụng và cẩm nang của loại chênh lệch đó. Lời kế toán không vào thẳng bộ nhớ: Finora viết lại thành quy tắc chung, lọc bài trùng hoặc trái, thử lại trên đơn vừa giải, rồi chờ người có tên xác nhận. Kế toán bác kết luận thì bài học đã dùng tạm ngừng. Chi tiết ở [C03](components/c03-ai-verification.md#học-từ-kế-toán) và [C14](components/c14-business-knowledge.md).
+**The Investigation Agent receives domain knowledge before it reads the case.** The system prompt for each run includes confirmed accounting lessons, agreed practices, applicable terms and a guide to that type of difference. Accountants’ comments do not go straight into memory. Finora rewrites them as general rules, filters out duplicate or conflicting lessons and solves the same order again with the answer hidden. Only lessons that pass go forward for confirmation by a named individual. An explanation without a payment match provides no answer to test against, so it is marked `unchecked` and awaits human confirmation only. If an accountant rejects a conclusion, the lessons used are suspended. See [C03](components/c03-ai-verification.md#learning-from-the-accountant) and [C14](components/c14-business-knowledge.md) for details.
 
-**Kiểm đầu ra có hai bước.**
+**Output checks have two steps.**
 
-1. Quy tắc kiểm định dạng, phạm vi, dẫn chứng và số tiền. Dẫn chứng sai thì bỏ mục đó. Sửa số tiền hoặc trạng thái của Core thì bỏ toàn bộ lời AI.
-2. Gemini Decision 2 chấm xác suất rủi ro cho từng câu hỏi. Mã lấy điểm cao nhất và áp ngưỡng.
+1. Rules check the format, scope, supporting evidence and amounts. If the evidence is incorrect, the item is discarded. If the AI changes an amount or status set by Core, its entire response is discarded.
+2. Gemini Decision 2 assigns a warning score to each question. The scores have not been calibrated to represent the probability of error. The code takes the highest score and applies the thresholds.
 
-| Điểm cao nhất | Báo cáo điều tra | Đề xuất xử lý |
+| Highest score | Investigation report | Recommended action |
 |---|---|---|
-| Dưới 0,35 | Dùng lời AI | Được đi tiếp đến bước ký |
-| 0,35 đến dưới 0,80 | Viết lại một lần, chưa đạt thì dùng lời theo quy tắc | Khóa ký và bàn giao |
-| Từ 0,80, thiếu điểm hoặc lỗi | Dùng lời theo quy tắc | Khóa ký và bàn giao |
+| Below 0.35 | Use the AI wording | May proceed to signing |
+| 0.35 to below 0.80 | Rewrite once. If it still fails, use rules-based wording | Block signing and handoff |
+| 0.80 or above, missing score or error | Use rules-based wording | Block signing and handoff |
 
-Đề xuất theo quy tắc cũng phải qua bước chấm này. Vì vậy khi tắt AI hoặc Decision 2 lỗi, kế toán vẫn có số, chứng từ và phương án, nhưng chưa ký được ở chế độ mặc định `enforce`. Muốn mở khóa phải lập bản mới hoặc sửa nháp, rồi chấm lại. Chữ ký cũ không chuyển sang bản mới. Người duyệt vẫn từ chối được. Hai ngưỡng là mốc nội bộ, chưa có căn cứ thống kê. Điểm đạt không thay chữ ký.
+Rules-based recommendations must also undergo this scoring step. So when AI is switched off or Decision 2 fails, accountants still have the figures, evidence and proposed course of action, but cannot sign in the default `enforce` mode. To unlock signing, they must create a new version or edit the draft, then rerun the scoring step. Previous signatures do not carry over to the new version. Approvers can still reject the recommendation. The two thresholds are internal benchmarks with no statistical basis yet. A passing score does not replace a signature.
 
-**Dữ liệu rời khỏi máy chủ**
+**Data leaving the server**
 
-| Nơi nhận | Gửi gì | Không gửi |
+| Recipient | What is sent | What is not sent |
 |---|---|---|
-| Cổng mô hình tương thích OpenAI, `cx/gpt-6.1-terra` | Dữ kiện tối thiểu của hồ sơ đã che, dữ kiện cho ghi chú ngắn, nhãn thủ tục hợp đồng, tên cột đã có trong từ điển | Tên, số điện thoại, địa chỉ người mua, khóa API |
-| Google, `gemini-decision-2` | Bản nháp và dữ kiện đã che | Như trên |
-| OCR đám mây, tùy chọn | Ảnh vùng quét khi người dùng bấm đọc lại. **Ảnh không được che** | Tự động gửi cả tệp |
+| OpenAI-compatible model gateway, `cx/gpt-6.1-terra` | Minimum facts from the masked case, facts for short notes, accountants’ explanations and masked lessons for rewriting and summarisation, contract procedure labels, column names already in the dictionary | Buyer names, phone numbers and addresses, API keys |
+| Google, `gemini-decision-2` | Draft and masked facts | As above |
+| Cloud OCR, optional | Image of the scanned area when the user clicks to read it again. **The image is not masked** | Automatically sending the entire file |
 
-OCR đám mây cần cấu hình riêng, không qua Decision 2 và chỉ cho người dùng so kết quả. Bản đọc OCR cục bộ không gửi dữ liệu ra ngoài.
+Cloud OCR requires separate configuration, bypasses Decision 2 and only lets users compare results. Local OCR does not send any data externally.
 
-## 13. Theo dõi và mở lại hồ sơ
+## 13. Monitoring and reopening cases
 
-[Bộ hẹn giờ](../src/backend/api/case_monitor.py) chạy mỗi 300 giây trong ứng dụng. Nó không gọi AI, không ký và không đòi tiền.
+The [timer](../src/backend/api/case_monitor.py) runs every 300 seconds within the application. It does not call AI, sign or make claims.
 
-- **Đến hẹn.** Chỉ kết luận quá hạn khi sao kê đã phủ đến ngày cần kiểm. Thiếu sao kê được báo là thiếu dữ liệu.
-- **Tiền về.** Đủ thì đóng, thiếu thì giữ phần còn lại mở.
-- **Tiền bị đảo.** Hồ sơ chuyển sang mở lại. Báo cáo cũ thành lịch sử và cần lượt điều tra mới.
-- **Lỗi.** Thử lại với khoảng cách tăng dần, tối đa năm lần, rồi dừng và hiện trong nhật ký.
+- **Due date reached.** A payment is only deemed overdue if the bank statement covers the date to be checked. Missing bank statements are flagged as missing data.
+- **Payment received.** Close the case if paid in full. Otherwise, leave the outstanding balance open.
+- **Payment reversed.** The case is reopened. The previous report becomes part of the case history and a new investigation run is required.
+- **Error.** Retry at increasing intervals, up to five times, then stop and display the error in the log.
 
-## 14. Khi có sự cố
+## 14. Handling incidents
 
-| Sự cố | Finora làm gì | Người dùng thấy |
+| Incident | What Finora does | What the user sees |
 |---|---|---|
-| Mô hình agent không trả lời | Dùng báo cáo và phương án theo quy tắc | Số tiền, chứng từ và nhãn "Theo quy tắc" |
-| Decision 2 lỗi | Chặn theo hướng an toàn | Lời theo quy tắc. Mọi đề xuất chưa ký được |
-| Bản đối soát đã đổi | Từ chối ghi, 409 | Yêu cầu tải lại và ký bản mới |
-| Điều khoản mâu thuẫn hoặc hết hạn | Trả `conflict`, `expired` hoặc `unknown`, không chọn hộ | Phần thiếu và việc cần xác minh |
-| Chứng từ về muộn | Giữ bản gốc, chốt phiên mới, tính lại | Đóng, còn mở hoặc mở lại |
-| Core phát hiện mất cân đối | Không phát hành bản đối soát đó | Bản trước vẫn dùng được |
-| Cơ sở dữ liệu lỗi | Hủy cả giao dịch | Báo lỗi 503, không có dữ liệu ghi dở |
+| Agent model does not respond | Uses a rules-based report and action plan | Amount, evidence and the label "Theo quy tắc" (Rules-based) |
+| Decision 2 fails | Fails closed | Rules-based wording. No proposals can be signed yet |
+| Reconciliation version has changed | Rejects the write, 409 | Prompt to reload and sign the new version |
+| Terms conflict or have expired | Returns `conflict`, `expired` or `unknown` without choosing for the user | What is missing and what needs verification |
+| Evidence arrives late | Retains the original version, finalises a new session and recalculates | Closed, still open or reopened |
+| Core detects an imbalance | Does not release that reconciliation version | The previous version remains available for use |
+| Database error | Rolls back the entire transaction | Error 503, no partial writes |
 
-## 15. Trải nghiệm hai vai trò
+## 15. User experience for two roles
 
-Kế toán mở hàng việc, thấy số tiền, nguyên nhân, dẫn chứng và bước tiếp theo. Chủ doanh nghiệp thấy tiền theo kênh, việc chờ ký và khuyến nghị. Từ một chỉ số có thể mở các đơn và chứng từ tạo ra nó. Quy ước nằm trong [design system](design/design-system.md).
+The accountant opens the work queue and sees the amount, cause, supporting evidence and next step. The business owner sees amounts by channel, items awaiting signature and recommendations. Users can open the orders and supporting documents behind any metric. The conventions are set out in the [design system](design/design-system.md).
 
-## 16. Giới hạn MVP và đường lên production
+## 16. MVP limitations and path to production
 
-| MVP hiện có | Thay bằng | Khi nào cần đổi |
+| Current MVP | Replace with | When to change |
 |---|---|---|
-| Một tiến trình ứng dụng, SQLite | PostgreSQL, khóa ở cơ sở dữ liệu | Cần từ hai tiến trình hoặc cập nhật không dừng |
-| Chọn tài khoản demo | OIDC, xác thực nhiều lớp, quản lý phiên | Trước người dùng thật đầu tiên |
-| Tệp trên máy chủ | Object storage mã hóa, quy định lưu giữ | Trước khi nhận chứng từ thật |
-| Bộ hẹn giờ trong ứng dụng | Hàng đợi bền và worker | Có từ hai tiến trình hoặc việc nền kéo dài |
-| Nhập CSV, XLSX, PDF | Kết nối sao kê, VietQR theo đơn | Có thỏa thuận và môi trường thử của ngân hàng |
-| Bàn giao mô phỏng | Kết nối từng đối tác, có đối soát phản hồi | Có hợp đồng và phân quyền thực hiện |
-| Cổng mô hình cho bản thử | Hợp đồng xử lý dữ liệu, giám sát chi phí và chất lượng | Trước khi gửi dữ liệu thật |
+| One application process, SQLite | PostgreSQL, database-level locking | When two or more processes or zero-downtime updates are needed |
+| Demo account selection | OIDC, multi-factor authentication, session management | Before the first real user |
+| Files on the server | Encrypted object storage, retention policies | Before receiving real supporting documents |
+| In-app timer | Durable queue and worker | When there are two or more processes or long-running background tasks |
+| CSV, XLSX, PDF imports | Bank statement integration, VietQR for each order | Once an agreement and a bank test environment are in place |
+| Simulated handoff | Integration with each partner, including reconciliation of responses | Once contracts and permissions to act are in place |
+| Model gateway for the trial version | Data processing agreement, cost and quality monitoring | Before sending real data |
 
-Các kết nối VPBank trong sơ đồ chưa được xây.
+The VPBank integrations shown in the diagram have not yet been built.
 
-Số liệu để quyết định: [năng lực xử lý](quality/capacity.md), [nơi triển khai, CapEx và OpEx](quality/deployment-capex-opex.md), [kế hoạch tăng trưởng](quality/growth-plans.md), [chọn mô hình theo độ khó](quality/model-tiers.md).
+Figures to inform decisions: [processing capacity](quality/capacity.md), [deployment location, CapEx and OpEx](quality/deployment-capex-opex.md), [growth plan](quality/growth-plans.md), [model selection by difficulty](quality/model-tiers.md).
 
-## 17. Kiểm chứng
+## 17. Verification
 
-- **Phép tính.** [50 ca dự báo](../tests/backend/financial_intelligence/test_forecast_practice.py), [bất biến trên toàn bộ dataset](../tests/backend/financial_intelligence/test_full_dataset_invariants.py) và [bốn tình huống demo](../tests/backend/financial_intelligence/test_demo_situations.py).
-- **Ký và R13.** [Xác nhận nguyên nhân](../tests/backend/api/test_finding_confirmation.py), [ngưỡng ký](../tests/backend/governance/test_governance.py), [luồng đầu cuối](../tests/backend/e2e/test_demo_workflow.py).
-- **An toàn thông tin.** [Niêm nhật ký](../tests/database/test_audit_chain.py), [sao lưu mã hóa và khôi phục](../tests/database/test_backup.py), [header và giới hạn tần suất](../tests/frontend/security.test.mjs), [mất điện giữa giao dịch](../scripts/check_service_resilience.py).
-- **AI thật, 22/12/2026.** Bốn hồ sơ demo, prompt `investigation.v9` và `recovery.v6`. Hai agent đều trả kết quả AI ở 4/4 hồ sơ. Không có số tiền nào bị đổi và không lộ dữ liệu người mua. Trung vị 21 giây cho điều tra và 18 giây cho đề xuất. ORD-00655 hiện đề xuất theo quy tắc vì phạt là nhóm nhạy cảm.
-- **Ca khó, AI thật, 22/12/2026.** 15 khoản chuyển mà quy tắc giải 0, Investigation Agent giải 14. 8 khoản thiếu căn cứ đều để mở. Sau khi kế toán giải thích cách ghi riêng của cửa hàng, 12/12 đơn sau được giải, trước đó 0/12. Ca do nhóm viết, xem [datasets/hard-cases](../datasets/hard-cases/README.md).
+- **Calculations.** [50 forecasting cases](../tests/backend/financial_intelligence/test_forecast_practice.py), [invariants across the full dataset](../tests/backend/financial_intelligence/test_full_dataset_invariants.py) and [four demo scenarios](../tests/backend/financial_intelligence/test_demo_situations.py).
+- **Signing and R13.** [Cause confirmation](../tests/backend/api/test_finding_confirmation.py), [signing thresholds](../tests/backend/governance/test_governance.py), [end-to-end workflow](../tests/backend/e2e/test_demo_workflow.py).
+- **Information security.** [Log sealing](../tests/database/test_audit_chain.py), [encrypted backup and recovery](../tests/database/test_backup.py), [headers and rate limiting](../tests/frontend/security.test.mjs), [power loss during a transaction](../scripts/check_service_resilience.py).
+- **Live AI, 23 Dec 2026.** Four demo cases, prompts `investigation.v12` and `recovery.v6`. Both agents returned AI results for 4/4 cases. No amounts were changed and no buyer data was exposed. Median times were 14 seconds for investigation and 16 seconds for a proposal. ORD-00655 displays a rules-based proposal because penalties are a sensitive category.
+- **Six publicly reported incidents, live AI, 23 Dec 2026.** Each incident was reconstructed as two simulated cases with the same amount, one without and one with the decisive evidence. 11 cases required AI, with five runs per case using prompt `investigation.v12`: 55/55 runs were correct, 11/11 cases produced the same result on every run, and there were no incorrect matches. Of the four cases with sufficient evidence for a match, the rules left all four open. This dataset was used to correct the system, so this was not a blind test. See the [incident dataset](../datasets/incident-cases/README.md).
+- **Learning from the accountant, live AI, 23 Dec 2026.** After the accountant explained the shop's own recording conventions, 12/12 subsequent orders were resolved, compared with 0/12 beforehand. See the [learning assessment](../datasets/hard-cases/README.md#can-the-agent-learn).
 
-Mẫu bốn hồ sơ không đủ để kết luận về độ chính xác ngoài thực tế. Xem thêm [báo cáo đánh giá](submission/evaluation.md).
+A sample of four cases is not sufficient to draw conclusions about real-world accuracy. See also the [evaluation report](submission/evaluation.md).
 
-## 18. Truy vết yêu cầu
+## 18. Requirements traceability
 
-Mã yêu cầu theo [BRD](brd/brd.md).
+Requirement IDs follow the [BRD](brd/brd.md).
 
-| Yêu cầu | Thành phần | Quy tắc |
+| Requirement | Component | Rules |
 |---|---|---|
-| BR-01, BR-02 | C01, C02, C12 | R01 đến R05 |
-| BR-03, BR-04 | C02, C05, C06, C11 | R03, R05 đến R08 |
+| BR-01, BR-02 | C01, C02, C12 | R01 to R05 |
+| BR-03, BR-04 | C02, C05, C06, C11 | R03, R05 to R08 |
 | BR-05, BR-09 | C03, C04, C14 | R06, R09, R13 |
 | BR-06, BR-08 | C06, C09, C11 | R01, R05, R08, R09 |
 | BR-07 | C07, C08, C13 | R10, R11 |
-| BR-10 | C10, C13 | R12, đáp ứng một phần |
-| BR-11 | C04, C06, C10 | R13, bàn giao còn mô phỏng |
+| BR-10 | C10, C13 | R12, partially met |
+| BR-11 | C04, C06, C10 | R13, handoff still simulated |

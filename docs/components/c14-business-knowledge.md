@@ -1,112 +1,112 @@
 # C14 · Business Knowledge
 
-## Mục đích
+## Purpose
 
-Trả lời các câu hỏi: "Doanh nghiệp mình từng gặp lỗi này chưa? Đối tác này thường trả tiền thế nào?". C14 giữ kinh nghiệm riêng của từng doanh nghiệp để lần sau kiểm nhanh hơn. **Tri thức là ngữ cảnh, không phải bằng chứng.** Nó không thay chứng từ của hồ sơ mới.
+Answers the questions: "Has our business seen this error before? How does this partner usually pay?". C14 retains each business's own experience so it can check more quickly next time. **Knowledge is context, not evidence.** It does not replace supporting documents for a new case.
 
-Mã nguồn: [`src/backend/knowledge/`](../../src/backend/knowledge/).
+Source code: [`src/backend/knowledge/`](../../src/backend/knowledge/).
 
-## Quyết định gì, không quyết định gì
+## What it decides and what it does not decide
 
-| Quyết định | Không quyết định |
+| Decides | Does not decide |
 |---|---|
-| Mục tri thức nào còn dùng được | Nguyên nhân và số tiền (C02) |
-| Hồ sơ cũ nào giống hồ sơ đang mở | Hướng xử lý của hồ sơ mới (C05) |
-| Khi nào cần cảnh báo lỗi lặp, tập trung, khoản lớn | Nội dung tri thức có đúng không. Người có tên xác nhận |
+| Which knowledge entries are still usable | Cause and amount (C02) |
+| Which past cases are similar to the open case | How to handle the new case (C05) |
+| When to flag recurring errors, concentrations and large amounts | Whether the knowledge is correct. A named person confirms it |
 
-## Đầu vào và đầu ra
+## Inputs and outputs
 
-- `build_knowledge`: chạy sau mỗi bản chốt, rút mục quan sát và đề xuất từ dữ liệu đã lưu.
-- `submit_candidate`, `add_business_note`: thêm mục chờ xác nhận.
-- `confirm`, `reject`, `revise`, `withdraw`: quyết định của người dùng.
-- `search_knowledge`: trả mục còn dùng được tại một thời điểm. `current_knowledge` dùng cho agent và màn hình: đọc bài học theo hiện tại, đọc điều khoản và quan sát theo ngày chốt dữ liệu.
-- `memory_lines`: bài học nạp vào system prompt của Investigation Agent, có nén khi đầy.
-- `record_review`, `ai_record`: kết quả kế toán đánh giá ca AI đã điều tra.
+- `build_knowledge`: runs after each financial close and derives observations and proposals from stored data.
+- `submit_candidate`, `add_business_note`: add entries pending confirmation.
+- `confirm`, `reject`, `revise`, `withdraw`: user decisions.
+- `search_knowledge`: returns entries usable at a given point in time. `current_knowledge` is used by agents and screens: it reads lessons as of now, and terms and observations as of the data cut-off date.
+- `memory_lines`: lessons loaded into the Investigation Agent's system prompt, with compression when full.
+- `record_review`, `ai_record`: the outcome of an accountant's review of a case investigated by AI.
 - `find_similar_cases -> SimilarCase`, `list_alerts -> PatternAlert`, `escalate`.
-- Lưu ở Z11. Phát sự kiện `KnowledgeUpdated`.
+- Stores records in Z11. Emits the `KnowledgeUpdated` event.
 - API: `GET .../knowledge`, `POST .../knowledge/{id}/{confirm|reject|revise|withdraw}`, `GET .../alerts`, `GET .../similar`.
 
-## Quy tắc
+## Rules
 
-Yêu cầu [BR-09](../brd/brd.md#br-09), [US-K3](../brd/brd.md#us-k3), BRD mục 8.9.
+Requirements [BR-09](../brd/brd.md#br-09), [US-K3](../brd/brd.md#us-k3), BRD section 8.9.
 
-**Vòng đời của một mục**
+**Lifecycle of an entry**
 
-| Bậc | Nguồn | Dùng được khi |
+| Level | Source | When usable |
 |---|---|---|
-| `hypothesis` | AI hoặc người đề xuất | Chưa dùng, chờ xác nhận |
-| `verified` | Người có tên xác nhận | Còn hạn, chưa bị thay |
-| `policy` | Điều khoản đã duyệt | Điều khoản còn hiệu lực |
-| `observed` | Thống kê từ dữ liệu đã chốt | Còn trong kỳ quan sát |
+| `hypothesis` | Proposed by AI or a person | Not yet usable, pending confirmation |
+| `verified` | Confirmed by a named person | Not expired or superseded |
+| `policy` | Approved terms | The terms are still in effect |
+| `observed` | Statistics from closed data | Still within the observation period |
 
-1. **Mọi đề xuất bắt đầu ở trạng thái chờ.** Chỉ tài khoản có tên mới xác nhận, sửa, bác hoặc rút.
-2. **Chia quyền xác nhận.** Kế toán xác nhận kinh nghiệm vận hành. Chủ xác nhận bối cảnh kinh doanh, mục tiêu, giới hạn và quyết định kênh.
-3. **Có nguồn và có hạn.** Mục phải dẫn nguồn, dài tối đa 4.000 ký tự, che thông tin cá nhân. Quá hạn thì không dùng.
-4. **Không lưu sự đồng ý ở đây.** Quyền dữ liệu chỉ ở [C11](c11-trust-governance.md).
-5. **Kiểm lại khi có dấu hiệu sai.** Người dùng báo áp dụng nhầm, hoặc điều khoản đổi, thì mục chuyển sang cần xem lại hoặc hết hạn.
-6. **Kết quả đóng hồ sơ** chỉ thành tri thức khi có chứng từ và không phải mô phỏng.
+1. **Every proposal starts as pending.** Only named accounts can confirm, revise, reject or withdraw a proposal.
+2. **Split confirmation rights.** Accountants confirm operational experience. The business owner confirms business context, goals, limits and channel decisions.
+3. **Require a source and an expiry date.** Each entry must cite its source, be no longer than 4,000 characters and mask personal data. Expired entries are not used.
+4. **Do not store consent here.** Data permissions are held only in [C11](c11-trust-governance.md).
+5. **Review entries if they may be wrong.** If a user reports that an entry was applied incorrectly, or the terms change, the entry is marked for review or set to expired.
+6. **Case closure outcomes** become knowledge only when supported by evidence and not simulated.
 
-**Phản hồi của kế toán tính công cho bài học** ([`feedback.py`](../../src/backend/knowledge/feedback.py)). Chỉ tính khi báo cáo do AI viết.
+**Accountant feedback gives lessons credit** ([`feedback.py`](../../src/backend/knowledge/feedback.py)). Feedback only counts if AI wrote the report.
 
-| Kế toán làm | Kết luận | Tác dụng |
+| Accountant action | Conclusion | Effect |
 |---|---|---|
-| Xác nhận nguyên nhân | AI đọc đúng | Bài học AI đã dẫn được cộng một hồ sơ, xếp lên trước |
-| Sửa sang nguyên nhân AI đã nêu | AI đọc đúng | Như trên |
-| Sửa sang nguyên nhân khác, hoặc bác bỏ | AI đọc sai | Bài học AI đã dẫn tạm ngừng đến khi có người sửa và xác nhận lại |
-| Xác nhận khi AI nêu thêm nguyên nhân khác, hãng báo đã chuyển COD | Không kết luận được | Không tính |
+| Confirms the cause | AI interpreted the case correctly | The lesson cited by AI is credited with one case and ranked higher |
+| Changes the cause to one AI already identified | AI interpreted the case correctly | As above |
+| Changes the cause to a different one, or rejects it | AI interpreted the case incorrectly | The lesson cited by AI is suspended until someone corrects and reconfirms it |
+| Confirms when AI also identified another cause and the carrier reports having transferred the COD funds | Inconclusive | Does not count |
 
-Mỗi hồ sơ chỉ tính một lần, đánh giá sau thay đánh giá trước. Lời kế toán không vào thẳng bộ nhớ mà qua bước viết lại, thử lại và xác nhận ở [C03](c03-ai-verification.md#học-từ-kế-toán).
+Each case counts only once. A later review replaces the earlier one. Accountant feedback does not go straight into memory. It is rewritten, retested if there is a possible payment match to check against, and confirmed in [C03](c03-ai-verification.md#learning-from-the-accountant).
 
-**Cách làm đã được xác nhận** (`proven_ways`). Mỗi lần kế toán xác nhận hay bác một kết luận của AI, Z11 giữ thêm ba điều: loại nguyên nhân, kiểu ghép tiền (một báo có trả một đơn, trả nhiều đơn, nhiều báo có trả một đơn) và loại dấu hiệu đã dùng (`order_code`, `goods`, `buyer_name`, `order_note`, `ticket`). Không giữ câu chữ, mã đơn, số tiền hay tên người. Cách có số lần đúng nhiều hơn số lần sai được đưa vào briefing để Agent thử trước, tối đa 4 cách. Hồ sơ được để mở đúng thì không tính là một cách làm, vì chưa có gì được giải.
+**Confirmed approaches** (`proven_ways`). Each time an accountant confirms or rejects an AI conclusion, Z11 records three additional details: the cause type, the payment matching pattern (one bank credit pays for one order, one pays for several orders, or several pay for one order) and the type of clue used (`order_code`, `goods`, `buyer_name`, `order_note`, `ticket`). It does not retain wording, order codes, amounts or people's names. Up to 4 approaches with more correct than incorrect outcomes go into the briefing for the Agent to try first. Correctly leaving a case open does not count as an approach because nothing has been resolved yet.
 
-**Nén bộ nhớ** ([`digest.py`](../../src/backend/knowledge/digest.py)). Bài học của một loại hồ sơ dưới 3.000 ký tự thì nạp nguyên văn. Vượt ngưỡng thì mô hình viết gọn. Bản gọn chỉ được dùng khi code thấy đủ mọi bài, mọi dấu hiệu trong ngoặc kép, mọi con số, đúng dòng của nó, và Decision 2 thấy nghĩa không đổi. Không đạt thì giữ nguyên văn các bài có nhiều hồ sơ đúng nhất, phần còn lại tra bằng `search_knowledge`. Bản gốc luôn được giữ. Bài học đổi thì bản gọn cũ hết tác dụng.
+**Memory compression** ([`digest.py`](../../src/backend/knowledge/digest.py)). If the lessons for a case type total less than 3,000 characters, they are loaded verbatim. If they exceed the threshold, the model condenses them. The condensed version is used only if the code checks that every lesson, every clue in quotation marks and every number is present on the correct line, and Decision 2 finds that the meaning has not changed. If these checks fail, the lessons with the most correct cases are kept verbatim and the rest can be looked up with `search_knowledge`. The original is always retained. If a lesson changes, the old condensed version is no longer used.
 
-**Hồ sơ tương tự.** Chỉ tìm trong cùng doanh nghiệp. Phải trùng nguyên nhân, đối tác, kênh, bước, cửa hàng, phương thức và việc có liên quan tiền của khách. Sau đó xếp theo điểm:
+**Similar cases.** Searches only within the same business. Cases must match on cause, partner, channel, step, store, method and whether customer funds are involved. They are then ranked by score:
 
-| Tiêu chí | Điểm |
+| Criterion | Points |
 |---|---|
-| Nguyên nhân | 35 |
-| Đối tác | 20 |
-| Kênh | 15 |
-| Bước xử lý | 15 |
-| Khoảng số tiền | 10 |
-| Ngày trả tiền | 5 |
+| Cause | 35 |
+| Partner | 20 |
+| Channel | 15 |
+| Processing step | 15 |
+| Amount range | 10 |
+| Payment date | 5 |
 
-Hiện tối đa 5 hồ sơ. Bộ trọng số là giả định của nhóm.
+Displays up to 5 cases. The team assumes these weights.
 
-**Ba loại cảnh báo.** Giá trị ngưỡng ở [C12](c12-policy-engine.md#tham-số).
+**Three types of alert.** Threshold values are in [C12](c12-policy-engine.md#parameters).
 
-| Cảnh báo | Điều kiện |
+| Alert | Condition |
 |---|---|
-| Lỗi lặp | Từ 2 sự kiện độc lập trong 30 ngày (D−29 đến D), cùng nguyên nhân, bên chịu trách nhiệm và bước. Các đơn chung một lô tính một lần |
-| Tập trung theo kênh | Nhóm từ 10 đơn, cận dưới Wilson cao hơn tỷ lệ chung |
-| Khoản lớn | Từ 1.000.000 đồng, hoặc có tiền của khách |
+| Recurring error | At least 2 independent events in 30 days (D−29 to D) with the same cause, responsible party and step. Orders in the same batch count once |
+| Channel concentration | A group of at least 10 orders where the Wilson lower bound is higher than the overall rate |
+| Large amount | VND 1,000,000 or more, or customer funds are involved |
 
-Kế toán chuyển cảnh báo cho chủ bằng `escalate`. Gợi ý "chờ thêm" chỉ xuất hiện khi có ít nhất 3 lần tiền tự về, độc lập và có ngày.
+Accountants pass alerts to the business owner using `escalate`. The "chờ thêm" (wait longer) suggestion appears only if funds arrived without intervention on at least 3 independent, dated occasions.
 
-Z11 cũng giữ nhãn cho khoản báo có chưa rõ nguồn và tùy chọn làm việc của mỗi người, gồm mức tiền muốn được báo và độ chi tiết khi đọc.
+Z11 also stores labels for bank credits with an unknown source and each user's working preferences, including the amount they want to be alerted about and the level of detail they prefer to see.
 
-## Lỗi và dự phòng
+## Errors and fallback
 
-- Đọc hoặc dựng tri thức lỗi: đánh dấu thiếu phần tri thức, bản chốt tài chính vẫn phát hành.
-- Bản ghi hỏng: bỏ qua mục đó, không đưa cho agent.
-- Người dùng sửa bản cũ: từ chối và yêu cầu tải lại.
+- If reading or building knowledge fails, mark the knowledge section as missing. The financial close report is still issued.
+- If a record is corrupt, skip it and do not pass it to the agent.
+- If a user edits an old version, reject the edit and ask them to reload.
 
-## Kiểm thử
+## Testing
 
-- `test_feedback.py`, `test_digest.py` (cùng thư mục), [`test_lesson.py`](../../tests/backend/investigation/test_lesson.py), [`test_lessons.py`](../../tests/backend/api/test_lessons.py): vòng phản hồi, nén, học từ kế toán.
-- **AI thật, 22/12/2026:** 40 bài học giả lập, 6.090 ký tự nén còn 1.726, đủ 40 bài, 36 giây cho lần đầu, sau đó dùng lại.
-- [`tests/backend/knowledge/`](../../tests/backend/knowledge/): `test_domain.py` (ngưỡng cảnh báo, hồ sơ tương tự), `test_lifecycle.py` (xác nhận, hết hạn), `test_routes.py`, `test_cod_repeat.py`.
+- [`test_feedback.py`](../../tests/backend/knowledge/test_feedback.py), [`test_digest.py`](../../tests/backend/knowledge/test_digest.py), [`test_lesson.py`](../../tests/backend/investigation/test_lesson.py), [`test_lessons.py`](../../tests/backend/api/test_lessons.py): the feedback loop, compression and learning from accountants.
+- **Real AI, 22 Dec 2026:** 40 simulated lessons, compressed from 6,090 to 1,726 characters, with all 40 retained. The first run took 36 seconds, and the result was reused after that.
+- [`tests/backend/knowledge/`](../../tests/backend/knowledge/): `test_domain.py` (alert thresholds, similar cases), `test_lifecycle.py` (confirmation, expiry), `test_routes.py`, `test_cod_repeat.py`.
 - [`test_owner_bank_credits.py`](../../tests/backend/api/test_owner_bank_credits.py), [`test_work_preferences.py`](../../tests/backend/api/test_work_preferences.py).
 - [`store-memory-browser.py`](../../tests/frontend/store-memory-browser.py).
 
-## Giới hạn
+## Limitations
 
-- BRD mục 8.9 chỉ đếm hồ sơ đã xác minh. Cảnh báo lặp hiện đếm các ngoại lệ đã phát hiện, theo ngày đơn. Vì vậy cảnh báo là dấu hiệu cần kiểm, chưa phải tiền lệ.
-- Lịch sử demo ngắn, nên phần lớn mục là quan sát hoặc chờ xác nhận.
+- BRD section 8.9 counts only verified cases. The recurrence alert currently counts detected exceptions by order date. The alert is therefore a sign to investigate, not yet a precedent.
+- The demo has a short history, so most entries are observations or are awaiting confirmation.
 
-## Lịch sử thay đổi
+## Change history
 
-- 22/12/2026: thêm `proven_ways` và trường `way` trong bản ghi đánh giá. C03 đọc để đưa vào briefing.
-- 22/12/2026: thêm tính công bài học theo đánh giá của kế toán, nén bộ nhớ, `current_knowledge`.
-- 22/12/2026: viết lại theo vùng Z11 và ba loại cảnh báo đang chạy.
+- 22 Dec 2026: Added `proven_ways` and the `way` field to the evaluation record. C03 reads them for the briefing.
+- 22 Dec 2026: Added lesson credit based on the accountant's evaluation, memory compression and `current_knowledge`.
+- 22 Dec 2026: Rewrote this to reflect zone Z11 and the three active alert types.

@@ -24,7 +24,8 @@ from markdown_it import MarkdownIt
 ROOT = Path(__file__).resolve().parents[1]
 SUB = "docs/submission/"
 ENTRY = SUB + "index.html"
-OFFICE = ("finora-brd.docx", "financial-model.xlsx", "finora-project-overview.pptx")
+OFFICE = ("finora-brd.docx", "financial-model.xlsx", "finora-project-overview.pptx",
+          "finora-project-overview-vi.pptx")
 DECK = SUB + "deck-v2/finora-deck-v2"
 CORE = {"README.md", "docs/brd/brd.md", "docs/finora-system-overview.md", "docs/examples/showcase/README.md",
         *(SUB + f for f in ("README.md", "ui/README.md", "prompt-engineering.md",
@@ -83,7 +84,7 @@ def snapshot(commit):
 
 
 def validate(files):
-    required = CORE | {ENTRY, SUB + "diagrams/index.html", DECK + ".html",
+    required = CORE | {ENTRY, SUB + "diagrams/index.html", DECK + ".html", DECK + "-vi.html",
                        "scripts/run_services.py", "pyproject.toml", ".env.example"}
     require(not required.difference(files), f"Missing: {sorted(required.difference(files))}")
     for name, data in files.items():
@@ -134,10 +135,10 @@ pre span:target{display:inline-block;width:100%}pre span a{display:inline-block;
 def frame(title, content, location, original):
     start = path.relpath("index.html", path.dirname(location)) + "#documents"
     source = quote(path.relpath("source/" + original, path.dirname(location)))
-    return (f'<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" '
+    return (f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" '
             f'content="width=device-width,initial-scale=1"><title>{html.escape(title)} · Finora</title>'
-            f'<style>{STYLE}</style><nav><a href="{start}">← Hồ sơ Finora</a>'
-            f'<a href="{source}">Tệp gốc</a></nav><main>{content}</main></html>').encode()
+            f'<style>{STYLE}</style><nav><a href="{start}">← Finora submission</a>'
+            f'<a href="{source}">Source file</a></nav><main>{content}</main></html>').encode()
 
 
 def render_markdown(raw):
@@ -160,7 +161,7 @@ def render_markdown(raw):
     body = re.sub(r'&lt;a id=&quot;([\w-]+)&quot;&gt;&lt;/a&gt;', r'<a id="\1"></a>', body)
     body = body.replace("<table>", '<div class="scroll" tabindex="0"><table>').replace("</table>", "</table></div>")
     if len(toc) > 3:
-        body = body.replace("</h1>", '</h1><details><summary>Mục lục</summary><ol>' +
+        body = body.replace("</h1>", '</h1><details><summary>Contents</summary><ol>' +
                             "".join(toc) + "</ol></details>", 1)
     return body
 
@@ -169,7 +170,7 @@ def reader(files, sha, media):
     extra, source_pages = {}, set()
     markdown = CORE | {n for n in files if n.endswith(".md") and n.startswith("docs/quality/")}
     markdown |= {n for n in files if n.endswith(".md") and n.startswith(("docs/architecture/", "docs/components/",
-                                                                         "docs/examples/"))}
+                                                                         "docs/examples/", "datasets/"))}
     directories = {p.as_posix() for n in files for p in PurePosixPath(n).parents}
     refs, errors = [], []
 
@@ -210,18 +211,18 @@ def reader(files, sha, media):
     extra[location] = rewrite(original, location, files[original].decode()).encode()
     index = rewrite(ENTRY, "index.html", files[ENTRY].decode())
     index = index.replace("<!--COMMIT-->", f'<code>Git · {sha[:12]}</code>')
-    index = index.replace("<!--RELEASE-->", f'<div>Commit ứng dụng · <code>{sha}</code><br>'
-                          '<a href="SHA256SUMS.txt">Mã kiểm tra SHA-256</a></div>')
+    index = index.replace("<!--RELEASE-->", f'<div>Application commit · <code>{sha}</code><br>'
+                          '<a href="SHA256SUMS.txt">SHA-256 checksums</a></div>')
     if media:
-        index = index.replace("<!--VIDEO_BUTTON-->", '<a href="#video">Xem phim demo</a>')
-        index = index.replace("<!--VIDEO_PLAYER-->", '<section id="video"><h2>Phim chạy trên bản nộp</h2>'
+        index = index.replace("<!--VIDEO_BUTTON-->", '<a href="#video">Watch the demo film</a>')
+        index = index.replace("<!--VIDEO_PLAYER-->", '<section id="video"><h2>The demo film, recorded on the submitted code</h2>'
                               '<video controls playsinline preload="metadata" src="video/finora-demo.mp4">'
-                              'Mở tệp MP4 bằng trình phát trên máy.</video>'
-                              '<a href="video/finora-demo.srt">Phụ đề tiếng Việt · SRT</a></section>')
-        index = re.sub("<!--VIDEO_LINK-->.*?<!--/VIDEO_LINK-->", '<a href="#video">Xem phim</a>'
+                              'Open the MP4 file in a player on your computer.</video>'
+                              '<a href="video/finora-demo.srt">English subtitles · SRT</a></section>')
+        index = re.sub("<!--VIDEO_LINK-->.*?<!--/VIDEO_LINK-->", '<a href="#video">Watch</a>'
                        '<a href="video/finora-demo.mp4">MP4</a><a href="video/finora-demo.srt">SRT</a>', index)
     else:
-        index = re.sub("<!--VIDEO_LINK-->.*?<!--/VIDEO_LINK-->", "Bản kiểm tra tài liệu chưa kèm phim.", index)
+        index = re.sub("<!--VIDEO_LINK-->.*?<!--/VIDEO_LINK-->", "This preview does not include the film.", index)
     extra["index.html"] = index.encode()
     for source in sorted(source_pages):
         location = "reader/" + source + ".html"
@@ -234,7 +235,7 @@ def reader(files, sha, media):
                                 location, source)
     for original, dest, anchor in refs:
         # The deck opens a slide by its number: finora-deck-v2.html#7
-        slides = files[DECK + ".html"].count(b'<section class="slide') if dest == f"source/{DECK}.html" else 0
+        slides = files[DECK + ".html"].count(b'<section class="slide') if dest in (f"source/{DECK}.html", f"source/{DECK}-vi.html") else 0
         if anchor.isdigit() and 1 <= int(anchor) <= slides:
             continue
         if f'id="{anchor}"'.encode() not in extra.get(dest, files.get(dest.removeprefix("source/"), b"")):

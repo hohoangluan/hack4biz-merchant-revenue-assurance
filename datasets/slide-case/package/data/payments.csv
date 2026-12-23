@@ -1,0 +1,5 @@
+﻿payment_id,merchant_id,order_id,channel_code,provider_code,method_code,provider_txn_id,provider_order_ref,initiated_at,completed_at,status,amount_vnd,fee_vnd,net_vnd,payer_name,description,failure_reason
+PAY-700001,MCH-801,ORD-70001,POS,BANK_TRANSFER,TRANSFER,,POS5101,2026-10-22T14:02:00+07:00,,pending,450000,0,450000,,Cho chuyen khoan,
+PAY-700002,MCH-801,ORD-70002,POS,BANK_TRANSFER,TRANSFER,,POS5102,2026-10-22T14:03:00+07:00,,pending,450000,0,450000,,Cho chuyen khoan,
+PAY-700003,MCH-802,ORD-70003,POS,BANK_TRANSFER,TRANSFER,,POS5101,2026-10-22T14:02:00+07:00,,pending,450000,0,450000,,Cho chuyen khoan,
+PAY-700004,MCH-802,ORD-70004,POS,BANK_TRANSFER,TRANSFER,,POS5102,2026-10-22T14:03:00+07:00,,pending,450000,0,450000,,Cho chuyen khoan,

@@ -1,1 +1,3 @@
 ﻿line_id,settlement_id,merchant_id,provider_code,channel_order_ref,provider_txn_id,line_type,amount_vnd,description
+STL-70067-001,STL-70067,MCH-735,SHOPEE,SHOPEE1609,HARDTXN-00067,sale,100000,
+STL-70067-002,STL-70067,MCH-735,SHOPEE,SHOPEE1609,HARDTXN-00067,commission,-9000,

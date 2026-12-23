@@ -1,29 +1,29 @@
-# Đo tác động của gợi ý đối soát lên quyết định của kế toán
+# Measuring the impact of reconciliation suggestions on accountants’ decisions
 
-**Chưa có số đo từ kế toán thật.** Hai tác nhân đóng vai người đọc độc lập, mỗi bên nhận một phiếu đã ẩn chế độ và chưa xem đáp án. Cả hai trả lời đúng 10/10 hồ sơ theo ba tiêu chí gồm bước xử lý, số tiền và chứng từ. Trong sáu tình huống dùng để so sánh, hai chế độ cùng đạt 6/6, chênh lệch **0 điểm phần trăm**. Kết quả này chưa chứng minh AI giúp kế toán nhanh hơn hoặc chính xác hơn.
+**No measurements from real accountants yet.** Two agents acted as independent readers. Each received a form with the mode hidden and had not seen the answers. Both scored 10/10 cases against three criteria: action, amount and evidence. Across the six comparison scenarios, both modes scored 6/6, a difference of **0 percentage points**. This result does not yet show that AI helps accountants work faster or more accurately.
 
-## Bằng chứng đã có
+## Evidence to date
 
-| Nhóm hồ sơ | Người đọc A | Người đọc B | Tổng lượt đúng |
+| Case group | Reader A | Reader B | Total correct responses |
 | --- | ---: | ---: | ---: |
-| Có bật AI, kể cả phần phải quay về lời giải thích theo luật | 3/3 | 3/3 | 6/6 |
-| Tắt AI, vẫn có dữ liệu và giải thích theo luật | 3/3 | 3/3 | 6/6 |
-| Đối chứng phạt theo giờ bàn giao | 2/2 | 2/2 | 4/4 |
-| Đối chứng giao dịch đã khớp | 2/2 | 2/2 | 4/4 |
+| AI on, including parts that fell back to rule-based explanations | 3/3 | 3/3 | 6/6 |
+| AI off, with data and rule-based explanations still available | 3/3 | 3/3 | 6/6 |
+| Controls for penalties based on handoff time | 2/2 | 2/2 | 4/4 |
+| Controls for matched transactions | 2/2 | 2/2 | 4/4 |
 
-Mỗi tình huống so sánh xuất hiện một lần ở mỗi chế độ, cùng dữ liệu và chứng từ. Sáu tình huống gồm hai khoản thu thừa, hai vận đơn COD quá hạn và hai yêu cầu hoàn đang chờ. Bốn đối chứng trên mỗi phiếu được tính riêng. Không có lỗi nghiêm trọng theo định nghĩa dưới đây ở hai lượt đọc mô phỏng. Không suy ra số giây tiết kiệm, số câu hỏi hoặc số lần sửa của con người từ các lượt đó.
+Each comparison scenario appeared once in each mode, with the same data and evidence. The six scenarios covered two overpayments, two overdue COD shipments and two pending refund requests. The four controls on each form were scored separately. There were no serious errors, as defined below, in the two simulated reader runs. No estimates of seconds saved, questions asked or corrections made by people were drawn from those runs.
 
-Bộ dữ liệu giả lập đã chốt ngày 02/12/2026. [Khóa của người tổ chức](facilitator.json) ghi nhận 51 lần nhận phản hồi mô hình khi tạo sáu ca bật AI. Đây là số phản hồi kỹ thuật. Cả sáu ca qua hai bước kiểm độc lập. Bản cuối giữ lời giải thích điều tra C03 của mô hình ở 4/6 ca và lý do đề xuất C05 ở 5/6 ca. Các phần thay bằng dữ kiện hoặc mẫu có sẵn vẫn thuộc nhóm bật AI để phản ánh trải nghiệm thực tế.
+The simulated dataset was finalised on 2 Dec 2026. The [facilitator’s answer key](facilitator.json) records 51 model responses received while generating the six AI-on cases. This is a technical response count. All six cases passed two independent checks. The final version retains the model’s C03 investigation explanation in 4/6 cases and its C05 rationale for the recommendation in 5/6 cases. Parts replaced with facts or existing templates remain in the AI-on group to reflect the actual experience.
 
-**Thay đổi sau lượt đọc mô phỏng.** Người đọc nêu nguy cơ hiểu nhầm đơn đã hủy vẫn phải thu tiền. Phiếu phát hành đã đổi nhãn thành “Giá trị đơn ban đầu”, giải thích các thuật ngữ `pending`, `remitted_at`, `trace` và phân biệt yêu cầu hoàn đang chờ với COD còn chờ sau ân hạn. Tra soát COD chỉ xác minh khoản sau phí. Không có lệnh chuyển tiền. Nội dung chứng từ, lời gợi ý, phân nhóm và thứ tự giữ nguyên. Kết quả 10/10 ở trên thuộc lần đọc trước khi sửa nhãn. Đã kiểm thao tác mở chứng từ, điền đủ 20 câu, tải và chấm hai phiếu bằng trình duyệt tự động với đáp án có sẵn. Hiệu quả của cách diễn đạt mới còn cần người thật đánh giá.
+**Changes after the simulated reader runs.** The readers flagged a risk that cancelled orders might be mistaken for orders that still require payment collection. The released forms use the label “Giá trị đơn ban đầu” (Original order value), explain the terms `pending`, `remitted_at` and `trace`, and distinguish pending refund requests from COD payments still pending after the grace period. A COD trace request only verifies the amount net of fees. There is no payment instruction. The evidence, suggestions, grouping and order are unchanged. The 10/10 results above came from the runs before the label change. Browser automation was used to check that readers could open evidence, answer all 20 questions, and download and score both forms using the existing answers. The effectiveness of the new wording still needs to be assessed by real users.
 
-## Tổ chức một lượt đo với người thật
+## Running a trial with real participants
 
-1. Chia riêng nhóm mới tiếp nhận và nhóm có kinh nghiệm đối soát. Trong mỗi nhóm, bốc thăm A hoặc B theo cặp để cân bằng số người. Mỗi người làm **một** phiếu. Phiếu B đảo thứ tự và đổi chế độ của từng ca so sánh, giúp hạn chế việc nhớ câu trả lời.
-2. Chỉ đưa người tham gia một tệp [phiếu A](form-A.html) hoặc [phiếu B](form-B.html) để mở bằng trình duyệt. Không gửi thư mục, hướng dẫn chấm hoặc khóa. Không tiết lộ chế độ, không nhắc đáp án và không dùng chứng từ khách hàng thật. Người tham gia có thể dừng bằng cách đóng trang.
-3. Để người tham gia tự đọc và chọn bước xử lý, số tiền mới cùng chứng từ quyết định đã mở. Người quan sát ghi riêng mỗi lần hỏi lại thông tin đã được giải đáp trong hồ sơ và mỗi lần phải sửa đề xuất để phù hợp chứng từ. Ghi 0 nếu không có. Nhập hai số sau khi người tham gia chốt lựa chọn, trước khi chuyển hồ sơ. Nếu phiên bị gián đoạn, ghi nhận riêng khi báo cáo vì đồng hồ không tạm dừng.
-4. Khi đủ mười hồ sơ, người tham gia chọn **Tải kết quả**. Giữ từng JSON ẩn danh trong một thư mục cục bộ riêng cho đợt đo. Trang không gửi dữ liệu ra ngoài. Không ghép kết quả mô phỏng hoặc dữ liệu kiểm thử tự động vào nhóm người thật.
-5. Từ thư mục gốc dự án, chạy lệnh dưới đây. Đặt các JSON phản hồi trong `.cache/reader-responses/`. Lệnh chấm đọc phiếu và khóa đã lưu, không gọi mô hình.
+1. Separate participants who are new to reconciliation from those with reconciliation experience. Within each group, randomly assign A and B in pairs to balance participant numbers. Each participant completes **one** form. Form B reverses the order and switches the mode of each comparison case, helping to limit recall of answers.
+2. Give each participant only one file, [form A](form-A.html) or [form B](form-B.html), to open in a browser. Do not send the folder, scoring instructions or answer key. Do not disclose the mode, prompt participants with answers or use real customer evidence. Participants can stop by closing the page.
+3. Let participants review the case on their own and select the action, the new amount and the evidence they opened that supports their decision. The observer records each instance of the participant asking for information already provided in the case and each instance of a recommendation needing correction to match the evidence. Record 0 if none. Enter both counts after the participant finalises their choices and before moving to the next case. If the session is interrupted, report this separately because the timer does not pause.
+4. After completing all ten cases, the participant selects **Tải kết quả** (Download results). Save each anonymised JSON file in a dedicated local folder for the trial. The page does not send data out. Do not combine simulated results or automated test data with results from real participants.
+5. Run the command below from the project root. Place the response JSON files in `.cache/reader-responses/`. The scoring command reads the saved forms and answer key without calling the model.
 
 ```powershell
 $env:PYTHONPATH = 'src'
@@ -31,10 +31,10 @@ $responses = (Get-ChildItem -File .cache/reader-responses/*.json).FullName
 python -B -m scripts.merchant_scenarios.reader_trial --output docs/quality/reader-trial --score $responses
 ```
 
-## Cách đọc điểm
+## Interpreting the scores
 
-- `responses` đếm phiếu đã nộp trong từng nhóm kinh nghiệm, `forms` chia số phiếu theo A và B, `n` đếm lượt hồ sơ. Báo cáo riêng `new` và `experienced`. Kiểm `both_forms` trước khi diễn giải chênh lệch. Giá trị đúng xác nhận có cả hai phiếu, chưa bảo đảm cân bằng số người.
-- `action_ok` yêu cầu đúng bước và số tiền. `exact` còn yêu cầu đúng mã chứng từ. `serious` đếm đề xuất hoàn hoặc tra soát sai bước, sai số tiền hoặc sai căn cứ. Đây là định nghĩa hẹp, bỏ sót một khoản cần hoàn vẫn bị trừ điểm đúng.
-- `found` đếm lượt đã mở chứng từ mục tiêu. `median_find` là trung vị thời gian mở lần đầu trong số lượt tìm thấy. `median_total` tính từ khi hiển thị hồ sơ đến lần cuối thay đổi một trong ba câu trả lời. Cả hai dùng giây, không bao gồm thời gian gọi mô hình. `repeated`, `edits`, `held` lần lượt đếm câu hỏi lặp, lần cần sửa và ca bị chặn.
-- `median_seconds_saved` lấy trung vị thời gian khi tắt trừ khi bật. `exact_delta_pp` và `serious_delta_pp` lấy tỷ lệ bật trừ tỷ lệ tắt, nhân 100. Số dương lần lượt nghĩa là nhanh hơn, chính xác hơn hoặc nhiều lỗi nghiêm trọng hơn. Các số tổng hợp theo lượt hồ sơ, chỉ dùng mô tả mẫu đã thu.
-- Chương trình từ chối phiếu thiếu hoặc lặp hồ sơ, tệp nộp trùng, mã chứng từ ngoài hồ sơ, chứng từ chưa mở, thời điểm vô lý và số tiền âm hoặc lẻ. Dữ liệu trong tệp cục bộ có thể bị sửa thủ công nên cần giám sát khi đo.
+- `responses` counts submitted forms in each experience group, `forms` breaks down the form counts by A and B, and `n` counts case reviews. Report `new` and `experienced` separately. Check `both_forms` before interpreting differences. A true value confirms that both forms are represented but does not guarantee balanced participant numbers.
+- `action_ok` requires the correct action and amount. `exact` also requires the correct evidence code. `serious` counts refund or trace recommendations with the wrong action, amount or supporting evidence. This is a narrow definition. Missing a refund that is due still reduces the accuracy score.
+- `found` counts case reviews in which the target evidence was opened. `median_find` is the median time to first open it among reviews in which it was found. `median_total` measures the time from when the case is displayed to the last change to any of the three answers. Both use seconds and exclude time spent on model calls. `repeated`, `edits` and `held` count repeat questions, corrections needed and blocked cases, respectively.
+- `median_seconds_saved` subtracts the median time with AI on from the median time with AI off. `exact_delta_pp` and `serious_delta_pp` subtract the AI-off rate from the AI-on rate and multiply by 100. Positive values mean faster performance, higher accuracy or more serious errors, respectively. The figures are aggregated by case review and describe only the sample collected.
+- The program rejects forms with missing or repeated cases, duplicate submissions, evidence codes outside the case, unopened evidence, implausible timestamps, and negative or fractional amounts. Data in local files can be edited manually, so trials need to be supervised.

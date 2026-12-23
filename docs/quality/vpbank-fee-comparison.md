@@ -1,46 +1,46 @@
-# Đổi sang VPBank thì cửa hàng được gì?
+# What would the retailer gain by switching to VPBank?
 
-**Ngày kiểm tra 20/12/2026.** Dữ liệu mô phỏng chốt ngày 02/12/2026. Trả lời ngắn: trên 8 giao dịch thẻ OnePay của `MCH-018`, phí có thể thấp hơn 17.653 ₫ hoặc cao hơn 9.411–13.715 ₫, tùy loại thẻ khách dùng. Chưa biết cơ cấu thẻ nên Finora không khuyến nghị đổi cổng. Cần báo giá thật trước khi quyết định.
+**Checked on 20 Dec 2026.** Simulated data as at 2 Dec 2026. Short answer: on the 8 OnePay card transactions for `MCH-018`, fees could be VND 17,653 lower or VND 9,411–13,715 higher, depending on the types of card customers used. The card mix is unknown, so Finora does not recommend switching payment gateways. An actual quote is needed before making a decision.
 
-Phần rà soát kênh ([`channel_review`](../../src/backend/channel_review/rules.py)) chạy theo quy tắc, không gọi mô hình AI.
+The channel review ([`channel_review`](../../src/backend/channel_review/rules.py)) uses rules and does not call an AI model.
 
-## Khi nào Finora nêu một thay đổi?
+## When does Finora suggest a change?
 
-- **Đổi quy trình.** Cùng một nguyên nhân xảy ra ít nhất hai lần độc lập, cùng kênh, phương thức và đối tác. Hai đơn trong một lô chỉ tính là một lần.
-- **Đổi hoặc thêm kênh.** Cửa hàng đã xác nhận điều kiện và chi phí của phương án, lợi ích ròng dương. Phương án có lợi ích ròng cao nhất được chọn.
-- **Biểu phí công khai chưa đủ để đề xuất đổi cổng.** Biểu phí chỉ hiện trong mục so sánh để chủ cửa hàng tham khảo.
+- **Change a process.** The same cause occurs independently at least twice on the same channel, with the same payment method and partner. Two orders in one batch count as one occurrence.
+- **Switch or add a channel.** The retailer has confirmed the terms and costs of the option, and the net benefit is positive. The option with the highest net benefit is selected.
+- **Published fees alone are not enough to recommend switching payment gateways.** The fee schedule appears only in the comparison section for the business owner's reference.
 
-| Cửa hàng và kênh | Số liệu | Kết quả theo quy tắc |
+| Retailer and channel | Figures | Rules-based result |
 | --- | --- | --- |
-| `MCH-018` · website, thẻ OnePay | 8/8 đơn có tiền về đúng hạn, 6/8 nhận đủ. Hai lô `STL-00295` và `STL-00877` mỗi lô thiếu 35.000 ₫ phí giao hàng khách đã trả | Giữ kênh, kiểm tra riêng phí giao hàng trước khi chốt bảng kê |
-| `MCH-011` · website, ví MoMo | Sổ dùng biểu phí cũ, lệch 4.264 ₫ ở 2/7 đơn | Giữ kênh, cập nhật biểu phí theo ngày hiệu lực |
-| `MCH-011` · Shopee | Một đơn thiếu 15.000 ₫, chưa lặp lại | Giữ kênh. EcomPay nhận thanh toán trên website riêng, không thay việc sàn giữ và trả tiền |
+| `MCH-018` · website, OnePay cards | Payments arrived on time for 8/8 orders and in full for 6/8. Batches `STL-00295` and `STL-00877` were each missing VND 35,000 in delivery fees paid by customers | Keep the channel. Check delivery fees separately before finalising the payout statement |
+| `MCH-011` · website, MoMo wallet | The books used an outdated fee schedule, resulting in a VND 4,264 difference across 2/7 orders | Keep the channel. Update the fee schedule according to its effective date |
+| `MCH-011` · Shopee | One order was VND 15,000 short. This has not recurred | Keep the channel. EcomPay accepts payments on the retailer's own website. It does not replace the marketplace's role in holding and paying out funds |
 
-## Phí thẻ nếu dùng EcomPay
+## Card fees with EcomPay
 
-![So sánh phí thẻ OnePay với EcomPay trên 8 giao dịch](screens/vpbank-web-card.png)
+![Comparison of OnePay and EcomPay card fees on 8 transactions](screens/vpbank-web-card.png)
 
-Phép tính trên 8 giao dịch thẻ, tổng 2.152.000 ₫. Mức giảm giả định không cộng với khoản thiếu 70.000 ₫ ở trên. [Xem trên điện thoại](screens/vpbank-web-card-mobile.png).
+The calculation covers 8 card transactions totalling VND 2,152,000. The assumed saving is not added to the VND 70,000 shortfall above. [View on mobile](screens/vpbank-web-card-mobile.png).
 
-| Cách tính | Phí giao dịch | So với 44.717 ₫ hiện tại |
+| Calculation basis | Transaction fees | Compared with the current VND 44,717 |
 | --- | ---: | ---: |
-| Ghi nhận tại OnePay | 44.717 ₫ | Mốc so sánh |
-| Tất cả là ghi nợ Napas, 0,7% cộng 1.500 ₫ mỗi giao dịch | 27.064 ₫ | Thấp hơn 17.653 ₫ |
-| Tất cả là thẻ quốc tế tại Việt Nam, 1,4–1,6% cộng 3.000 ₫ mỗi giao dịch | 54.128–58.432 ₫ | Cao hơn 9.411–13.715 ₫ |
+| Recorded by OnePay | VND 44,717 | Baseline |
+| All Napas debit cards, 0.7% plus VND 1,500 per transaction | VND 27,064 | VND 17,653 lower |
+| All international cards in Vietnam, 1.4–1.6% plus VND 3,000 per transaction | VND 54,128–58,432 | VND 9,411–13,715 higher |
 
-Chỉ so phí giao dịch, làm tròn đến đồng trên tổng. Chưa gồm thuế, phí duy trì, tiền thuê máy, lưu mã thẻ và chi phí chuyển đổi. Với giả định Napas, chi phí thêm từ 17.653 ₫ trở lên sẽ xóa phần giảm trong kỳ. Cần xác nhận thêm lịch về tiền, tỷ lệ khách trả thành công và khả năng khớp mã đơn.
+The comparison covers transaction fees only, with the total rounded to the nearest dong. It excludes tax, maintenance fees, terminal rental, card token storage and switching costs. Under the Napas assumption, additional costs of VND 17,653 or more would wipe out the saving for the period. The payout schedule, customer payment success rate and ability to match order IDs also need to be confirmed.
 
-Màn hình chỉ nêu kịch bản phí thấp nhất khi nó thấp hơn phí hiện tại. Nếu các khoảng phí chồng lấn, màn hình không kết luận có lợi. Mục **Xem cách tính và biểu phí** mở từng trường hợp. [Ảnh tính thử một giao dịch](screens/vpbank-fees.png).
+The screen shows the lowest-fee scenario only if its fees are lower than the current fees. If the fee ranges overlap, the screen draws no conclusion about savings. **Xem cách tính và biểu phí** (View calculations and fee schedule) opens each scenario. [Screenshot of a sample calculation for one transaction](screens/vpbank-fees.png).
 
-## Phạm vi từng nguồn
+## Scope of each source
 
-- [Biểu phí VPBank cho thẻ trực tuyến, trang 2](https://www.vpbank.com.vn/-/media/vpbank-latest/tai-lieu-bieu-mau/bieu-mau/sme/bieu-phi-cac-dich-vu-chap-nhan-thanh-toan-the.pdf#page=2) có hiệu lực từ 01/08/2024. Ví dụ dành cho đơn vị thông thường có dưới 10.000 giao dịch/tháng tại Việt Nam. Phí duy trì thẻ quốc tế 700.000 ₫ mỗi mã đơn vị mỗi tháng. Trên ngưỡng này phí xử lý thẻ quốc tế là 2.000 ₫ mỗi giao dịch. Tại đúng ngưỡng cần hỏi lại ngân hàng.
-- [Biểu phí tại quầy, trang 1](https://www.vpbank.com.vn/-/media/vpbank-latest/tai-lieu-bieu-mau/bieu-mau/sme/bieu-phi-cac-dich-vu-chap-nhan-thanh-toan-the.pdf#page=1) tách phí giao dịch và tiền thuê máy. Không tính phí máy POS vào đơn trên web.
-- [Công bố của SePay ngày 06/11/2025](https://sepay.vn/blog/sepay-hop-tac-cung-vpbank-tich-hop-cong-thanh-toan-ecompay/) mô tả gói thẻ quốc tế qua SePay. Mốc T+1 chỉ đi cùng gói này, không phải cam kết ghi Có trực tiếp của VPBank.
-- [Chương trình QR Payment năm 2026](https://www.vpbank.com.vn/uu-dai/sme/mot-ma-qr-quan-ly-da-phuong-thuc-thanh-toan) là ưu đãi theo điều kiện. Không coi tiền thu hộ, chuyển khoản và mọi loại ví đều được miễn phí.
+- [VPBank fee schedule for online card payments, page 2](https://www.vpbank.com.vn/-/media/vpbank-latest/tai-lieu-bieu-mau/bieu-mau/sme/bieu-phi-cac-dich-vu-chap-nhan-thanh-toan-the.pdf#page=2) took effect on 1 Aug 2024. The example is for standard merchants with fewer than 10,000 transactions per month in Vietnam. The international card maintenance fee is VND 700,000 per merchant ID per month. Above this threshold, the international card processing fee is VND 2,000 per transaction. Check with the bank if the volume is exactly at the threshold.
+- [Fee schedule for in-person payments, page 1](https://www.vpbank.com.vn/-/media/vpbank-latest/tai-lieu-bieu-mau/bieu-mau/sme/bieu-phi-cac-dich-vu-chap-nhan-thanh-toan-the.pdf#page=1) lists transaction fees and terminal rental separately. POS terminal fees are not included for website orders.
+- [SePay's announcement of 6 Nov 2025](https://sepay.vn/blog/sepay-hop-tac-cung-vpbank-tich-hop-cong-thanh-toan-ecompay/) describes the international card package offered through SePay. T+1 applies only to this package. It is not a commitment by VPBank to credit the account directly.
+- [The 2026 QR Payment programme](https://www.vpbank.com.vn/uu-dai/sme/mot-ma-qr-quan-ly-da-phuong-thuc-thanh-toan) is a conditional offer. Do not assume that cash on delivery (COD), bank transfers and all types of wallet are fee-free.
 
-## Kiểm tra lại
+## Rechecking
 
-- `python -B -m pytest -q tests/backend/channel_review tests/backend/financial_intelligence/test_rail_evidence.py tests/backend/recovery/test_service_promotion.py` kiểm quy tắc chọn, biểu phí và việc thư tra soát không quảng cáo dịch vụ ngân hàng.
-- `node --test tests/frontend/bank-reference.test.mjs` kiểm phép tính phí trên giao diện.
-- Khi đổi nguồn, sửa [`channel_review/vpbank.py`](../../src/backend/channel_review/vpbank.py) rồi chạy `python -B scripts/export_bank_references.py`.
+- `python -B -m pytest -q tests/backend/channel_review tests/backend/financial_intelligence/test_rail_evidence.py tests/backend/recovery/test_service_promotion.py` checks the selection rules, the fee schedule and whether trace request letters are free of advertising for banking services.
+- `node --test tests/frontend/bank-reference.test.mjs` checks the fee calculations in the user interface.
+- When a source changes, update [`channel_review/vpbank.py`](../../src/backend/channel_review/vpbank.py), then run `python -B scripts/export_bank_references.py`.

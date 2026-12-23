@@ -277,7 +277,8 @@ def _price_reason(scenarios, context):
     gain = (f"Theo hợp đồng đang có, chuyển {row['count']} đơn từ {partner(row['from_partner'])} sang "
             f"{partner(row['to_partner'])} giữ lại thêm {money(row['benefit_vnd'])}")
     if row['cost_vnd'] is None:
-        return gain + '. Chỉ đáng đổi khi chi phí chuyển đổi thấp hơn mức này, và bạn chưa nhập chi phí đó.'
+        return (gain + '. Chỉ đáng đổi khi chi phí chuyển đổi thấp hơn mức này, và bạn chưa nhập chi phí đó. '
+                f"Nếu xét đổi, xin thêm báo giá VPBank trên chính {row['count']} đơn này để so.")
     if row['net_benefit_vnd'] <= 0:
         return gain + f", không bù được {money(row['cost_vnd'])} chi phí chuyển đổi."
     return gain + ', nhưng bạn chưa xác nhận đủ điều kiện để đổi.'

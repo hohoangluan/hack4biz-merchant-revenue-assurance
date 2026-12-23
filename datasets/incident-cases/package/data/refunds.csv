@@ -1,0 +1,2 @@
+﻿refund_id,payment_id,order_id,merchant_id,provider_refund_id,requested_at,completed_at,status,amount_vnd,reason_code,reason_text
+RFD-700005,PAY-700005,ORD-70005,MCH-411,HARDRF-00005,2026-10-07T09:00:00+07:00,2026-10-08T09:00:00+07:00,completed,600000,CUSTOMER_RETURN,Khach tra hang

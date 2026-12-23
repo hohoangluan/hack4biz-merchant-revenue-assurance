@@ -1,40 +1,45 @@
 %%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial","fontSize":"20px","primaryColor":"#FFFFFF","primaryTextColor":"#302520","primaryBorderColor":"#8A6A52","lineColor":"#7A4B2A","textColor":"#302520","clusterBkg":"#FFFAF1","clusterBorder":"#E3CDB4","edgeLabelBackground":"#FFFCF7"},"themeCSS":".edgeLabel rect{opacity:1 !important}.cluster-label text{font-weight:700;fill:#8F3209 !important}","flowchart":{"htmlLabels":false,"curve":"linear","nodeSpacing":28,"rankSpacing":46,"padding":12,"wrappingWidth":190,"subGraphTitleMargin":{"top":8,"bottom":14}}}}%%
 flowchart TB
- subgraph R4["Chú giải"]
+ subgraph R4["Legend"]
   direction LR
-  X1["AI hỗ trợ"] ~~~ X2["Luật bằng mã"] ~~~ X3["Người duyệt"] ~~~ X4["Người làm"] ~~~ X5["Mô phỏng"]
+  X1["AI assistance"] ~~~ X2["Automated rules"] ~~~ X3["Approver"] ~~~ X4["Person doing the work"] ~~~ X5["Simulation"]
  end
- subgraph R3["3 · Ký, kiểm lại"]
+ subgraph R3["3 · Sign and recheck"]
   direction LR
-  J["NGƯỜI DUYỆT · Kế toán ký bước 1"] --> L{{"LUẬT · Trên 1 triệu đồng hoặc đổi sổ?"}}
-  L -->|Có| M["NGƯỜI DUYỆT · Người thứ hai ký"]
-  M --> N["MÔ PHỎNG · Bàn giao cho đối tác"]
-  L -->|Không| N
-  N --> O["Cửa hàng, đối tác · Làm ngoài Finora"]
-  O --> P["Kế toán · Nạp chứng từ mới"]
+  L{{"RULES · Is there a book correction, or do the related amounts total more than VND 1 million?"}}
+  L -->|Yes| M["APPROVER · The accountant signs first, then someone else signs"]
+  L -->|No| J["APPROVER · The accountant or business owner signs once"]
+  M --> N["SIMULATION · Hand off to the partner"]
+  J --> N
+  N --> O["Store and partner · Work outside Finora"]
+  O --> P["Accountant · Upload new supporting documents"]
  end
- subgraph R2["2 · Điều tra, đề xuất"]
+ subgraph R2["2 · Investigate and propose action"]
   direction LR
-  E["AI · Investigation Agent đọc chứng từ, thử cách ghép"] --> F["LUẬT · Kiểm từng nhận định theo chứng từ"]
-  F --> G["NGƯỜI DUYỆT · Kế toán xác nhận nguyên nhân (R13)"]
-  G --> H["AI · Recovery Agent soạn phương án từ lựa chọn hợp lệ"]
-  H --> I["AI · Decision 2 chấm độc lập. Chưa đạt thì chưa được ký"]
+  E["AI · The Investigation Agent reads the supporting documents and tries possible matches"] --> F["RULES · Check each assessment against the supporting documents"]
+  F --> G{{"Accountant · Check the cause and supporting documents"}}
+  G -->|Sufficient evidence| G1["APPROVER · Confirm the cause to request payment or propose a book correction (R13)"]
+  G -->|Insufficient evidence| G2["Accountant · Request supporting documents only, VND 0"]
+  G1 --> H["AI · The Recovery Agent drafts a proposal using eligible options"]
+  G2 --> H
+  H --> I["AI · Decision 2 checks independently. No signing until the check passes"]
  end
- subgraph R1["1 · Đối soát"]
+ subgraph R1["1 · Reconcile"]
   direction LR
-  A["Kế toán · Nạp dữ liệu của kỳ"] --> B["LUẬT · Financial Core ghép đơn, tiền, lô, ngân hàng và sổ"]
-  B --> C{{"LUẬT · Khoản lệch còn trong hạn và ân hạn?"}}
-  C -->|Còn hạn| W["LUẬT · Không hành động, chờ. Tự kiểm lại vào ngày hẹn"]
-  C -->|Hết hạn hoặc sai| D["LUẬT · Mở hồ sơ, chốt số tiền và chứng từ"]
+  A["Accountant · Upload the data for the period"] --> B["RULES · Calculate the amount and date due. Match orders, transactions, settlement batches, bank statements and ledger entries"]
+  B --> C{{"RULES · What is the result for each item?"}}
+  C -->|Match| Z["RULES · Record the match and finish"]
+  C -->|"Funds in transit, schedule clear, not overdue, no other concerns"| W["RULES · Wait without making a claim. Recheck when due, once the bank statements are complete"]
+  C -->|Mismatch or insufficient evidence| D["RULES · Open a case. Prioritise customer funds first, then response deadlines"]
  end
- R1 -->|Hồ sơ cần xử lý| R2
- R2 -->|Phương án chờ ký| R3
- R3 -->|Chứng từ mới quay lại đối soát: đủ thì đóng, bị đảo thì mở lại| R1
+ R1 -->|Case needs action| R2
+ R2 -->|Proposal awaiting signature| R3
+ R3 -->|Reconcile again with new supporting documents: close the case if the documents are sufficient, or reopen it if the transaction is reversed| R1
  R3 ~~~ R4
  class E,H,I,X1 ai
- class B,C,W,D,F,L,X2 rule
- class G,J,M,X3 sign
- class A,O,P,X4 human
+ class B,C,W,D,Z,F,L,X2 rule
+ class G1,J,M,X3 sign
+ class A,G,G2,O,P,X4 human
  class N,X5 sim
  classDef ai fill:#E0561B,stroke:#8F3209,color:#FFFFFF,stroke-width:2px
  classDef rule fill:#FFE7C2,stroke:#C07A1E,color:#302520,stroke-width:2px

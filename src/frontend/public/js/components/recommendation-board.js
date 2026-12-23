@@ -287,7 +287,7 @@ function channelIssue(item,label,nextStep,segments,suggestions) {
     facts.push(['Đơn bị ảnh hưởng',(trial.affected / trial.total).toLocaleString('vi-VN',{style:'percent',maximumFractionDigits:1})]);
     if (valid(trial.events) && trial.events && trial.event_unit) facts.push(['Lặp lại',trial.events+' '+trial.event_unit]);
   } else if (valid(match?.numerator) && valid(match.denominator) && match.denominator>0) {
-    facts.push(['Đã khớp · '+Math.round(100*match.numerator/match.denominator)+'%',match.numerator+'/'+match.denominator+' đơn']);
+    facts.push(['Nhận đủ tiền · '+Math.round(100*match.numerator/match.denominator)+'%',match.numerator+'/'+match.denominator+' đơn']);
   }
   if (!plan && Number.isFinite(fee?.value))
     facts.push([valid(fee.numerator) ? 'Phí · '+rate(Math.round(fee.value)) : 'Phí đã trả',valid(fee.numerator) ? money(fee.numerator) : rate(fee.value)]);

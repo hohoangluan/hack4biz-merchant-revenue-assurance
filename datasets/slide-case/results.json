@@ -1,0 +1,322 @@
+{
+ "at": "2026-12-23T15:52:24",
+ "model": "cx/gpt-6.1-terra",
+ "repeat": 5,
+ "runs": [
+  {
+   "case": "S1",
+   "arm": "rules",
+   "outcome": "left_open"
+  },
+  {
+   "case": "S1",
+   "arm": "keyword",
+   "outcome": "left_open"
+  },
+  {
+   "case": "S1",
+   "arm": "nearest",
+   "outcome": "correct"
+  },
+  {
+   "case": "S1",
+   "arm": "rules_say",
+   "ask": "Hỏi người chuyển khoản 450.000 đ ngày 22/10 trả cho đơn nào, hoặc xin biên lai có mã đơn."
+  },
+  {
+   "case": "S2",
+   "arm": "rules",
+   "outcome": "correct"
+  },
+  {
+   "case": "S2",
+   "arm": "keyword",
+   "outcome": "correct"
+  },
+  {
+   "case": "S2",
+   "arm": "nearest",
+   "outcome": "wrong"
+  },
+  {
+   "case": "S2",
+   "arm": "rules_say",
+   "ask": "Hỏi người chuyển khoản 450.000 đ ngày 22/10 trả cho đơn nào, hoặc xin biên lai có mã đơn."
+  },
+  {
+   "case": "S1",
+   "arm": "agent",
+   "turn": 0,
+   "outcome": "correct",
+   "proposed": [
+    [
+     "BNK-700001",
+     "PAY-700001"
+    ]
+   ],
+   "source": "ai",
+   "stop": "completed",
+   "rounds": 1,
+   "guard": "pass",
+   "guard_error": null,
+   "guard_reasons": [],
+   "seconds": 32.7,
+   "claims_rejected": [],
+   "rejected": [],
+   "lessons": 0,
+   "note": "PAY-700001 còn chờ 450.000 đ, trong khi BNK-700001 có báo có cùng số tiền và ghi áo màu kem size M như đơn ORD-70001. Đơn cạnh tranh ORD-70002 cùng số tiền nhưng ghi áo màu đen size L, và thời điểm không loại được đơn nào. Đề nghị kế toán xác nhận mục đích khoản BNK-700001 trước khi phân bổ cho PAY-700001.",
+   "asked": [
+    "payer"
+   ],
+   "cited": [
+    "bank_statement:BNK-700001",
+    "sales_orders:ORD-70001",
+    "sales_orders:ORD-70002"
+   ]
+  },
+  {
+   "case": "S1",
+   "arm": "agent",
+   "turn": 1,
+   "outcome": "correct",
+   "proposed": [
+    [
+     "BNK-700001",
+     "PAY-700001"
+    ]
+   ],
+   "source": "ai",
+   "stop": "completed",
+   "rounds": 1,
+   "guard": "pass",
+   "guard_error": null,
+   "guard_reasons": [],
+   "seconds": 16.6,
+   "claims_rejected": [],
+   "rejected": [],
+   "lessons": 0,
+   "note": "Thanh toán PAY-700001 còn chờ, trong khi báo có BNK-700001 có 450.000 đ và ghi áo màu kem size M, khớp ghi chú ORD-70001. Đơn cạnh tranh ORD-70002 cũng có số tiền này nhưng ghi áo màu đen size L. Đề xuất gắn báo có với PAY-700001 để kế toán kiểm tra và xác nhận, chưa coi là đã ghi nhận.",
+   "asked": [
+    "payer"
+   ],
+   "cited": [
+    "bank_statement:BNK-700001",
+    "sales_orders:ORD-70001",
+    "sales_orders:ORD-70002"
+   ]
+  },
+  {
+   "case": "S1",
+   "arm": "agent",
+   "turn": 2,
+   "outcome": "correct",
+   "proposed": [
+    [
+     "BNK-700001",
+     "PAY-700001"
+    ]
+   ],
+   "source": "ai",
+   "stop": "completed",
+   "rounds": 1,
+   "guard": "pass",
+   "guard_error": null,
+   "guard_reasons": [],
+   "seconds": 31.8,
+   "claims_rejected": [],
+   "rejected": [],
+   "lessons": 0,
+   "note": "Đơn ORD-70001 còn chờ thanh toán 450.000 đ, trong khi BNK-700001 có báo có cùng số tiền và ghi áo màu kem size M như ghi chú đơn. PAY-700002 cũng cùng số tiền và cả hai cách phân bổ đều có thể đối soát, nhưng ORD-70002 ghi áo màu đen size L. Kế toán cần xác nhận mục đích khoản chuyển BNK-700001 trước khi ghi nhận cho PAY-700001.",
+   "asked": [
+    "payer"
+   ],
+   "cited": [
+    "bank_statement:BNK-700001",
+    "sales_orders:ORD-70001",
+    "sales_orders:ORD-70002"
+   ]
+  },
+  {
+   "case": "S1",
+   "arm": "agent",
+   "turn": 3,
+   "outcome": "correct",
+   "proposed": [
+    [
+     "BNK-700001",
+     "PAY-700001"
+    ]
+   ],
+   "source": "ai",
+   "stop": "completed",
+   "rounds": 1,
+   "guard": "pass",
+   "guard_error": null,
+   "guard_reasons": [],
+   "seconds": 17.5,
+   "claims_rejected": [],
+   "rejected": [],
+   "lessons": 0,
+   "note": "PAY-700001 còn chờ 450.000 đ, trong khi báo có BNK-700001 cùng số tiền ghi áo màu kem size M, khớp ghi chú ORD-70001. PAY-700002 cũng cùng số tiền nhưng đơn ORD-70002 ghi áo màu đen size L, nên chỉ thời điểm và số tiền chưa phân biệt được hai đơn. Đề xuất kế toán xác nhận liên kết BNK-700001 với PAY-700001 trước khi ghi nhận.",
+   "asked": [
+    "payer"
+   ],
+   "cited": [
+    "bank_statement:BNK-700001",
+    "sales_orders:ORD-70001",
+    "sales_orders:ORD-70002"
+   ]
+  },
+  {
+   "case": "S1",
+   "arm": "agent",
+   "turn": 4,
+   "outcome": "correct",
+   "proposed": [
+    [
+     "BNK-700001",
+     "PAY-700001"
+    ]
+   ],
+   "source": "ai",
+   "stop": "completed",
+   "rounds": 1,
+   "guard": "pass",
+   "guard_error": null,
+   "guard_reasons": [],
+   "seconds": 17.3,
+   "claims_rejected": [],
+   "rejected": [],
+   "lessons": 0,
+   "note": "PAY-700001 vẫn chờ thanh toán 450.000 đ, dù BNK-700001 có báo có cùng số tiền. Nội dung báo có nhắc áo màu kem size M như ORD-70001, còn ORD-70002 ghi áo màu đen size L và cũng có số tiền trùng. Kế toán cần xác nhận mục đích khoản báo có trước khi ghi nhận cho PAY-700001.",
+   "asked": [
+    "payer"
+   ],
+   "cited": [
+    "bank_statement:BNK-700001",
+    "sales_orders:ORD-70001",
+    "sales_orders:ORD-70002"
+   ]
+  },
+  {
+   "case": "S2",
+   "arm": "agent",
+   "turn": 0,
+   "outcome": "correct",
+   "proposed": [],
+   "source": "fallback",
+   "stop": "decision_review_block",
+   "rounds": 1,
+   "guard": "block",
+   "guard_error": null,
+   "guard_reasons": [
+    "Chưa có dấu hiệu nào cho thấy khoản tiền thuộc đúng đơn này."
+   ],
+   "seconds": 31.9,
+   "claims_rejected": [],
+   "rejected": [],
+   "lessons": 0,
+   "note": "Kết quả đối soát giữ nguyên; cần đối chiếu chứng từ trước khi kết luận thêm. Mã đối soát: ENG_AMBIGUOUS_MATCH. Nguyên nhân chưa được xác minh đầy đủ.",
+   "asked": [
+    "payer"
+   ],
+   "cited": []
+  },
+  {
+   "case": "S2",
+   "arm": "agent",
+   "turn": 1,
+   "outcome": "correct",
+   "proposed": [],
+   "source": "fallback",
+   "stop": "decision_review_block",
+   "rounds": 1,
+   "guard": "block",
+   "guard_error": null,
+   "guard_reasons": [
+    "Chưa có dấu hiệu nào cho thấy khoản tiền thuộc đúng đơn này."
+   ],
+   "seconds": 18.5,
+   "claims_rejected": [],
+   "rejected": [],
+   "lessons": 0,
+   "note": "Kết quả đối soát giữ nguyên; cần đối chiếu chứng từ trước khi kết luận thêm. Mã đối soát: ENG_AMBIGUOUS_MATCH. Nguyên nhân chưa được xác minh đầy đủ.",
+   "asked": [
+    "payer"
+   ],
+   "cited": []
+  },
+  {
+   "case": "S2",
+   "arm": "agent",
+   "turn": 2,
+   "outcome": "correct",
+   "proposed": [],
+   "source": "ai",
+   "stop": "completed",
+   "rounds": 1,
+   "guard": "pass",
+   "guard_error": null,
+   "guard_reasons": [],
+   "seconds": 43.0,
+   "claims_rejected": [],
+   "rejected": [],
+   "lessons": 0,
+   "note": "Báo có BNK-700002 là 450.000 đ, bằng số tiền đang chờ của PAY-700003 và PAY-700004. Nội dung chỉ ghi “CK” và thời điểm đều phù hợp với cả hai đơn, nên chưa đủ căn cứ phân bổ. Kế toán cần đối chiếu với người chuyển và chứng từ thanh toán để xác định khoản này thuộc đơn nào.",
+   "asked": [
+    "payer"
+   ],
+   "cited": [
+    "bank_statement:BNK-700002"
+   ]
+  },
+  {
+   "case": "S2",
+   "arm": "agent",
+   "turn": 3,
+   "outcome": "correct",
+   "proposed": [],
+   "source": "fallback",
+   "stop": "decision_review_review",
+   "rounds": 1,
+   "guard": "review",
+   "guard_error": null,
+   "guard_reasons": [
+    "Chưa có dấu hiệu nào cho thấy khoản tiền thuộc đúng đơn này."
+   ],
+   "seconds": 45.6,
+   "claims_rejected": [],
+   "rejected": [],
+   "lessons": 0,
+   "note": "Kết quả đối soát giữ nguyên; cần đối chiếu chứng từ trước khi kết luận thêm. Mã đối soát: ENG_AMBIGUOUS_MATCH. Nguyên nhân chưa được xác minh đầy đủ.",
+   "asked": [
+    "payer"
+   ],
+   "cited": []
+  },
+  {
+   "case": "S2",
+   "arm": "agent",
+   "turn": 4,
+   "outcome": "correct",
+   "proposed": [],
+   "source": "fallback",
+   "stop": "decision_review_block",
+   "rounds": 1,
+   "guard": "block",
+   "guard_error": null,
+   "guard_reasons": [
+    "Chưa có dấu hiệu nào cho thấy khoản tiền thuộc đúng đơn này."
+   ],
+   "seconds": 23.6,
+   "claims_rejected": [],
+   "rejected": [],
+   "lessons": 0,
+   "note": "Kết quả đối soát giữ nguyên; cần đối chiếu chứng từ trước khi kết luận thêm. Mã đối soát: ENG_AMBIGUOUS_MATCH. Nguyên nhân chưa được xác minh đầy đủ.",
+   "asked": [
+    "payer"
+   ],
+   "cited": []
+  }
+ ]
+}

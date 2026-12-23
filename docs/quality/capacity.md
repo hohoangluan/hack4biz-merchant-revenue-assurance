@@ -1,67 +1,67 @@
-# Finora xử lý được bao nhiêu đơn, đúng đến đâu?
+# How many orders can Finora process, and how accurate is it?
 
-Đo ngày 22/12/2026 trên một laptop (Intel i5-12500H, 16 GB RAM), dữ liệu mô phỏng của đề. Phần đối soát chạy trên **một nhân CPU**.
+Measured on 22 Dec 2026 on a laptop (Intel i5-12500H, 16 GB RAM) using simulated data from the case brief. Reconciliation ran on **one CPU core**.
 
-**Kết luận.** Finora đối soát xong **12.000 đơn của 200 cửa hàng trong 51 giây**, tức khoảng 233 đơn mỗi giây. Kết quả của từng cửa hàng không đổi khi khối lượng tăng năm lần. AI không chạy trên mọi đơn: chỉ 23% đơn thành hồ sơ, và quy tắc đã xác định được nguyên nhân của 546/550 hồ sơ đó.
+**Conclusion.** Finora reconciled **12,000 orders from 200 stores in 51 seconds**, or about 233 orders per second. Each store’s results remained unchanged when the workload increased fivefold. AI does not run on every order: only 23% of orders became cases, and the rules identified the cause in 546/550 of those cases.
 
-## Đối soát bằng quy tắc
+## Rules-based reconciliation
 
-| Khối lượng | Đọc và kiểm tệp | Tính tiền, tìm lệch | Ghi cơ sở dữ liệu | Tổng | Tốc độ | Cửa hàng ra kết quả khác |
+| Workload | Read and validate files | Calculate amounts and find mismatches | Write to database | Total | Throughput | Stores with different results |
 |---|---:|---:|---:|---:|---:|---:|
-| 40 cửa hàng, 2.400 đơn, 550 hồ sơ | 1,7 giây | 0,7 giây | 3,1 giây | **5,5 giây** | 436 đơn/giây | 0 |
-| 200 cửa hàng, 12.000 đơn, 2.750 hồ sơ | 12,5 giây | 4,6 giây | 34,4 giây | **51,5 giây** | 233 đơn/giây | 0 |
+| 40 stores, 2,400 orders, 550 cases | 1.7 seconds | 0.7 seconds | 3.1 seconds | **5.5 seconds** | 436 orders/second | 0 |
+| 200 stores, 12,000 orders, 2,750 cases | 12.5 seconds | 4.6 seconds | 34.4 seconds | **51.5 seconds** | 233 orders/second | 0 |
 
-- **Nút thắt là ghi đĩa**, chiếm hai phần ba thời gian. Phần tính tiền chỉ mất trung vị 0,02 giây một cửa hàng.
-- **Phép thử chất lượng khi tải tăng.** Bản 200 cửa hàng là bộ dữ liệu của đề nhân năm. Mỗi bản sao phải ra đúng số hồ sơ, nguyên nhân, trạng thái và số tiền như bản gốc. Không cửa hàng nào lệch.
-- **Dao động giữa các lượt.** Khi máy chạy pin và gần hết RAM, cùng khối lượng 12.000 đơn mất 72 giây. Một lượt khác bị máy ngủ giữa chừng nên bị loại.
+- **Disk writes are the bottleneck**, accounting for two thirds of the total time. The median time to calculate amounts was just 0.02 seconds per store.
+- **Quality test under increased load.** The 200-store dataset consists of five copies of the dataset from the case brief. Each copy must produce the same case count, causes, statuses and amounts as the original. No store showed any differences.
+- **Variation between runs.** With the laptop running on battery power and nearly out of RAM, the same workload of 12,000 orders took 72 seconds. Another run was excluded because the laptop went to sleep partway through.
 
-**Quy đổi.** Ở 233 đơn mỗi giây, một nhân CPU xử lý được khoảng 840.000 đơn mỗi giờ. Kịch bản cơ sở có 4.400 cửa hàng hoạt động ở năm thứ ba. Nếu mỗi cửa hàng nạp lại 60 đơn mỗi ngày thì có 264.000 đơn, mất khoảng 19 phút. Đây là phép suy ra, chưa chạy thử ở quy mô đó.
+**Extrapolation.** At 233 orders per second, one CPU core can process about 840,000 orders per hour. The base scenario has 4,400 active stores in year three. If each store reloads 60 orders per day, that gives 264,000 orders, which would take about 19 minutes. This is an extrapolation, not a test at that scale.
 
-## Nhiều người mở cùng lúc
+## Concurrent users
 
-Mỗi người gọi API liên tục, không nghỉ. Người dùng thật có lúc dừng đọc, nên mỗi luồng ở đây nặng hơn một người thật.
+Each user makes continuous API calls without pausing. Real users sometimes pause to read, so each thread here generates more load than a real user.
 
-| Số luồng gọi liên tục | Yêu cầu mỗi giây | 95% mở hồ sơ công việc trong | 95% đọc tiến độ trong | Yêu cầu lỗi |
+| Threads making continuous calls | Requests per second | 95% of cases opened within | 95% of progress checks completed within | Failed requests |
 |---:|---:|---:|---:|---:|
-| 5 | 125 | 0,13 giây | 0,10 giây | 0 |
-| 20 | 167 | 0,43 giây | 0,26 giây | 0 |
-| 50 | 437 | 0,25 giây | 0,22 giây | 0 |
+| 5 | 125 | 0.13 seconds | 0.10 seconds | 0 |
+| 20 | 167 | 0.43 seconds | 0.26 seconds | 0 |
+| 50 | 437 | 0.25 seconds | 0.22 seconds | 0 |
 
-Lần đo đầu có 10 yêu cầu bị từ chối ở mức 50 luồng, do hàng chờ kết nối chỉ có 5 chỗ. Đã tăng lên 128 trong [server.py](../../src/backend/api/server.py), đo lại còn 0. Mức 20 luồng chậm hơn mức 50 vì máy còn chạy việc khác lúc đo.
+In the first test, 10 requests were rejected at 50 threads because the connection queue had only 5 slots. The queue size was increased to 128 in [server.py](../../src/backend/api/server.py), and the repeat test recorded 0 rejections. The 20-thread test was slower than the 50-thread test because the laptop was running other tasks at the time.
 
-## Phần có AI
+## AI processing
 
-| Câu hỏi | Trả lời |
+| Question | Answer |
 |---|---|
-| Bao nhiêu đơn cần AI? | 2.400 đơn sinh 550 hồ sơ (23%). Trong đó 219 khoản còn đang trên đường về, chỉ cần theo dõi |
-| Một hồ sơ mất bao lâu? | Trung vị 21 giây điều tra và 18 giây soạn đề xuất, đo trên bốn đơn của đề |
-| Một giờ được bao nhiêu? | Khoảng 360 hồ sơ khi chạy bốn hồ sơ cùng lúc, suy ra từ hai số trên |
-| Giới hạn nằm ở đâu? | Hạn mức gọi của nhà cung cấp mô hình. Chạy tám hồ sơ cùng lúc thì Gemini từ chối và Finora chuyển về quy tắc. Cần hạn mức riêng khi mở rộng |
-| Người dùng có phải chờ AI không? | Không. Số tiền, hạn và chứng từ có ngay từ quy tắc. Lời AI đến sau |
+| How many orders need AI? | 2,400 orders generated 550 cases (23%). Of these, 219 payments were still in transit and only needed monitoring |
+| How long does one case take? | A median of 14 seconds to investigate and 16 seconds to draft a proposal, measured across four demo cases |
+| How many cases per hour? | About 440 cases with four cases running concurrently, extrapolated from the two figures above |
+| What limits capacity? | The model provider’s API rate limit. When eight cases ran concurrently, Gemini rejected requests and Finora fell back to the rules. Scaling up requires a dedicated quota |
+| Do users have to wait for AI? | No. The rules provide amounts, due dates and evidence immediately. The AI explanation follows |
 
-## Chất lượng
+## Quality
 
-| Phép thử | Kết quả | Nói lên điều gì |
+| Test | Result | What it shows |
 |---|---|---|
-| 50 đơn thực hành có đáp án của đề | 50/50 khớp số tiền và ngày | Quy tắc tính tiền đúng với đề |
-| 2.400 đơn của đề | 100% có kết quả. 82 đơn chưa thể dự báo, có ghi lý do | Không bỏ sót đơn |
-| 15 ca phải đọc lời khách ghi | Quy tắc 0/15, AI 14/15 | AI giải phần quy tắc bỏ ngỏ |
-| 8 ca thiếu căn cứ | 8/8 để mở | AI không đoán bừa |
-| 12 đơn sau khi kế toán dạy cách ghi riêng | 0/12 lên 12/12 | Finora học được từ kế toán |
+| 50 practice orders with answers supplied in the case brief | 50/50 rows matched: 41/41 amounts and 42/42 dates for which answers were supplied, with both fields blank in eight rows | The rules calculate amounts correctly against the case brief |
+| 2,400 orders from the case brief | 100% had a result. Forecasts were not yet possible for 82 orders, with reasons recorded | No orders were missed |
+| 4 incident cases with sufficient evidence to make a match, five runs per case | The rules left all 4 open. AI was correct in 20/20 runs | AI resolved the cases the rules left open, with consistent results across runs |
+| 7 incident cases where no match should be made, five runs per case | Correctly left open or rejected in 35/35 runs | AI did not guess |
+| 12 orders after the accountant taught Finora a custom recording convention | From 0/12 to 12/12 | Finora learned from the accountant |
 
-Ba dòng cuối dùng ca do đội viết, không phải độ đúng trên dữ liệu thật. Chi tiết ở [báo cáo đánh giá](../submission/evaluation.md).
+The last three rows use simulated cases and do not measure accuracy on real data. [Six reconstructed incidents](../../datasets/incident-cases/README.md). See the [evaluation report](../submission/evaluation.md) for details.
 
-## Giới hạn
+## Limitations
 
-- Một tiến trình và SQLite. Đủ cho đợt thử 12 cửa hàng. Từ hai tiến trình trở lên cần PostgreSQL, chưa đo.
-- Khối lượng lớn là dữ liệu nhân bản, không phải cửa hàng khác nhau thật.
-- Chưa đo một cửa hàng có hàng chục nghìn đơn mỗi tháng, chưa đo ghi đồng thời từ nhiều kế toán.
+- One process and SQLite. Sufficient for the 12-store pilot. Two or more processes require PostgreSQL, which has not been benchmarked.
+- The larger workload uses replicated data, not data from genuinely different stores.
+- Performance has not been measured for a single store with tens of thousands of orders per month or for concurrent writes by multiple accountants.
 
-## Chạy lại
+## Rerunning the evaluation
 
 ```bash
 python -B scripts/measure_capacity.py --part orders --copies 1 5
 python -B scripts/measure_capacity.py --part users
 ```
 
-Mỗi lệnh mất khoảng một phút, không gọi mô hình. Số gốc ở [capacity-results.json](capacity-results.json).
+Each command takes about one minute and makes no model calls. Raw figures are in [capacity-results.json](capacity-results.json).

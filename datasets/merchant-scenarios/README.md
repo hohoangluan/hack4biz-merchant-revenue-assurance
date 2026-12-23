@@ -1,73 +1,73 @@
-# Finora · Tình huống đối soát mở rộng
+# Finora · Extended reconciliation scenarios
 
-**Mã hiện tại đạt 52/52 đáp án cố định khi tắt AI, chạy lại ngày 22/12/2026.** Lần chạy đầu ngày 14/12/2026 chỉ đạt 25/52. 27 ca còn lại đã chỉ ra lỗi nghiệp vụ và nhóm đã sửa. Dùng `python -B -m scripts.merchant_scenarios.verify_ai --live` để kiểm tra với mô hình đã cấu hình. Lệnh này không ghi đè `results.csv`.
+**The current code matched 52/52 fixed expected results with AI off in the rerun on 22 Dec 2026.** The first run on 14 Dec 2026 matched only 25/52. The remaining 27 cases revealed business logic errors that the team has since fixed. Use `python -B -m scripts.merchant_scenarios.verify_ai --live` to test with the configured model. This command does not overwrite `results.csv`.
 
-**52 tình huống, 56 đơn, 4 cửa hàng mô phỏng.** Bộ này kiểm tra những quyết định có thể khiến kế toán hoàn nhầm, đòi tiền hai lần, bỏ sót tiền đã thu hoặc quy sai chênh lệch cho một đơn. Mốc chốt là 23:59:59 ngày 02/12/2026, giờ Việt Nam. Số tiền trong CSV là VND nguyên.
+**52 scenarios, 56 orders, 4 simulated shops.** This dataset tests decisions that could lead accountants to issue an incorrect refund, claim money twice, overlook money already collected or wrongly attribute a difference to an order. The cut-off is 23:59:59 on 2 Dec 2026, Vietnam time. Amounts in the CSV files are in whole VND.
 
-Mở [results.csv](results.csv). Mỗi dòng có tình huống, mã đơn, mã lô, kỳ vọng, kết quả quan sát, đề xuất và số liệu từ chứng từ. Để xem trực tiếp tiền đến từ đâu, mở [chi tiết quyết toán](package/data/settlement_lines.csv), [lô](package/data/settlements.csv) và [sao kê](package/data/bank_statement.csv). Nối trong cùng cửa hàng bằng `settlement_id`, sau đó bằng `bank_reference` với `end_to_end_id`.
+Open [results.csv](results.csv). Each row lists the scenario, order ID, batch ID, expected result, observed result, recommendation and figures from the supporting documents. To see directly where the money came from, open the [settlement lines](package/data/settlement_lines.csv), [batches](package/data/settlements.csv) and [bank statement](package/data/bank_statement.csv). Join records within the same shop using `settlement_id`, then match `bank_reference` to `end_to_end_id`.
 
-## Năm ca nên xem trước
+## Five cases to review first
 
-| Ca | Chứng từ và cách tính độc lập | Lần chạy đầu 14/12/2026 | Hiện tại |
+| Case | Evidence and independent calculation | First run on 14 Dec 2026 | Current result |
 |---|---|---|---|
-| P01 · ORD-80001 | Hai giao dịch QR khác mã, 240.000 + 360.000 = 600.000 đ, vừa đủ giá đơn. | Đề xuất hoàn nhầm 360.000 đ. | Khớp cả hai lần thu, không đề xuất hoàn. |
-| R02 · ORD-80008 | Khách bị thu thừa 931.000 đ. Đã hoàn 300.000 đ cho đúng lần thu, còn 631.000 đ. | Vẫn đề xuất 931.000 đ. | Đề xuất hoàn 631.000 đ. |
-| R08 · ORD-80014 | Đơn hủy đã thu 923.000 đ, hoàn 300.000 đ. Vẫn còn nghĩa vụ 623.000 đ với khách. | Không còn đề xuất hoàn. | Đề xuất hoàn 623.000 đ. |
-| B06 · STL-80025 | Hai đơn 420.000 và 180.000 đ. Lô 600.000 đ chỉ nhận 573.000 đ. Cần xác minh 27.000 đ ở cấp lô. | Không chỉ ra phần lệch ở cấp lô. | Ghi lệch lô 27.000 đ và không chia cho đơn nào. |
-| C03 và C04 · ORD-80034 và ORD-80035 | Cả hai ticket đều đã đóng. C03 nhận 501.200 đ ngày 05/11, C04 vẫn chưa nhận 511.050 đ. | Phân biệt đúng. | Phân biệt đúng. Chưa có bằng chứng hành động nào làm tiền về. |
+| P01 · ORD-80001 | Two QR transactions with different IDs, VND 240,000 + 360,000 = VND 600,000, exactly the order value. | Incorrectly recommended a refund of VND 360,000. | Matched both payments and recommended no refund. |
+| R02 · ORD-80008 | The customer was overcharged VND 931,000. A refund of VND 300,000 was applied to the correct payment, leaving VND 631,000. | Still recommended VND 931,000. | Recommended a refund of VND 631,000. |
+| R08 · ORD-80014 | VND 923,000 was collected on a cancelled order and VND 300,000 refunded. The remaining obligation to the customer is VND 623,000. | No longer recommended a refund. | Recommended a refund of VND 623,000. |
+| B06 · STL-80025 | Two orders for VND 420,000 and VND 180,000. Only VND 573,000 was received for the VND 600,000 batch. The VND 27,000 difference needs checking at batch level. | Did not identify the batch-level difference. | Recorded a batch difference of VND 27,000 without allocating it to any order. |
+| C03 and C04 · ORD-80034 and ORD-80035 | Both tickets are closed. C03 received VND 501,200 on 5 Nov. C04 has still not received VND 511,050. | Distinguished the two correctly. | Distinguished the two correctly. There is no evidence yet that any action led to payment. |
 
-## Độ phủ đo trên chứng từ
+## Coverage measured from supporting documents
 
-[coverage.csv](coverage.csv) đếm riêng gói BTC và phần thêm. Có **16 điều kiện trước đây bằng 0** trong các chỉ tiêu đã đo. Các điều kiện có thể cùng xuất hiện trên một đơn. Ví dụ một đơn vừa hủy vừa có hai lần hoàn. Bộ này gồm 28 ca thử thách, 16 ca đối chứng hoặc kiểm tra biên, 5 ca lịch sử và 3 ca cơ sở. Một số ca cố ý lặp lại hành vi đã có để phát hiện lỗi sau khi sửa.
+[coverage.csv](coverage.csv) gives separate counts for the organisers’ package and the additional data. Among the metrics measured, **16 conditions previously had a count of 0**. Conditions can occur together on a single order. For example, an order may be cancelled and have two refunds. This dataset includes 28 challenge cases, 16 control or boundary cases, 5 historical cases and 3 baseline cases. Some cases deliberately repeat existing behaviour to detect regressions after fixes.
 
-| Nhóm | Mục đích | Số ca | Đạt lần đầu 14/12 | Đạt hiện tại |
+| Group | Purpose | Cases | Passed on first run, 14 Dec | Passing now |
 |---|---|---:|---:|---:|
-| P01–P06 | Trả nhiều phần, nhiều phương thức, thông báo lặp, thu vượt | 6 | 2 | 6 |
-| R01–R12 | Thu trùng, hủy đơn, hoàn nhiều đợt, chờ, thất bại, bù trừ hết | 12 | 2 | 12 |
-| B01–B11 | Báo có thiếu hoặc dư, chia đợt, đảo giao dịch, khoản chung kỳ | 11 | 2 | 11 |
-| C01–C10 | Thu hộ, hạn trả, ticket, lịch sử và phí kỳ | 10 | 9 | 10 |
-| F01–F07 | Đổi biểu phí, phí kép, quỹ thừa, sai số kiểm kê, hai đơn đồng hạng | 7 | 5 | 7 |
-| M01–M04 | Phạt, hoa hồng, phí và trợ giá sàn | 4 | 3 | 4 |
-| A01–A02 | Một và hai người duyệt ở biên 1.000.000 đ | 2 | 2 | 2 |
-| **Tổng** | | **52** | **25** | **52** |
+| P01–P06 | Partial payments, multiple payment methods, repeated notifications, overcharges | 6 | 2 | 6 |
+| R01–R12 | Customers charged twice, order cancellations, refunds in instalments, pending and failed refunds, full offset | 12 | 2 | 12 |
+| B01–B11 | Bank credit shortfalls or excesses, split payments, transaction reversals, shared period items | 11 | 2 | 11 |
+| C01–C10 | Cash on delivery (COD), payment deadlines, tickets, history and period fees | 10 | 9 | 10 |
+| F01–F07 | Fee schedule changes, double fees, cash surpluses, stocktake discrepancies, two equally ranked orders | 7 | 5 | 7 |
+| M01–M04 | Marketplace penalties, commissions, fees and subsidies | 4 | 3 | 4 |
+| A01–A02 | One and two approvers at the VND 1,000,000 threshold | 2 | 2 | 2 |
+| **Total** | | **52** | **25** | **52** |
 
-Đây là các phép thử có chủ đích trên C02, đề xuất C05, yêu cầu duyệt và lịch sử C14, với AI tắt. Không suy ra độ chính xác toàn hệ thống, tần suất ngoài đời hoặc hiệu quả thu hồi. C14 được kiểm tra trên lịch sử 31/10 đối chiếu ngày 02/12. Chỉ dùng lịch sử trong phạm vi cửa hàng để gợi ý chứng từ và bước kiểm tra. Ticket đóng hay một khoản tiền về muộn đều chưa chứng minh hiệu quả can thiệp.
+These are targeted tests of C02, C05 recommendations, approval requirements and C14 history, with AI off. They do not establish system-wide accuracy, real-world frequency or recovery effectiveness. C14 was tested using historical records from 31 Oct checked against records from 2 Dec. Only history from the same shop is used to suggest supporting documents and checks. Neither a closed ticket nor a late payment proves that an intervention was effective.
 
-- **PASS** khi đúng tiêu chí riêng trong [expected.csv](expected.csv). Ví dụ F03 đo hai nghĩa vụ ở C02. Đề xuất đầu tiên của C05 có thể chỉ xử lý một khoản.
-- **REVIEW** khi đầu ra khác kỳ vọng, kể cả trường hợp số tiền đúng nhưng giải thích sai như B08. Cần kiểm tra nghiệp vụ và giả định trước khi sửa.
-- **GAP** khi chưa có phát hiện thể hiện các chênh lệch ở cấp lô. Phép trừ do bộ đánh giá tự tính được ghi riêng trong `observed`.
+- **PASS** when the result meets the specific criteria in [expected.csv](expected.csv). For example, F03 measures two obligations in C02. The first C05 recommendation may address only one of them.
+- **REVIEW** when the output differs from the expected result, including cases such as B08 where the amount is correct but the explanation is wrong. Check the business logic and assumptions before making changes.
+- **GAP** when no finding yet captures the batch-level differences. The evaluator’s own subtraction result is recorded separately in `observed`.
 
-## Quy ước đọc đáp án
+## How to read the expected results
 
-[Chỉ mục](index.csv) ánh xạ ca sang đơn và lô. [Đáp án](expected.csv) được viết độc lập với mã Finora. [Kết quả](results.csv) ghép hai tệp này với đầu ra của hệ thống. Cả ba nằm ngoài [gói đầu vào](package/data/_manifest.json). Các ID cách nhau bằng `|`. Mỗi bộ ba trong `evidence_lines_header_bank` lần lượt là tổng chi tiết, tiêu đề lô và tiền ròng trên sao kê.
+The [index](index.csv) maps cases to orders and batches. The [expected results](expected.csv) were written independently of the Finora code. The [results](results.csv) combine these two files with the system output. All three are outside the [input package](package/data/_manifest.json). IDs are separated by `|`. Each triplet in `evidence_lines_header_bank` gives the line total, batch header amount and net amount on the bank statement, in that order.
 
-| `check` | `expected_vnd` | `secondary_vnd` nếu có |
+| `check` | `expected_vnd` | `secondary_vnd` if applicable |
 |---|---|---|
-| receipt, late_receipt | Tiền ròng đã nhận | |
-| refund, pending | Nghĩa vụ với khách còn lại sau hoàn thành công | Với pending, giá trị được phép đề xuất hoàn thêm bằng 0 |
-| netted, balanced | Chênh lệch còn lại | |
-| batch | Tiêu đề trừ tiền ròng sao kê | Tổng chi tiết trừ tiêu đề |
-| reversal, claim_payout, claim_cod, open_history, wait | Tiền cần kiểm tra, truy hoặc chờ theo tiêu chí | |
-| period | Chi phí chung kỳ | Tổng tiền của các đơn trước chi phí chung |
-| fee | Tiền hợp đồng sau phí | Phí xử lý |
-| shipping_fee, penalty_fee | Thiếu tiền giao hàng hoặc khoản phạt cần xác minh | Phí bị thu vượt |
-| drawer, drawer_tie | Quỹ dự kiến trừ thực đếm. Âm là dư | |
-| commission | Hoa hồng cần ghi sổ | Khoản phạt cần xác minh |
-| subsidy | Trợ giá chưa thấy trong quyết toán | |
-| one_approver, two_approvers | Số tiền xét duyệt | |
+| receipt, late_receipt | Net amount received | |
+| refund, pending | Remaining obligation to the customer after successful refunds | For pending, the permitted additional refund recommendation is 0 |
+| netted, balanced | Remaining difference | |
+| batch | Header amount less net amount on the bank statement | Line total less header amount |
+| reversal, claim_payout, claim_cod, open_history, wait | Amount to check, trace or await according to the criteria | |
+| period | Shared costs for the period | Total order value before shared costs |
+| fee | Contractual amount after fees | Processing fee |
+| shipping_fee, penalty_fee | Delivery payment shortfall or penalty to verify | Excess fee charged |
+| drawer, drawer_tie | Expected cash balance less actual count. A negative value means a surplus | |
+| commission | Commission to record in the books | Penalty to verify |
+| subsidy | Subsidy not yet evident in the settlement | |
+| one_approver, two_approvers | Amount subject to approval | |
 
-Không cộng các cột này để báo cáo thất thoát. Một số tiền là quyền lợi của khách, một số là tiền chờ về, khoản cần ghi sổ hoặc số tiền cần xác minh.
+Do not add up these columns to report losses. Some amounts are due to customers. Others are payments in transit, amounts to record in the books or amounts to verify.
 
-## Chạy lại từ thư mục gốc
+## Rerun from the root directory
 
-Gói nhỏ đã có sẵn. Python 3.11 trở lên chạy được bộ đánh giá mà không cần khởi động ứng dụng. Bộ đánh giá dùng bộ nhớ tạm, tắt mô hình và ghi đè `results.csv`.
+The small package is already available. Python 3.11 or later can run the evaluator without starting the application. The evaluator uses temporary memory, disables the model and overwrites `results.csv`.
 
 ```powershell
 python -B -m scripts.merchant_scenarios.evaluate
 python -B -m pytest -q tests/backend/evaluation/test_merchant_scenarios.py
 ```
 
-Để tạo lại dữ liệu và bản ghép, cần gói BTC đã giải nén theo [README dự án](../../README.md). Lệnh sau kiểm tra số dòng và MD5 của 18 CSV nguồn. Bỏ `--combined` nếu chỉ cần tạo lại gói nhỏ.
+To regenerate the data and the combined package, extract the organisers’ package as described in the [project README](../../README.md). The following command checks the row counts and MD5 checksums of 18 source CSV files. Omit `--combined` to regenerate only the small package.
 
 ```powershell
 python -B -m scripts.merchant_scenarios.build --combined
@@ -77,21 +77,21 @@ $env:PYTHONPATH = "src"
 python -B -m backend.cli run --data var/merchant-scenarios/combined --out var/merchant-scenarios/analysis
 ```
 
-Bản ghép có 2.456 đơn và 44 cửa hàng trong `var/merchant-scenarios/combined`, thư mục tạm được Git bỏ qua. Đọc `analysis/summary.json` và `analysis/releases/MCH-901.json` trong cùng thư mục cha. Đã đối chiếu 40 cửa hàng gốc trước và sau ghép. Trạng thái đơn, phát hiện, nghĩa vụ, phân loại sao kê, phân bổ và tác vụ xác minh đều giữ nguyên. Chế độ demo và phân quyền cửa hàng hiện tại vẫn giữ cấu hình cũ. Dùng bản gốc khi báo cáo kết quả bắt buộc của BTC.
+The combined dataset contains 2,456 orders and 44 stores in `var/merchant-scenarios/combined`, a temporary directory ignored by Git. Read `analysis/summary.json` and `analysis/releases/MCH-901.json` in the same parent directory. The 40 original stores were checked before and after the merge. Order statuses, findings, obligations, bank statement classifications, allocations and verification tasks all remained unchanged. Demo mode and existing store access permissions retain their previous configuration. Use the original dataset when reporting the results required by the organisers.
 
-## Nguồn và giả định
+## Sources and assumptions
 
-Quy định ở [đề thi, mục 4–5](../../docs/competition/H4B%20S1_Round%202_Topic%202_Case.pdf) cho phép bổ sung kịch bản mô phỏng khi nêu nguồn và mục đích. Các cơ chế tham khảo bên dưới dùng để chọn ca, xem ngày 14/12/2026.
+The rules in [sections 4–5 of the case brief](../../docs/competition/H4B%20S1_Round%202_Topic%202_Case.pdf) allow additional simulated scenarios if the sources and purpose are stated. The mechanisms described in the references below informed the choice of cases. The references were accessed on 14 Dec 2026.
 
-- [Square về thanh toán nhiều phần](https://developer.squareup.com/docs/commerce/scenarios/split-online-payment) gợi ý P01–P03. [Stripe về sự kiện lặp](https://docs.stripe.com/webhooks) gợi ý P05 và R07.
-- [Stripe về vòng đời hoàn tiền](https://docs.stripe.com/refunds) gợi ý R02–R12. [Báo cáo đối soát lô của Stripe](https://docs.stripe.com/reports/payout-reconciliation) là cơ sở cho việc so chi tiết lô và khoản chuyển tiền. Các mức sai lệch, số lần chuyển và đảo tiền trong B01–B10 do nhóm giả lập.
-- [GHN về đối soát COD](https://ghn.vn/blogs/thong-tin-giao-hang/doi-soat-van-chuyen-la-gi-giai-dap-thac-mac-ve-doi-soat-cod) gợi ý tách số thu hộ, khoản bị trừ và tiền về. Phí và ngày hẹn lấy theo hợp đồng sandbox.
+- [Square on split payments](https://developer.squareup.com/docs/commerce/scenarios/split-online-payment) informed P01–P03. [Stripe on duplicate events](https://docs.stripe.com/webhooks) informed P05 and R07.
+- [Stripe on the refund lifecycle](https://docs.stripe.com/refunds) informed R02–R12. [Stripe’s payout reconciliation report](https://docs.stripe.com/reports/payout-reconciliation) provided the basis for matching batch details against transfers. The team simulated the size of the mismatches, the number of transfers and the reversals in B01–B10.
+- [GHN on COD reconciliation](https://ghn.vn/blogs/thong-tin-giao-hang/doi-soat-van-chuyen-la-gi-giai-dap-thac-mac-ve-doi-soat-cod) informed the decision to separate COD amounts, deductions and funds received. Fees and scheduled payment dates come from the sandbox contracts.
 
-Toàn bộ giao dịch thêm do [catalog.py](../../scripts/merchant_scenarios/catalog.py) mô phỏng. Tên nhà cung cấp chỉ là nhãn sandbox. Tệp tài khoản, mã số thuế và tên khách mới là giả. [Trình tạo](../../scripts/merchant_scenarios/build.py) dùng lược đồ và ba bảng tham chiếu chung của BTC, các dòng hợp đồng thích hợp của MCH-010 với mã hợp đồng và mã cửa hàng mới, cùng bản tóm tắt dịch vụ VPBank có sẵn. Gói mới chỉ có hộ kinh doanh. Phụ lục A và hợp đồng sandbox chi phối cách tính phí, ngày làm việc, trợ giá và ân hạn. Ca A01–A02 kiểm tra quy tắc duyệt nội bộ C11 của Finora.
+All additional transactions were simulated by [catalog.py](../../scripts/merchant_scenarios/catalog.py). Provider names are sandbox labels only. The new account files, tax identification numbers and customer names are fictitious. The [generator](../../scripts/merchant_scenarios/build.py) uses the organisers’ schema and three shared reference tables, the relevant contract rows from MCH-010 with new contract and store IDs, and the existing VPBank service summary. The new package contains only household businesses. Appendix A and the sandbox contracts govern fee calculations, business days, subsidies and grace periods. Cases A01–A02 test Finora’s internal approval rule C11.
 
-Những giả định bổ sung sau đây thuộc riêng bộ thử.
+The following additional assumptions apply only to this test suite.
 
-- Giao dịch có cùng cửa hàng, nhà cung cấp và mã giao dịch là một lần thu. Tương tự cho mã hoàn. Các khoản hoàn gắn đúng lần thu cuối. Chỉ trạng thái `completed` làm giảm nghĩa vụ. Với `pending`, cần chờ hoặc xác minh trước khi tạo yêu cầu mới. Giữ nguyên phí thu ban đầu.
-- R12 có lô đã quyết toán với tổng ròng 0, để trống tham chiếu và thời gian chuyển ngân hàng. Các khoản đảo dùng cùng tham chiếu với lần chuyển gốc và mã dòng ngân hàng riêng. Ca B03 và B10 cố tình đưa sai tổng vào tiêu đề. F05 cố tình sai cột chênh lệch quỹ.
-- Sổ kế toán mô phỏng ghi theo chi tiết quyết toán. Khoản chênh cấp lô, chi phí chung và tiền thừa quỹ chờ xác minh riêng. Không tự gán cho khách. Tiền khách thừa chưa xử lý được theo dõi ở 3387. Đây là quy ước thử nghiệm của sandbox.
-- Khi thêm ca, sửa [catalog.py](../../scripts/merchant_scenarios/catalog.py) và [expected.csv](expected.csv) độc lập, giữ ổn định thứ tự ca cũ, chạy lại các lệnh trên và cập nhật các kiểm thử số lượng. Không cho Agent đọc trước đáp án hoặc kết quả trong lúc đo.
+- Transactions with the same store, provider and transaction ID represent a single charge. The same applies to refund IDs. Refunds are linked to the correct final charge. Only the `completed` status reduces the obligation. For `pending`, wait or verify before creating a new request. The original charge fee remains unchanged.
+- R12 has a settled batch with a net total of 0. The bank transfer reference and time are blank. Reversals use the same reference as the original transfer but have distinct bank statement line IDs. Cases B03 and B10 deliberately include incorrect totals in the headers. F05 deliberately includes an error in the cash difference column.
+- The simulated accounting ledger records entries based on settlement details. Batch-level differences, shared expenses and cash surpluses await separate verification. They are not automatically assigned to customers. Unresolved customer overpayments are tracked in account 3387. This is a sandbox testing convention.
+- When adding cases, edit [catalog.py](../../scripts/merchant_scenarios/catalog.py) and [expected.csv](expected.csv) independently, preserve the order of existing cases, rerun the commands above and update the count tests. Do not let the Agent see the answers in advance or read the results during measurement.

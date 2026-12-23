@@ -1,124 +1,124 @@
-# Làm sao để lời hơn, đông khách hơn và ROI cao nhất?
+# How can we increase profit, attract more customers and maximise ROI?
 
-Tính ngày 22/12/2026. Sáu kế hoạch, mỗi kế hoạch chạy ba kịch bản và 5.000 tương lai ngẫu nhiên. Số gốc ở [growth-plans.json](growth-plans.json).
+Calculated on 22 Dec 2026. Six plans, each run through three scenarios and 5,000 random futures. See [growth-plans.json](growth-plans.json) for the underlying figures.
 
-**Kết luận: đổi phí lấy dòng tiền.** Cho cửa hàng dùng AI miễn phí khi họ nhận tiền bán hàng về VPBank, mở kênh qua 100 đơn vị kế toán, và chỉ gọi AI khi quy tắc chưa đủ.
+**Conclusion: trade fees for cash flow.** Give retailers free access to AI when they receive sales proceeds through VPBank, build a distribution channel through 100 accounting firms, and call AI only when the rules are not enough.
 
-| Kịch bản cơ sở, ba năm | Kế hoạch trong BRD | Kế hoạch tăng trưởng | Thêm vay có đồng ý, giai đoạn sau |
+| Base scenario, three years | BRD plan | Growth plan | With consent-based lending added at a later stage |
 |---|---:|---:|---:|
-| **ROI** | 17,1% | **39,1%** | **49,5%** |
-| **NPV** | +189,5 triệu | **+1.037 triệu** | **+1.407 triệu** |
-| Hoàn vốn | 29,6 tháng | 24,0 tháng | 22,3 tháng |
-| CapEx | 744 triệu | 789 triệu | 969 triệu |
-| OpEx | 2.585 triệu | 3.556 triệu | 3.556 triệu |
-| Cửa hàng hoạt động năm 3 | 4.400 | 6.400 | 6.400 |
-| Cửa hàng được dùng AI năm 3 | 264 | **3.091** | 3.091 |
-| Cửa hàng nhận tiền về VPBank năm 3 | 1.540 | 2.880 | 2.880 |
-| Khả năng có lãi trong 5.000 tương lai | 38% | 65% | 73% |
+| **ROI** | 17.1% | **39.1%** | **49.5%** |
+| **NPV** | +VND 189.5 million | **+VND 1,037 million** | **+VND 1,407 million** |
+| Payback | 29.6 months | 24.0 months | 22.3 months |
+| CapEx | VND 744 million | VND 789 million | VND 969 million |
+| OpEx | VND 2,585 million | VND 3,556 million | VND 3,556 million |
+| Active retailers in year 3 | 4,400 | 6,400 | 6,400 |
+| Retailers using AI, monthly average in year 3 | 264 | **3,091** | 3,091 |
+| Retailers receiving sales proceeds through VPBank in year 3 | 1,540 | 2,880 | 2,880 |
+| Probability of making a profit across 5,000 futures | 38% | 65% | 73% |
 
-> Đây là kết quả của mô hình, không phải dự báo. Các đòn bẩy mới đều là **giả định của đội, chưa đo**. Số chính thức trong BRD vẫn là +189,5 triệu và ROI 17,1%.
+> These are model results, not forecasts. All the new levers are **the team's assumptions, not yet measured**. The official BRD figures remain +VND 189.5 million and an ROI of 17.1%.
 
-## Vì sao đổi phí lấy dòng tiền?
+## Why trade fees for cash flow?
 
-Trong mô hình BRD, một cửa hàng mang lại cho VPBank 472.680 đồng mỗi năm:
+In the BRD model, each retailer generates VND 472,680 a year for VPBank:
 
-| Nguồn | Đồng mỗi năm | Tỷ trọng |
+| Source | VND per year | Share |
 |---|---:|---:|
-| Số dư tăng thêm khi nhận tiền về VPBank | 315.000 | 67% |
-| Phí thanh toán | 86.400 | 18% |
-| Phí thuê bao 99.000 đồng | 71.280 | 15% |
+| Funding margin on additional balances from receiving sales proceeds through VPBank | 315,000 | 67% |
+| Payment fees | 86,400 | 18% |
+| VND 99,000 subscription fee | 71,280 | 15% |
 
-Phí thuê bao là phần nhỏ nhất nhưng lại chặn 94% cửa hàng không dùng AI. Một cửa hàng chuyển dòng tiền đem lại 900.000 đồng mỗi năm từ số dư. Chi phí AI cho họ khoảng 18.000 đồng.
+Subscription fees account for the smallest share. The model assumes that retailers pay the fee for only 6% of the months they are active. A retailer that shifts its cash flow to VPBank generates VND 900,000 a year in funding margin on its balances. If AI is called only when the rules are not enough, AI costs about VND 18,000 a year for that retailer: 10 cases a month at an average of VND 150 per case. The BRD budgets for the full cost of VND 1,000 per case.
 
-Thị trường cũng đang đi hướng này:
+The market is moving in this direction too:
 
-- [Techcombank](https://techcombank.com/thong-tin/thong-bao/tang-mien-phi-goi-giai-phap-phan-mem-ban-hang-danh-rieng-cho-ho-kinh-doanh) tặng gói phần mềm bán hàng MISA niêm yết 1 triệu đồng. Điều kiện: tiền từ phần mềm chỉ về tài khoản Techcombank. Trang ghi thời hạn 24/06 đến 31/12/2026, nhưng cũng có dòng "đã hết hạn".
-- HDBank miễn phí 14 tháng ứng dụng quản lý bán hàng cho 35.000 hộ kinh doanh đăng ký đầu tiên, theo [Tuổi Trẻ, 04/06/2026](https://tuoitre.vn/ho-kinh-doanh-het-ghi-chep-thu-cong-chuyen-sang-quan-ly-dong-tien-tren-nen-tang-so-20260603224956376.htm).
+- [Techcombank](https://techcombank.com/thong-tin/thong-bao/tang-mien-phi-goi-giai-phap-phan-mem-ban-hang-danh-rieng-cho-ho-kinh-doanh) offers a free MISA sales software package with a list price of VND 1 million. The condition is that all proceeds from the software must go to a Techcombank account. The page lists the offer period as 24 Jun to 31 Dec 2026, but also says "đã hết hạn" (expired).
+- HDBank offers 14 months of free use of its sales management app to the first 35,000 household businesses to register, according to [Tuổi Trẻ, 4 Jun 2026](https://tuoitre.vn/ho-kinh-doanh-het-ghi-chep-thu-cong-chuyen-sang-quan-ly-dong-tien-tren-nen-tang-so-20260603224956376.htm).
 
-Hai chương trình này dành cho hộ kinh doanh, không cùng tệp SME của Finora, và không công bố số khách chuyển tiền. Chúng cho thấy cách làm, không chứng minh con số 10 điểm.
+Both programmes target household businesses, not Finora's SME segment. Neither discloses how many customers shifted their cash flow. They illustrate the approach but do not substantiate the figure of 10 percentage points.
 
-## Từng đòn bẩy đóng góp bao nhiêu?
+## How much does each lever contribute?
 
-Cộng dồn từ trên xuống, kịch bản cơ sở.
+Figures are cumulative from top to bottom, under the base scenario.
 
-| Bước | NPV, triệu | ROI | Cửa hàng dùng AI | Khả năng có lãi |
+| Step | NPV, VND million | ROI | Retailers using AI | Probability of making a profit |
 |---|---:|---:|---:|---:|
-| Kế hoạch trong BRD | 189,5 | 17,1% | 264 | 38% |
-| 1. Chỉ gọi AI khi quy tắc chưa đủ | 228,1 | 18,9% | 264 | 40% |
-| 2. AI miễn phí khi nhận tiền về VPBank | 340,3 | 23,2% | 2.125 | 42% |
-| 3. Từ 50 lên 75 đơn vị kế toán | 688,4 | 32,1% | 2.608 | 56% |
-| 4. Lên 100 đơn vị kế toán | 1.036,5 | 39,1% | 3.091 | 65% |
-| 5. Vay vốn lưu động có đồng ý riêng | 1.406,9 | 49,5% | 3.091 | 73% |
+| BRD plan | 189.5 | 17.1% | 264 | 38% |
+| 1. Call AI only when the rules are not enough | 228.1 | 18.9% | 264 | 40% |
+| 2. Free AI for retailers receiving sales proceeds through VPBank | 340.3 | 23.2% | 2,125 | 42% |
+| 3. Increase the number of accounting firms from 50 to 75 | 688.4 | 32.1% | 2,608 | 56% |
+| 4. Increase to 100 accounting firms | 1,036.5 | 39.1% | 3,091 | 65% |
+| 5. Working capital loans with separate consent | 1,406.9 | 49.5% | 3,091 | 73% |
 
-- **Bước 1** làm bước 2 rẻ đi. AI rẻ hơn thì tặng được cho nhiều người hơn. Cách làm ở [chọn mô hình theo độ khó](model-tiers.md).
-- **Bước 2** hút khách mạnh nhất: số cửa hàng dùng AI tăng tám lần.
-- **Bước 3 và 4** tăng lợi nhuận mạnh nhất, vì chi phí cố định chia cho nhiều cửa hàng hơn.
-- **Bước 5** chỉ làm sau. BRD để cấp tín dụng ngoài MVP. Chủ cửa hàng phải đồng ý riêng, và VPBank thẩm định như mọi khoản vay.
+- **Step 1** makes step 2 cheaper. Lower AI costs mean more retailers can use it free of charge. See [selecting a model by task difficulty](model-tiers.md) for the approach.
+- **Step 2** extends AI access to the most retailers: in the model, the number of retailers with access to AI increases eightfold.
+- **Steps 3 and 4** increase profit the most because fixed costs are spread across more retailers.
+- **Step 5** comes later. The BRD excludes lending from the MVP. The business owner must give separate consent, and VPBank assesses the application as it would for any loan.
 
-Nếu làm bước 5 nhưng vẫn thu phí AI của mọi người, ROI là 45,0% và chỉ có 384 cửa hàng dùng AI. Ưu đãi miễn phí vừa lời hơn, vừa đông hơn.
+If step 5 goes ahead but all users still pay for AI, ROI is 45.0% and only 384 retailers use AI. The free offer is both more profitable and attracts more users.
 
-## Khi nào kế hoạch này thua?
+## When does this plan underperform?
 
-**Ưu đãi phải kéo thêm được cửa hàng mới chuyển tiền.** Mức cần đạt là thêm 6,3 điểm phần trăm, từ 35% lên khoảng 41%.
+**The offer must persuade more retailers to shift their cash flow to VPBank.** With 100 accounting firms, the offer must increase the share by 6.3 percentage points, from 35% to about 41%, to be more profitable than continuing to charge for AI. With 50 firms, the threshold is 6.7 percentage points. Below that, NPV remains positive but is lower than under the paid option.
 
-| Tỷ lệ chuyển tăng thêm, 100 đơn vị kế toán | 0 điểm | 5 điểm | 10 điểm, giả định | 15 điểm |
+| Increase in the share shifting cash flow, 100 accounting firms | 0 percentage points | 5 percentage points | 10 percentage points, assumed | 15 percentage points |
 |---|---:|---:|---:|---:|
-| NPV, triệu | 536 | 786 | 1.037 | 1.287 |
+| NPV, VND million | 536 | 786 | 1,037 | 1,287 |
 | ROI | 24% | 32% | 39% | 47% |
 
-**Phải ký được đủ đơn vị kế toán.** Đã chi cho 100 mà chỉ ký được 25 thì lỗ.
+**Enough accounting firms must sign up.** If the budget for 100 firms is spent but only 25 sign up, NPV is negative VND 236 million, although undiscounted ROI is still 1%.
 
-| Số đơn vị ký được trên mục tiêu 100 | 0 | 25 | 50 | 75 | 100 |
+| Firms signed up against a target of 100 | 0 | 25 | 50 | 75 | 100 |
 |---|---:|---:|---:|---:|---:|
-| NPV, triệu | −697 | −236 | 225 | 631 | 1.037 |
+| NPV, VND million | −697 | −236 | 225 | 631 | 1,037 |
 | ROI | −20% | 1% | 18% | 30% | 39% |
 
-**Hỏng một việc thì vẫn lời.** NPV cơ sở của kế hoạch tăng trưởng khi có chuyện xấu:
+**NPV remains positive in all four adverse scenarios tested individually.** These are the growth plan's base-scenario NPV figures:
 
-| Chuyện xấu | NPV, triệu | ROI |
+| Adverse scenario | NPV, VND million | ROI |
 |---|---:|---:|
-| Chỉ ký được 50 trên 100 đơn vị kế toán | 225 | 18,1% |
-| Ưu đãi không kéo thêm được ai | 536 | 24,1% |
-| Số dư tăng thêm thấp hơn một phần năm | 343 | 18,2% |
-| Mọi chi phí cao hơn một phần năm | 320 | 15,9% |
-| Cùng lúc: ký 75 đơn vị, ưu đãi hiệu quả một nửa, số dư thấp hơn một phần mười | 152 | 13,8% |
+| Only 50 of 100 accounting firms sign up | 225 | 18.1% |
+| The offer attracts no additional retailers | 536 | 24.1% |
+| Additional balances are one fifth lower | 343 | 18.2% |
+| All costs are one fifth higher | 320 | 15.9% |
+| Combined: 75 firms sign up, the offer is half as effective and balances are one tenth lower | 152 | 13.8% |
 
-**Thị trường yếu thì dừng sớm, mất 180 triệu.** Kịch bản thấp chỉ giảm 10% công, dưới ngưỡng 20% của đợt thử ở BRD 11.7, nên theo luật của kế hoạch sẽ không đi tiếp. Nếu vẫn cố triển khai đủ ba năm thì lỗ 2,1 tỷ đồng. Không cách làm nào cứu được kịch bản này: kể cả bỏ hết người vận hành, máy chủ và phần hoàn thiện, chỉ giữ tiền thử, NPV vẫn âm khoảng 197 triệu. Đợt thử chỉ có 12 cửa hàng nên vẫn có thể cho qua nhầm. Trong 5.000 tương lai, một phần mười xấu nhất lỗ từ 603 triệu đồng trở lên. NPV ở mức giữa là +304 triệu và ROI 19%, thấp hơn kịch bản cơ sở. Vì vậy không giải ngân một lần.
+**If the market is weak, stop early and lose VND 180 million.** In the low scenario, the workload falls by only 10%, below the 20% pilot threshold in BRD 11.7, so the plan's rules require a stop. Proceeding with the full three-year rollout despite this would result in a loss of VND 2.1 billion. The team also tested removing all operating staff, server and completion costs, retaining only the pilot budget. Under the low scenario assumptions, NPV was still negative at about VND 197 million. With only 12 retailers in the pilot, the plan could still pass by mistake. Across 5,000 futures, the worst tenth show losses of VND 603 million or more. Median NPV is +VND 304 million and median ROI is 19%, both below the base scenario. That is why funding should not be released all at once.
 
-## Chi theo từng cửa
+## Release funding in stages
 
-| Cửa | Chi thêm | Điều phải thấy trước khi đi tiếp | Nếu không đạt |
+| Stage | Additional spend | Evidence required before proceeding | If requirements are not met |
 |---|---:|---|---|
-| 1. Thử 8 tuần, 12 SME | 180 triệu | Đạt ngưỡng ở BRD 11.7. Đơn vị kế toán đầu tiên đồng ý thử | Dừng, chỉ mất 180 triệu |
-| 2. Ra mắt với 50 đơn vị kế toán | 654 triệu | Nhóm được tặng AI chuyển dòng tiền nhiều hơn nhóm đối chứng ít nhất 7 điểm | Bỏ ưu đãi, quay về thu phí 99.000 đồng |
-| 3. Mở lên 100 đơn vị | Theo số ký được | Đã ký trên 50 đơn vị và mỗi đơn vị mang ít nhất 40 cửa hàng | Giữ quy mô 50 |
-| 4. Vay vốn lưu động | 180 triệu | Có đồng ý riêng, bộ phận rủi ro duyệt, đủ sáu tháng dữ liệu | Không làm |
+| 1. Pilot for 8 weeks with 12 SMEs | VND 180 million | Thresholds in BRD 11.7 met. The first accounting firm agrees to take part in the pilot | Stop, limiting the loss to VND 180 million |
+| 2. Launch with 50 accounting firms | VND 654 million | The rate of switching cash flows is at least 7 percentage points higher in the group given free AI than in the control group | Withdraw the incentive and revert to charging VND 99,000 |
+| 3. Expand to 100 firms | Based on the number signed | More than 50 firms have signed up and each brings in at least 40 shops | Stay at 50 firms |
+| 4. Working capital loans | VND 180 million | Separate consent obtained, risk department approval granted and six months of data available | Do not proceed |
 
-Mẫu 12 SME quá nhỏ để đo tỷ lệ chuyển. Con số 7 điểm chỉ đo được ở cửa 2, với nhóm đối chứng.
+The sample of 12 SMEs is too small to measure the switching rate. The 7 percentage point difference can only be measured at gate 2, with a control group.
 
-## Ba điều không đổi
+## Three things that stay the same
 
-1. **Khuyến nghị kênh vẫn trung lập.** Kênh khác rẻ hơn thì Finora vẫn nói kênh đó rẻ hơn. Ưu đãi hiện rõ là ưu đãi của VPBank.
-2. **Bản Cơ bản vẫn miễn phí cho mọi người**, kể cả khi nhận tiền ở ngân hàng khác.
-3. **Không lấy phần trăm trên tiền khách, tiền đang về hay tiền đòi lại.**
+1. **Channel recommendations remain neutral.** If another channel is cheaper, Finora will still say so. The incentive is clearly identified as a VPBank incentive.
+2. **The Basic plan remains free for everyone**, including those who receive payments at another bank.
+3. **Finora takes no percentage of customers’ funds, funds in transit or funds recovered.**
 
-## Cách tính
+## Calculation method
 
-Mô hình lấy nguyên các đầu vào của [mô hình tài chính](../submission/financial-model.xlsx) và phải ra đúng NPV đã công bố, nếu không lệnh sẽ dừng.
+The model uses the inputs from the [financial model](../submission/financial-model.xlsx) unchanged and checks that the NPV matches the published figure for the base scenario of the 50-partner plan. If there is a difference, the command stops. The high scenario in this simulation keeps the number of partners at 50 and scales up costs with volume, so it differs from the high scenario in the financial model.
 
-| Giả định thêm | Thấp | Cơ sở | Cao |
+| Additional assumption | Low | Base | High |
 |---|---:|---:|---:|
-| Tỷ lệ đơn vị kế toán ký được so với mục tiêu | 20% | 100% | 100% |
-| Tỷ lệ chuyển dòng tiền tăng thêm nhờ ưu đãi | 0 điểm | 10 điểm | 15 điểm |
-| Cửa hàng vay thêm | 0% | 3% | 6% |
-| Dư nợ bình quân mỗi khoản, triệu đồng | 50 | 100 | 150 |
-| Biên lãi vay sau vốn, tổn thất, vận hành và vốn rủi ro | 0,5% | 2% | 3% |
+| Accounting firms signed up as a percentage of the target | 20% | 100% | 100% |
+| Increase in the cash flow switching rate due to the incentive | 0 percentage points | 10 percentage points | 15 percentage points |
+| Additional share of shops taking out loans | 0% | 3% | 6% |
+| Average outstanding balance per loan, VND million | 50 | 100 | 150 |
+| Lending margin after funding costs, losses, operating costs and the cost of risk capital | 0.5% | 2% | 3% |
 
-- Cửa hàng chuyển tiền chỉ vì ưu đãi được tính 70% số dư bình thường.
-- Chi phí AI 500 đồng mỗi hồ sơ. Quy tắc giải được 7 trên 10 hồ sơ, nên tính bình quân 150 đồng. Tỷ lệ 7 trên 10 là giả định. Trên dữ liệu của đề, quy tắc xác nhận được nguyên nhân của 546 trên 550 hồ sơ.
-- Người vận hành và máy chủ tăng theo số cửa hàng khi vượt 4.400. Chi phí điều phối tăng theo số đơn vị kế toán.
-- Thêm một tháng công cho ưu đãi, bốn tháng công cho phần vay.
-- 5.000 tương lai rút ngẫu nhiên từng đầu vào giữa mức thấp và cao, đỉnh ở mức cơ sở, các đầu vào độc lập với nhau. Mọi kế hoạch dùng cùng bộ tương lai.
+- Shops that switch cash flows solely because of the incentive are assumed to hold 70% of the usual balance.
+- AI costs VND 500 per case. The rules resolve 7 out of 10 cases, so the average cost is VND 150. The rate of 7 out of 10 is an assumption. On the data from the case brief, the rules confirmed the cause in 546 out of 550 cases.
+- Operations staffing and server capacity increase with the number of shops once it exceeds 4,400. Coordination costs increase with the number of accounting firms.
+- Allow an additional one person-month for the incentive and four person-months for the lending component.
+- For each of 5,000 possible futures, each input is drawn independently at random between the low and high values, with the distribution peaking at the base value. All plans use the same set of possible futures.
 
 ```bash
 python -B scripts/growth_plans.py --write

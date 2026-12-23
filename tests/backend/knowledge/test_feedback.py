@@ -14,7 +14,7 @@ PERSON = Principal('ACC', 'Kế toán', {MID: 'accountant'}, explicit=True)
 @pytest.fixture
 def lessons():
     store, items = InMemoryZoneStore(), []
-    for text in ('Khách ghi "gói vàng" là đơn giao nhanh.', 'Khách ghi "quầy hồng" là đơn do NV07 nhập.'):
+    for text in ('Khách ghi "công trình Phú Hữu" là đơn mã CT08.', 'Khách ghi "giá đại lý" là đơn theo bảng giá BG02.'):
         draft = knowledge.submit_candidate(store, MID, dict(subject=SUBJECT, statement=text, source_refs=['case:A@1']), 'ACC')
         items.append(knowledge.confirm(store, PERSON, draft.item_id, draft.version, merchant_id=MID))
     return store, items
@@ -50,7 +50,7 @@ def test_a_wrong_reading_takes_its_lesson_out_of_use(lessons, outcome, code):
     assert [row['item_id'] for row in found(store)] == [other.item_id]
     assert knowledge.ai_record(store, MID)['right'] == 0
     # A person checks the lesson again and confirms a clearer version. The old verdict stays with the old version.
-    knowledge.revise(store, PERSON, item.item_id, item.version, {'statement': 'Khách ghi "gói vàng" là giao trong ngày.'},
+    knowledge.revise(store, PERSON, item.item_id, item.version, {'statement': 'Khách ghi "công trình Phú Hữu" là đơn mã CT08.'},
                      merchant_id=MID)
     assert len(found(store)) == 2
 

@@ -1,89 +1,37 @@
-# Finora | Lời thuyết trình và nguồn của 10 trang
+# Sources for the 10 slides
 
-Bản cũ, không dùng nữa. Lời thuyết trình hiện hành nằm ở [script.md](script.md).
+The slide deck is available in two versions with the same content: [Vietnamese](finora-deck-v2-vi.html) and [English](finora-deck-v2.html). This table lists the sources of the figures and quotations on the slides. Section titles follow the English version. The presentation script and likely questions are in [script.md](script.md) for the English version and [script-vi.md](script-vi.md) for the Vietnamese version.
 
-## Lời thuyết trình
+| Slide | Figures or content | Source |
+|---|---|---|
+| 1 | ORD-00373, VND 931,000 | Simulated data from the organisers. The calculation is in the [README](../../../README.md) |
+| 2 | 42% and 53% | [Hoàng Thị Kim Ưng et al., Mar 2026, Table 2](https://tapchikhoahoctaichinhnganhang.vn/uploads/images/newspaper/huyhoang/2026/04/06/lan-2-26-3-maquette-tap-chi-ngan-hang-so-17-nam-2026-1775485543.pdf#page=28), a sample of 80 businesses surveyed in 2024. Full citation in the [BRD](../../brd/brd.md), section 1.1 and reference [14] |
+| 2 | Around 60% of customer transfers are not yet matched automatically | [MISA Store, guide to matching orders](https://helpamis.misa.vn/misa-store/kb/huong-dan-nvkd-csm-cung-cap-bang-chung-thanh-toan-cua-kh-va-ke-toan-thuc-hien-ghep-don-hang/), 6 Nov 2025. This figure is for one software store, not the market as a whole |
+| 3 | How products handle unmatched payments | [Gaps in current products](../../brd/research/investigation-gap.md), with quotations and links |
+| 3 | Who VPBank has partnered with | [BRD](../../brd/brd.md), sections 11.4 and F.1.5 and Appendix D |
+| 4 | Signatory, VND 1 million threshold | [Case brief](../../competition/H4B%20S1_Round%202_Topic%202_Case.md), section 6.4, BRD, section 9.3 |
+| 5 | Architecture | [System overview](../../finora-system-overview.md), [original diagram](../../architecture/finora-system-architecture.pdf), [mapping to the code](../../architecture/implementation-map.md) |
+| 6 | The VND 450,000 payment and two orders for the same amount, the transfer notes, the 5/5 result and "CK" (bank transfer) left open | [Simulated case and actual AI results](../../../datasets/slide-case/README.md), run on 23 Dec 2026 |
+| 6 | Quotation: "There are two payments for the same amount, and it is unclear which table each is for" | [nhahangdep.vn, 12 Oct 2026](http://nhahangdep.vn/thu-chuyen-khoan-khong-lech-quy-nha-hang-khach-san-nho.html), accessed again on 23 Dec 2026 |
+| 9 | Denim Dust: refunds of VND 1,854,000 = 931,000 (ORD-00373, charged twice) + 923,000 (ORD-00700, cancelled order) and VND 1,723,585 in COD (ORD-00985). Góc Bếp: VND 1,567,890 and VND 70,000 | Simulated data from the organisers, calculated using Finora’s rules as at 2 Dec 2026 |
+| 9 | VND 432,950 = 378,000 + 86,400 + 39,204 − 70,654 | [Growth plan](../../quality/growth-plans.md), the team’s assumptions |
+| Q&A | 0 to 12 of 12 later orders | [Measuring how the AI learns from accountants](../../../datasets/hard-cases/README.md): 12 orders across six simulated stores, before and after a single explanation from an accountant. Five actual AI runs per order: 0/60 runs before teaching, 60/60 runs after teaching |
+| 7 | Order of investigation steps | [Investigation code](../../../src/backend/investigation/) |
+| 8 | Sequence diagram | [Diagrams with API calls](../diagrams/index.html) |
+| 9, 10 | Staff hours, balances, NPV, ROI | [Financial model](../financial-model.xlsx), BRD Chapter 11 and Appendix E, [growth plan](../../quality/growth-plans.md) |
 
-### 0. Bìa
+All cases on the slides use simulated data. The financial figures are the team's assumptions, except for the parameters in Appendix B of the case brief.
 
-**Lời thuyết trình**
+## Notes removed from the slides
 
-> Kính chào ban giám khảo. Nhóm chúng em giới thiệu Finora, trợ lý AI giúp kế toán doanh nghiệp bán hàng đa kênh kiểm tra tiền về, tìm nguyên nhân chênh lệch và chuẩn bị hồ sơ xử lý.
+Use these when judges ask questions.
 
-### 1. Gặp gỡ doanh nghiệp
-
-**Lời thuyết trình**
-
-> Hãy hình dung một thương hiệu thời trang tại TP.HCM, có cửa hàng và bán cả trên website, Shopee, TikTok Shop. Mỗi ngày, kế toán kiểm tra tiền vào ví và ngân hàng. Mỗi tuần, chị ghép từng khoản với đơn bán, kiểm tra phí và tiền thu hộ. Cuối tháng, chị đối chiếu sao kê với sổ. Nhóm chọn doanh nghiệp có ít nhất hai kênh và hai bên quyết toán vì một đơn có thể mang nhiều mã khác nhau, còn một khoản tiền về lại gộp nhiều đơn.
-
-### 2. Vấn đề và nhu cầu
-
-**Lời thuyết trình**
-
-> Trên sao kê, kế toán có thể thấy cả trăm đơn được thanh toán bằng một khoản duy nhất. Để biết từng đơn đã đủ tiền chưa, chị còn phải tìm đúng bảng kê, phiên bản hợp đồng và hạn thanh toán. Cùng một dấu hiệu chưa thấy tiền về, hôm nay có thể chỉ cần chờ, sang kỳ khác lại phải tra soát. Trong mẫu khảo sát 80 doanh nghiệp thời trang và thực phẩm chức năng tại Hà Nội và TP.HCM, 42% gặp khó khi đối chiếu doanh thu Shopee và TikTok. Đó là tỷ lệ doanh nghiệp gặp khó khăn trong mẫu khảo sát, chưa đại diện cho cả thị trường.
-
-### 3. Phân tích cạnh tranh
-
-**Lời thuyết trình**
-
-> Kế toán đã có nhiều công cụ để đối soát. KiotViet và Sapo hỗ trợ kiểm tra COD. MISA AMIS đối chiếu sao kê với sổ tiền gửi. Dtaski còn mô tả cách lần từ đơn Shopee tới ví, ngân hàng và sổ. Với Finora, nhóm tập trung vào phần việc tiếp theo. Khi phát hiện lệch, kế toán cần biết khoản đó đã quá hạn chưa, ai chịu trách nhiệm, còn thiếu chứng từ nào và khi nào có thể đóng hồ sơ. Dấu hỏi nghĩa là nhóm chưa thấy trong tài liệu công khai đã xem, không có nghĩa là sản phẩm đó thiếu tính năng.
-
-### 4. Giới thiệu Finora
-
-**Lời thuyết trình**
-
-> Kế toán bắt đầu ở danh sách khoản cần xử lý. Finora tính số tiền và thời điểm phải nhận, rồi đối chiếu với các chứng từ thực tế. Khi có chênh lệch, AI hỗ trợ đọc các nguồn, chỉ ra điểm mâu thuẫn và những gì còn thiếu. Chẳng hạn, khách nhận hàng đúng giờ nhưng sàn vẫn phạt giao muộn. Kế toán cần kiểm tra thêm thời điểm bàn giao cho hãng trước khi khiếu nại. Trên màn hình, đề nghị vẫn là bản nháp cho tới khi kế toán xác nhận nguyên nhân. Chủ doanh nghiệp có thể xem kết quả theo kênh để quyết định cần thay đổi quy trình nào.
-
-### 5. Quy trình nghiệp vụ
-
-**Lời thuyết trình**
-
-> Cùng hành trình đơn hàng vừa rồi, giờ kế toán biết phải xử lý nhánh nào. Với tiền đang trong hạn, Finora hẹn ngày kiểm lại. Nếu có dấu hiệu thu trùng, kế toán ưu tiên xác minh đã có yêu cầu hoàn đang chờ hay chưa. Kế toán xác nhận nguyên nhân thì bước ký mới mở. Trường hợp trên một triệu đồng hoặc thay đổi sổ cần thêm người duyệt thứ hai. Doanh nghiệp thực hiện bên ngoài và chỉ đóng hồ sơ khi đã có bằng chứng về kết quả. Bốn đơn mẫu đi đúng các nhánh này. ORD-00047 cần tra soát 418.460 đồng tiền COD quá hạn. ORD-00373 thu trùng, 931.000 đồng là tiền của khách. ORD-02186 còn trong hạn nên chờ. ORD-00655 bị phạt 15.000 đồng, kế toán hỏi căn cứ trước và chưa đòi khoản nào.
-
-### 6. Kiến trúc hệ thống
-
-**Lời thuyết trình**
-
-> Phần tính toán chịu trách nhiệm về số tiền và ngày phải nhận. Finora có đúng hai agent. Agent điều tra đọc chứng từ và nêu nguyên nhân. Agent thu hồi soạn phương án. Policy Engine và phần rà soát kênh chạy bằng quy tắc, không dùng AI. Mỗi diễn giải của AI đi qua quy tắc rồi qua Gemini Decision 2 trước khi tới người duyệt. Ví dụ, hãng thu hộ 436.000 đồng nhưng số cần tra soát sau phí là 418.460 đồng. Nếu đảo vai trò hai con số, phép kiểm tra xem số có trong dữ liệu vẫn cho qua. Trong lần thử ngày 19 tháng 12, mô hình kiểm tra đã chặn câu đảo này. Đây là bài thử có chủ đích trên cấu hình trước đó. AI làm tốt ở chỗ khoản tiền chưa rõ thuộc đơn nào: trong ba ca thử ghép tiền ngày 22 tháng 12, mô hình tự gọi công cụ mô phỏng và để mở khoản chưa đủ căn cứ. AI chỉ tìm được một trong ba ca mâu thuẫn nguồn, nên kế toán vẫn phải kiểm trước khi ký. Khi AI lỗi hoặc bị chặn, màn hình ghi rõ và dùng văn bản theo quy tắc. Số tiền không đổi.
-
-### 7. Giá trị cho doanh nghiệp
-
-**Lời thuyết trình**
-
-> Với kế toán, thay đổi dễ thấy nhất là có thể mở lại chứng từ và lý do xử lý ngay trong hồ sơ. Với chủ doanh nghiệp, điều quan trọng là phân biệt khoản nào còn rủi ro, khoản nào chỉ đang chờ và kênh nào cần điều chỉnh. Trong dữ liệu mô phỏng của MCH-018, quy tắc rà soát kênh đề xuất giữ website có điều kiện, yêu cầu OnePay giải thích 70.000 đồng phí giao hàng còn thiếu và chỉ chuyển sang EcomPay của VPBank khi báo giá cho lợi ích ròng dương. Hiện nhóm chưa có báo giá đó. Kịch bản cơ sở ước tính mỗi doanh nghiệp nhận khoảng 3,44 triệu đồng giá trị mỗi năm. Phần lớn đến từ 28,8 giờ làm việc được dùng lại.
-
-### 8. Giá trị cho VPBank
-
-**Lời thuyết trình**
-
-> Nhóm đề xuất cung cấp Finora miễn phí trên VPBank NEOBiz. Doanh nghiệp tiếp tục dùng phần mềm bán hàng, sàn và hãng vận chuyển hiện tại. Khi nhận tiền qua VPBank, kế toán có thể bớt thao tác nhập sao kê nếu tích hợp thành công. Lợi ích về số dư chỉ xuất hiện khi doanh nghiệp giữ thêm tiền trong tài khoản. Vì vậy, nhóm sẽ đo cả tỷ trọng tiền quyết toán chuyển về và số dư bình quân ngày tăng thêm. Việc tái sử dụng dữ liệu doanh thu cho mục đích khác cần sự đồng ý riêng của doanh nghiệp.
-
-### 9. Bài toán kinh doanh
-
-**Lời thuyết trình**
-
-> Trong cả ba kịch bản, doanh nghiệp sử dụng Finora miễn phí. Ở kịch bản cơ sở, doanh nghiệp nhận tổng cộng khoảng 15,47 tỷ đồng giá trị trong ba năm, còn NPV của ngân hàng âm 4,97 tỷ đồng. Chỉ kịch bản cao có NPV dương. Nếu số dư tăng thêm của mỗi bên chuyển tiền giảm từ 65 xuống 45 triệu đồng, ngay cả kịch bản cao cũng chuyển sang âm. Nếu 85% doanh nghiệp đang dùng trả khoảng 141.500 đồng mỗi tháng thì kịch bản cơ sở hòa vốn, nhưng nhóm chưa biết họ có chịu trả không. Vì vậy, nhóm đề nghị thử nghiệm với 12 doanh nghiệp trong 8 tuần để đo thời gian xử lý, độ chính xác, an toàn, chi phí vận hành và số dư thực sự tăng thêm trước khi xem xét mở rộng. Chỉ thử tiếp khi trung vị số phút xử lý 100 đơn giảm ít nhất 20%, ít nhất một nửa số giờ giải phóng được dùng lại, độ đúng không giảm và không có lỗi an toàn. Chỉ mở rộng khi mô hình cập nhật bằng số đo cho NPV dương.
-
-## Nguồn theo trang
-
-| Trang | Nguồn |
-|---|---|
-| 1 | [Đề Topic 2](../../competition/H4B%20S1_Round%202_Topic%202_Case.md), Phụ lục B và C. Hồ sơ doanh nghiệp là minh họa, 6 giờ mỗi tuần là giả định của đề. |
-| 2 | [Hoàng Thị Kim Ưng và cộng sự, 03/2026, Bảng 2, tr. 28](https://tapchikhoahoctaichinhnganhang.vn/uploads/images/newspaper/huyhoang/2026/04/06/lan-2-26-3-maquette-tap-chi-ngan-hang-so-17-nam-2026-1775485543.pdf#page=28). |
-| 3 | Tài liệu nhà cung cấp, xem ngày 20/12/2026, liệt kê bên dưới. |
-| 4 và 5 | [BRD](../../brd/brd.md), §3.3, §4 và §9.3. Ảnh chụp ngày 22/12/2026 khi Finora chạy AI thật, dữ liệu mô phỏng. |
-| 6 | [Sơ đồ kiến trúc](../../architecture/finora-system-architecture.pdf) và [đánh giá AI](../evaluation.md), đợt 19/12/2026 với 12 câu sai do nhóm cố ý cài. |
-| 7 đến 9 | [Mô hình tài chính](../financial-model.xlsx), trang Unit economics, Scenarios và Sensitivity. BRD §11.3–11.7 và Phụ lục E. |
-
-**Cách tính trang 7.** 6 giờ × 48 tuần × 20% = 57,6 giờ. Dùng lại 50% × 100.000 đồng/giờ được 2,88 triệu đồng. Cộng 504.000 đồng thu hồi tăng thêm và khoảng 53.260 đồng từ tiền về sớm. Tổng 3.437.260 đồng.
-
-**Cách tính trang 8.** 35% doanh nghiệp hoạt động chuyển dòng tiền × 45 triệu đồng số dư tăng thêm × 2% biên vốn = 315.000 đồng mỗi năm trên mỗi doanh nghiệp hoạt động.
-
-**Tài liệu nhà cung cấp ở trang 3**
-
-- KiotViet: [đơn trả và hoàn tiền](https://www.kiotviet.vn/huong-dan-su-dung-kiotviet/retail-san-tmdt/doi-soat-don-tra-hang-hoan-tien-san-tmdt/), [đối soát hãng vận chuyển](https://www.kiotviet.vn/huong-dan-su-dung-kiotviet/retail-giao-van/doi-soat-don-cua-hang-van-chuyen-fw/).
-- Sapo: [phí Shopee](https://help.sapo.vn/xem-danh-sach-doi-soat-tu-dong-kenh-shopee), [phiếu đối soát COD](https://support.sapo.vn/them-moi-phieu-doi-soat-pos).
-- Salework: [đối soát công nợ](https://docs.salework.net/salework-tai-lieu/salework-tai-chinh/cong-no).
-- MISA AMIS: [đối chiếu sao kê với sổ tiền gửi](https://helpact.misa.vn/kb/tu-dong-doi-chieu-sao-ke-ngan-hang-voi-tro-ly-so-misa-ava/).
-- Dtaski: [đối soát Shopee, ngân hàng và sổ](https://dtaski.com/vi/products/dtaski-shopee-orders-settlement).
-- VPBank ở trang 8: [NEOBiz](https://www.vpbank.com.vn/neobiz), [Open API](https://www.vpbank.com.vn/tin-tuc/tin-vpbank/2025/open-api-nen-tang-mo-cho-moi-tich-hop-thong-minh). Tích hợp và cung cấp miễn phí là đề xuất của nhóm.
+- Slide 2: Hoàng Thị Kim Ưng et al., 2026, Table 2 (SMEs surveyed in 2024). MISA Store help page, 6 Nov 2025. Finora BRD, §1.1, §1.2, §1.4, §1.6 and §2.3. Personas built by the team, no user interviews yet.
+- Slide 3: VPBank services named: NeoBiz (MISA help page on the VPBank link), account Open API (SePay VPBank guide), EcomPay (VPBank and Haravan programme, 2023); NeoBiz, EcomPay and VietQR with Finora are the proposed combination. Public pages of MISA AMIS (marketplace sync, VPBank e-banking link), SePay (bank transaction matching) and Haravan (carrier reconciliation, VPBank EcomPay), read 23 Dec 2026; "Not seen" means not seen, not proven absent. Free AI for shops receiving sales money at VPBank is the offer in BRD F.11.5.3; dispute requests with codes and documents are BRD F.1.7.2.
+- Slide 4: Hack4Biz Topic 2, §6.4. Finora BRD, §3.3, §8.8 and §9.3.
+- Slide 5: How the Investigation Agent performs and learns: slides 6 and 7. Security mapped to ISO/IEC 27001:2022; self-assessed, not certified.
+- Slide 6: A simulated shop (datasets/slide-case): two bills of VND 450,000 one minute apart, the till marked neither paid, one transfer whose note names the goods. Rules compare amount and time and leave it open. The agent proposed the right bill in 5 of 5 live runs on 23 Dec 2026; with a note that only says "CK" it left the money open in 5 of 5. The accountant still confirms. The case was built to show the idea, so it is not a measure of accuracy. The quote is from a restaurant guide and shows that same-amount transfers happen.
+- Slide 7: Steps 7 to 9 of slide 5, zoomed in. “Stays Accurate” means the 55 live runs on the six rebuilt incidents (datasets/incident-cases). The team used that set to improve the system, so it is not a blind test, and accuracy on real shop records is not measured. It is not a comparison with other products. A match is proposed only if the books close on a copy; a second model then scores it.
+- Slide 8: A claim that needs action. Money not yet due is only scheduled for a recheck and stops before signing. The partner step is simulated; money moves outside Finora. API-level diagrams: docs/submission/diagrams.
+- Slide 9: Finora BRD, §10.4–10.5, §11.3–11.5, Appendix D.8 and E. Amounts in VND. Shops are simulated, cut-off 2 Dec 2026; a VPBank quote is still needed. Time valued at VND 100,000 an hour, not a payroll saving. Bank figures use growth-plan team assumptions: 45% move payouts, 42M added balance, 2% margin.
+- Slide 10: Finora BRD, §11.5, §11.7 and Appendix E; docs/quality/growth-plans.md. Growth plan: 100 accounting firms instead of 50, and free AI for merchants paid at VPBank. No firm has signed yet and the effect of the offer (+10 points) is untested. Recovered money is not counted. Discount rate and adoption follow the case. Commercial rates are team assumptions.

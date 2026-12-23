@@ -27,7 +27,7 @@ SOURCES = {
 LABELS = {
     'merchant_id':'Mã cửa hàng', 'booking_date':'Ngày hạch toán', 'statement_line_id':'Mã dòng sao kê',
     'bank_name':'Ngân hàng','bank_ref':'Mã tham chiếu','end_to_end_id':'Mã đối soát liên ngân hàng',
-    'value_date':'Ngày giá trị','amount_vnd':'Số tiền','balance_after_vnd':'Số dư cuối','description':'Nội dung',
+    'value_date':'Ngày giá trị','transaction_at':'Thời điểm giao dịch','amount_vnd':'Số tiền','balance_after_vnd':'Số dư cuối','description':'Nội dung',
     'order_id':'Mã đơn','channel_code':'Kênh','channel_order_ref':'Mã đơn trên kênh','order_time':'Ngày đặt',
     'fulfillment_status':'Trạng thái giao hàng','currency':'Loại tiền','gmv_vnd':'Giá trị hàng',
     'customer_payable_vnd':'Khách phải trả','seller_basis_vnd':'Cơ sở tính phí','payment_id':'Mã thanh toán',
@@ -55,6 +55,7 @@ ALIASES = {
     'debit_vnd':['debit','debit amount','phát sinh nợ','tiền ra','số tiền ghi nợ'],
     'amount_vnd':['amount','số tiền giao dịch','số tiền vnd','giá trị giao dịch'],
     'booking_date':['ngày giao dịch','ngày ghi sổ','posting date','transaction date','ngày vào sổ'],
+    'transaction_at':['thời gian giao dịch','giờ giao dịch','transaction time','transaction datetime'],
     'description':['nội dung giao dịch','diễn giải','chi tiết giao dịch'],
     'statement_line_id':['mã bút toán','transaction id','mã giao dịch','số bút toán'],
     'bank_ref':['số tham chiếu','reference','ref no','số tham chiếu ngân hàng'],

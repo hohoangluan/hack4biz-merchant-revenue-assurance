@@ -32,9 +32,9 @@ def test_deck_check_rejects_a_changed_figure_or_missing_slide(old, new):
 def test_pilot_stop_inconclusive_and_threshold_boundaries():
     gate = review['thresholds'](brd())
     decision = review['decision']
-    assert decision(gate, 19, 60, 0) == 'chưa đạt'
-    assert decision(gate, 25, 49, 1) == 'chưa đạt'
-    assert decision(gate, 20, 50, -1) == 'chưa đạt'
-    assert decision(gate, 20, 50, 0) == 'tiếp tục kiểm chứng'
-    assert decision(gate, 20, 50, 0, adequate=False) == 'chưa kết luận'
-    assert decision(gate, 20, 50, 0, adequate=False, safe=False) == 'dừng'
+    assert decision(gate, 19, 60, 0) == 'not met'
+    assert decision(gate, 25, 49, 1) == 'not met'
+    assert decision(gate, 20, 50, -1) == 'not met'
+    assert decision(gate, 20, 50, 0) == 'continue testing'
+    assert decision(gate, 20, 50, 0, adequate=False) == 'inconclusive'
+    assert decision(gate, 20, 50, 0, adequate=False, safe=False) == 'stop'

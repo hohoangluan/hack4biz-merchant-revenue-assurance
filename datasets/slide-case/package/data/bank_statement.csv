@@ -1,0 +1,3 @@
+﻿statement_line_id,merchant_id,bank_name,account_no,booking_date,value_date,amount_vnd,balance_after_vnd,counterparty,description,bank_ref,end_to_end_id,transaction_at
+BNK-700001,MCH-801,VPBank,TEST801,2026-10-22,2026-10-22,450000,450000,NGUYEN THU TRANG,chuyen khoan ao mau kem size M nha,HARDFT-00001,,2026-10-22T14:05:00+07:00
+BNK-700002,MCH-802,VPBank,TEST802,2026-10-22,2026-10-22,450000,450000,NGUYEN THU TRANG,CK,HARDFT-00002,,2026-10-22T14:05:00+07:00

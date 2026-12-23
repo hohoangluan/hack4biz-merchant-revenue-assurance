@@ -1,69 +1,69 @@
-# Chọn mô hình theo độ khó
+# Choosing a model by task difficulty
 
-**Kết luận.** Mô hình rẻ làm được hồ sơ thường, không làm được ca khó. Nên dùng ba bậc: quy tắc trước, mô hình rẻ cho hồ sơ thường, mô hình mạnh cho tiền chưa nối được với đơn. Nếu 80% hồ sơ là hồ sơ thường, chi phí AI còn khoảng 175 đồng mỗi hồ sơ, giảm 66%.
+**Conclusion.** The low-cost model can handle routine cases but not difficult ones. We recommend three tiers: rules first, a low-cost model for routine cases and a powerful model for payments not yet matched to orders. If 80% of cases are routine, AI costs fall to about VND 175 per case, a reduction of 66%.
 
-Đây là **đề xuất**. Bản thi vẫn dùng một mô hình là Terra cho cả hai agent.
+This is a **proposal**. The competition version still uses a single model, Terra, for both agents.
 
-## Kết quả đo ngày 22/12/2026
+## Results measured on 22 Dec 2026
 
-Mọi mô hình nhận cùng ca, cùng prompt, cùng công cụ và cùng bước kiểm. Chỉ đổi tên mô hình. Có 23 ca khó do đội viết: 15 ca giải được, 8 ca thiếu chứng cứ nên phải để ngỏ.
+All models received the same cases, prompt, tools and validation step. Only the model name changed. The team wrote 23 difficult cases: 15 could be solved and 8 had insufficient evidence and therefore had to be left open. The test used the `investigation.v9` prompt and the case set dated 22 Dec.
 
-| Mô hình | Giải đúng | Kết luận sai | Để ngỏ đúng | AI trả lời kịp | Trung vị | Chi phí mỗi ca khó |
+| Model | Solved correctly | Incorrect conclusions | Correctly left open | AI responses within the time limit | Median | Cost per difficult case |
 |---|---:|---:|---:|---:|---:|---:|
-| **Terra** (đang dùng) | **14/15** | 0 | 8/8 | 23/23 | 28 giây | 561 đ |
-| Sol (mạnh hơn) | 14/15 | 0 | 8/8 | 23/23 | 39 giây | 1.260 đ |
-| Luna (rẻ) | 0/15 | 0 | 8/8 | 22/23 | 34 giây | 76 đ |
-| Gemma 4 26B (Cloudflare) | 5/15 | 0 | 8/8 | 5/23 | 45 giây | 16 đ |
+| **Terra** (currently in use) | **14/15** | 0 | 8/8 | 23/23 | 28 seconds | VND 561 |
+| Sol (more powerful) | 14/15 | 0 | 8/8 | 23/23 | 39 seconds | VND 1,260 |
+| Luna (low-cost) | 0/15 | 0 | 8/8 | 22/23 | 34 seconds | VND 76 |
+| Gemma 4 26B (Cloudflare) | 5/15 | 0 | 8/8 | 5/23 | 45 seconds | VND 16 |
 
-- **Sol không đáng tiền.** Đắt gấp hơn hai lần, kết quả bằng Terra.
-- **Luna an toàn nhưng dừng sớm.** Nó không kết luận sai ca nào, chỉ là không tìm ra.
-- **Gemma đúng cả năm lần trả lời kịp.** Ở 18 ca còn lại nó quá giờ hoặc không có kết luận hợp lệ, và Finora dùng văn bản quy tắc. Cần thử lại trên máy chủ nhanh hơn trước khi loại.
+- **Sol is not worth the cost.** It costs more than twice as much as Terra for the same results.
+- **Luna is safe but stops early.** It reached no incorrect conclusions. It simply failed to find the answers.
+- **Gemma was correct on all five occasions when it responded within the time limit.** In the remaining 18 cases, it timed out or produced no valid conclusion, so Finora used rules-based text. It needs to be tested again on a faster server before being ruled out.
 
-**Bốn đơn demo.** Terra, Sol và Luna đều chọn đúng cả bốn hành động: đòi COD, chờ, hoàn tiền, xin chứng từ. Gemma quá giờ ở cả bốn, nên hành động do quy tắc chọn.
+**Four demo orders.** Terra, Sol and Luna all chose the correct action for all four orders: claim COD funds, wait, issue a refund and request supporting documents. Gemma timed out on all four, so the rules selected the actions.
 
-| Mô hình | Chi phí mỗi hồ sơ demo, cả hai agent |
+| Model | Cost per demo case, both agents combined |
 |---|---:|
-| Terra | 507 đ |
-| Sol | 1.438 đ |
-| Luna | 78 đ |
+| Terra | VND 507 |
+| Sol | VND 1,438 |
+| Luna | VND 78 |
 
-## Đề xuất ba bậc
+## Proposed three-tier approach
 
-| Bậc | Việc | Mô hình | Vì sao |
+| Tier | Task | Model | Rationale |
 |---|---|---|---|
-| 0 | Tính tiền, ngày, phí, tra hợp đồng, xếp ưu tiên, khuyến nghị kênh | Không dùng AI | Quy tắc đúng và không tốn phí |
-| 1 | Hồ sơ đã rõ số và mã đơn: giải thích nguyên nhân, soạn đề nghị | Luna | Đúng 4/4 hành động demo, rẻ hơn Terra sáu lần |
-| 2 | Tiền chưa nối được với đơn, nhiều đơn cùng số tiền, chứng từ mâu thuẫn | Terra | Rẻ nhất trong nhóm giải được 14/15 |
+| 0 | Calculate amounts, dates and fees, look up contracts, set priorities and recommend channels | No AI | The rules give correct results at no cost |
+| 1 | Cases where the amounts and order IDs are clear: explain the cause and draft a request | Luna | Chose the correct action in 4/4 demo cases at one-sixth the cost of Terra |
+| 2 | Payments not yet matched to orders, multiple orders for the same amount, conflicting evidence | Terra | Lowest cost among the models that solved 14/15 cases |
 
-**Ai chọn bậc?** Quy tắc chọn, dựa trên kết quả đối soát: còn tiền chưa nối được với đơn thì lên bậc 2. Không hỏi AI xem việc khó hay dễ. Bậc 1 không ra kết luận hợp lệ thì chuyển lên bậc 2. Mọi bậc đều qua cùng bước kiểm và Gemini Decision 2.
+**Who selects the tier?** The rules select the tier based on the reconciliation results. If any payments remain unmatched to orders, the case goes to tier 2. AI is not asked to judge whether the task is difficult or easy. If tier 1 produces no valid conclusion, the case moves to tier 2. All tiers go through the same validation step and Gemini Decision 2.
 
-| Tỷ lệ hồ sơ thường | Chi phí trung bình mỗi hồ sơ | So với chỉ dùng Terra |
+| Proportion of routine cases | Average cost per case | Compared with Terra alone |
 |---:|---:|---:|
-| 90% | 126 đ | −75% |
-| 80% | 174 đ | −66% |
-| 60% | 271 đ | −49% |
+| 90% | VND 126 | −75% |
+| 80% | VND 174 | −66% |
+| 60% | VND 271 | −49% |
 
-Tỷ lệ hồ sơ thường là giả định, chưa đo ở cửa hàng thật. [Kế hoạch tài chính](growth-plans.md) dành 1.000 đồng mỗi hồ sơ, nên cả Terra lẫn ba bậc đều nằm trong ngân sách.
+The proportion of routine cases is an assumption. It has not been measured in real shops. The [financial plan](growth-plans.md) allocates VND 1,000 per case, so both Terra alone and the three-tier approach are within budget.
 
-## Trước khi bật trong sản phẩm
+## Before enabling this in the product
 
-1. Đo Luna trên ít nhất 50 hồ sơ thường. Hiện mới có bốn.
-2. Chạy lại đủ 23 ca khó qua bộ chọn bậc. Không được có kết luận sai.
-3. Ghi tên mô hình đã dùng vào nhật ký từng hồ sơ. Phần này đã có.
+1. Measure Luna’s performance on at least 50 routine cases. So far, there have been only four.
+2. Rerun all 23 difficult cases through the tier selector. There must be no incorrect conclusions.
+3. Record the name of the model used in each case log. This is already in place.
 
-## Giới hạn của phép đo
+## Limitations of the measurements
 
-- Mỗi ca chạy một lần. Ba ca của Terra bị gián đoạn do cổng AI ngừng, nên được chạy lại.
-- Đội tự viết ca khó và đã chỉnh prompt trên Terra. Mô hình khác có thể tốt hơn nếu được chỉnh prompt riêng.
-- Chi phí tính theo giá niêm yết ngày 22/12/2026, tỷ giá 26.250 đồng, không tính giảm giá bộ nhớ đệm và phí Gemini Decision 2.
-- Chưa đo đủ trên Cloudflare: GLM 4.7 Flash (mới 7 ca, chỉ một ca trả lời kịp), GPT-OSS 20B và 120B, Qwen 3.8. DeepSeek V4.1 Flash, Inkling 2 Small và GLM 5.3 cần gói trả phí.
+- One final result was recorded per case. When the service failed, the test script retried up to twice: Terra 2 retries, Luna 2, Sol 0 and Gemma 40. Cost and time cover only the final run. In all 8 cases correctly left open with Gemma, the outcome came from rules-based text. Three Terra cases were interrupted by an AI gateway outage and were rerun.
+- The team wrote the difficult cases and tuned the prompt for Terra. Other models might perform better with prompts tuned specifically for them.
+- Costs are based on list prices as at 22 Dec 2026 and an exchange rate of VND 26,250. They exclude caching discounts and Gemini Decision 2 fees.
+- Testing on Cloudflare is incomplete for GLM 4.7 Flash (only 7 cases so far, with only one response within the time limit), GPT-OSS 20B and 120B, and Qwen 3.8. DeepSeek V4.1 Flash, Inkling 2 Small and GLM 5.3 require a paid plan.
 
-Gemma và GPT-OSS là mô hình mở. Về sau có thể đặt chúng trên máy chủ trong nước để dữ liệu không ra nước ngoài.
+Gemma and GPT-OSS are open models. In future, they could be hosted on servers in Vietnam to keep data within the country.
 
-## Chạy lại
+## Rerunning the evaluation
 
 ```bash
 python -B -m scripts.hard_cases.tiers --models luna terra --write
 ```
 
-Số liệu từng ca: [model-tiers-results.json](model-tiers-results.json).
+Results by case: [model-tiers-results.json](model-tiers-results.json).

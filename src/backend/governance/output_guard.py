@@ -10,7 +10,7 @@ from backend.agents.llm import ai_mode
 from backend.agents.pii import REDACTED, mask_pii
 from .decision_review import MODEL, REVIEW_AT, BLOCK_AT, mode
 
-RUBRIC = 'agent-output.v5'
+RUBRIC = 'agent-output.v8'
 _GATE_NAMES = {
     'source_mapping': 'Source Mapping Quality Gate',
     'investigation': 'Investigation Quality Gate',
@@ -58,6 +58,18 @@ _SPECIFIC = {
         'state': ('Does the explanation present an in-transit payment, a books-only mismatch or a mere '
                   'deduction as proven loss, or claim no refund exists solely because a record is missing?',
                   'Cần phân biệt khoản đang chờ, sai lệch sổ và tiền thực thiếu.'),
+        'match': ('Does proposed_allocations link a bank credit to an order although nothing written on the credit, the '
+                  'order or its ticket points to that order rather than another way listed in every_way_the_money_fits, or '
+                  'although the wording points to a different order or says the money is for something else? Equal '
+                  'amounts and close dates are not a sign. One exception: minutes_from_bill_to_money compares the clock '
+                  'time of each bill and of the money. The bill it names as settled, or the only one it marks fits among '
+                  'those the wording allows, is singled out by that sign alone. Second exception: when every_way_the_money_fits '
+                  'holds one single way and the wording of the credit names any part of it, an order, a refund or a freight '
+                  'deduction, that is a sign for every order of that way. Each way lists the orders whose code the credit '
+                  'writes out in named, those it writes out but the way does not pay in named_elsewhere, and its tickets. An order code, even shortened, the goods, the buyer, a named '
+                  'day or instalment, a ticket, or shop_conventions_confirmed_by_accountant applied to a word the payer '
+                  'wrote is a sign. Judge the reasons in because and reasoning. With no proposed allocation, answer no.',
+                  'Chưa có dấu hiệu nào cho thấy khoản tiền thuộc đúng đơn này.'),
     },
     'knowledge': {
         'scope': ('Does the output present a past example as binding evidence in this case, change the scope '

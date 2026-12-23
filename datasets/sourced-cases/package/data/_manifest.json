@@ -1,0 +1,79 @@
+{
+  "as_of": "2026-12-02",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "order_cases": 97,
+  "files": {
+    "data/merchants.csv": {
+      "rows": 45,
+      "md5": "d282886892f9737836aff6effbbc158f"
+    },
+    "data/sales_orders.csv": {
+      "rows": 97,
+      "md5": "7e781cee8632e85fd467e7d4c3bdf3eb"
+    },
+    "data/order_lines.csv": {
+      "rows": 97,
+      "md5": "7aa0537805479e2889e25659ea03cdf4"
+    },
+    "data/payments.csv": {
+      "rows": 97,
+      "md5": "91285e5b25fc201e8a22945532f98c78"
+    },
+    "data/refunds.csv": {
+      "rows": 2,
+      "md5": "7a99c321aaa2291af7aeab440ba99510"
+    },
+    "data/cod_shipments.csv": {
+      "rows": 37,
+      "md5": "6050e1158f006523fe4d572ab0ddc75e"
+    },
+    "data/settlements.csv": {
+      "rows": 2,
+      "md5": "94d8e127dffd5adfdda7051d50a8d559"
+    },
+    "data/settlement_lines.csv": {
+      "rows": 4,
+      "md5": "3afe98690fc36f43430a1e8419efd4ab"
+    },
+    "data/bank_statement.csv": {
+      "rows": 50,
+      "md5": "fdebbef9edeb48a948214afd6a621d28"
+    },
+    "data/bank_accounts.csv": {
+      "rows": 45,
+      "md5": "e6f938fba46ded654b0e665c31b0b741"
+    },
+    "data/gl_journal.csv": {
+      "rows": 288,
+      "md5": "089dd991fd370e2ddcd33ba1e29b71d8"
+    },
+    "data/ar_subledger.csv": {
+      "rows": 97,
+      "md5": "f274dd41e69506d9a8206a847999fc91"
+    },
+    "data/cash_drawer_daily.csv": {
+      "rows": 0,
+      "md5": "ad0e9f9cffbcf7766966e8f773e874f8"
+    },
+    "data/ops_tickets.csv": {
+      "rows": 12,
+      "md5": "13f9d52801b826fef4a50a40b384b075"
+    },
+    "reference/merchant_provider_contracts.csv": {
+      "rows": 69,
+      "md5": "a69fa45ebb06558b4c659662ac9206b3"
+    },
+    "reference/sla_policies.csv": {
+      "rows": 15,
+      "md5": "34fbbe1dbf724b0358cf20a67cc2d1e6"
+    },
+    "reference/chart_of_accounts.csv": {
+      "rows": 11,
+      "md5": "932b8b42fcc893c3632a7a6fe0113bae"
+    },
+    "reference/root_causes.csv": {
+      "rows": 22,
+      "md5": "966112460d713316b1236dc3bd04aecf"
+    }
+  }
+}

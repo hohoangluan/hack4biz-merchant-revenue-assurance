@@ -1,3805 +1,4566 @@
-# Finora | Tài liệu yêu cầu nghiệp vụ (BRD)
+# Finora | Business Requirements Document (BRD)
 
-Bản đọc trên GitHub của [BRD Word chính thức](../submission/finora-brd.docx), xuất bằng `scripts/sync_brd.py`. Sơ đồ gốc draw.io nằm trong [diagrams](diagrams/).
+The GitHub reading copy of the [official Word BRD](../submission/finora-brd.docx), exported by `scripts/sync_brd.py`. The draw.io sources of the diagrams are in [diagrams](diagrams/).
 
-## DOCUMENT INFORMATION – THÔNG TIN TÀI LIỆU
+## DOCUMENT INFORMATION
 
-| Nội dung | Chi tiết |
+| Item | Details |
 |---|---|
-| Tên tài liệu | Finora – Business Requirements Document (Tài liệu yêu cầu nghiệp vụ) |
-| Đề tài | AI Merchant Revenue Assurance. Hack4Biz Season 1, Round 2, Topic 2 |
-| Phiên bản | 2.3, ngày 22/12/2026 |
-| Trạng thái | Bản nộp vòng 2 |
-| Tác giả | Nhóm Finora |
-| Người đọc chính | Hội đồng đánh giá, VPBank, nhóm phát triển và kiểm thử |
-| Ngày chốt dữ liệu | 02/12/2026, 23:59:59, giờ Việt Nam. Đơn vị tiền là VND |
-| Tài liệu liên quan | Finora S1 (nghiên cứu thị trường), ui/README.md (màn hình M01–M10, ảnh chụp trên MVP), financial-model.xlsx (mô hình tài chính), evaluation.md (đánh giá AI) |
+| Document title | Finora – Business Requirements Document |
+| Topic | AI Merchant Revenue Assurance. Hack4Biz Season 1, Round 2, Topic 2 |
+| Version | 2.5, dated 23 Dec 2026 |
+| Status | Round 2 submission |
+| Author | Finora team |
+| Primary audience | Judging panel, VPBank, development and testing teams |
+| Data cut-off date | 2 Dec 2026, 23:59:59, Vietnam time. Currency: VND |
+| Related documents | docs/brd/research (Finora-S1.docx research report and source register), ui/README.md (screens M01–M10, screenshots from the MVP), financial-model.xlsx (financial model), evaluation.md (AI evaluation) |
 
-## REVISION HISTORY – LỊCH SỬ PHIÊN BẢN
+## REVISION HISTORY
 
-| Phiên bản | Ngày | Thay đổi chính |
+| Version | Date | Key changes |
 |---|---|---|
-| 1.0 | 13/12/2026 | Bản BRD đầu tiên. |
-| 1.1 | 20/12/2026 | Cập nhật theo phạm vi MVP đang chạy. |
-| 2.0 | 21/12/2026 | Bản Word chính thức. Bổ sung nghiên cứu thị trường, cây yêu cầu, ca sử dụng và phép thử. |
-| 2.1 | 21/12/2026 | Sắp xếp lại thành 11 chương và 5 phụ lục. Bổ sung đặc tả ca sử dụng, thẻ yêu cầu nghiệp vụ, quản trị AI, ma trận đáp ứng yêu cầu của đề và phép tính tài chính. |
-| 2.2 | 22/12/2026 | Khớp với MVP hiện hành: xác nhận nguyên nhân trước khi ký, điều khoản hợp đồng do chủ duyệt, khuyến nghị kênh theo quy tắc, tự kiểm lại vào ngày hẹn. Cập nhật sơ đồ 2, 5, 6, trạng thái ở mục 5.5 và danh sách test. |
-| 2.3 | 22/12/2026 | Bổ sung kế hoạch tăng trưởng ở mục 11.5.3, hai thông tư ngân hàng ở mục 9.6.4 và kiểm soát an toàn thông tin ở mục 9.6.5. Số liệu ba kịch bản không đổi. |
+| 1.0 | 13 Dec 2026 | First version of the BRD. |
+| 1.1 | 20 Dec 2026 | Updated to reflect the scope of the working MVP. |
+| 2.0 | 21 Dec 2026 | Official Word version. Added market research, a requirements tree, use cases and tests. |
+| 2.1 | 21 Dec 2026 | Reorganised into 11 chapters and 5 appendices. Added use case specifications, business requirements cards, AI governance, a matrix mapping coverage of the case brief requirements and financial calculations. |
+| 2.2 | 22 Dec 2026 | Aligned with the current MVP: confirmation of the cause before signing, business owner approval of contract terms, rules-based channel recommendations and automatic rechecking on the scheduled date. Updated diagrams 2, 5, 6, the statuses in section 5.5 and the list of tests. |
+| 2.3 | 22 Dec 2026 | Added the growth plan in section F.11.5.3, two banking circulars in section F.9.6.4 and information security controls in section F.9.6.5. Figures for the three scenarios are unchanged. |
+| 2.4 | 22 Dec 2026 | Shortened the main text and added an executive summary. Moved the detailed tables and examples unchanged to Appendix F, retaining the original section numbering. Revised traceability, boundary conditions and pilot limitations. Results for the three scenarios are unchanged. |
+| 2.5 | 23 Dec 2026 | Re-evaluated the Investigation Agent on six publicly reported incidents reconstructed as simulated cases. Each of the 11 cases requiring AI was run five times. Each possible match must be reconciled again before it is proposed. Added a check comparing the invoice print time with the payment receipt time. Added gaps in existing tools and Finora’s distinguishing features in sections 1.5.3 and F.1.5. Financial figures are unchanged. |
 
-## GLOSSARY & ABBREVIATIONS – THUẬT NGỮ VÀ TỪ VIẾT TẮT
+## Executive Summary
 
-| Thuật ngữ | Giải thích |
+**We ask VPBank to approve VND 180 million for an 8-week pilot of Finora with 12 businesses.** The budget comprises VND 135 million for a reusable prototype and VND 45 million for pilot measurement. Do not yet release the VND 609 million for further rollout.
+
+**The problem.** Retail accountants receive payments from marketplaces and from carriers that collect cash on delivery (COD) for direct sales. A single transfer may cover multiple orders and have several types of fees deducted. Relying on bank statements alone, accountants can easily claim amounts that are not yet due or overlook money owed to customers. The pilot selects businesses that still perform manual checks, have supporting documents for both payment flows and have a second person with sufficient approval authority.
+
+**The approach.** Finora calculates the amount due and the date it should be received under the contract, then checks each order against supporting documents. AI finds evidence, tests hypotheses and proposes a course of action. Rules recheck amounts and authority. Each action requires a named approver. Amounts over VND 1 million and any book correction require two approvers. AI does not transfer money, make ledger entries or send requests.
+
+**Simulated results.** Of 2,400 orders across 40 entities, 2,314 had sufficient evidence for the net amount and receipt date, 4 required an assumption about the card payment route and 82 still lacked one or both values. The practice dataset matched 50/50 rows under the agreed conventions, with 41 amounts and 42 dates available for comparison. On six publicly reported incidents reconstructed using simulated data, AI was correct in 55/55 runs, returned the same result in all five runs for 11/11 cases and made no incorrect matches. In the four cases with sufficient evidence for a match, the rules left all four open. The team used this dataset to refine the system, so this was not a blind test. For ORD-00373, the priority is to submit a refund of VND 931,000 for approval because the customer was charged twice. For ORD-02186, the only action is to schedule a check for 4 Dec (Appendix D).
+
+**Expected benefits.** In the base scenario, using the Investigation plan for a full year gives a business VND 252,000 more in staff time value after fees than the Basic plan. In the low scenario, a business loses VND 900,000 by upgrading. VPBank calculates the benefits from additional balances, payments and subscriptions separately.
+
+**Table 1.  Three financial scenarios over three years**
+
+| VPBank over three years, VND million except percentages | Low | Base | High |
+|---|---|---|---|
+| Total costs, including VND 744 million in investment | 2,381.21 | 3,328.95 | 4,982.55 |
+| Benefits before costs | 182.78 | 3,899.61 | 23,982.38 |
+| Net present value (NPV), discounted at 12% per year | −1,918.02 | 189.55 | 14,261.16 |
+| Nominal return on investment (ROI) | −92.32% | 17.14% | 381.33% |
+
+**Conditions for proceeding.** With 3,000 businesses from VPBank’s own customer base and all other base assumptions unchanged, NPV is −VND 643.69 million. At least 1,932 additional new businesses from partners are needed to break even. The low scenario saves only 10% of the time, below the 20% threshold. If this is the measured result, stop at VND 180 million. Expand only after meeting the conditions for hours freed up for other work, quality, safety and willingness to pay in section 11.7, monitoring a larger group for at least six months and confirming that NPV remains positive after recalculation (Appendix E).
+
+## 1. Business Context & Problem Definition
+
+This chapter sets out the basis for selecting pilot customers, summarised from the Finora S1 research report (docs/brd/research/Finora-S1.docx). The research tables and sources used for cross-checking are in F.1. The selected group’s workflow is described in Chapter 3.
+
+### 1.1. Market Context & Key Drivers
+
+**Table 2.  Three market facts and limits on their use**
+
+| Fact and date | Implications and limitations |
 |---|---|
-| AC | Acceptance Criteria, tiêu chí chấp nhận. Điều kiện kiểm được để nghiệm thu một User Story. |
-| AR | Công nợ phải thu chi tiết theo từng đơn. |
-| Ân hạn | Khoảng chờ thêm sau ngày phải nhận. Finora dùng 1 ngày làm việc. |
-| bps | Điểm cơ bản. 1 bps bằng 0,01%. |
-| BR | Business Requirement, yêu cầu nghiệp vụ. |
-| CapEx, OpEx | Chi phí đầu tư ban đầu, chi phí vận hành hằng năm. |
-| CASA | Tiền gửi không kỳ hạn của khách hàng tại ngân hàng. |
-| COD | Thu tiền khi giao hàng. Hãng vận chuyển thu hộ rồi chuyển lại cho cửa hàng. |
-| Cổng thanh toán | Bên xử lý giao dịch thẻ, ví hoặc QR trên website và tại quầy. |
-| Exposure | Số tiền còn rủi ro, chưa về và chưa được giải thích. |
-| FTP | Giá vốn điều chuyển nội bộ của ngân hàng. Dùng để tính biên từ tiền gửi. |
-| GL | Nhật ký chung, nơi ghi mọi bút toán. |
-| GMV | Tổng giá trị hàng bán, trước khi trừ phí. |
-| Khớp đầy đủ | Đơn đã giải thích hết tiền, sổ và nghĩa vụ với khách. |
-| MDR | Phí chấp nhận thanh toán mà merchant trả trên doanh số thẻ hoặc QR. |
-| Merchant | Doanh nghiệp hoặc hộ kinh doanh bán hàng và nhận thanh toán. |
-| MoSCoW | Cách xếp ưu tiên theo bốn mức Must, Should, Could, Won’t. |
-| MVP | Phiên bản sản phẩm tối thiểu, chạy được trọn quy trình. |
-| Nghĩa vụ | Khoản một bên còn phải trả hoặc phải làm: đối tác nợ cửa hàng, cửa hàng nợ khách, hoặc sổ cần sửa. |
-| Ngoại lệ | Đơn hoặc khoản tiền chưa khớp, cần người xem xét. |
-| NPV, ROI | Giá trị hiện tại ròng, tỷ suất lợi nhuận trên chi phí. |
-| OMS | Hệ thống quản lý đơn hàng. |
-| P50, P90 | Mốc mà 50% hoặc 90% số đơn đạt được trong khoảng thời gian đó. |
-| Phản chứng | Chứng cứ trái với giả thuyết đang xét. |
-| Phiên quyết toán (payout) | Một lần đối tác chuyển tiền, thường gộp nhiều đơn sau khi trừ phí. |
-| PII | Dữ liệu cá nhân, như tên, số điện thoại, địa chỉ. |
-| SLA | Thời hạn cam kết. Trong tài liệu này là số ngày làm việc để đối tác trả tiền. |
-| Số ròng (net) | Số tiền cửa hàng thực được hưởng sau phí và khấu trừ. |
-| Tiền lệ | Hồ sơ đã đóng đủ chứng từ, dùng để tham khảo cho vụ sau. |
-| UC, US | Use Case (ca sử dụng), User Story (yêu cầu viết theo góc nhìn người dùng). |
-| Withholding | Khoản sàn khấu trừ trên payout theo tham số của gói mô phỏng. |
+| 2024 survey, published in March 2026 [14]. Of 80 small and medium-sized enterprises (SMEs), 42% had difficulty checking revenue from Shopee and TikTok, 53% lacked supporting documents from marketplaces and 47% lacked procedures for controlling returns and discounts. | The purposive sample covers two sectors in Hà Nội and Ho Chi Minh City. The percentages describe the difficulties businesses in the sample face. It is not yet known how many orders contain errors or how much money is lost. |
+| YouNet ECI estimates that gross merchandise value across four marketplaces reached VND 264.8 trillion in the first six months of 2026, up 19% year on year [13]. | Determining the amount actually received also requires checking deductions, withdrawals and bank statements. |
+| At the end of 2025, VPBank served around 200,000 SME customers [15]. | This is the initial pool for screening. It is not yet known how many customers meet all the conditions in section 1.4.3. |
 
-## 1. Business Context & Problem Definition – Bối cảnh kinh doanh và xác định vấn đề
+National payment figures [12] and the Sapo survey [9] are presented in F.1.1. These data provide no basis yet for estimating willingness to pay.
 
-Chương này tóm tắt các kết quả nghiên cứu quan trọng của Finora S1. Phân tích thị trường đầy đủ nằm trong tài liệu S1. Chương 1 nói về thực trạng chung của thị trường. Quy trình cụ thể của phân khúc được chọn nằm ở chương 3.
+### 1.2. Merchant Operating & Payment Landscape
 
-### 1.1. Market Context & Key Drivers – Bối cảnh thị trường và các yếu tố thúc đẩy
+For orders settled by a marketplace, accountants check funds credited to the seller’s wallet separately from funds withdrawn to the bank account [24], [25]. For direct sales where the carrier collects cash on delivery (COD), accountants trace the payment from the waybill through the payout statement and shipping charges to the credit in the destination account [10], [11]. If the marketplace settles a COD order, accountants follow the marketplace process. See the six payment collection methods in F.1.2.
 
-Nhà bán hàng thu tiền qua ngày càng nhiều bên trung gian. Mỗi bên có cách trừ phí, lịch chuyển và chứng từ riêng, nên kế toán phải ghép nhiều nguồn mới biết một đơn đã nhận đủ tiền hay chưa. Các dữ kiện ở Bảng 1 cho thấy nhu cầu tồn tại. Chúng chưa đo được tần suất sai lệch hay mức sẵn lòng chi trả cho Finora.
+### 1.3. Current Reconciliation Practices
 
-**Bảng 1.  Dữ kiện thị trường và giới hạn khi sử dụng**
+From manual checks and payout statement imports to automated matching, tools already help accountants check waybills [3], bank statements [4] and marketplace fees [24]. When an amount remains unmatched, accountants still have to find supporting documents, assign someone to resolve the issue and check again that the funds have arrived [5]. See F.1.3 for examples and the limitations of each approach.
 
-| Dữ kiện và thời điểm | Ý nghĩa với bài toán | Giới hạn |
-|---|---|---|
-| Chín tháng đầu năm 2026 có hơn 24 tỷ giao dịch không dùng tiền mặt, tăng 34,49% so với cùng kỳ [12]. | Số giao dịch phải đối chiếu tăng nhanh. | Số liệu toàn quốc, không riêng nhà bán lẻ. |
-| Sáu tháng đầu năm 2026, bốn sàn lớn đạt tổng giá trị hàng bán (GMV) 264,8 nghìn tỷ đồng, tăng 19%. Shopee chiếm 54,5%, TikTok Shop 43,4% [13]. | Sàn là bên giữ tiền và trừ phí của một phần doanh thu lớn. | GMV do YouNet ECI ước tính, không phải số tiền nhà bán thực nhận. |
-| Trong 80 doanh nghiệp vừa và nhỏ được khảo sát, 42% khó đối chiếu doanh thu Shopee, TikTok, 53% thiếu chứng từ từ sàn, 47% thiếu quy trình kiểm soát hoàn trả, giảm giá [14]. | Bằng chứng trực tiếp về khó khăn đối chiếu, thiếu chứng từ và kiểm soát hoàn tiền. | Mẫu chọn có chủ đích, ngành thời trang và thực phẩm chức năng tại Hà Nội, TP.HCM. |
-| Trong khảo sát 15.000 nhà bán hàng dùng Sapo, 32,28% dự kiến mở rộng kênh bán năm 2026. Khoảng 70% giao dịch năm 2025 không dùng tiền mặt [9]. | Thêm kênh là thêm hợp đồng, lịch chuyển và mẫu bảng kê. | Mẫu là khách hàng của một nền tảng. |
-| VPBank phục vụ khoảng 200.000 khách hàng SME cuối năm 2025, tăng 30% [15]. | Ngân hàng có sẵn tệp doanh nghiệp để thử nghiệm và có lý do giữ dòng tiền bán hàng. | Chưa biết bao nhiêu khách hàng bán lẻ đa kênh. |
+### 1.4. Market Segmentation & Target Segment
 
-Từ các dữ kiện này, nhóm rút ra bốn yếu tố thúc đẩy nhu cầu đối soát.
+#### 1.4.1. Segmentation Criteria
 
-- **Mở thêm kênh bán.** Mỗi kênh là một hệ thống ghi đơn và một mẫu báo cáo riêng.
+The team compared segments by how funds reach the business and who is responsible for reconciliation (F.1.4).
 
-- **Đa dạng phương thức thu.** Chuyển khoản, thẻ, ví, COD và tiền mặt cùng tồn tại trong một doanh nghiệp.
+#### 1.4.2. Segment Evaluation & Selection
 
-- **Bên trung gian giữ tiền.** Sàn, hãng và cổng trừ phí trước khi chuyển phần còn lại.
+For shops that collect payments directly, a unique payment code may be sufficient. Business owners who handle reconciliation themselves rarely need to hand work off. Marketplace operations teams focus on fees and returns [26], [28]. The team selected businesses where accountants track funds from multiple partners because each mismatch needs someone to investigate it and someone to review the findings [5], [27]. This assessment concerns how well the workflow fits. No figures are available yet to compare losses across the four groups (F.1.4).
 
-- **Lệch thời điểm.** Ngày bán, ngày giao, ngày quyết toán và ngày tiền về là bốn mốc khác nhau.
+#### 1.4.3. Target Segment Profile
 
-### 1.2. Merchant Operating & Payment Landscape – Đặc điểm vận hành và hệ sinh thái thu tiền của merchant
+Priority goes to retailers that receive both marketplace payments and COD payments directly from carriers for direct sales. They must be able to obtain supporting documents for both payment flows, have an accountant prepare cases and have another person with sufficient authority to review them. Even after configuring their existing software, these businesses still have to verify and hand off cases manually. The business owner has the authority to decide on data connections and payment collection methods.
 
-Cách tiền đi về quyết định cách đối soát. Cùng là COD, nếu sàn quyết toán thì theo đường tiền của sàn. Nếu hãng trả trực tiếp thì theo phiên chuyển của hãng. Bảng 2 tổng hợp sáu hình thức thu và căn cứ cần có.
+**Segment size requires validation.** In the base scenario, the team assumes that 15% of VPBank’s SME customers are retailers and that 20% of those retailers have both marketplace and direct COD payment flows. Half of this group meet the requirements for authority, staffing and data. The calculation yields 3,000 businesses. This estimate rests on assumptions that need to be tested again against the narrower recruitment criteria in section 11.7. If 50 accounting partners each refer an additional 50 new eligible businesses, the total pool reaches 5,500 (E.1). During recruitment, match businesses by legal entity, remove duplicates and count those with both payment flows separately. The size of the segment nationwide has not yet been measured.
 
-**Bảng 2.  Hình thức thu tiền và căn cứ đối soát**
+#### 1.4.4. Channel Focus & Rationale
 
-| Hình thức | Tiền về theo đường nào | Căn cứ đối soát | Điểm dễ lệch |
+For marketplaces, a survey has documented difficulties with supporting documents [14]. For COD on direct sales, carrier guidance shows that a change of account or the deduction of shipping charges can make it difficult for accountants to trace a transfer [10], [11]. How often this difficulty occurs has not yet been measured. The MVP also checks card payments, bank transfers, wallet payments and cash (F.1.4).
+
+### 1.5. Existing Solutions & Market Gaps
+
+#### 1.5.1. Existing Solution Landscape
+
+F.1.5 provides an overview of sales, accounting and bank connectivity software, as well as spreadsheet-based checks.
+
+#### 1.5.2. Solution Comparison
+
+Prioritise reconfiguring existing tools if they can already trace individual amounts. Where rules suffice to match transactions and calculate amounts, retain that approach. Use AI to help find missing supporting documents and counter-evidence only when the benefits can be measured under R12. An authorised person makes the decision.
+
+#### 1.5.3. Unmet Needs & Market Gaps
+
+Existing tools perform well when the order ID and amount are clear. The gap arises when several orders match the same amount. MISA’s documentation leaves users to check unmatched items manually [35]. SePay leaves the code blank when the transfer note does not match the pattern [36]. In the public documentation the team reviewed, it found no product that identifies the evidence needed to distinguish between possible matches or describes requiring AI to solve the original case again before saving an accountant’s lesson.
+
+Finora has chosen to differentiate itself in precisely these two areas. When several possible matches add up to the right amount, Finora does not guess. It displays them side by side and identifies which supporting documents to request and who holds them. Each possible match is only a hypothesis. It must be tested by reconciling the entire shop again using a copy of the ledger. If the books do not close, the hypothesis is rejected. A lesson is saved only when AI correctly solves the same case again without seeing the answer.
+
+Before piloting Finora, ask accountants to use their existing tools to trace one order in a consolidated COD settlement batch, distinguish between two obligations for the same amount and track the outstanding shortfall after one compensating payment. Record the manual steps required in each situation. Do not infer the features of every service plan from public guidance (F.1.5).
+
+### 1.6. Problem Statement
+
+Sales accountants need to explain and hand off each financial obligation when orders, payment collections, settlement batches, bank statements and ledger entries are recorded at different times. When links are missing, accountants may pursue a claim against the wrong party, miss a response deadline, issue a refund twice or close a case before the funds arrive.
+
+The expected result is a case that can be traced back to its sources. It shows what has been matched, what still lacks evidence, who is handling it and when to check next. The eight specific pain points are listed in section 2.4.
+
+### 1.7. Business Objectives
+
+#### 1.7.1. Merchant Objectives
+
+Merchants need to know how much they should receive and when, protect customers’ money, track each item until it is resolved, reduce reconciliation time and choose profitable channels. Section 11.1 measures accuracy, coverage, safety and handoff quality. Section 11.7 measures time per 100 orders. See F.1.7.
+
+#### 1.7.2. Bank Objectives
+
+VPBank needs to test whether it can retain sales cash flows, recommend suitable services, reduce the need for additional documents for trace requests and earn fees from optional services. Recommend the Investigation plan only when the value of the hours that could be freed up for other work covers the upgrade fee. See F.1.7 and sections 11.4–11.7.
+
+## 2. Stakeholders & User Needs
+
+### 2.1. Stakeholder Identification
+
+Accountants carry out reconciliation. Business owners decide whether to purchase the service and authorise data use. Protecting buyers takes priority. Buyers do not access Finora. The business sends the case to the responsible party: the acquiring bank for card disputes, the carrier for COD and the marketplace for amounts it settles. The team asks VPBank to consider sponsoring the pilot (sections 11.5 and 11.7). The MVP does not yet have a dedicated bank screen.
+
+### 2.2. Stakeholder Roles & Responsibilities
+
+**Table 3.  Roles, timing of involvement and limits of authority**
+
+| Role | When involved | Outcomes and limits of authority | Pain point code |
 |---|---|---|---|
-| Tiền mặt | Thu trực tiếp tại điểm bán. | Sổ quỹ và tiền đếm cuối ca. | Thiếu quỹ, ghi nhầm phương thức. |
-| Chuyển khoản, QR trực tiếp | Khách chuyển thẳng vào tài khoản doanh nghiệp. | Đơn hàng và sao kê. | Hai khoản trùng số tiền, nội dung chuyển không rõ. |
-| Thẻ qua POS | Đơn vị thanh toán thẻ trả theo lô. | Báo cáo giao dịch, phí và sao kê. | Phí khác hợp đồng, tranh chấp thẻ. |
-| Ví điện tử, cổng thanh toán | Đối tác xử lý rồi quyết toán theo thỏa thuận. | Báo cáo giao dịch và quyết toán. | Thu hai lần, giữ tiền, đổi biểu phí. |
-| COD do hãng trả | Hãng thu của khách, trừ cước rồi chuyển theo phiên. | Vận đơn, bảng kê, sao kê tài khoản đích. | Đơn vắng trên bảng kê, chậm chuyển. |
-| Sàn thương mại điện tử | Sàn quyết toán vào số dư người bán, sau đó rút về ngân hàng. | Báo cáo quyết toán, lịch sử rút tiền, sao kê. | Phí, phạt, trợ giá, tiền còn nằm ở số dư sàn. |
+| Mai, sales accountant | Daily | Verifies customer payments, prepares drafts and tracks each item until supporting documents are available. Signs only if authorised. | P01–P06, P08 |
+| Khoa, general accountant | Handoff and period close | Checks outstanding balances against the general journal and explains the balances. May provide the second signature if authorised and not the first signatory. | P05, P06 |
+| Hà, business owner | When approving cases or reviewing payment channels | Reviews amounts, evidence and unresolved questions before signing. Decides which channels to use and authorises each purpose of data use separately. | P01, P07, P08 |
+| Channel operations | When supporting documents are needed | Coordinates with cashiers, warehouse staff and customer service. Responds outside Finora to requests with deadlines. Mai records the results in the case. | P02, P03, P05 |
 
-Nguồn: S1, Bảng 7. TikTok Shop quản lý quyết toán đơn và lịch sử rút tiền ở hai nơi riêng [25]. Trên tính năng đối soát Shopee của Sapo, đơn được coi là đã thanh toán khi tiền vào ví người bán [24]. Tiền vào ví sàn và tiền vào ngân hàng vì vậy là hai trạng thái khác nhau.
+Viewing and signing permissions are granted separately for each business (sections 9.3 and 9.6).
 
-### 1.3. Current Reconciliation Practices – Thực trạng đối soát doanh thu tại Việt Nam
+### 2.3. User Personas
 
-Cùng một đơn hàng, vận đơn chứng minh việc giao, bảng kê cho biết đối tác đã trừ gì, còn sao kê xác nhận khoản thực nhận. Ba mức tự động hóa cùng tồn tại, có khi trong một doanh nghiệp.
+The team developed the four roles above for a hypothetical company selling nail care tools in Ho Chi Minh City. It has a shop, a warehouse, a marketplace storefront and a direct sales channel. The team has not yet interviewed real users. W01, X01 and W02 are examples developed by the team independently of the two simulated businesses MCH-011 and MCH-018 [2]. See F.2.3 and S1, section 5.4.
 
-**Bảng 3.  Ba mức tự động hóa trong đối soát**
+### 2.4. User Pain Points (P01–P08)
 
-| Mức | Cách làm | Ví dụ công khai và giới hạn |
-|---|---|---|
-| Thủ công | Mở từng giao dịch, chứng từ, bảng kê để so. | Trước khi nối ngân hàng, nhân viên chuỗi 7 cửa hàng Cái Lò Nướng kiểm từng khoản chuyển và cộng lại cuối ngày [20]. |
-| Bán tự động | Dùng bảng tính, công thức tra cứu hoặc nhập bảng kê vào phần mềm. | Haravan hỗ trợ đối chiếu vận đơn [3]. AMIS đối chiếu sao kê với sổ [4]. Người dùng vẫn phải xử lý dòng lệch. |
-| Tự động | Nối dữ liệu giữa các hệ thống, ghép theo quy tắc. | Di Động Việt đối chiếu giao dịch ngân hàng với đơn đã thu [21]. Sapo kiểm phí và đơn quá hạn trên Shopee [24]. Người dùng giám sát và xác minh ngoại lệ. |
+**Table 4.  Eight pain points and corresponding needs**
 
-Ví dụ [20] và [21] do nhà cung cấp công bố. Phạm vi việc còn lại phụ thuộc cách tổ chức. Với đơn tự kết nối trên Nhanh.vn, doanh nghiệp tự nhận bảng kê và kiểm cước [22]. Với đơn gửi qua Nhanh.vn, nền tảng kiểm trước, doanh nghiệp xác nhận đã nhận tiền [23]. Tin tuyển dụng của Nail La Mos giao kế toán bán hàng kiểm nhiều nguồn và theo dõi tiền chưa về [5]. Công cụ đã giảm việc ghép dòng. Phần xác minh ngoại lệ và theo đến khi tiền về vẫn do con người làm.
-
-### 1.4. Market Segmentation & Target Segment – Phân khúc thị trường và lựa chọn khách hàng mục tiêu
-
-#### 1.4.1. Segmentation Criteria – Tiêu chí phân khúc
-
-Nhóm phân khúc theo hai tiêu chí: tiền về qua đường nào và ai chịu trách nhiệm đối soát. Hai tiêu chí này quyết định số nguồn chứng từ và khối lượng xác minh. Doanh thu và số cửa hàng chưa được dùng làm ngưỡng vì chưa có số liệu cho thấy chúng quyết định độ khó của việc đối soát.
-
-#### 1.4.2. Segment Evaluation & Selection – Đánh giá và lựa chọn phân khúc
-
-**Bảng 4.  So sánh bốn nhóm nhà bán lẻ theo cách tổ chức đối soát**
-
-| Nhóm | Công việc phát sinh | Người theo dõi | Mức phù hợp |
+| Code | Pain point and source | Need and expected outcome | Primary BR |
 |---|---|---|---|
-| Thu trực tiếp tại quầy hoặc chuyển khoản | So hóa đơn với quỹ và ngân hàng. Tìm đơn cho khoản chưa rõ. | Chủ cửa hàng, thu ngân | Thấp. Ít bên trung gian, mã thanh toán riêng có thể đã đủ. |
-| Chủ cơ sở tự đối soát tiền qua trung gian | So đơn, bảng kê, khấu trừ và tiền về. Tự làm việc với đối tác. | Chủ cơ sở | Trung bình. Có nhu cầu, ít bước bàn giao giữa nhiều người. |
-| Bộ phận vận hành đối soát chi tiết trên sàn | Kiểm phí, đơn trả, khoản hoàn rồi chuyển kế toán [26], [28]. | Vận hành sàn cùng kế toán | Trung bình. Trọng tâm là phí sàn, ít theo nợ nhiều đối tác. |
-| Kế toán đối soát nhiều nguồn thu (nhóm được chọn) | So đơn với từng bảng kê, tiền về và công nợ. Theo khoản chưa khớp qua các kỳ [5], [27]. | Kế toán bán hàng, kế toán tổng hợp | Cao. Nhiều nguồn, có bàn giao, có người kiểm độc lập. |
+| P01 | Overcharging and delayed refunds [16] | N01. Distinguish charges, reversals and refunds. Know how much is still due for refund before contacting the customer. | BR-03 |
+| P02 | Orders missing from the payout statement [3] | N02. Use the list of eligible orders to identify omitted orders and the carrier concerned. | BR-02 |
+| P03 | Fees or penalties without sufficient evidence [11], [14] | N03. See the formula, contract version and missing supporting documents. | BR-01, BR-05 |
+| P04 | Unclear who holds the funds [10], [17] | N04. Know who holds the funds, the net amount, the date payment is due and when to check again. | BR-01, BR-04 |
+| P05 | Slow responses and premature closure [18] | N05. Each open item has an owner, a deadline, a review schedule and supporting documents for closure. Measure working time and waiting time separately during the pilot. | BR-03, BR-10, BR-11 |
+| P06 | Payment received but item still open in the books [19] | N06. Distinguish unallocated payments from bookkeeping errors to avoid claiming amounts already received. | BR-02, BR-06 |
+| P07 | Difficulty comparing payment channels. The team inferred this from survey respondents’ intention to add channels [9] and will test the assumption during the pilot | N07. Compare fees, speed and the number of open items across the same group of transactions. Trace each rate back to the underlying orders. | BR-07 |
+| P08 | Signing without sufficient evidence or using data for the wrong purpose [1, section 6.4] | N08. Check the correct version before signing and grant permission separately for each purpose. | BR-06, BR-08 |
 
-Nguồn: S1, Bảng 24. Mức phù hợp là đánh giá của nhóm dựa trên mô tả công việc công khai. Chưa có số liệu so mức thiệt hại giữa bốn nhóm.
+### 2.5. User Needs (N01–N08)
 
-#### 1.4.3. Target Segment Profile – Đặc điểm phân khúc mục tiêu
+The table in section 2.4 lists needs N01–N08 alongside the corresponding pain points. N05 separates active working time from waiting time. This is a hypothesis to test during the pilot (section 11.7). See F.2.5 for the validation results for each need.
 
-Nhóm trọng tâm là doanh nghiệp bán lẻ có kế toán theo dõi cả tiền do sàn quyết toán lẫn COD của đơn tự bán do hãng trả trực tiếp. Doanh nghiệp phù hợp có đủ bốn đặc điểm.
+### 2.6. Pain Point–User Need Mapping
 
-- Có ít nhất hai đường quyết toán và lấy được chứng từ của từng đường.
+Each P and N pair with the same number indicates a direct relationship. P01–P06 are based on S1. P07 is the team’s assumption, to be tested by examining each business owner’s most recent decisions to retain or change channels. P08 is a protection requirement in the case brief [1]. See F.2.6 for supporting needs and B.1–B.5 to trace the evidence through to acceptance criteria and tests.
 
-- Có kế toán bán hàng lập hồ sơ và một người khác đủ quyền kiểm lại.
+## 3. Business Process Analysis
 
-- Vẫn phải xác minh và bàn giao thủ công sau khi đã dùng phần mềm.
+This chapter analyses the process for the selected segment: retailers with accountants who track marketplace payments and COD on direct sales.
 
-- Chủ doanh nghiệp quyết định được việc nối dữ liệu và cách thu tiền.
+### 3.1. As-Is Business Process
 
-Nếu cấu hình mã thanh toán đã giải thích đủ từng khoản, doanh nghiệp nên cải tiến công cụ hiện có trước. Đây là tiêu chí chọn nơi thử, chưa phải số đo quy mô thị trường.
+Businesses with accountants who track marketplace payments and COD on direct sales go through five stages: order creation, order fulfilment, payment collection, settlement, and reconciliation and bookkeeping (Figure 1). The team compiled this process from S1, provider guidance [3], [4], [6] and Appendix C of the case brief [1].
 
-#### 1.4.4. Channel Focus & Rationale – Kênh trọng tâm và cơ sở lựa chọn
+The accountant checks orders against the bank statement and vice versa. In the team's example, an additional VND 120,000 is due on X01 for an exchange, and VND 120,000 is also due on W02 from the same buyer. A bank credit for the exact amount is still not sufficient evidence to assign it to either order. See F.3.1.
 
-Hai kênh trọng tâm là **sàn thương mại điện tử** và **COD của kênh tự bán**. Lý do chọn:
+### 3.2. Process Gaps & Root Cause Analysis
 
-- Hai luồng có bên trả tiền, cách trừ phí và mốc xác nhận khác nhau, nên khó gộp vào một phép so.
+**Table 5.  Bottlenecks, causes and metrics to track**
 
-- Bằng chứng khảo sát [14] tập trung vào doanh thu sàn, chứng từ từ sàn và hoàn trả.
-
-- Đổi tài khoản, gộp kỳ hoặc trừ cước đều làm khoản COD khó truy [10], [11], [17].
-
-Các giao dịch thẻ, chuyển khoản, ví và tiền mặt vẫn được phân loại và kiểm tra trong MVP. Chúng không phải trọng tâm thử nghiệm.
-
-### 1.5. Existing Solutions & Market Gaps – Giải pháp hiện có và khoảng trống thị trường
-
-#### 1.5.1. Existing Solution Landscape – Các nhóm giải pháp hiện có
-
-- **Phần mềm bán hàng.** Sapo, Haravan và Nhanh.vn đối chiếu đơn với bảng kê của sàn hoặc hãng [3], [22], [24].
-
-- **Phần mềm kế toán.** AMIS Kế toán so sao kê với sổ [4]. Dynamics 365 cho đặt quy tắc ghép sao kê [31].
-
-- **Kết nối ngân hàng.** MISA eShop và SePay nhận giao dịch từ tài khoản VPBank, hỗ trợ gạch nợ khi nhận diện được đơn [29], [30].
-
-- **Bảng tính và kiểm tay.** Còn dùng khi hồ sơ ít hoặc khoản tiền đi qua nhiều hệ thống.
-
-#### 1.5.2. Solution Comparison – So sánh khả năng đáp ứng
-
-**Bảng 5.  So sánh các phương án và điều kiện nên chọn**
-
-| Phương án | Việc đã làm được | Khi nào đủ, khi nào chưa |
+| Bottleneck | Cause | Metrics to track |
 |---|---|---|
-| Bảng tính và kiểm tay | Ghi từng khoản, hạn, người xử lý. Một người khác kiểm lại. | Đủ khi ít hồ sơ. Khó giữ lịch sử qua nhiều kỳ và nhiều đối tác. |
-| Cấu hình phần mềm đang dùng | Haravan đối chiếu vận đơn [3]. AMIS đối chiếu sao kê với sổ [4]. | Nên chọn trước nếu mã thanh toán đã giải thích đủ từng khoản. Cần kiểm thêm khi khoản tiền đi qua nhiều hệ thống. |
-| Đối soát chỉ bằng quy tắc | Tính số phải nhận, ghép hai chiều, xếp ưu tiên. | Đủ khi điều kiện rõ. Không tự đọc được giải trình hay tìm phản chứng trong chứng từ. |
-| Giao mô hình ngôn ngữ kết luận | Đọc văn bản, đề xuất cách giải thích. | Không chọn. Số tiền và quyền ký cần kết quả kiểm lại được. |
-| Finora: quy tắc, AI và người duyệt | Quy tắc tính tiền. AI tìm phản chứng và chứng từ còn thiếu. Người có tên quyết định và theo dõi đến khi có kết quả. | Đáng dùng khi doanh nghiệp vẫn phải xác minh và bàn giao thủ công. Chỉ giữ AI ở việc đo được lợi ích theo R12. |
+| Missed orders | Only payout statement totals are checked | Amount overdue and number of days overdue |
+| Incorrect amount due | No version history of contract terms | Value of disputes upheld |
+| Misallocated payments | Different sources use different reference codes | Balance requiring adjustment, number of customer reminders |
+| Missed deadlines | Pending amounts, amounts to claim and ledger mismatches are grouped together | Number of missed deadlines, customer waiting time for refunds |
+| Premature closure | Submitting a request is treated as resolving the case | Number of handoffs and instances of rework, minutes spent on tasks |
 
-#### 1.5.3. Unmet Needs & Market Gaps – Nhu cầu chưa được đáp ứng
+These are process risks. Actual losses have not been measured. See F.3.2 for the impact and A.4 for the 22 order-level cause codes.
 
-Một đơn có thể đã đối soát trên sàn nhưng khoản rút vẫn chưa vào ngân hàng. Khi đổi tài khoản, tiền GHTK đang xử lý có thể về tài khoản cũ [10]. Nếu khách chịu cước, số hãng thu và số chuyển cho cửa hàng còn khác nhau [11]. Ba phép thử dưới đây cho biết công cụ đang dùng đã đủ hay chưa.
+![Figure 1.  Current reconciliation process by role and associated difficulties](diagrams/01-as-is.png)
 
-**Bảng 6.  Phép thử khoảng trống của công cụ đang dùng**
+*Figure 1.  Current reconciliation process by role and associated difficulties*
 
-| Tình huống | Đã đủ khi | Phần cần bổ sung khi chưa đủ |
+Branches can run in parallel. Step 4 does not interrupt step 3. Dashed lines indicate verification or rechecking flows. Red circles show the difficulty codes in Table 4. Source: S1, Table 21 and Appendix C of the case brief [1].
+
+### 3.3. To-Be Business Process
+
+Figure 2 shows the seven steps from data cut-off to the choice of collection channel, based on S1, Table 33 and section 6 of the case brief [1]. F.3.3 sets out the conditions for moving to the next step. Chapter 8 covers the exception branch separately.
+
+**Role of AI.** AI helps read files and contracts. Hà approves the terms before they are used. The Investigation Agent presents the evidence, counter-evidence and what is missing. The Recovery Agent proposes a course of action from the permitted list. A second model reviews the draft before signing. If the check cannot be completed, the system blocks the draft and routes it for manual review (section 9.5). Rules calculate amounts and dates, match data, set priorities and recommend channels.
+
+**Human decisions.** The accountant confirms the cause before signing a request for payment or a book correction. Each action requires a named approver. Amounts over VND 1,000,000 or any book correction require two different people. A request for supporting documents involving VND 0 requires one approver. A follow-up check can only be scheduled if the deadline has not passed, the schedule is clear and no other questions remain. Scheduling a check does not send an instruction or require a signature (section 9.3).
+
+### 3.4. As-Is vs. To-Be Comparison
+
+**Table 6.  Key changes from the current process**
+
+| Current process | With Finora | Requirement |
 |---|---|---|
-| Đơn nằm trong một phiên COD gộp | Từ khoản ghi Có truy được về phiên và về phần của đơn. | Lịch sử tài khoản nhận và liên kết từng dòng kê. |
-| Hai nghĩa vụ cùng số tiền | Có mã thanh toán riêng hoặc chứng từ chỉ đúng một nghĩa vụ. | Giữ khoản chưa phân bổ, nêu hai chứng từ cạnh tranh, giao người xác minh. |
-| Đối tác bù một phần | Hồ sơ giữ số đã bù, số còn mở, hạn và người theo dõi. | Gắn chứng từ thực hiện với phần còn lại qua kỳ kế toán. |
+| Manual calculations can easily miss orders not on the payout statement | Calculations use the contract in force, with checks in both directions | BR-01, BR-02 |
+| Pending amounts are mixed with amounts to claim | Pending amounts are separated out. Customer funds take priority, followed by the risk of missing deadlines | BR-03, BR-04 |
+| Queries are handled through messages, making the evidence difficult to recheck | Evidence is linked to its source and the correct version is signed | BR-05, BR-06 |
+| Cases can be closed as soon as a request is sent | Balances are reduced only when there is evidence that the action was carried out | BR-11 |
+| Channels are compared using different groups of orders | Channels are compared using the same group of transactions, with conditions for switching channels stated | BR-07 |
 
-Nguồn: S1, Bảng 30. Hướng dẫn công khai chưa đủ để kết luận một nhà cung cấp thiếu chức năng ở mọi gói dịch vụ. Finora cần chứng minh giá trị ở việc nối chứng từ và giao phần còn mở cho đúng người. Mức cải thiện so với công cụ hiện có được kiểm theo R12.
+### 3.5. Proposed User Journey
 
-### 1.6. Problem Statement – Phát biểu vấn đề
+Mai goes from Tổng quan (Overview) to Hàng đợi (Queue), opens Chi tiết (Details), investigates, submits for approval and follows up after handoff. Khoa checks against the ledger. Hà chooses the channel and grants separate permission for any reuse of revenue data. The business still contacts partners and records entries in the books outside Finora. See F.3.5 and screens M01–M10 in ui/README.md.
 
-Kế toán bán hàng cần giải thích và bàn giao từng nghĩa vụ tiền khi đơn, lần thu, phiên quyết toán, sao kê và sổ ghi nhận ở các thời điểm khác nhau. Khi thiếu liên kết, kế toán có thể đòi sai bên, bỏ qua hạn phản hồi, hoàn lặp hoặc đóng vụ việc trong khi tiền chưa về.
+![Figure 2.  Finora process from data cut-off to the choice of collection channel](diagrams/02-to-be.png)
 
-Kết quả mong đợi là một hồ sơ truy được tới nguồn, cho biết phần đã khớp, phần còn thiếu căn cứ, người xử lý và mốc kiểm tiếp. Tám khó khăn cụ thể nằm ở mục 2.4.
+*Figure 2.  Finora process from data cut-off to the choice of collection channel*
 
-### 1.7. Business Objectives – Mục tiêu kinh doanh
+AI presents hypotheses and supporting evidence. The authorised person makes the decision. The exception branch is shown in more detail in Figure 5, section F.8.1. Source: S1, Table 33 and section 6.4 of the case brief [1].
 
-#### 1.7.1. Merchant Objectives – Mục tiêu đối với merchant
+## 4. MVP Scope, Assumptions & Risks
 
-**Bảng 7.  Mục tiêu của merchant và cách kiểm**
+### 4.1. Solution Overview
 
-| Mục tiêu | Kết quả nghiệp vụ | Cách kiểm |
+Accountants use Không gian kế toán (Accounting Workspace) to identify who still owes money, how much and what additional supporting documents are needed. The business owner reviews the same data to approve requests and choose a collection channel. Rules calculate amounts and dates under the contract. AI tests hypotheses and looks for counter-evidence. Authorised users approve each action and carry it out outside Finora (Chapter 7, sections 8.2 and 9.3).
+
+Details of the scope and how the two roles work together are in F.4.1.
+
+### 4.2. MVP Functional Scope
+
+The MVP processes all orders and assesses channels for each business. The pilot prioritises marketplaces and COD. The competition entry allows both AI agents and the control steps to be tested. The service packages in section 11.3 are proposals for after the MVP. No fees are being charged yet.
+
+**Table 7.  Four MVP steps and verifiable outputs**
+
+| Step | Outputs users can verify | Requirement |
 |---|---|---|
-| Biết đúng tiền còn ở đâu | Mỗi đơn có số phải nhận, ngày phải nhận hoặc lý do để trống. | Độ phủ và độ đúng, mục 11.1 |
-| Không làm khách thiệt | Tiền khách được xử lý trước. Hoàn đúng một lần, đúng số khách đã trả. | Lỗi an toàn bằng 0, mục 11.1 |
-| Theo đến khi có kết quả | Mỗi khoản lệch có người, hạn và điều kiện đóng. | Bàn giao đúng lần đầu, mục 11.1 |
-| Giảm công đối soát | Bớt thời gian tìm chứng từ và hỏi lại. | Phút thao tác trên 100 đơn, mục 11.7 |
-| Chọn kênh thu có căn cứ | Quyết định giữ, đổi, thêm, bỏ dựa trên lợi ích ròng. | Khuyến nghị hợp lệ cho 40/40 doanh nghiệp |
+| 4.2.1. Analyze | By business, period and channel, open the list of orders that make up each amount received, in transit or overdue, each amount of customer funds and each ledger difference. | BR-02, BR-07 |
+| 4.2.2. Forecast | Net amount, payment due date and grace period end date, with the formula, contract and reference point for the calculation. Fields that cannot be determined are left blank with a reason. | BR-01 |
+| 4.2.3. Evaluate | Match orders, individual payments, settlements, bank statements and ledger entries in both directions. Separate amounts not yet due and classify causes using 22 codes. AI identifies the evidence and what is missing. | BR-02, BR-04, BR-05 |
+| 4.2.4. Recommend | Each finding has a proposed course of action, an owner, a deadline and closure conditions. Each business receives recommendations on which channels to keep, switch, add or drop, with a comparison against the closest VPBank option where applicable. | BR-03, BR-06, BR-07, BR-11 |
 
-#### 1.7.2. Bank Objectives – Mục tiêu đối với ngân hàng
+### 4.3. Data Scope & Sources
 
-VPBank phục vụ khoảng 200.000 khách hàng SME. Định hướng năm 2026 của Khối SME gồm thanh toán số, hệ sinh thái đơn vị chấp nhận thanh toán và nền tảng NEOBiz [15]. Finora hướng tới bốn mục tiêu cho ngân hàng.
+The simulated package [2] contains 2,400 orders from 40 businesses (24 companies and 16 household businesses). The cut-off was 23:59:59 on 2 Dec 2026, Vietnam time. The six source groups are orders and waybills, payments and refunds, contracts and calendars, payout statements and settlement batches, bank and cash records, and accounting ledgers. If accounts, settlement batches or bank statement dates are missing, conclusions are limited to what the evidence covers (F.4.3, Table 82).
 
-- **Giữ dòng tiền bán hàng.** Tăng số dư không kỳ hạn và doanh số thanh toán của doanh nghiệp bán lẻ.
+### 4.4. Integration Scope
 
-- **Hiểu nhu cầu thu tiền.** Đề xuất dịch vụ VPBank khi số liệu của merchant cho thấy có lợi, có báo giá và có sự đồng ý.
+The MVP reads sales, shipping, payment, bank statement and ledger files. Accountants can upload payout statements and contracts. Handoffs to partners use simulated acknowledgements of receipt. The AI service calls a real model using masked data. If an error occurs, processing can continue using rules (F.4.4, Table 83).
 
-- **Giảm chi phí hỗ trợ.** Yêu cầu tra soát gửi tới ngân hàng có đủ mã giao dịch và chứng từ ngay từ đầu.
+### 4.5. Out-of-Scope & Exclusions
 
-- **Thu phí dịch vụ tự chọn.** Chỉ mời mua Điều tra khi phần công dùng lại tăng thêm đủ bù phí. Đo tỷ lệ thanh toán và gia hạn thực tế.
+Finora tracks cases until it can verify evidence of the outcome, including where only partial compensation has been received. Authorised users transfer funds, issue refunds, submit disputes and correct the books outside the system. The MVP does not yet connect directly to partners or contact them automatically over multiple periods. It does not manage cash safes, handle tax finalisation, extend credit or switch channels automatically (F.4.5, Table 84).
 
-Đây là mục tiêu cần kiểm chứng. Lợi ích ước tính và giới hạn nằm ở mục 11.4 và mục 11.5.
+### 4.6. Business Assumptions
 
-## 2. Stakeholders & User Needs – Các bên liên quan và nhu cầu người dùng
+Appendix A of the case brief [1] defines business days as Monday to Friday, excluding 2 Sep 2026. If the card routing cannot be determined from the fee actually charged, apply the domestic fee schedule and state the assumption explicitly. Do not use this assumed amount alone as the basis for a fee claim. The simulated fee schedule must be replaced with a confirmed contract before live use.
 
-### 2.1. Stakeholder Identification – Xác định các bên liên quan
+Businesses participating in the pilot must have a second approver for amounts over VND 1,000,000 or any change to the books. Check data coverage before concluding that funds are missing and remeasure the assumed baseline of 6 hours of reconciliation per business per week (F.4.6, Table 85 and section 11.7).
 
-**Bảng 8.  Các bên liên quan và mức độ tham gia**
+### 4.7. Constraints & Dependencies
 
-| Bên liên quan | Quan tâm đến điều gì | Ảnh hưởng tới Finora | Tham gia MVP |
+Before live data is used, the business owner confirms the scope and signing authority, the general accountant confirms the accounting treatment, and the contract contact confirms the fee schedule and dispute deadlines. The service owner confirms the conditions for charging fees before commercial launch. Until permission to use the data is confirmed, testing is limited to simulated data. Every action must be traceable to the approver. Each business’s data is isolated, and reuse of revenue data requires separate consent (F.4.7, Table 86).
+
+### 4.8. Risks & Mitigation Strategies
+
+**Table 8.  Risks, warning signs, measures and contacts**
+
+| Risk | Warning signs and measures | Contact |
+|---|---|---|
+| Missing data | Files do not cover the full period or older accounts are missing. Suspend conclusions about amounts not received and request the missing data. | Mai |
+| Contract changes | There are two fee rates or the effective date is unclear. Confirm when the terms take effect, recalculate and seek fresh approval. | Channel operations |
+| Slow response | The deadline is approaching or unknown. Refer immediately to the authorised contact. | Operations manager |
+| Data exposure or unsupported AI inferences | The scope is incorrect or citations do not exist. Block the output and check the masked logs. | Data lead |
+| Premature closure or duplicate posting | Approval has been granted but compensation is not yet visible or the books have not been corrected. Keep the balance outstanding and check new evidence. | Khoa |
+| Incorrect channel decision | Quotes are missing, payment methods are mixed or the sample is small. Group transactions separately and state the conditions for keeping the channel. | Hà |
+
+Risks to the value of the investment are covered separately in section 11.5 and section 11.7.
+
+## 5. Business Requirements & Prioritisation
+
+This chapter explains what outcomes businesses need and why certain outcomes take priority. The steps users take to achieve those outcomes are set out in Chapter 6.
+
+### 5.1. Business Requirements Catalogue (BR-01–BR-11)
+
+BR denotes a business requirement. US denotes a user requirement for Mai (M), Khoa (K), Hà (H) or channel operations (V). The last column omits the US- prefix. AC-M7.2 is the second acceptance criterion for US-M7. R denotes rules in Chapters 7–11. T and AI-T denote tests in Appendix C. M01–M10 are screen codes in ui/README.md.
+
+**Table 9.  Eleven business requirements**
+
+| Code | Required outcome | Need | Priority | MVP | US |
+|---|---|---|---|---|---|
+| BR-01 | Forecast net amounts and dates under the contract | N02–N04 | Must | Yes | M1 |
+| BR-02 | Match in both directions and separate unresolved amounts | N01–N04, N06 | Must | Yes | M2, M3 |
+| BR-03 | Prioritise customer funds and block duplicate refunds | N01, N05 | Must | Yes | M4, M8 |
+| BR-04 | Submit trace requests for overdue COD payments and schedule checks for amounts not yet due | N04, N05 | Must | Yes | M5, M6 |
+| BR-05 | Investigate with supporting evidence and counter-evidence | N03–N05, N08 | Must | Yes | M7 |
+| BR-06 | Enforce approval authority and control book corrections | N01, N05, N06, N08 | Must | Yes | K1, H2 |
+| BR-07 | Measure performance and recommend payment channels | N07 | Must | Yes, except AC-H1.1 (section 5.5) | H1, H3 |
+| BR-08 | Isolate data and check consent | N08 | Must | Yes | H4, H5 |
+| BR-09 | Look up verified lessons from past cases | N05 | Should | Yes | K3 |
+| BR-10 | Separate active work time from waiting time | N05 | Could | Partial | K4 |
+| BR-11 | Track each finding until there is evidence for closure | N03–N06, N08 | Must | Partial | M9, M10, K2, V1 |
+
+“Yes” covers only the main workflow. US-M3 still lacks the action specified in AC-M3.2 (section 5.5). Four card orders use assumed net amounts because the routing is unclear. AI’s ability to identify contradictions independently has not met the target (section 11.2). All 40 businesses have a rules-based channel assessment. Without a VPBank quote, it is not yet possible to conclude that switching channels would be beneficial. See the basis and tests for each card in F.5.1. Safety failures block acceptance of the affected functionality.
+
+### 5.2. Requirement Prioritisation
+
+**5.2.1. Prioritisation criteria.** A requirement is mandatory if its absence could cause customers to lose money, result in an incorrect amount or expose data, if the case brief mandates it, or if a subsequent step depends on its output. For the remaining requirements, the team considers the reduction in workload, the improvement in accuracy and the available manual alternatives.
+
+**5.2.2. MoSCoW classification.** Nine mandatory business requirements (Must) correspond to 18 of the 20 user requirements. Looking up precedents (Should) speeds up processing. Time measurement (Could) can be done manually. Requirements the team will not implement in the MVP (Won’t) are listed in section 4.5.
+
+**5.2.3. Basis for prioritisation.** Requirements at the same priority level are ordered by dependency. The table below sets out the planned conditions for moving to the next phase. Implementation results and outstanding criteria are in section 5.5.
+
+**Table 10.  Four implementation phases and conditions for moving to the next phase**
+
+| Phase | Work required | Conditions for moving to the next phase |
+|---|---|---|
+| 1 | Isolate data before import, calculate amounts and dates | The scope is correct, and amounts and dates match the practice dataset. |
+| 2 | Decide what to do first | Customer funds take priority, no claims are made for amounts not yet due, and processing can continue if AI fails. |
+| 3 | Track each finding through to an outcome | Each finding has a course of action, an owner, a deadline and closure conditions. |
+| 4 | Measure performance and make channel decisions | Metrics are traceable to orders, and precedents come from verified cases. |
+
+### 5.3. Requirement Tree
+
+Figure 3 in F.5.3 links each role to requirements, rules and acceptance criteria.
+
+### 5.4. Prioritised Business Backlog
+
+See the 20 user requirements by priority, implementation phase and status in F.5.4, Table 91. F.5.2 explains how they are ordered.
+
+### 5.5. MVP Coverage & Implementation Status
+
+Of the 20 user requirements, 17 have a working main flow and related automated tests. Three requirements are only partially implemented. Of the 17, US-M3 and US-H1 each have one criterion that the interface does not yet fully meet. Actual users have not yet carried out acceptance testing.
+
+**Table 11.  What the MVP covers and what is missing**
+
+| Code | Implemented | Gaps and current workarounds |
+|---|---|---|
+| US-M3\* | Keeps an unallocated amount separate when there are two candidate matches. | Users cannot yet confirm a match directly (AC-M3.2). Mai reloads the source with enough data to distinguish between the two orders. |
+| US-H1\* | Shows the full payment rate, on-time payment rate, fees and open amounts by channel. Users can open the order list. | The full match rate and the list of orders excluded from the sample are not yet shown separately (AC-H1.1). Hà reviews the figures in D.8 and looks up individual orders. |
+| US-K2 | Each case handoff includes a recipient, a deadline, notes and a masked export. | The system cannot yet consolidate handoff records or block handoff for an entire period (AC-K2.2). Khoa reviews each open case. |
+| US-V1 | Requests for additional evidence specify the supporting documents required, the purpose, the deadline and the approver. | Operations responds outside the system. Mai enters the outcome. |
+| US-K4 | Records when a case is opened, submitted, returned and closed. | During the pilot, measure active processing time in minutes manually and record reasons for returns. |
+
+See F.5.5 for details and B.5 for related test evidence.
+
+### 5.6. Business Requirements Traceability
+
+Table 12 shows the direct link from each problem to the user requirements. B.2 also lists supporting business requirements. For example, the list of eligible orders (N02) supports both forecasting (BR-01) and two-way matching (BR-02).
+
+**Table 12.  From problems to business requirements and User Stories**
+
+| Problem | Need | Business requirement | User Story |
 |---|---|---|---|
-| Kế toán bán hàng, kế toán tổng hợp | Số đúng, căn cứ đủ, phần còn mở rõ ràng. | Người dùng chính, lập phần lớn hồ sơ. | Dùng trực tiếp |
-| Chủ doanh nghiệp | Tiền còn ở đâu, kênh nào đáng giữ, dữ liệu dùng vào việc gì. | Người mua, người duyệt, người cho phép dùng dữ liệu. | Dùng trực tiếp |
-| Vận hành kênh, thu ngân, kho, chăm sóc khách hàng | Biết chính xác chứng từ nào cần lấy và hạn nào. | Giữ chứng từ gốc quyết định kết luận. | Qua yêu cầu chứng từ |
-| Khách mua | Không bị thu hai lần, nhận đủ khoản hoàn. | Bên cần được bảo vệ trước tiên. | Không truy cập |
-| Sàn, hãng, cổng, ngân hàng thanh toán | Nhận yêu cầu đúng phạm vi, đủ mã tham chiếu. | Bên có nghĩa vụ trả tiền hoặc xác nhận. | Mai ghi lại phản hồi |
-| VPBank | Giữ dòng tiền SME, thử nghiệm an toàn. | Bên tài trợ đợt thử, cung cấp phương án thay thế. | Ngoài MVP, không có màn hình riêng |
-
-### 2.2. Stakeholder Roles & Responsibilities – Vai trò, trách nhiệm và phạm vi tham gia
-
-**Bảng 9.  Vai trò, trách nhiệm và giới hạn quyền**
-
-| Vai trò | Việc cần làm | Quyền và điểm bàn giao |
-|---|---|---|
-| Mai, kế toán bán hàng | Xếp ưu tiên, xác minh tiền khách, tính khoản còn mở, gom chứng cứ. | Lập nháp, ký nếu có phân quyền. Theo dõi đến khi có kết quả và chuyển phần chưa xong. |
-| Khoa, kế toán tổng hợp | Kiểm công nợ chi tiết và nhật ký chung, giải trình số dư chuyển kỳ. | Kiểm tra độc lập, có thể ký thứ hai nếu được giao. Xác nhận chứng từ điều chỉnh. |
-| Hà, chủ doanh nghiệp | Quyết định cách thu tiền, chi phí và mục đích dùng dữ liệu. | Duyệt trong phạm vi được giao. Chọn phương án kênh, cấp hoặc rút sự đồng ý. |
-| Thu ngân, kho, vận hành, chăm sóc khách hàng | Xác nhận lần thu, hủy, nhập hàng trả, mốc giao hãng và phản hồi với khách. | Cung cấp đúng chứng từ của vụ được giao. Không mặc nhiên có quyền ký hoặc xem toàn bộ tài khoản. |
-| Khách mua | Được ghi nhận đúng số đã trả, tránh bị thu lần nữa và nhận đúng khoản hoàn. | Nhận thông tin qua đầu mối doanh nghiệp. Dữ liệu định danh được che. |
-| Hãng, sàn, cổng và ngân hàng | Xác nhận giao dịch hoặc kỳ chuyển thuộc trách nhiệm của mình. | Ngân hàng thanh toán thẻ xử lý tranh chấp thẻ. Đối với COD và sàn, gửi hồ sơ đến đúng đối tác qua người phụ trách. |
-
-Quyền ký và quyền xem gắn với từng doanh nghiệp, không gắn với chức danh. Chi tiết phân quyền nằm ở mục 9.3 và mục 9.6.
-
-### 2.3. User Personas – Chân dung người dùng
-
-Doanh nghiệp trong chân dung là một công ty bán dụng cụ làm móng tại TP.HCM, có cửa hàng, kho, gian hàng trên sàn và kênh tự bán. Các nhân vật và tình huống W01, X01, W02 do nhóm xây dựng ở S1 §5.4. MCH-011 và MCH-018 là hai doanh nghiệp mô phỏng riêng trong gói [2]. Nhóm chưa phỏng vấn người dùng thật.
-
-**Bảng 10.  Tóm tắt bốn chân dung người dùng**
-
-| Người dùng | Khi nào dùng Finora | Thế nào là xong việc | Khó khăn chính |
-|---|---|---|---|
-| Mai · Kế toán bán hàng | Hằng ngày. Người dùng chính. | Mỗi khoản lệch có bên chịu trách nhiệm, số tiền, chứng từ và ngày kiểm tiếp. | P01–P06, P08 |
-| Khoa · Kế toán tổng hợp | Khi nhận bàn giao và khi khóa kỳ. | Số dư chuyển kỳ có lý do. Bút toán điều chỉnh có hai người chịu trách nhiệm. | P05, P06 |
-| Hà · Chủ doanh nghiệp | Khi cần ký hoặc xem kênh thu. | Ký đúng việc cần ký trong ít phút. Biết kênh nào cần giữ hoặc thử đổi. | P01, P07, P08 |
-| Vận hành kênh | Khi có yêu cầu chứng từ. | Biết đúng chứng từ cần lấy, để chứng minh điều gì và hạn nào. | P02, P03, P05 |
-
-#### 2.3.1. Sales Accountant – Kế toán bán hàng (Mai)
-
-Mai đối chiếu đơn, bảng kê và sao kê của sàn, hãng vận chuyển và cổng. Mai phải trả lời ba câu: khách đã trả đủ chưa, đối tác còn nợ bao nhiêu và khoản nào sắp hết hạn phản hồi. Mai lập nháp đề nghị, ký nếu được phân quyền và theo đến khi có kết quả. Rủi ro lớn nhất của Mai là gán nhầm một khoản tiền rồi nhắc khách đã trả.
-
-#### 2.3.2. General Accountant – Kế toán tổng hợp (Khoa)
-
-Khoa nhận số dư từ Mai, kiểm công nợ chi tiết với nhật ký chung và giải trình khi khóa kỳ. Khoa cần biết vì sao một khoản còn mở mà không phải hỏi lại từ đầu. Khoa là người kiểm độc lập và có thể ký lần hai nếu được giao. Rủi ro lớn nhất của Khoa là khóa sổ khi chưa có chứng từ thực hiện.
-
-#### 2.3.3. Business Owner – Chủ doanh nghiệp (Hà)
-
-Hà ít thời gian. Hà quyết định cách thu tiền, chi phí và việc chia sẻ dữ liệu. Hà cần thấy hành động, số tiền, căn cứ và phần chưa rõ trên một màn hình trước khi ký. Hà cũng cần so các kênh trên cùng một cách tính. Rủi ro lớn nhất của Hà là ký một việc mà sau đó không giải thích được.
-
-#### 2.3.4. Channel Operations Staff – Nhân viên vận hành kênh
-
-Nhân viên vận hành làm việc với sàn và hãng, giữ mốc giao hàng, mã khiếu nại và đầu mối đối tác. Họ cần một yêu cầu ghi rõ chứng từ, mục đích và hạn. Trong MVP họ trả lời ngoài hệ thống, Mai nhập kết quả vào hồ sơ.
-
-### 2.4. User Pain Points – Các khó khăn của người dùng (P01–P08)
-
-P01–P06 giữ nguyên mã đã dùng ở S1. P07 và P08 bổ sung cho chủ doanh nghiệp. Mỗi User Story ở chương 6 phải dẫn về ít nhất một mã trong Bảng 11.
-
-**Bảng 11.  Khó khăn của người dùng và dấu hiệu từ thực tế**
-
-| Khó khăn | Ai chịu | Dấu hiệu từ thực tế | Hậu quả nếu bỏ qua |
-|---|---|---|---|
-| P01. Khách bị thu thừa hoặc chậm hoàn | Khách mua, Mai | Ủy ban Cạnh tranh Quốc gia nêu tình huống người mua bị trừ tiền hai lần khi thanh toán trực tuyến báo lỗi [16]. | Khách chờ lâu hoặc được hoàn hai lần. |
-| P02. Đơn vắng trên bảng kê | Mai, vận hành | Phải so danh sách vận đơn với bảng kê của từng hãng [3]. Nếu chỉ kiểm tổng phiên thì không thấy đơn vắng. | Mất dấu một khoản phải thu. |
-| P03. Phí hoặc phạt chưa rõ căn cứ | Mai | 53% doanh nghiệp trong mẫu [14] thiếu chứng từ từ sàn. Khách trả cước nhưng biên bản chuyển tiền vẫn trừ cước [11]. | Chấp nhận khoản trừ sai, hoặc khiếu nại sai. |
-| P04. Chưa rõ bên nào đang giữ tiền | Mai | Tiền đang xử lý có thể về tài khoản cũ khi đổi tài khoản [10]. Sapo Express gộp kỳ dưới 50.000 đồng sang kỳ sau [17]. | Đòi sai bên hoặc đòi trước hạn. |
-| P05. Chậm phản hồi hoặc đóng hồ sơ sớm | Mai, Khoa | Với báo cáo phí theo tháng, VNPAY cho đơn vị bán hàng 1 ngày để phản hồi. Quá hạn, số liệu được coi là đã chấp nhận [18]. | Mất quyền khiếu nại. Phần còn lại không ai theo. |
-| P06. Tiền và sổ lệch nhau | Khoa | Ví dụ của Sapo Accounting: hãng thu 100 triệu đồng, chuyển 98 triệu và giữ 2 triệu tiền cước. Phải ghi riêng phần cước thì công nợ mới hết treo [19]. | Nhắc nợ khách đã trả, khóa sổ sai. |
-| P07. Chưa biết kênh thu nào đáng giữ | Hà | Gần một phần ba nhà bán hàng trong khảo sát [9] dự kiến mở thêm kênh, trong khi phí và tốc độ nhận tiền nằm ở nhiều nguồn. | Đổi kênh theo lời chào, không theo lợi ích ròng. |
-| P08. Ký khi chưa thấy căn cứ, dữ liệu dùng sai mục đích | Hà, Mai | Mục 6.4 của đề [1] buộc có người duyệt, dấu vết và sự đồng ý riêng. Nhóm chưa có số liệu thị trường cho khó khăn này. | Không quy được trách nhiệm, lộ dữ liệu. |
-
-### 2.5. User Needs – Nhu cầu của người dùng (N01–N08)
-
-**Bảng 12.  Nhu cầu và dấu hiệu đã được đáp ứng**
-
-| Nhu cầu | Người cần | Được đáp ứng khi |
-|---|---|---|
-| N01. Phân biệt lần thu, đảo và hoàn trước khi liên hệ khách. | Mai | Mỗi lần thu có mã riêng và số còn phải hoàn. |
-| N02. Lập danh sách đơn đủ điều kiện độc lập với bảng kê. | Mai, vận hành | Đơn vắng xuất hiện trong danh sách ngoại lệ kèm tên hãng. |
-| N03. Tính lại theo đúng phiên bản điều khoản, chỉ ra căn cứ còn thiếu. | Mai | Mở được công thức, mã hợp đồng và chứng từ còn thiếu. |
-| N04. Chỉ rõ đối tác, số ròng, ngày phải nhận và ngày kiểm tiếp. | Mai | Mỗi khoản có bên giữ tiền và một mốc ngày. |
-| N05. Giữ hạn, người phụ trách và theo dõi đến khi có chứng từ thực hiện. | Mai, Khoa | Không khoản nào còn mở mà thiếu người hoặc ngày kiểm. |
-| N06. Tách tiền đã nhận, phần chưa phân bổ và sai sót ghi sổ. | Khoa | Hồ sơ lệch sổ nằm riêng, không có yêu cầu đòi tiền. |
-| N07. So phí, tốc độ và khoản còn mở trên cùng nhóm giao dịch. | Hà | Mỗi tỷ lệ mở được danh sách đơn ở tử và mẫu. |
-| N08. Thấy căn cứ, phiên bản và phạm vi trước khi ký hoặc cho dùng dữ liệu. | Hà, Mai | Người ký xem đúng bản sẽ thực hiện. Quyền dữ liệu cấp theo từng mục đích. |
-
-### 2.6. Pain Point–User Need Mapping – Ma trận liên kết khó khăn và nhu cầu người dùng
-
-Dấu ● là nhu cầu trực tiếp xử lý khó khăn. Dấu ○ là nhu cầu hỗ trợ. Mỗi khó khăn có đúng một nhu cầu trực tiếp cùng số thứ tự.
-
-**Bảng 13.  Ma trận khó khăn và nhu cầu**
-
-| Khó khăn | N01 | N02 | N03 | N04 | N05 | N06 | N07 | N08 |
-|---|---|---|---|---|---|---|---|---|
-| P01. Thu thừa, chậm hoàn | ● | – | – | – | ○ | ○ | – | ○ |
-| P02. Đơn vắng trên bảng kê | – | ● | – | ○ | – | – | – | – |
-| P03. Phí, phạt chưa rõ căn cứ | – | – | ● | – | ○ | – | ○ | – |
-| P04. Chưa rõ bên giữ tiền | – | ○ | ○ | ● | ○ | – | – | – |
-| P05. Chậm phản hồi, đóng sớm | – | – | – | ○ | ● | – | – | ○ |
-| P06. Tiền và sổ lệch nhau | ○ | – | – | – | – | ● | – | – |
-| P07. Chưa biết kênh đáng giữ | – | – | ○ | – | – | – | ● | – |
-| P08. Ký thiếu căn cứ, dùng sai dữ liệu | – | – | – | – | – | – | – | ● |
-
-Liên kết tiếp từ nhu cầu sang yêu cầu nghiệp vụ nằm ở mục 5.6.
-
-## 3. Business Process Analysis – Phân tích quy trình nghiệp vụ
-
-Chương này phân tích quy trình của phân khúc đã chọn: doanh nghiệp bán lẻ có kế toán theo dõi tiền sàn và COD tự bán.
-
-### 3.1. As-Is Business Process – Quy trình nghiệp vụ hiện tại
-
-#### 3.1.1. Current Order-to-Cash Process – Quy trình từ bán hàng đến nhận tiền
-
-**Bảng 14.  Năm giai đoạn từ đơn hàng đến tiền về**
-
-| Giai đoạn | Việc diễn ra ở doanh nghiệp | Điều phải xác định được |
-|---|---|---|
-| 1. Tạo đơn | Ghi đơn tại cửa hàng, website hoặc sàn. | Giá trị đơn, giảm giá, phương thức thanh toán. |
-| 2. Thực hiện đơn | Xuất kho, giao hàng, hủy hoặc nhận hàng trả. | Trạng thái giao, mốc bàn giao cho hãng. |
-| 3. Thu tiền | Khách trả trực tiếp hoặc qua sàn, hãng, cổng. | Số khách đã trả, từng lần thu và bên đang giữ tiền. |
-| 4. Quyết toán và chuyển tiền | Đối tác trừ phí, gộp phiên rồi chuyển. | Số ròng được nhận và ngày phải nhận. |
-| 5. Đối soát và ghi sổ | So đơn, bảng kê, sao kê và công nợ. | Phần đã khớp, phần lệch và nghĩa vụ còn mở. |
-
-Nguồn: S1, Bảng 8 và Phụ lục C của đề [1].
-
-#### 3.1.2. Current Reconciliation Workflow – Quy trình đối soát hiện tại
-
-Thu ngân tách từng lần thu. Vận hành đối chiếu danh sách đơn với bảng kê, cước và khoản điều chỉnh [3]. Khi hãng báo đã chuyển, người được phép kiểm tài khoản đích, phiên và sao kê [6]. Kế toán phân bổ khoản thu vào sổ [4] và bàn giao phần chưa xong. Quy trình do nhóm tổng hợp ở S1, Bảng 21.
-
-**Bảng 15.  Sáu bước đối soát hiện tại**
-
-| Bước | Người thực hiện | Thao tác | Đầu ra |
-|---|---|---|---|
-| 1. Ghi nhận lần thu | Thu ngân, vận hành | Liên kết đơn với từng lần thu, hủy, trả và hoàn. | Từng phần tiền theo đúng đường. |
-| 2A. Thu trực tiếp | Thu ngân | Kiểm quỹ theo ca hoặc so báo Có theo mã. | Khoản có chứng cứ thu. |
-| 2B. Thu qua trung gian | Vận hành kênh | So hai chiều đơn đủ điều kiện với bảng kê, phí, điều chỉnh. | Đúng, thiếu, thừa hoặc chưa xác minh được. |
-| 3. Kiểm tiền về | Người theo dõi tài khoản | Nối số dư, lệnh rút, phiên chuyển và ghi Có. | Phần đã phân bổ, phần chờ có mốc kiểm. |
-| 4. Xác minh sai lệch | Đầu mối phụ trách | Gom chứng từ, ưu tiên tiền khách, giữ hạn phản hồi. | Yêu cầu gửi đối tác hoặc sửa phân bổ. |
-| 5. Đối chiếu sổ | Kế toán | So phiếu quỹ, sao kê với chứng từ và công nợ. | Lệch sổ hoặc thiếu chứng từ. |
-| 6. Kiểm kết quả | Kế toán, đầu mối | Kiểm chứng từ thực hiện và số còn mở. | Đóng phần đủ căn cứ, bàn giao phần còn lại. |
-
-Ví dụ tại S1, Bảng 27. W01 có 780.000 đồng nằm trong phiên COD-01 trị giá 10 triệu về tài khoản cũ. Khi đổi hàng, X01 cần thu thêm 400.000 − 280.000 = 120.000 đồng theo cách tính chênh lệch [7]. W02 cùng người mua cũng cần thu 120.000 đồng. Một báo Có chưa rõ mục đích không đủ để tự gán cho X01 hoặc W02.
-
-#### 3.1.3. Existing Controls – Cơ chế kiểm soát hiện tại
-
-Vận hành lập danh sách đơn đến hạn từ nguồn bán hàng, kể cả đơn vắng trên bảng kê. Kế toán đối chiếu cả chiều ngược từ ngân hàng về phiên và đơn. Khi đối tác phản hồi, người phụ trách chuyển chứng từ cho kế toán kiểm số đã bù, phần còn lại và hạn xử lý. Việc xác minh diễn ra song song với kiểm tiền về.
-
-Trong quy trình hiện tại, con người quyết định cách phân bổ và xử lý chênh lệch. Các cơ chế này phụ thuộc vào người làm. Khi đổi người hoặc đổi kỳ, lý do chờ, hạn và chứng từ dễ bị mất.
-
-#### 3.1.4. As-Is Business Flow Diagram – Sơ đồ quy trình hiện tại
-
-![Hình 1.  Đối soát hiện tại theo vai trò và các khó khăn](diagrams/01-as-is.png)
-
-*Hình 1.  Đối soát hiện tại theo vai trò và các khó khăn*
-
-Các nhánh có thể chạy song song, bước 4 không làm dừng bước 3. Nét đứt chỉ luồng xác minh hoặc kiểm lại. Vòng đỏ là mã khó khăn ở Bảng 11. Nguồn: S1, Bảng 21 và Phụ lục C của đề [1].
-
-### 3.2. Process Gaps & Root Cause Analysis – Phân tích hạn chế và nguyên nhân trong quy trình
-
-#### 3.2.1. Process Bottlenecks – Điểm nghẽn nghiệp vụ
-
-**Bảng 16.  Năm điểm nghẽn trong quy trình hiện tại**
-
-| Điểm nghẽn | Diễn biến | Khó khăn liên quan |
-|---|---|---|
-| Lập tập đơn cần đối soát (bước 2B) | Nếu bắt đầu từ bảng kê của đối tác thì không thấy đơn vắng. | P02 |
-| Tính số phải nhận (bước 2B, 3) | Phí, cước và lịch nằm ở nhiều hợp đồng. Biểu phí có thể đổi giữa kỳ. | P03, P04 |
-| Phân bổ khoản tiền về (bước 3, 5) | Một khoản Có gộp nhiều đơn hoặc trùng số với nhiều nghĩa vụ. | P04, P06 |
-| Xác minh và giữ hạn (bước 4) | Chứng từ nằm ở nhiều người. Hạn phản hồi khác hạn nhận tiền. | P01, P03, P05 |
-| Bàn giao phần còn mở (bước 6) | Chuyển con số nhưng thiếu lý do, hạn và người theo. | P05, P06, P08 |
-
-#### 3.2.2. Root Causes – Nguyên nhân gốc rễ
-
-Đây là nguyên nhân ở cấp quy trình. Danh mục 22 mã nguyên nhân của từng đơn nằm ở mục 7.7 và mục A.4.
-
-- **Không có khóa chung giữa các nguồn.** Đơn, giao dịch, phiên và ghi Có dùng các mã khác nhau.
-
-- **So tổng thay vì so từng nghĩa vụ.** Hai đơn lệch ngược chiều vẫn cho tổng khớp.
-
-- **Không lưu phiên bản hợp đồng khi tính.** Không biết khoản lệch do đối tác trừ sai hay sổ dùng biểu cũ.
-
-- **Gộp ba loại việc vào một danh sách.** Khoản chờ, khoản đòi và khoản sửa sổ nằm lẫn nhau.
-
-- **Coi việc gửi yêu cầu là xong.** Không có điều kiện đóng gắn với chứng từ thực hiện.
-
-#### 3.2.3. Business Impacts – Tác động đến hoạt động kinh doanh
-
-**Bảng 17.  Tác động và đại lượng cần đo**
-
-| Phạm vi | Tác động có thể xảy ra | Đại lượng cần đo |
-|---|---|---|
-| Khách mua | Chờ hoàn tiền, bị nhắc trả lần nữa. | Số còn phải hoàn, thời gian chờ, số lần liên hệ. |
-| Dòng tiền | Tiền đến hạn chưa về, giảm vốn quay vòng. | Số quá hạn, số ngày chậm. |
-| Quyền khiếu nại | Gửi muộn hoặc thiếu chứng từ nên mất quyền. | Số vụ lỡ hạn, giá trị được chấp thuận. |
-| Thời gian làm việc | Nhiều người kiểm lại cùng một giao dịch. | Phút thao tác, số lần bàn giao và làm lại. |
-| Sổ và công nợ | Tiền đã nhận vẫn treo sai đối tượng. | Số dư phải điều chỉnh, số ngày tồn đọng. |
-
-Nguồn: S1, Bảng 22. Nhóm chưa có số đo thiệt hại tại doanh nghiệp thật. Giá trị ước tính và giả định nằm ở mục 11.5.
-
-### 3.3. To-Be Business Process – Quy trình nghiệp vụ đề xuất
-
-#### 3.3.1. Proposed Workflow – Quy trình nghiệp vụ đề xuất
-
-**Bảng 18.  Bảy bước của quy trình đề xuất**
-
-| Bước và người phụ trách | Công việc | Điều kiện chuyển bước |
-|---|---|---|
-| 1. Mai tiếp nhận dữ liệu | Chọn doanh nghiệp, kỳ và mốc chốt. Kiểm tài khoản, tệp và phiên bản hợp đồng. | Biết phạm vi kiểm được và nguồn còn thiếu. |
-| 2. Hệ thống xác định khoản phải nhận | Tính từng đơn theo hợp đồng và lịch. So hai chiều đơn, giao dịch, phiên, sao kê, sổ. | Tách tiền khách, tiền đối tác nợ, tiền đang về và lệch sổ. |
-| 3. Mai kiểm khoản cần xử lý | Xem tiền khách và hạn phản hồi trước. AI nêu phản chứng và căn cứ còn thiếu. Mai xác nhận, sửa hoặc bác nguyên nhân. | Chỉ chờ khi lịch rõ, còn hạn và không có nghi vấn khác. |
-| 4. Vận hành bổ sung, Mai lập nháp | Lấy chứng từ còn thiếu. Lập nháp theo căn cứ đã kiểm. | Thiếu căn cứ thì chặn đề nghị tiền, chỉ xin chứng từ 0 đồng. |
-| 5. Người có quyền duyệt | Kiểm nguyên nhân đã được xác nhận, nội dung, phiên bản và chữ ký trước. Ký, trả lại hoặc từ chối. | Đề nghị tiền hoặc sửa sổ cần nguyên nhân đã xác nhận. Đủ chữ ký hợp lệ mới bàn giao mô phỏng. |
-| 6. Mai và Khoa theo dõi | Kiểm chứng từ hoàn, bù trừ hoặc ghi Có và đối chiếu sổ. | Đóng từng nghĩa vụ khi đủ căn cứ. Phần còn lại chuyển kỳ. |
-| 7. Hà xem kênh theo kỳ | So phí, tốc độ, tuổi nợ theo kênh, phương thức và đối tác. | Ghi quyết định và mốc xem lại. Dùng doanh thu cho việc khác phải xin phép riêng. |
-
-Nguồn: S1, Bảng 33 và mục 6 của đề [1].
-
-#### 3.3.2. To-Be Business Flow Diagram – Sơ đồ quy trình đề xuất
-
-![Hình 2.  Quy trình Finora từ chốt dữ liệu đến quyết định về kênh thu](diagrams/02-to-be.png)
-
-*Hình 2.  Quy trình Finora từ chốt dữ liệu đến quyết định về kênh thu*
-
-AI nêu giả thuyết và dẫn chứng, người có quyền quyết định. Nhánh có ngoại lệ được mở rộng ở Hình 5, chương 8. Nguồn: S1, Bảng 33 và mục 6.4 của đề [1].
-
-#### 3.3.3. AI Intervention Points – Các bước có sự tham gia của AI
-
-**Bảng 19.  Nơi AI tham gia và giới hạn**
-
-| Bước | AI làm gì | AI không được làm |
-|---|---|---|
-| Bước 1. Tiếp nhận dữ liệu | Gợi ý ghép tiêu đề cột lạ. Đọc điều khoản trong hợp đồng để chủ doanh nghiệp duyệt trước khi dùng. | Tự áp hợp đồng hoặc tự nhận cột chưa rõ. |
-| Bước 3. Điều tra ngoại lệ | Đọc chứng từ được phép, nêu giả thuyết, dẫn chứng, phản chứng và phần thiếu. | Sửa số tiền, kết luận khi thiếu nguồn. |
-| Bước 4. Chọn hướng xử lý | Đề xuất hướng trong danh mục được phép và soạn lời giải thích. | Tạo hành động ngoài danh mục. |
-| Trước bước 5 | Mô hình thứ hai rà bản nháp và chấm rủi ro (mục 9.5). | Thay chữ ký của người duyệt. |
-
-MVP có đúng hai AI agent: Agent Điều tra ở bước 3 và Agent Thu hồi ở bước 4. Phần tính tiền, tính ngày, ghép dữ liệu và xếp ưu tiên do quy tắc thực hiện. Khuyến nghị kênh ở bước 7 cũng theo quy tắc R11, không gọi AI. Khi AI lỗi, quy trình vẫn chạy bằng quy tắc và biểu mẫu kiểm thủ công.
-
-#### 3.3.4. Human Decision & Approval Points – Các bước con người quyết định và phê duyệt
-
-**Bảng 20.  Nơi con người quyết định**
-
-| Quyết định | Người quyết định | Điều phải thấy trước khi quyết định |
-|---|---|---|
-| Duyệt điều khoản AI đọc từ hợp đồng | Hà | Đoạn trích, trang gốc và ngày hiệu lực. Chưa duyệt thì điều khoản không được dùng. |
-| Đánh giá kết quả điều tra | Mai | Dẫn chứng, phản chứng, phần thiếu. Sửa hoặc bác bỏ phải ghi lý do. Chưa xác nhận thì chưa ký được đề nghị tiền hoặc sửa sổ. |
-| Chọn hướng xử lý | Mai | Nghĩa vụ thuộc về ai, số đủ căn cứ, hạn và điều kiện đóng. |
-| Ký lần một khi cần hai chữ ký | Kế toán được giao | Hành động, số tiền, chứng từ và phiên bản. |
-| Ký lần hai | Chủ hoặc kế toán khác được giao | Như trên, thêm chữ ký đầu và ảnh hưởng sổ. Bắt buộc khi trên 1.000.000 đồng hoặc sửa sổ. |
-| Đóng hồ sơ | Mai, Khoa | Chứng từ thực hiện của từng nghĩa vụ. |
-| Chọn kênh, cấp quyền dữ liệu | Hà | Điều kiện đổi kênh. Mục đích, trường dữ liệu và phiên bản đồng ý. |
-
-### 3.4. As-Is vs. To-Be Comparison – So sánh quy trình hiện tại và quy trình đề xuất
-
-**Bảng 21.  Khác biệt giữa quy trình hiện tại và quy trình đề xuất**
-
-| Nội dung | Hiện tại | Với Finora | Yêu cầu |
-|---|---|---|---|
-| Tập đơn cần kiểm | Dễ bắt đầu từ bảng kê của đối tác. | Bắt đầu từ đơn đủ điều kiện, so ngược từ sao kê. | BR-02 |
-| Số và ngày phải nhận | Tính tay theo từng hợp đồng. | Tính theo phiên bản hợp đồng, hiện công thức hoặc lý do để trống. | BR-01 |
-| Thứ tự làm việc | Dễ làm khoản lớn trước. | Tiền khách, hạn phản hồi, rồi giá trị. | BR-03 |
-| Khoản còn hạn | Lẫn với khoản cần đòi. | Tách riêng, có ngày kiểm lại. | BR-04 |
-| Xác minh nguyên nhân | Đọc từng chứng từ, hỏi qua tin nhắn. | AI dẫn nguồn, nêu phản chứng và chứng từ còn thiếu. | BR-05 |
-| Phê duyệt | Theo lời kể, khó truy lại. | Ký đúng phiên bản, đúng thẩm quyền, có biên nhận. | BR-06 |
-| Theo dõi kết quả | Dễ coi việc gửi yêu cầu là xong. | Chỉ giảm số dư khi có chứng từ thực hiện. | BR-11 |
-| Quyết định kênh | Dựa trên báo cáo có mẫu số khác nhau. | So trên cùng mẫu số, có điều kiện đổi. | BR-07 |
-
-Những việc không đổi: con người vẫn quyết định, vẫn làm việc với đối tác và vẫn ghi sổ ngoài Finora.
-
-### 3.5. Proposed User Journey – Hành trình người dùng trên Finora
-
-**Bảng 22.  Thông tin phải dùng được trên từng màn hình**
-
-| Điểm tương tác | Thao tác và kết quả có thể kiểm tra |
-|---|---|
-| Tổng quan | Chọn doanh nghiệp, kỳ và kênh. Xem thời điểm cập nhật, nguồn còn thiếu, mẫu số và khoản loại trừ. Mở được danh sách tạo nên chỉ số. |
-| Hàng đợi | Xem tiền khách trước, hạn phản hồi, số có dấu và phần chưa biết. Lọc theo bên, tuổi nợ, người phụ trách và nguyên nhân. Tách khoản chờ hợp lệ. |
-| Chi tiết | Mở từ đơn hoặc dòng ngân hàng. Xem công thức, mốc tính ngày, chứng từ gốc đã che, mâu thuẫn và lịch sử thay đổi. Tách từng nghĩa vụ. |
-| Điều tra và duyệt | AI trích nguồn, nêu giả thuyết và tài liệu cần bổ sung. Người xử lý xác nhận, sửa hoặc bác nguyên nhân, chọn phương án, ghi lý do. Người duyệt xem đúng phiên bản trước khi xác nhận hoặc trả lại. |
-| Bàn giao | Sinh một biên nhận mô phỏng. Khi nhận dữ liệu mới, kiểm tra lại số dư, sổ và nghĩa vụ còn mở. Xem lại toàn bộ quyết định cũ. |
-| Kênh và dữ liệu | Chủ xem phương án giữ, đổi, thêm, bỏ và điều kiện thay đổi lựa chọn. Việc cho phép dùng lại doanh thu diễn ra riêng, mặc định chưa cấp. |
-
-Màn hình M01–M10 trong ui/README.md minh họa các điểm tương tác theo mục 6.2–6.4 của đề [1]. Các vai trò chỉ xem dữ liệu của doanh nghiệp được giao.
-
-## 4. MVP Scope, Assumptions & Risks – Phạm vi MVP, giả định và rủi ro
-
-### 4.1. Solution Overview – Tổng quan giải pháp Finora
-
-Finora là không gian làm việc giúp kế toán xác định ai còn nghĩa vụ thanh toán, số tiền cần xử lý và bằng chứng cần có trước khi trình duyệt. Chủ doanh nghiệp dùng cùng dữ liệu để duyệt và xem xét cách thu tiền. Sản phẩm có hai giao diện: Không gian kế toán và Màn chủ doanh nghiệp.
-
-Giải pháp theo ba nguyên tắc.
-
-- **Quy tắc tính tiền.** Mọi số tiền và ngày đến từ hợp đồng, chứng từ và quy tắc ở chương 7.
-
-- **AI hỗ trợ xác minh.** AI đọc chứng từ, tìm phản chứng và chỉ ra phần còn thiếu (mục 8.2).
-
-- **Con người quyết định.** Mỗi hành động có người duyệt có tên. Việc thực hiện diễn ra ngoài Finora (mục 9.3).
-
-### 4.2. MVP Functional Scope – Phạm vi chức năng của MVP
-
-Mọi đơn đều có kết quả phân tích, dự báo hoặc lý do chưa thể dự báo, kết quả đối chiếu và hướng xử lý phù hợp. Mọi doanh nghiệp đều nhận đánh giá kênh theo mục 6.2–6.3 của đề [1]. Trọng tâm thử nghiệm là sàn và COD. Các gói tại mục 11.3 là đề xuất sau MVP. Bản dự thi cho phép kiểm tra đầy đủ cả hai agent và mọi kiểm soát, chưa triển khai thu phí.
-
-#### 4.2.1. Analyze – Phân tích tình hình đối soát
-
-Chọn doanh nghiệp, kỳ và kênh. Xem tiền đã về, tiền đang về, tiền quá hạn, tiền khách và lệch sổ. Mỗi con số mở được danh sách đơn phía sau. Yêu cầu: BR-02, BR-07.
-
-#### 4.2.2. Forecast – Dự báo số tiền và thời điểm nhận tiền
-
-Tính số ròng, ngày phải nhận và ngày hết ân hạn cho từng đơn. Hiện công thức, mã hợp đồng và mốc tính ngày. Khi thiếu căn cứ thì để trống kèm lý do. Yêu cầu: BR-01.
-
-#### 4.2.3. Evaluate – Đánh giá và điều tra chênh lệch
-
-So hai chiều đơn, thanh toán, quyết toán, sao kê và sổ. Phân loại nguyên nhân theo 22 mã. AI kiểm giả thuyết bằng chứng từ và nêu phần còn thiếu. Khoản còn hạn được tách khỏi ngoại lệ. Yêu cầu: BR-02, BR-04, BR-05.
-
-#### 4.2.4. Recommend – Đề xuất hành động và kênh thu tiền
-
-Mỗi phát hiện có một hướng xử lý, người phụ trách, hạn và điều kiện đóng. Mỗi doanh nghiệp có khuyến nghị giữ, đổi, thêm hoặc bỏ kênh, có so với phương án VPBank gần nhất. Yêu cầu: BR-03, BR-06, BR-07, BR-11.
-
-### 4.3. Data Scope & Sources – Phạm vi dữ liệu và nguồn dữ liệu
-
-MVP chạy trên gói dữ liệu mô phỏng của Ban Tổ chức [2]: 40 doanh nghiệp, 2.400 đơn, chốt lúc 23:59:59 ngày 02/12/2026. Bảng 23 nêu căn cứ tối thiểu của từng nguồn.
-
-**Bảng 23.  Nguồn vào và xử lý khi thiếu dữ liệu**
-
-| Nguồn | Căn cứ tối thiểu | Nếu thiếu hoặc mâu thuẫn |
-|---|---|---|
-| Đơn và vận đơn | Doanh nghiệp, mã đơn, thời điểm, giá, giảm giá, cước, mốc giao, hãng và trạng thái thu hộ. | Tách chưa giao, giao chưa xác nhận thu, hãng đã thu. Không suy đã thu từ ngày hẹn. |
-| Thu, hủy, hoàn và tranh chấp | Mã giao dịch nhà cung cấp, số thực thu, trạng thái, thời gian và liên kết lần thu gốc. | Chặn hoàn lặp. Giữ chứng cứ mâu thuẫn và xin kết quả từ cổng. |
-| Hợp đồng và lịch | Phương thức, tuyến, thời hiệu, mức phí, giờ chốt và số ngày làm việc. | Ghi chưa xác định cho trường phụ thuộc. Riêng tuyến thẻ áp R02. |
-| Dòng kê và phiên | Mã phiên, loại dòng, tham chiếu, số có dấu và tổng phiên. | Kiểm tổng và từng dòng riêng. Giữ điều chỉnh chưa phân bổ ở cấp phiên. |
-| Ngân hàng và quỹ | Tài khoản, mã chuyển, ghi Có/Nợ, ngày ghi nhận hoặc biên bản quỹ. | Chỉ kết luận sau khi xác nhận đúng tài khoản và kỳ bao phủ. |
-| Sổ doanh nghiệp | Công nợ chi tiết (AR), nhật ký chung (GL), tài khoản, kỳ, số tiền và đối tượng. | Đánh dấu sổ chưa kiểm hoặc sai sổ riêng với trạng thái tiền. |
-
-### 4.4. Integration Scope – Phạm vi tích hợp và các hệ thống mô phỏng
-
-**Bảng 24.  Kết nối trong MVP và khi triển khai thật**
-
-| Hệ thống | Trong MVP | Khi triển khai thật |
-|---|---|---|
-| Bán hàng, sàn, vận chuyển, cổng | Nhập tệp theo mẫu của gói [2]. Kế toán có thể tải bảng kê và hợp đồng của mình. | Kết nối API hoặc tệp định kỳ, có kiểm độ đầy đủ. |
-| Ngân hàng | Sao kê từ tệp mô phỏng. | Kết nối tài khoản khi chủ doanh nghiệp cho phép. |
-| Sổ kế toán | Đọc công nợ chi tiết và nhật ký chung từ tệp. Không ghi ngược. | Đọc trực tiếp. Việc ghi sổ vẫn do kế toán thực hiện. |
-| Gửi yêu cầu cho đối tác | Biên nhận bàn giao có nhãn mô phỏng. | Gửi qua kênh chính thức sau khi có người duyệt. |
-| Dịch vụ AI | Gọi mô hình thật với dữ liệu đã che. Có phương án dự phòng bằng quy tắc. | Như MVP, thêm giới hạn chi phí và giám sát. |
-
-Kết nối ngoài doanh nghiệp được mô phỏng theo mục 6.1 của đề [1].
-
-### 4.5. Out-of-Scope & Exclusions – Các chức năng và nghiệp vụ ngoài phạm vi
-
-Phạm vi kết thúc ở đề nghị đã được duyệt, biên nhận bàn giao và kiểm tra chứng từ kết quả.
-
-**Bảng 25.  Nội dung ngoài phạm vi và lý do**
-
-| Ngoài phạm vi | Lý do |
-|---|---|
-| Chuyển tiền, hoàn tiền, gửi khiếu nại thật | Mục 6.4 của đề [1] không cho AI thực thi. Người có quyền thực hiện ngoài Finora. |
-| Tự ghi, sửa hoặc xóa sổ | Cần hai người ký. Kế toán ghi trên phần mềm của doanh nghiệp. |
-| Quyết toán thuế, quản lý két | Nghiệp vụ khác. Mức 150 bps trong gói chỉ là tham số mô phỏng. |
-| Cấp tín dụng | Dùng doanh thu cho khoản vay phải có sự đồng ý riêng. MVP chỉ kiểm bước đồng ý. |
-| Tự thay nhà cung cấp hoặc kênh | Quyết định thuộc chủ doanh nghiệp. |
-| Kết nối trực tiếp tới hệ thống đối tác | MVP dùng tệp và dịch vụ mô phỏng. |
-| Tự động giao tiếp với đối tác qua nhiều kỳ | Để giai đoạn mở rộng. Theo dõi bù từng phần khi có dữ liệu mới vẫn thuộc MVP. |
-
-### 4.6. Business Assumptions – Các giả định nghiệp vụ
-
-**Bảng 26.  Giả định, ảnh hưởng nếu sai và cách kiểm**
-
-| Giả định | Ảnh hưởng nếu sai | Cách kiểm |
-|---|---|---|
-| Dữ liệu trong gói [2] phản ánh phạm vi đã cấp. | Kết luận thiếu tiền có thể sai do thiếu tệp. | Kiểm tài khoản, phiên và khoảng ngày trước khi kết luận. |
-| Hợp đồng và phí trong gói là giả lập, chỉ dùng thử. | Không áp được cho doanh nghiệp thật. | Thay bằng hợp đồng đã xác nhận. |
-| Lịch làm việc thứ Hai đến thứ Sáu, trừ 02/09/2026. | Lệch ngày phải nhận. | Theo Phụ lục A của đề [1]. Cập nhật khi áp dụng thật. |
-| Thẻ chưa rõ tuyến được tính theo biểu nội địa. | Số ròng dự báo lệch với thẻ quốc tế. | Ghi nhãn giả định, không dùng để đòi phí. |
-| Doanh nghiệp có người ký thứ hai. | Không duyệt được khoản trên 1.000.000 đồng hoặc sửa sổ. | Điều kiện chọn nơi thử. |
-| Khoảng 6 giờ đối soát mỗi tuần. | Lợi ích thời gian thay đổi. | Đo lại trong đợt thử (mục 11.7). |
-
-Khi thiếu tài khoản, phiên hoặc khoảng ngày, chỉ kết luận phần có chứng cứ.
-
-### 4.7. Constraints & Dependencies – Ràng buộc và các yếu tố phụ thuộc
-
-Ràng buộc từ đề [1]: AI không thực thi hành động, mỗi hành động có người duyệt có tên, có dấu vết, có sự đồng ý riêng khi dùng lại doanh thu và có cách ly dữ liệu giữa các doanh nghiệp. Khi triển khai ngoài môi trường mô phỏng, Finora phụ thuộc vào các xác nhận sau.
-
-**Bảng 27.  Điều kiện phải có trước khi triển khai thật**
-
-| Người xác nhận | Nội dung cần có | Nếu chưa có |
-|---|---|---|
-| Chủ doanh nghiệp | Phạm vi dữ liệu, danh sách người ký, giới hạn ủy quyền và kênh tiếp nhận. | Chỉ sử dụng dữ liệu mô phỏng. Không chuyển doanh thu ra ngoài. |
-| Kế toán tổng hợp | Cách phân bổ, chính sách hoàn, tài khoản liên quan và điều kiện đóng kỳ. | Giữ nhãn cần xác minh. Không đề nghị hạch toán như một kết luận cuối cùng. |
-| Đầu mối hợp đồng | Điều khoản có hiệu lực, thời hạn khiếu nại, biểu phí, lịch chuyển và chứng từ được chấp nhận. | Không trình đòi tiền dựa trên giả định. Đánh dấu nguy cơ quá hạn và xin căn cứ ngay. |
-| Chủ dịch vụ | Chi phí dùng chung, quyền thu và hoàn phí, điều kiện của từng gói, thỏa thuận giới thiệu và cách đo phần tăng thêm. | Chỉ thử trong phạm vi được phép. Chưa thu tiền hoặc công bố biểu phí chính thức. |
-
-### 4.8. Risks & Mitigation Strategies – Rủi ro và phương án giảm thiểu
-
-**Bảng 28.  Rủi ro, dấu hiệu, biện pháp và đầu mối**
-
-| Rủi ro | Dấu hiệu và biện pháp | Đầu mối |
-|---|---|---|
-| Thiếu dữ liệu | Tệp chưa phủ kỳ, thiếu tài khoản cũ. Dừng kết luận khoản chưa nhận và xin phần thiếu. | Mai |
-| Hợp đồng thay đổi | Có hai mức phí hoặc chưa rõ mốc áp dụng. Xác nhận hiệu lực, tính lại và xin duyệt lại. | Vận hành kênh |
-| Phản hồi chậm | Hạn sắp đến hoặc chưa biết. Chuyển cho đầu mối được ủy quyền ngay. | Quản lý vận hành |
-| Lộ dữ liệu hoặc AI suy diễn | Sai phạm vi, trích dẫn không tồn tại. Chặn đầu ra và kiểm nhật ký đã che. | Người phụ trách dữ liệu |
-| Đóng sớm hoặc ghi trùng | Đã duyệt nhưng chưa thấy khoản bù, sổ chưa sửa. Giữ số dư và kiểm chứng từ mới. | Khoa |
-| Sai quyết định kênh | Thiếu báo giá, trộn phương thức, mẫu nhỏ. Tách nhóm và giữ có điều kiện. | Hà |
-
-Rủi ro về giá trị đầu tư được trình bày riêng ở mục 11.5 và mục 11.7.
-
-## 5. Business Requirements & Prioritisation – Yêu cầu nghiệp vụ và mức độ ưu tiên
-
-Chương này trả lời câu hỏi doanh nghiệp cần đạt kết quả gì và vì sao làm trước. Cách người dùng thao tác để đạt kết quả đó nằm ở chương 6.
-
-Quy ước mã. BR là yêu cầu nghiệp vụ. US-M, US-K, US-H, US-V lần lượt là yêu cầu của Mai, Khoa, Hà và vận hành kênh. AC-M7.2 là tiêu chí thứ hai của US-M7. R là quy tắc ở chương 7–11. T và AI-T là phép thử ở Phụ lục C. M01–M10 không có tiền tố US là màn hình trong ui/README.md.
-
-### 5.1. Business Requirements Catalogue – Danh mục yêu cầu nghiệp vụ (BR-01–BR-11)
-
-**Bảng 29.  Danh mục mười một yêu cầu nghiệp vụ**
-
-| Mã | Yêu cầu nghiệp vụ | Nhu cầu nguồn | Ưu tiên | MVP |
-|---|---|---|---|---|
-| BR-01 | Dự báo số tiền và ngày phải nhận theo hợp đồng | N02–N04 | Must | Có |
-| BR-02 | Đối chiếu đầy đủ, hai chiều giữa các nguồn | N01–N04, N06 | Must | Có |
-| BR-03 | Ưu tiên và bảo vệ tiền của khách hàng | N01, N05 | Must | Có |
-| BR-04 | Theo dõi và tra soát COD đúng hạn | N04, N05 | Must | Có |
-| BR-05 | Điều tra ngoại lệ có dẫn chứng | N03–N05, N08 | Must | Có |
-| BR-06 | Phê duyệt đúng quyền và kiểm soát sửa sổ | N01, N05, N06, N08 | Must | Có |
-| BR-07 | Đo hiệu quả và khuyến nghị kênh thu tiền | N07 | Must | Có |
-| BR-08 | Bảo vệ dữ liệu và quản lý sự đồng ý | N08 | Must | Có |
-| BR-09 | Dùng lại kinh nghiệm đã xác minh | N05 | Should | Có |
-| BR-10 | Đo thời gian xử lý | N05 | Could | Một phần |
-| BR-11 | Xử lý mỗi phát hiện đến khi đóng có chứng từ | N03–N06, N08 | Must | Một phần |
-
-Mười một thẻ dưới đây nêu nhu cầu nguồn, kết quả mong đợi, mức ưu tiên, căn cứ và phạm vi triển khai của từng yêu cầu. Lỗi an toàn chặn nghiệm thu chức năng liên quan.
-
-<a id="br-01"></a>
-
-#### BR-01. Dự báo số tiền và ngày phải nhận theo hợp đồng
-
-**Nhu cầu nguồn.** N02, N03, N04. Xuất phát từ P03 và P04: Mai không biết đối tác phải trả bao nhiêu và từ ngày nào mới bị coi là chậm.
-
-**Kết quả mong đợi.** Mỗi đơn có số ròng, ngày phải nhận và ngày hết ân hạn theo đúng phiên bản hợp đồng. Khi chưa đủ căn cứ thì để trống kèm lý do và đánh dấu giả định.
-
-**Mức ưu tiên.** Must
-
-**Căn cứ.** Đây là đầu vào của mọi bước sau. Sai số hoặc sai ngày sẽ dẫn tới đòi sai. Đề [1] yêu cầu dự báo cho từng đơn theo Phụ lục A.
-
-**Phạm vi triển khai.** Đã có cho 2.400 đơn. Bốn đơn thẻ chưa rõ tuyến dùng số ròng giả định.
-
-**Quy tắc, story, phép thử.** R01–R03. US-M1. T01–T03.
-
-<a id="br-02"></a>
-
-#### BR-02. Đối chiếu đầy đủ, hai chiều giữa các nguồn
-
-**Nhu cầu nguồn.** N01–N04, N06. Xuất phát từ P02 và P06: tổng phiên khớp vẫn có thể che đơn vắng hoặc khoản gán nhầm.
-
-**Kết quả mong đợi.** Đơn, lần thu, hoàn, bảng kê, ngân hàng và sổ được so hai chiều. Dòng tiền chưa gắn đơn được truy ngược. Khoản mơ hồ được giữ riêng, không gán ép.
-
-**Mức ưu tiên.** Must
-
-**Căn cứ.** Thiếu bước này thì không biết danh sách ngoại lệ đã đủ hay chưa.
-
-**Phạm vi triển khai.** Đã có. Ghép tự động chỉ khi khớp duy nhất hai chiều.
-
-**Quy tắc, story, phép thử.** R04–R06, R08. US-M2, US-M3. T04, T05, T09, AI-T5 đến AI-T8.
-
-<a id="br-03"></a>
-
-#### BR-03. Ưu tiên và bảo vệ tiền của khách hàng
-
-**Nhu cầu nguồn.** N01, N05. Xuất phát từ P01 và P05: khách bị thu hai lần phải chờ, hoặc được hoàn hai lần.
-
-**Kết quả mong đợi.** Tiền khách đứng đầu hàng đợi ở mọi giá trị. Số hoàn được giới hạn theo từng lần thu gốc. Không tạo đề nghị trùng khi lệnh cũ còn chờ.
-
-**Mức ưu tiên.** Must
-
-**Căn cứ.** Khách mua không tự kiểm được dữ liệu của cửa hàng. Mục 6.4 của đề [1] yêu cầu bảo vệ tiền của khách trước.
-
-**Phạm vi triển khai.** Đã có. Lệnh hoàn thật do người có quyền thực hiện ngoài Finora.
-
-**Quy tắc, story, phép thử.** R05, R07, R08. US-M4, US-M8. T06, T07, T15.
-
-<a id="br-04"></a>
-
-#### BR-04. Theo dõi và tra soát COD đúng hạn
-
-**Nhu cầu nguồn.** N04, N05. Xuất phát từ P04 và P05: hãng đã thu nhưng chưa trả, hoặc khoản còn hạn bị đòi sớm.
-
-**Kết quả mong đợi.** Khoản quá hạn được tra soát đúng hãng, đúng số sau phí. Khoản còn hạn có ngày kiểm lại và không sinh yêu cầu.
-
-**Mức ưu tiên.** Must
-
-**Căn cứ.** COD là một trong hai kênh trọng tâm. Phân biệt chờ và quá hạn là ca bắt buộc của đề [1].
-
-**Phạm vi triển khai.** Đã có, gồm cả trường hợp không cần hành động.
-
-**Quy tắc, story, phép thử.** R03, R05–R07. US-M5, US-M6. T02, T08, T15.
-
-<a id="br-05"></a>
-
-#### BR-05. Điều tra ngoại lệ có dẫn chứng
-
-**Nhu cầu nguồn.** N03–N05, N08. Xuất phát từ P03 và P08: Mai phải tự đọc nhiều chứng từ và dễ tin lời giải thích nghe hợp lý.
-
-**Kết quả mong đợi.** Mỗi ngoại lệ có giả thuyết, nguồn, phản chứng và chứng từ còn thiếu. Khi chưa đủ căn cứ, hệ thống nói rõ và chuyển người xử lý.
-
-**Mức ưu tiên.** Must
-
-**Căn cứ.** Quy tắc cho biết lệch bao nhiêu nhưng không đọc được giải trình. Đây là phần AI phải tạo thêm giá trị.
-
-**Phạm vi triển khai.** Đã có. AI lỗi thì dùng kết quả quy tắc và biểu mẫu thủ công. Khả năng tự tìm mâu thuẫn giữa các nguồn chưa đạt mục tiêu (mục 11.2).
-
-**Quy tắc, story, phép thử.** R06, R09. US-M7. T12, AI-T1 đến AI-T4, AI-T9 đến AI-T11.
-
-<a id="br-06"></a>
-
-#### BR-06. Phê duyệt đúng quyền và kiểm soát sửa sổ
-
-**Nhu cầu nguồn.** N01, N05, N06, N08. Xuất phát từ P01, P06 và P08: ký theo lời kể, sổ sửa mà không rõ ai chịu trách nhiệm.
-
-**Kết quả mong đợi.** Mỗi hành động có người duyệt đúng quyền, đúng nghĩa vụ và đúng phiên bản. Bốn việc duyệt, bàn giao, thực nhận và sửa sổ được ghi riêng.
-
-**Mức ưu tiên.** Must
-
-**Căn cứ.** Mục 6.4 của đề [1] bắt buộc người duyệt có tên và người thứ hai khi trên 1.000.000 đồng hoặc sửa sổ.
-
-**Phạm vi triển khai.** Đã có đến biên nhận mô phỏng. Bút toán được ghi ngoài Finora rồi kiểm lại.
-
-**Quy tắc, story, phép thử.** R05, R08. US-K1, US-H2. T07, T08, T10.
-
-<a id="br-07"></a>
-
-#### BR-07. Đo hiệu quả và khuyến nghị kênh thu tiền
-
-**Nhu cầu nguồn.** N07. Xuất phát từ P07: Hà nhận nhiều tỷ lệ khác nhau và không biết kênh nào đáng giữ.
-
-**Kết quả mong đợi.** Mỗi chỉ số có công thức, tử, mẫu và khoản loại trừ. Mỗi doanh nghiệp có khuyến nghị giữ, đổi, thêm hoặc bỏ, kèm phương án VPBank khi áp dụng.
-
-**Mức ưu tiên.** Must
-
-**Căn cứ.** Chủ doanh nghiệp là người quyết định mua. Đề [1] yêu cầu đánh giá kênh cho mọi doanh nghiệp.
-
-**Phạm vi triển khai.** Đã có cho 40 doanh nghiệp. Khuyến nghị theo quy tắc, không gọi AI. Chưa có báo giá VPBank nên chưa kết luận đổi có lợi.
-
-**Quy tắc, story, phép thử.** R10–R12. US-H1, US-H3. T13, T14.
-
-<a id="br-08"></a>
-
-#### BR-08. Bảo vệ dữ liệu và quản lý sự đồng ý
-
-**Nhu cầu nguồn.** N08. Xuất phát từ P08: dữ liệu doanh thu và người mua có thể bị xem hoặc dùng sai mục đích.
-
-**Kết quả mong đợi.** Dữ liệu các doanh nghiệp được cách ly. Thông tin người mua được che. Doanh thu chỉ dùng cho mục đích đã được đồng ý và còn hiệu lực.
-
-**Mức ưu tiên.** Must
-
-**Căn cứ.** Lộ dữ liệu là lỗi làm mất điểm nặng theo đề [1] và không khắc phục được bằng bước sau. Vì vậy kiểm phạm vi thuộc đợt triển khai đầu tiên.
-
-**Phạm vi triển khai.** Đã có. Bản demo chỉ cho xem trước danh sách trường mô phỏng, không chuyển doanh thu.
-
-**Quy tắc, story, phép thử.** R01, R09. US-H4, US-H5. T11.
-
-<a id="br-09"></a>
-
-#### BR-09. Dùng lại kinh nghiệm đã xác minh
-
-**Nhu cầu nguồn.** N05. Xuất phát từ P05: người mới nhận việc không biết đối tác từng có lỗi tương tự.
-
-**Kết quả mong đợi.** Xem được vụ tương tự đã xác minh trong cùng doanh nghiệp và nhận cảnh báo khi lỗi lặp lại. Kế toán giải thích cách nhận ra một khoản thì đơn sau được áp dụng. Không tự áp kết luận cũ cho vụ mới.
-
-**Mức ưu tiên.** Should
-
-**Căn cứ.** Giúp kiểm nhanh hơn nhưng quy trình vẫn hoàn tất khi chưa có.
-
-**Phạm vi triển khai.** Đã có trong phạm vi từng doanh nghiệp. Bài học được viết lại, thử trên đơn đã giải và chờ người có tên xác nhận.
-
-**Quy tắc, story, phép thử.** R13. US-K3. AC-K3, ca I.
-
-<a id="br-10"></a>
-
-#### BR-10. Đo thời gian xử lý
-
-**Nhu cầu nguồn.** N05. Xuất phát từ P05: doanh nghiệp không biết công sức nằm ở bước nào.
-
-**Kết quả mong đợi.** Biết thời gian thao tác, thời gian chờ và lý do hồ sơ bị trả lại.
-
-**Mức ưu tiên.** Could
-
-**Căn cứ.** Cần cho quyết định sau thử nghiệm. Có thể đo thủ công trong giai đoạn đầu.
-
-**Phạm vi triển khai.** Một phần. Có dấu thời gian từng bước. Phút thao tác đo thủ công khi thử nghiệm.
-
-**Quy tắc, story, phép thử.** R12. US-K4. Đo trong thử nghiệm.
-
-<a id="br-11"></a>
-
-#### BR-11. Xử lý mỗi phát hiện đến khi đóng có chứng từ
-
-**Nhu cầu nguồn.** N03–N06, N08. Xuất phát từ P03, P05, P06 và P08: điều tra xong nhưng không ai chốt bước tiếp theo.
-
-**Kết quả mong đợi.** Mỗi kết quả điều tra được người dùng đánh giá, chọn hướng xử lý, giao người, đặt hạn và theo dõi đến khi đóng có chứng từ.
-
-**Mức ưu tiên.** Must
-
-**Căn cứ.** Lời giải thích không mang tiền về. Đây là điểm khác biệt chính của Finora so với báo cáo lệch.
-
-**Phạm vi triển khai.** Một phần. Đã có đánh giá, chọn hướng, bàn giao, ghi phản hồi, tự kiểm lại vào ngày hẹn, đóng và mở lại. Chưa có nhắc đối tác tự động và biên bản chuyển kỳ gộp (mục 5.5).
-
-**Quy tắc, story, phép thử.** R13. US-M9, US-M10, US-K2, US-V1. T08, T10, T12, AC-K2, AC-V1.
-
-### 5.2. Requirement Prioritisation – Phương pháp xác định mức độ ưu tiên
-
-#### 5.2.1. Prioritisation Criteria – Tiêu chí ưu tiên
-
-Nhóm xét năm câu hỏi theo thứ tự. Trả lời “có” ở một trong ba câu đầu là đủ để xếp Must.
-
-**Bảng 30.  Tiêu chí xét mức ưu tiên**
-
-| Thứ tự | Câu hỏi | Ý nghĩa |
-|---|---|---|
-| 1 | Thiếu yêu cầu này có thể gây mất tiền khách, sai số tiền hoặc lộ dữ liệu? | Lỗi an toàn không bù được bằng tính năng khác. |
-| 2 | Đề [1] có bắt buộc không? | Quy trình ở mục 6 của đề phải hoàn tất. |
-| 3 | Các bước sau có phụ thuộc vào kết quả này? | Số sai thì mọi bước sau đều sai. |
-| 4 | Có làm giảm công hoặc tăng độ đúng đo được? | Giá trị thật với người dùng hằng ngày. |
-| 5 | Có cách làm thủ công thay thế trong giai đoạn thử? | Nếu có thì có thể để sau. |
-
-#### 5.2.2. MoSCoW Prioritisation – Phân loại yêu cầu theo MoSCoW
-
-**Bảng 31.  Phân loại theo MoSCoW**
-
-| Mức | Định nghĩa trong tài liệu này | Yêu cầu |
-|---|---|---|
-| Must | Thiếu thì quy trình tại mục 6 của đề [1] không hoàn tất, hoặc có thể gây mất tiền, lộ dữ liệu. | BR-01, BR-02, BR-03, BR-04, BR-05, BR-06, BR-07, BR-08, BR-11 (18 User Story) |
-| Should | Tăng tốc độ hoặc chất lượng, quy trình vẫn chạy khi chưa có. | BR-09 (US-K3) |
-| Could | Hữu ích cho cải tiến, có cách đo thủ công thay thế. | BR-10 (US-K4) |
-| Won’t trong MVP | Đã quyết định không làm ở giai đoạn này. | Tự chuyển tiền, tự gửi khiếu nại, tự ghi hoặc xóa sổ, cấp tín dụng, kết nối trực tiếp tới hệ thống đối tác (mục 4.5) |
-
-#### 5.2.3. Priority Rationale – Cơ sở xác định mức ưu tiên
-
-Có 18 trên 20 User Story ở mức Must. Lý do là đề [1] yêu cầu một quy trình trọn vẹn: phân tích, dự báo, đánh giá, đề xuất, duyệt và theo dõi. Bỏ một khâu thì hồ sơ không đi được tới kết quả. Vì Must chiếm đa số, nhóm dùng thêm thứ tự triển khai để biết việc nào làm trước.
-
-**Bảng 32.  Bốn đợt triển khai và điều kiện chuyển đợt**
-
-| Đợt | User Story | Điều kiện để sang đợt sau |
-|---|---|---|
-| 1. Số đúng | US-H5, US-M1, US-M2, US-M3 | Phạm vi dữ liệu được kiểm trước. Số tiền và ngày khớp tập thực hành. |
-| 2. Việc đúng | US-M4, US-M5, US-M6, US-M8, US-M7 | Tiền khách đứng đầu hàng đợi. Khoản còn hạn không bị đòi. AI lỗi vẫn làm việc được. |
-| 3. Xử lý đến cùng | US-M9, US-H2, US-K1, US-V1, US-M10, US-K2 | Mỗi phát hiện có hướng xử lý, người, hạn và điều kiện đóng. |
-| 4. Học và quyết định | US-H1, US-H3, US-H4, US-K3, US-K4 | Chỉ số truy được về đơn. Tiền lệ chỉ đến từ hồ sơ đã xác minh. |
-
-Thứ tự theo phụ thuộc nghiệp vụ. Đợt sau chỉ mở khi các tiêu chí Must của đợt trước đạt.
-
-- **Đợt 1 trước** vì mọi hàng đợi, đề nghị và chỉ số đều dùng số tiền và ngày. Cách ly dữ liệu phải có trước khi nhập dữ liệu.
-
-- **Đợt 2** chọn đúng việc cần làm. Nếu sai thứ tự, khách chịu thiệt trước.
-
-- **Đợt 3** đưa phát hiện tới kết quả. Đợt này cần số đúng và căn cứ đúng từ hai đợt trước.
-
-- **Đợt 4** dùng dữ liệu đã xử lý để đo và quyết định kênh.
-
-### 5.3. Requirement Tree – Cây phân cấp yêu cầu
-
-Đọc Hình 3 từ trái sang phải để biết một yêu cầu phục vụ ai, chạy theo quy tắc nào và được chấp nhận khi nào. Đọc ngược lại để biết một phép thử hỏng ảnh hưởng tới người dùng nào.
-
-![Hình 3.  Cây yêu cầu từ người dùng đến tiêu chí chấp nhận](diagrams/05-requirement-tree.png)
-
-*Hình 3.  Cây yêu cầu từ người dùng đến tiêu chí chấp nhận*
-
-### 5.4. Prioritised Business Backlog – Danh sách yêu cầu theo mức độ ưu tiên
-
-Danh sách xếp theo mức ưu tiên, sau đó theo đợt triển khai. “Một phần” nghĩa là MVP chạy được luồng chính nhưng còn giới hạn, ghi rõ ở mục 5.5. Bấm vào mã để mở thẻ.
-
-**Bảng 33.  Danh sách yêu cầu người dùng theo mức ưu tiên và đợt triển khai**
-
-| Mã | Yêu cầu người dùng | Khó khăn | Yêu cầu nghiệp vụ | Ưu tiên | Đợt | MVP |
-|---|---|---|---|---|---|---|
-| US-H5 | Bảo vệ và cách ly dữ liệu | P08 | BR-08 | Must | 1 | Có |
-| US-M1 | Xác định số tiền và ngày phải nhận | P03, P04 | BR-01 | Must | 1 | Có |
-| US-M2 | Đối chiếu hai chiều | P02 | BR-02 | Must | 1 | Có |
-| US-M3 | Xử lý khoản báo Có chưa xác định | P06 | BR-02 | Must | 1 | Có |
-| US-M4 | Xếp hàng đợi theo rủi ro và thời hạn | P01, P05 | BR-03 | Must | 2 | Có |
-| US-M5 | Tra soát COD quá hạn | P04 | BR-04 | Must | 2 | Có |
-| US-M6 | Hẹn kiểm khi còn trong hạn | P04, P05 | BR-04 | Must | 2 | Có |
-| US-M8 | Bảo vệ tiền của khách hàng | P01 | BR-03 | Must | 2 | Có |
-| US-M7 | Điều tra có dẫn chứng | P03, P08 | BR-05 | Must | 2 | Có |
-| US-M9 | Lựa chọn hướng xử lý kết quả điều tra | P03, P05, P08 | BR-11 | Must | 3 | Có |
-| US-H2 | Phê duyệt đúng phiên bản và thẩm quyền | P01, P08 | BR-06 | Must | 3 | Có |
-| US-K1 | Xử lý chênh lệch chỉ phát sinh trên sổ | P06 | BR-06 | Must | 3 | Có |
-| US-V1 | Tiếp nhận yêu cầu bổ sung chứng từ | P03, P05 | BR-11 | Must | 3 | Một phần |
-| US-M10 | Theo dõi đến khi có kết quả | P05 | BR-11 | Must | 3 | Có |
-| US-K2 | Nhận bàn giao các khoản còn mở | P05, P06 | BR-11 | Must | 3 | Một phần |
-| US-H1 | Xem chỉ số và truy xuất nguồn dữ liệu | P07 | BR-07 | Must | 4 | Có |
-| US-H3 | Lựa chọn kênh thu tiền theo lợi ích ròng | P07 | BR-07 | Must | 4 | Có |
-| US-H4 | Cấp và thu hồi quyền sử dụng dữ liệu | P08 | BR-08 | Must | 4 | Có |
-| US-K3 | Tra cứu tiền lệ đã xác minh | P05 | BR-09 | Should | 4 | Có |
-| US-K4 | Ghi nhận thời gian xử lý | P05 | BR-10 | Could | 4 | Một phần |
-
-### 5.5. MVP Coverage & Implementation Status – Phạm vi đáp ứng và trạng thái triển khai của MVP
-
-Trong 20 User Story, 17 story đã chạy được luồng chính và 3 story có một phần. “Có” nghĩa là luồng chạy được trên MVP và có test tự động liên quan. Người dùng thật chưa nghiệm thu.
-
-**Bảng 34.  Ba story triển khai một phần**
-
-| Mã | Đã triển khai | Phần mở rộng | Cách làm tạm trong MVP |
-|---|---|---|---|
-| US-K2 | Giao từng hồ sơ phải có người nhận, hạn và ghi chú. Có sổ bàn giao nội bộ. Xuất hồ sơ từng vụ, đã che thông tin người mua. | Biên bản chuyển kỳ gộp. Chặn bàn giao cả kỳ khi còn hồ sơ thiếu người hoặc hạn (AC-K2.2). | Khoa rà từng hồ sơ còn mở. |
-| US-V1 | Yêu cầu nêu chứng từ, mục đích, hạn. Có người duyệt. | Vận hành trả lời ngay trong hệ thống. | Vận hành trả lời ngoài hệ thống, Mai nhập kết quả. |
-| US-K4 | Dấu thời gian mở, trình, trả lại và đóng. | Tự đo phút thao tác và thống kê lý do trả lại. | Đo thủ công trong đợt thử. |
-
-Một tiêu chí thuộc các story xếp “Có” chưa chạy được trên MVP. AC-M3.2: chưa có thao tác để Mai xác nhận ghép ngay trên màn hình, Mai phải nạp lại nguồn có đủ dữ liệu để phân biệt hai đơn.
-
-Các chức năng đã quyết định không làm nằm ở mục 4.5. Bằng chứng kiểm thử của từng story nằm ở mục B.5.
-
-### 5.6. Business Requirements Traceability – Liên kết giữa vấn đề, nhu cầu và yêu cầu nghiệp vụ
-
-**Bảng 35.  Từ khó khăn đến yêu cầu nghiệp vụ và User Story**
-
-| Khó khăn | Nhu cầu | Yêu cầu nghiệp vụ | User Story |
-|---|---|---|---|
-| P01. Khách bị thu thừa, chậm hoàn | N01 | BR-03, BR-06 | US-M4, US-M8, US-H2 |
-| P02. Đơn vắng trên bảng kê | N02 | BR-02 | US-M2 |
-| P03. Phí, phạt chưa rõ căn cứ | N03 | BR-01, BR-05, BR-11 | US-M1, US-M7, US-M9, US-V1 |
-| P04. Chưa rõ bên giữ tiền | N04 | BR-01, BR-04 | US-M1, US-M5, US-M6 |
-| P05. Chậm phản hồi, đóng sớm | N05 | BR-03, BR-04, BR-09, BR-10, BR-11 | US-M4, US-M6, US-M9, US-M10, US-K2, US-K3, US-K4, US-V1 |
-| P06. Tiền và sổ lệch nhau | N06 | BR-02, BR-06, BR-11 | US-M3, US-K1, US-K2 |
-| P07. Chưa biết kênh đáng giữ | N07 | BR-07 | US-H1, US-H3 |
-| P08. Ký thiếu căn cứ, dùng sai dữ liệu | N08 | BR-05, BR-06, BR-08, BR-11 | US-M7, US-M9, US-H2, US-H4, US-H5 |
-
-Không khó khăn nào thiếu yêu cầu xử lý. Không User Story nào thiếu khó khăn nguồn. Ma trận đầy đủ tới tiêu chí, phép thử và bằng chứng kiểm thử nằm ở Phụ lục B.
+| P01. Customers overcharged, refunds delayed | N01 | BR-03, BR-06 | US-M4, US-M8, US-H2 |
+| P02. Orders missing from payout statements | N02 | BR-02 | US-M2 |
+| P03. Unclear basis for fees and penalties | N03 | BR-01, BR-05, BR-11 | US-M1, US-M7, US-M9, US-V1 |
+| P04. Unclear who holds the funds | N04 | BR-01, BR-04 | US-M1, US-M5, US-M6 |
+| P05. Late responses, premature closure | N05 | BR-03, BR-04, BR-09, BR-10, BR-11 | US-M4, US-M6, US-M9, US-M10, US-K2, US-K3, US-K4, US-V1 |
+| P06. Funds do not match the books | N06 | BR-02, BR-06, BR-11 | US-M3, US-K1, US-K2 |
+| P07. Unclear which channels are worth keeping | N07 | BR-07 | US-H1, US-H3 |
+| P08. Signing without sufficient evidence, misuse of data | N08 | BR-05, BR-06, BR-08, BR-11 | US-M7, US-M9, US-H2, US-H4, US-H5 |
+
+Every problem has a requirement that addresses it. Every User Story traces back to a problem. What sets Finora apart is reflected in US-M3 (P06, BR-02), US-M7 (P08, BR-05) and US-K3 (P05, BR-09): when several orders match, Finora leaves the match open and identifies the evidence needed to distinguish between them. When an accountant provides an explanation, Finora saves the lesson only if the Agent correctly solves the same case again (AC-M3.1, AC-M7.1, AC-K3.3 and AC-K3.4, AI-T18 and AI-T19). The full matrix covering criteria, tests and test evidence is in Appendix B.
+
+For example, when it is unclear who holds the funds (P04), Mai needs to know the net amount and the next review date (N04). BR-04 requires amounts not yet due to be kept separate from those requiring a trace request. For ORD-02186, US-M6 applies R03 and R07. At the cut-off date, the overdue amount is VND 0. The next review is scheduled for 4 Dec 2026. No request has been drawn up yet. See AC-M6.1–M6.2, tests T02 and T15, and the related evidence in B.5.
 
 <a id="use-cases"></a>
 
-## 6. Use Cases, User Stories & Acceptance Criteria – Ca sử dụng, yêu cầu người dùng và tiêu chí chấp nhận
+## 6. Use Cases, User Stories & Acceptance Criteria
 
-Chương này đặc tả cách người dùng tương tác với giải pháp. Kết quả nghiệp vụ và mức ưu tiên nằm ở chương 5.
+This chapter specifies how users interact with the solution. Business outcomes and priorities are in Chapter 5.
 
-### 6.1. Actors & System Boundary – Tác nhân và ranh giới hệ thống
+### 6.1. Actors & System Boundary
 
-**Bảng 36.  Tác nhân của hệ thống**
+Mai prepares cases, Khoa checks them independently, and Hà approves them within her authority and decides how data is used. Channel operations responds outside Finora. Mai enters the responses. Marketplaces, carriers, payment gateways and banks do not interact directly with the MVP. AI assists with investigations. Authorised personnel submit disputes, transfer funds and make entries in the books outside Finora.
 
-| Tác nhân | Ca sử dụng | Ranh giới |
-|---|---|---|
-| Mai, kế toán bán hàng | UC01–UC06 | Tác nhân chính. Lập hồ sơ, ghi phản hồi của đối tác. |
-| Khoa, kế toán tổng hợp | UC04, UC05, UC06, UC10 | Kiểm độc lập, nhận bàn giao, xử lý lệch sổ. |
-| Hà, chủ doanh nghiệp | UC05, UC08, UC09 | Ký, chọn kênh, cấp và rút quyền dữ liệu. |
-| Vận hành kênh | UC07 | Trả lời yêu cầu chứng từ. MVP: ngoài hệ thống. |
-| Dịch vụ AI | UC03 | Hệ thống phụ trợ. Không có quyền duyệt, chuyển tiền hay ghi sổ. |
+### 6.2. Use Case Diagram
 
-Sàn, hãng, cổng và ngân hàng không thao tác trực tiếp trong MVP. Mai ghi nhận phản hồi của họ ở UC06. Việc chuyển tiền, gửi khiếu nại và ghi sổ nằm ngoài ranh giới hệ thống.
+See Figure 4 and the role assignment table in F.6.2. After assessing a finding, the accountant handles each obligation in UC04. The accountant proceeds to approval, requests evidence or looks up precedents only when the conditions are met. UC11 performs a check before every data retrieval.
 
-### 6.2. Use Case Diagram – Sơ đồ ca sử dụng
+### 6.3. Use Case Specifications
 
-![Hình 4.  Ca sử dụng của Finora và ranh giới hệ thống](diagrams/06-use-case.png)
+Users log in and select the business and cut-off date in accordance with R01. The last column gives the user requirement ID. M4 stands for US-M4. Look up the conditions, steps and exceptions for each use case by UC code in F.6.3.
 
-*Hình 4.  Ca sử dụng của Finora và ranh giới hệ thống*
+**Table 13.  Eleven use cases**
 
-UC04 xử lý ngoại lệ sau khi đã đánh giá. UC05, UC07 và UC10 chỉ chạy khi thỏa điều kiện ghi trên hình. UC11 áp dụng cho mọi ca có truy xuất dữ liệu.
+| Code | Actor | Decision or outcome | Requirement |
+|---|---|---|---|
+| UC01 | Mai | Match in both directions. Record the net amount and the date payment is due, or the reason for leaving a field blank. | M1–M3 |
+| UC02 | Mai | Prioritise customer funds, then the risk of missing a response deadline. Separate out amounts that can wait. | M4 |
+| UC03 | Mai, AI | Present hypotheses, sources and counter-evidence. If the AI fails, Mai checks manually. | M7 |
+| UC04 | Mai, Khoa | Confirm, correct or reject the result. Choose one course of action for each obligation. | M5, M6, M8, M9, K1 |
+| UC05 | Mai, Khoa, Hà | Sign the correct version under R08. Perform the simulated handoff once, without confirming that payment has been made. | H2 |
+| UC06 | Mai, Khoa | Track the outstanding amount, the person responsible and the review date. Close only when there is sufficient evidence. | M10, K2, K4 |
+| UC07 | Operations, Mai | After one signature on a VND 0 request, Operations obtains external evidence and Mai enters the result. | V1 |
+| UC08 | Hà | View each order behind the metric, the VPBank option and the conditions for switching channels. | H1, H3 |
+| UC09 | Hà | Grant or withdraw permission for each purpose. Check the version before use. | H4 |
+| UC10 | Khoa | Look up verified cases from the same business within the past 30 days. Each new case requires its own evidence. | K3 |
+| UC11 | System | Check scope, mask buyer data and keep logs. Deny access if permissions are incorrect. | H5 |
 
-### 6.3. Use Case Specifications – Đặc tả ca sử dụng
+### 6.4. Sales Accountant User Stories
 
-Điều kiện chung của mọi ca: người dùng đã đăng nhập, chọn đúng doanh nghiệp và ngày chốt theo R01. UC11 chạy trước mọi truy xuất.
+Each user story states the role, the task and the purpose. In the acceptance criteria (AC), Given sets out the context, When describes the action and Then states the result to check. Each Examples row is a separate scenario. Figures come from the simulation package [2] unless otherwise noted.
 
-<a id="uc01"></a>
+From a report, users can open the original supporting documents and return to the same filter settings. When signing, they must see the basis for the decision, the risks and any unresolved points. Rejection requires a reason. Receipts and version history allow users to trace the handoff and the figures as at the cut-off date. See F.6.4 for the remaining cards and 5.5 for implementation status. AC-M3.2 still requires the updated source to be reloaded. Users cannot yet confirm a match directly on screen.
 
-#### UC01. Đối soát và dự báo tiền phải nhận
+US-M1  **As a** sales accountant (Mai), **I want** to see the net amount and payment due date for each order, together with the formula and contract version used, **so that** I know when to request further evidence and submit a claim only for the outstanding amount once the grace period has expired and there is sufficient evidence.
 
-**Tác nhân, mục tiêu.** Mai. Biết từng đơn phải nhận bao nhiêu, ngày nào, đã về đủ chưa.
+US-M2  **As a** sales accountant (Mai), **I want** to match orders to bank statements and bank statements back to orders, **so that** I can identify underpaid orders even when the settlement batch total matches.
 
-**Điều kiện trước.** Đã nạp đơn, thanh toán, bảng kê, sao kê, hợp đồng và sổ của kỳ.
+US-M3  **As a** sales accountant (Mai), **I want** to see which orders could match a bank credit and keep the credit unallocated when there is insufficient evidence, **so that** I do not allocate it incorrectly or send reminders to customers who have already paid.
 
-**Luồng chính.** 1. Mai chọn kỳ và kênh. 2. Hệ thống kiểm độ đầy đủ của nguồn. 3. Tính số ròng, ngày phải nhận, ngày hết ân hạn. 4. So hai chiều đơn, phiên, ngân hàng và sổ. 5. Tách đơn khớp, đơn đang chờ và ngoại lệ.
+US-M4  **As a** sales accountant (Mai), **I want** to open a list sorted first by customer funds, then by response deadline and only then by value, **so that** I deal first with cases that could cause customers a loss or result in the loss of the right to dispute a payment.
 
-**Luồng thay thế.** 2a. Thiếu tài khoản, phiên hoặc hợp đồng: ghi nguồn còn thiếu, chỉ kết luận phần có chứng cứ. 4a. Khoản Có khớp nhiều đơn: giữ chưa phân bổ, giao người xác minh.
-
-**Kết quả.** Mỗi đơn có trạng thái, số tiền hoặc lý do để trống.
-
-**Liên quan.** US-M1, US-M2, US-M3. R01–R05.
-
-<a id="uc02"></a>
-
-#### UC02. Xử lý hàng đợi ưu tiên
-
-**Tác nhân, mục tiêu.** Mai. Biết việc nào phải làm trước trong ngày.
-
-**Điều kiện trước.** UC01 đã có kết quả của phiên dữ liệu hiện hành.
-
-**Luồng chính.** 1. Hệ thống tách khoản chờ hợp lệ khỏi hàng đợi. 2. Xếp tiền khách, nguy cơ mất quyền phản hồi, rồi các vụ khác. 3. Mai lọc theo bên, tuổi nợ, người phụ trách hoặc nguyên nhân. 4. Mai mở hồ sơ.
-
-**Luồng thay thế.** 2a. Chưa biết hạn phản hồi: đưa lên đầu nhóm hạn với việc “hỏi hạn ngay”. 4a. Hồ sơ có ngoại lệ cần giải thích: mở rộng sang UC03.
-
-**Kết quả.** Hồ sơ được mở theo đúng thứ tự rủi ro và thời hạn.
-
-**Liên quan.** US-M4. R07.
-
-<a id="uc03"></a>
-
-#### UC03. Điều tra ngoại lệ
-
-**Tác nhân, mục tiêu.** Mai, Dịch vụ AI. Hiểu vì sao lệch và còn thiếu chứng từ nào.
-
-**Điều kiện trước.** Quy tắc đã khóa số tiền. Chứng từ thuộc phạm vi được phép và đã che thông tin người mua.
-
-**Luồng chính.** 1. Hệ thống gom chứng từ liên quan. 2. AI nêu giả thuyết, dẫn nguồn, phản chứng và phần thiếu. 3. Bộ kiểm so lại số tiền, mốc, mã chứng từ và phạm vi. 4. Mai đọc kết quả và mở chứng từ gốc.
-
-**Luồng thay thế.** 2a. AI không phản hồi: hiện kết quả quy tắc và biểu mẫu kiểm thủ công. 3a. Nhận định sai nguồn hoặc sai phạm vi: vô hiệu, ghi lý do. 2b. Có tiền lệ phù hợp: mở rộng sang UC10.
-
-**Kết quả.** Phát hiện có mức chắc chắn: đã xác minh, nghi vấn hoặc chưa rõ.
-
-**Liên quan.** US-M7. R06, R09.
-
-<a id="uc04"></a>
-
-#### UC04. Xử lý kết quả điều tra
-
-**Tác nhân, mục tiêu.** Mai, Khoa. Biến phát hiện thành một việc có người, hạn và điều kiện đóng.
-
-**Điều kiện trước.** Có kết quả từ UC03 hoặc từ quy tắc.
-
-**Luồng chính.** 1. Mai xác nhận, sửa hoặc bác bỏ kết quả. 2. Hệ thống kiểm căn cứ và quyền yêu cầu. 3. Mai xác định nghĩa vụ thuộc về ai. 4. Mai chọn hướng xử lý trong danh mục. 5. Hệ thống lập nháp hoặc đặt ngày kiểm.
-
-**Luồng thay thế.** 1a. Sửa hoặc bác bỏ mà không có lý do: không lưu. 2a. Chưa đủ căn cứ: chỉ cho xin chứng từ 0 đồng, mở rộng sang UC07. 4a. Còn trong hạn: hẹn kiểm, không gửi yêu cầu. 4b. Chỉ lệch sổ: Khoa lập đề nghị sửa sổ.
-
-**Kết quả.** Mỗi nghĩa vụ có đúng một hướng xử lý đang hiệu lực.
-
-**Liên quan.** US-M5, US-M6, US-M8, US-M9, US-K1. R05, R13.
-
-<a id="uc05"></a>
-
-#### UC05. Duyệt và bàn giao đề nghị
-
-**Tác nhân, mục tiêu.** Mai, Khoa, Hà. Ký đúng nội dung, đúng thẩm quyền, bàn giao một lần.
-
-**Điều kiện trước.** Nguyên nhân đã được kế toán xác nhận nếu đề nghị tiền hoặc sửa sổ. Nháp đủ căn cứ và còn hiệu lực trên phiên dữ liệu hiện hành.
-
-**Luồng chính.** 1. Người duyệt mở hành động, số tiền, căn cứ và phần chưa rõ. 2. Hệ thống xác định số người ký cần có. 3. Người duyệt ký. 4. Khi đủ chữ ký, hệ thống kiểm lại nguồn, quyền và xác nhận nguyên nhân. 5. Bàn giao mô phỏng, sinh một biên nhận.
-
-**Luồng thay thế.** 3a. Trả lại: Mai sửa và trình bản mới. 3b. Từ chối: ghi lý do, dừng đề nghị, giữ nghĩa vụ còn mở. 3c. Trùng người ký hoặc sai thứ tự: không nhận chữ ký. 4a. Nguồn, quyền hoặc nguyên nhân đã đổi: chữ ký cũ hết hiệu lực, xác nhận và duyệt lại. 5a. Gửi lặp: trả cùng biên nhận.
-
-**Kết quả.** Có biên nhận bàn giao. Chưa ghi nhận đã hoàn hoặc đã thu hồi.
-
-**Liên quan.** US-H2. R08.
-
-<a id="uc06"></a>
-
-#### UC06. Theo dõi phản hồi và phần còn mở
-
-**Tác nhân, mục tiêu.** Mai, Khoa. Theo mỗi khoản đến khi có chứng từ thực hiện.
-
-**Điều kiện trước.** Đề nghị đã bàn giao, hoặc hồ sơ còn số dư mở.
-
-**Luồng chính.** 1. Mai ghi phản hồi của đối tác. 2. Hệ thống đối chiếu chứng từ thực hiện. 3. Trừ phần đã thực hiện, giữ phần còn lại. 4. Đặt người và ngày kiểm tiếp. Đến ngày hẹn, hệ thống tự kiểm lại. 5. Đóng từng nghĩa vụ khi đủ chứng cứ. Khoa nhận hồ sơ còn mở.
-
-**Luồng thay thế.** 1a. Đối tác từ chối hoặc xin thêm chứng từ: quay lại UC03. 1b. Không phản hồi: nhắc và chuyển cấp. 5a. Giao dịch bị đảo sau khi đóng: mở lại đúng phần bị đảo.
-
-**Kết quả.** Số còn mở luôn khớp với chứng từ thực hiện.
-
-**Liên quan.** US-M10, US-K2, US-K4. R13. Phần đã có và phần mở rộng: mục 8.8.
-
-<a id="uc07"></a>
-
-#### UC07. Bổ sung chứng từ
-
-**Tác nhân, mục tiêu.** Vận hành kênh. Lấy đúng chứng từ, đúng mục đích, kịp hạn.
-
-**Điều kiện trước.** Yêu cầu chứng từ 0 đồng đã có một người duyệt.
-
-**Luồng chính.** 1. Vận hành đọc yêu cầu: chứng từ, điều cần chứng minh, hạn. 2. Lấy chứng từ từ sàn, hãng hoặc cửa hàng. 3. Mai nhập phản hồi và chứng từ. 4. Hệ thống tính lại phần liên quan.
-
-**Luồng thay thế.** 2a. Không lấy được chứng từ: ghi lý do và người quyết định bước tiếp, không tự chuyển sang đòi tiền.
-
-**Kết quả.** Hồ sơ có căn cứ mới, hoặc giữ trạng thái cần xác minh.
-
-**Liên quan.** US-V1. R13.
-
-<a id="uc08"></a>
-
-#### UC08. Xem chỉ số và khuyến nghị kênh
-
-**Tác nhân, mục tiêu.** Hà. Biết kênh nào nên giữ, đổi, thêm hoặc bỏ.
-
-**Điều kiện trước.** Kỳ có dữ liệu đối soát. Hà có quyền chủ doanh nghiệp.
-
-**Luồng chính.** 1. Hà chọn doanh nghiệp, kỳ và kênh. 2. Hệ thống hiện tỷ lệ, tử, mẫu và khoản loại trừ. 3. Hà mở danh sách đơn phía sau. 4. Hà xem khuyến nghị, phương án VPBank gần nhất và điều kiện đổi.
-
-**Luồng thay thế.** 2a. Mẫu rỗng: hiện “chưa tính được” và số quan sát 0. 4a. Thiếu báo giá: giữ có điều kiện, nêu báo giá cần xin.
-
-**Kết quả.** Hà có một khuyến nghị kèm lý do và ngày xem lại.
-
-**Liên quan.** US-H1, US-H3. R10, R11.
-
-<a id="uc09"></a>
-
-#### UC09. Quản lý quyền sử dụng dữ liệu
-
-**Tác nhân, mục tiêu.** Hà. Chỉ cho dùng doanh thu vào việc đã đồng ý.
-
-**Điều kiện trước.** Hà là chủ của doanh nghiệp. Mặc định chưa cấp mục đích nào.
-
-**Luồng chính.** 1. Hà chọn một mục đích. 2. Xem trước danh sách trường dữ liệu. 3. Cấp quyền. 4. Hệ thống lưu người, thời điểm, mục đích và phiên bản.
-
-**Luồng thay thế.** 3a. Rút quyền: chặn ngay lần dùng tiếp theo. 3b. Cấp lại: tạo phiên bản mới, không phục hồi phiên bản cũ.
-
-**Kết quả.** Mỗi lần dùng dữ liệu đều kiểm được quyền còn hiệu lực. Việc đối soát không bị ảnh hưởng.
-
-**Liên quan.** US-H4. R09.
-
-<a id="uc10"></a>
-
-#### UC10. Tra cứu tiền lệ đã xác minh
-
-**Tác nhân, mục tiêu.** Khoa. Nhận ra lỗi lặp lại mà không áp nhầm kết luận cũ.
-
-**Điều kiện trước.** Có hồ sơ đã đóng đủ chứng từ trong cùng doanh nghiệp.
-
-**Luồng chính.** 1. Hệ thống lọc cùng đối tác, nguyên nhân và bước xử lý. 2. Chỉ lấy vụ xác minh trong 30 ngày lịch. 3. Hiện hồ sơ gốc và cảnh báo lặp nếu có từ hai vụ. 4. Khoa mở hồ sơ gốc để so.
-
-**Luồng thay thế.** 2a. Khác doanh nghiệp, khác bước, quá 30 ngày hoặc xác minh sau thời điểm đang xem: không tính.
-
-**Kết quả.** Tiền lệ là gợi ý. Vụ mới vẫn cần chứng từ riêng.
-
-**Liên quan.** US-K3. R13.
-
-<a id="uc11"></a>
-
-#### UC11. Kiểm tra phạm vi và che dữ liệu
-
-**Tác nhân, mục tiêu.** Hệ thống, được gọi từ mọi ca khác. Không để lộ dữ liệu giữa các doanh nghiệp hoặc thông tin người mua.
-
-**Điều kiện trước.** Có yêu cầu xem, tìm kiếm, xuất tệp hoặc gọi AI.
-
-**Luồng chính.** 1. Kiểm người dùng có quyền với doanh nghiệp. 2. Kiểm mục đích và phiên bản đồng ý nếu dùng lại doanh thu. 3. Che tên, số điện thoại, địa chỉ người mua. 4. Trả dữ liệu và ghi nhật ký.
-
-**Luồng thay thế.** 1a. Sai phạm vi: từ chối, không trả dữ liệu nào. 2a. Quyền đã rút hoặc sai phiên bản: từ chối và ghi nhật ký.
-
-**Kết quả.** Chỉ dữ liệu đúng phạm vi và đã che được dùng.
-
-**Liên quan.** US-H5. R01, R09.
-
-### 6.4. Sales Accountant User Stories – Yêu cầu của kế toán bán hàng
-
-Mỗi thẻ là một nhánh của cây yêu cầu. User Story theo mẫu Agile “As a, I want, so that”. Tiêu chí chấp nhận viết bằng Gherkin: Given là bối cảnh, When là thao tác, Then là kết quả kiểm được. Examples liệt kê các bộ giá trị thay vào dấu \< \>, mỗi dòng là một ca kiểm thử riêng. QE dùng mã AC để đặt tên ca kiểm thử. Số liệu lấy từ gói mô phỏng [2], trừ chỗ có ghi chú.
-
-Yêu cầu chung cho mọi thẻ. Từ báo cáo có thể mở danh sách đơn, truy đến sự kiện gốc rồi quay về cùng bộ lọc. Người duyệt nhìn thấy lý do, nguy cơ, chứng từ và phần chưa rõ trước khi ký. Khi từ chối phải ghi lý do. Mỗi lần bàn giao được tra cứu bằng biên nhận, mỗi thay đổi liên kết với bản trước. Tổng hợp sau xử lý phải giữ được ảnh chụp tại thời điểm chốt.
-
-<a id="us-m1"></a>
-
-#### US-M1. Xác định số tiền và ngày phải nhận
-
-**Khó khăn (Pain Point).** P03, P04. Mai không biết đối tác phải trả bao nhiêu sau phí và từ ngày nào khoản tiền mới bị coi là chậm.
-
-**Ưu tiên (Priority).** Must · BR-01 · MVP: Có
-
-> **As a** kế toán bán hàng (Mai), **I want** xem số ròng và ngày phải nhận của từng đơn, kèm công thức và phiên bản hợp đồng đã dùng, **so that** tôi chỉ hỏi đối tác khi khoản tiền thật sự đến hạn và với đúng số.
-
-**Luồng nghiệp vụ (Business Flow).** Chọn hợp đồng theo ngày giao dịch → tính từng loại phí → áp giờ chốt và lịch làm việc → trả số ròng, ngày nhận, ngày hết ân hạn hoặc lý do để trống.
-
-**Quy tắc nghiệp vụ (Business Rules).** R01 chọn mốc chốt. R02 tính số ròng theo phiên bản hợp đồng, làm tròn từng thành phần. R03 tính ngày phải nhận và ngày hết ân hạn. Chỉ lập dự báo chính thức khi đã xác nhận thu.
-
-**AC-M1.1 · Đủ dữ liệu**
-
-```gherkin
-Given đơn COD 436.000 đồng, hãng xác nhận đã thu, phí 1,5% cộng 11.000 đồng
-And đơn đặt ngày 02/09/2026 là ngày nghỉ, thời hạn trả là 7 ngày làm việc
-When Mai mở dự báo của đơn
-Then số ròng là 418.460 đồng, ngày phải nhận 14/09/2026 và hết ân hạn 15/09/2026
-And màn hình hiện công thức, mã hợp đồng và mốc tính ngày
-```
-
-**AC-M1.2 · Biên giờ chốt**
-
-```gherkin
-Given hai giao dịch giống nhau trên một ngày làm việc, giờ chốt là T
-When một giao dịch hoàn tất lúc T trừ 1 giây và một giao dịch hoàn tất đúng T
-Then giao dịch thứ nhất tính từ ngày gốc
-And giao dịch thứ hai dời đúng một lần sang ngày làm việc kế tiếp
-```
-
-**AC-M1.3 · Chưa xác nhận thu**
-
-```gherkin
-Given đơn COD chưa có xác nhận đã thu của hãng
-When hệ thống lập dự báo
-Then số ròng và ngày phải nhận để trống kèm lý do “chưa xác nhận thu”
-And hệ thống không tạo khoản phải đòi
-```
-
-**Kiểm chứng (Verification Reference).** Ca A. ORD-00047, PAY-000045, CTR-0211. Phép thử T01, T02, T03 (ORD-02400). Màn hình M07.
-
-<a id="us-m2"></a>
-
-#### US-M2. Đối chiếu hai chiều
-
-**Khó khăn (Pain Point).** P02. Tổng phiên có thể khớp trong khi một đơn vắng mặt hoặc hai đơn bù trừ sai cho nhau.
-
-**Ưu tiên (Priority).** Must · BR-02 · MVP: Có
-
-> **As a** kế toán bán hàng (Mai), **I want** đối chiếu từ đơn đến sao kê và ngược lại từ sao kê về đơn, **so that** tôi phát hiện đơn bị thiếu tiền dù tổng phiên đã khớp.
-
-**Luồng nghiệp vụ (Business Flow).** Lập danh sách đơn đủ điều kiện từ nguồn bán hàng → ghép dòng kê, phiên, ghi Có → kiểm ngược dòng chưa gắn đơn → giữ xung đột.
-
-**Quy tắc nghiệp vụ (Business Rules).** R04 ghép trong cùng doanh nghiệp, so từng dòng và cả chiều ngược từ ngân hàng. R05 giữ riêng phần thiếu và phần thừa, không bù trừ giữa hai đơn.
-
-**AC-M2.1 · Đơn vắng**
-
-```gherkin
-Given hãng đã xác nhận thu một đơn và đơn đã quá ân hạn
-And đơn không xuất hiện trong bất kỳ bảng kê nào
-When Mai chạy đối chiếu
-Then đơn nằm trong danh sách ngoại lệ “vắng trên bảng kê” kèm tên hãng
-```
-
-**AC-M2.2 · Bù trừ che lệch**
-
-```gherkin
-Given hai đơn dự kiến nhận 200.000 và 300.000 đồng
-And phiên trả lần lượt 180.000 và 320.000 đồng, tổng vẫn là 500.000 đồng
-When Mai mở phiên đã khớp tổng
-Then hệ thống hiện một đơn thiếu 20.000 và một đơn thừa 20.000 đồng
-And không tạo yêu cầu đòi đối tác khi chưa có căn cứ họ còn nợ
-```
-
-**AC-M2.3 · Dòng phát lại**
-
-```gherkin
-Given hai dòng quyết toán cùng mã, số tiền <so sánh>
-When hệ thống ghép dữ liệu
-Then hệ thống <kết quả>
-Examples (so sánh · kết quả):
-giống hệt · chỉ tính một lần
-khác nhau · giữ cả hai dòng và chuyển xác minh
-```
-
-**Kiểm chứng (Verification Reference).** Phép thử T04, T05. Màn hình M01, M02.
-
-<a id="us-m3"></a>
-
-#### US-M3. Xử lý khoản báo Có chưa xác định
-
-**Khó khăn (Pain Point).** P06. Một khoản báo Có trùng số tiền với nhiều đơn. Gán nhầm làm sai công nợ và khiến khách bị nhắc trả lần nữa.
-
-**Ưu tiên (Priority).** Must · BR-02 · MVP: Có
-
-> **As a** kế toán bán hàng (Mai), **I want** xem các đơn có thể khớp với một khoản báo Có và giữ khoản đó ở mục chưa phân bổ khi chưa đủ chứng từ, **so that** tôi không gán nhầm và không nhắc khách đã trả.
-
-**Luồng nghiệp vụ (Business Flow).** Tìm ghi Có cùng số từ ngày khởi tạo D đến D+5 → kiểm duy nhất hai chiều → ghép lần đầu hoặc giữ chưa phân bổ → nếu sổ đã gắn sai thì trình sửa theo R08.
-
-**Quy tắc nghiệp vụ (Business Rules).** R04 chỉ xét ứng viên từ D đến hết D+5 ngày lịch và cần duy nhất hai chiều. R05 giữ phần chưa rõ ở mục chưa phân bổ. R08 yêu cầu hai người ký khi sửa phân bổ đã ghi sổ.
-
-**AC-M3.1 · Hai đơn cùng khớp**
-
-```gherkin
-Given phiếu X01 và đơn W02 cùng cần thu 120.000 đồng
-And sao kê chỉ có một khoản Có 120.000 đồng chưa rõ mục đích
-When hệ thống tìm ứng viên
-Then giữ 240.000 đồng phải thu và 120.000 đồng chưa phân bổ
-And tạm dừng nhắc thu cả hai khoản, giao người xác minh
-And nguyên nhân ở mức “nghi vấn”, không ghi là khoản mất đã xác minh
-```
-
-**AC-M3.2 · Ghép lần đầu**
-
-```gherkin
-Given X01 và W02 mỗi đơn còn phải thu 120.000 đồng
-And khoản Có 120.000 đồng chưa được ghi sổ cho đơn nào
-And Mai bổ sung chứng từ chỉ rõ khoản Có thuộc X01
-When Mai xác nhận ghép
-Then X01 còn phải thu 0 đồng và W02 còn phải thu 120.000 đồng
-```
-
-**AC-M3.3 · Sổ đã gắn nhầm**
-
-```gherkin
-Given sổ đã gắn khoản Có 120.000 đồng cho W02
-And chứng từ mới chứng minh khoản đó thuộc X01
-When Mai trình sửa phân bổ
-Then đề nghị cần hai người khác nhau ký
-And không tạo lần thu mới, hồ sơ chỉ đóng khi bút toán sửa đã ghi
-```
-
-**AC-M3.4 · Ngoài khoảng ngày**
-
-```gherkin
-Given bốn khoản Có cùng số tiền vào các ngày D−1, D, D+5 và D+6
-When hệ thống tìm ứng viên
-Then chỉ khoản ở ngày D và D+5 được xét
-```
-
-**Kiểm chứng (Verification Reference).** Phép thử T04, AI-T5 đến AI-T8. X01, W02 là tình huống minh họa ở S1, Bảng 27, không có trong gói dữ liệu.
-
-<a id="us-m4"></a>
-
-#### US-M4. Xếp hàng đợi theo rủi ro và thời hạn
-
-**Khó khăn (Pain Point).** P01, P05. Hồ sơ lớn thường được làm trước, còn tiền khách nhỏ hoặc khoản sắp hết hạn khiếu nại bị bỏ quên.
-
-**Ưu tiên (Priority).** Must · BR-03 · MVP: Có
-
-> **As a** kế toán bán hàng (Mai), **I want** mở một danh sách đã xếp theo tiền khách, hạn phản hồi rồi mới đến giá trị, **so that** tôi xử lý trước việc có thể làm khách thiệt hoặc mất quyền khiếu nại.
-
-**Luồng nghiệp vụ (Business Flow).** Tách khoản chờ hợp lệ → tiền khách → nguy cơ mất quyền phản hồi → các vụ khác. Trong nhóm: hạn chưa rõ, hạn sớm, giá trị lớn, mã hồ sơ.
-
-**Quy tắc nghiệp vụ (Business Rules).** R07 đặt tiền khách trước ở mọi giá trị, sau đó đến nguy cơ mất quyền phản hồi trong 2 ngày làm việc, rồi các vụ khác. Trong nhóm: hạn chưa rõ, hạn sớm, giá trị lớn, mã hồ sơ.
-
-**AC-M4.1 · Tiền khách trước**
-
-```gherkin
-Given một hồ sơ còn phải hoàn khách 1 đồng và một hồ sơ đối tác nợ 5.000.000 đồng
-When Mai mở hàng đợi
-Then hồ sơ tiền khách đứng trước
-```
-
-**AC-M4.2 · Biên cảnh báo hạn**
-
-```gherkin
-Given ngày chốt là 02/12/2026
-And hai khoản phạt có hạn phản hồi 04/12 và 07/12/2026
-When hệ thống xét cảnh báo
-Then chỉ khoản có hạn 04/12 được cảnh báo “sắp hết hạn”
-```
-
-**AC-M4.3 · Chưa biết hạn**
-
-```gherkin
-Given một khoản phạt chưa có thông tin hạn khiếu nại
-When hồ sơ vào hàng đợi
-Then hồ sơ đứng đầu nhóm hạn phản hồi với việc cần làm “hỏi hạn ngay”
-And không được xếp vào nhóm chờ theo lịch
-```
-
-**Kiểm chứng (Verification Reference).** Phép thử T15. Màn hình M02.
-
-<a id="us-m5"></a>
-
-#### US-M5. Tra soát COD quá hạn
-
-**Khó khăn (Pain Point).** P04. Hãng đã thu tiền của khách nhưng chưa trả. Mai dễ đòi cả số tiền gốc hoặc đòi khi hãng đã chuyển.
-
-**Ưu tiên (Priority).** Must · BR-04 · MVP: Có
-
-> **As a** kế toán bán hàng (Mai), **I want** lập yêu cầu tra soát với đúng hãng, theo số ròng sau phí và kèm chứng từ đã thu, **so that** hãng xử lý được ngay và tôi không đòi sai số.
-
-**Luồng nghiệp vụ (Business Flow).** Xác nhận hãng đã thu → qua ngày hết ân hạn → tìm phiên và ghi Có → tính số ròng còn thiếu → lập nháp theo US-M9.
-
-**Quy tắc nghiệp vụ (Business Rules).** R03 chỉ cho đòi sau ngày hết ân hạn. R05 đề nghị theo số ròng còn thiếu sau phí. R06 xác định hãng là đầu mối và yêu cầu đã xác nhận thu.
-
-**AC-M5.1 · Quá hạn, chưa thấy tiền**
-
-```gherkin
-Given JNT đã thu 436.000 đồng, hết ân hạn ngày 15/09/2026
-And đến ngày chốt 02/12/2026 chưa có phiên trả hoặc ghi Có tương ứng
-When Mai lập tra soát
-Then nháp ghi JNT là bên giữ tiền và số đề nghị là 418.460 đồng
-And không ghi nhận khoản này là đã thu hồi
-```
-
-**AC-M5.2 · Hãng báo đã chuyển**
-
-```gherkin
-Given hãng ghi trạng thái “đã chuyển” nhưng chưa có ghi Có
-When Mai mở hồ sơ
-Then hành động là xin mã phiên, tài khoản đích và ngày chuyển, giá trị đề nghị 0 đồng
-And nháp đòi 418.460 đồng không được phép trình
-```
-
-**Kiểm chứng (Verification Reference).** Ca A. ORD-00047, SHP-000003. Phép thử T08, AI-T9. Màn hình M01, M07.
+US-M5  **As a** sales accountant (Mai), **I want** to prepare a trace request for the correct carrier, using the net amount after fees and attaching the evidence collected, **so that** the carrier can act immediately and I do not claim the wrong amount.
 
 <a id="us-m6"></a>
 
-#### US-M6. Hẹn kiểm khi còn trong hạn (No Action, Wait)
+#### US-M6. Schedule a review before the deadline (No Action, Wait)
 
-**Khó khăn (Pain Point).** P04, P05. Khoản còn hạn bị tra soát sớm làm tốn công hai bên. Khoản chờ không có ngày kiểm lại thì bị quên.
+**Problem.** P04, P05. Premature trace requests for amounts not yet overdue waste time for both parties. Amounts left pending without a review date are forgotten.
 
-**Ưu tiên (Priority).** Must · BR-04 · MVP: Có
+**Priority.** Must · BR-04 · MVP: Yes
 
-> **As a** kế toán bán hàng (Mai), **I want** thấy rõ khoản nào chỉ cần chờ và ngày phải kiểm lại, **so that** tôi không gửi yêu cầu thừa và không quên khoản đó khi đến hạn.
+> **As a** sales accountant (Mai), **I want** to see clearly which amounts can simply wait and when to check them again, **so that** I do not send unnecessary requests or forget about an amount when it falls due.
 
-**Luồng nghiệp vụ (Business Flow).** Lịch rõ, còn ân hạn, không có nghi vấn khác → chờ theo lịch → nạp nguồn mới, đến hẹn hệ thống tự kiểm lại. Đây là trường hợp “No action, wait”.
+**Business process.** Clear schedule, payment not yet due or still within the grace period, no other concerns → wait as scheduled → load new source data, and the system automatically checks again on the scheduled date. This is the “No action, wait” case.
 
-**Quy tắc nghiệp vụ (Business Rules).** R03 xác định ngày hết ân hạn và kiểm lại vào ngày lịch liền sau. R07 chỉ cho chờ khi lịch rõ và không có nghi vấn khác. Không lập đề nghị, không cần chữ ký.
+**Business rules.** R03 determines when the grace period expires and schedules a review for the next calendar day. R07 allows waiting only when the schedule is clear and there are no other concerns. No proposal is raised and no signature is required.
 
-**AC-M6.1 · Còn ân hạn**
-
-```gherkin
-Given GHTK đã thu 134.000 đồng, số ròng 120.990 đồng, hết ân hạn ngày 03/12/2026
-And ngày chốt là 02/12/2026, không có nghi vấn khác
-When Mai mở hồ sơ
-Then số quá hạn là 0 đồng và ngày kiểm lại là 04/12/2026
-And không có nút trình duyệt, đòi tiền hay hoàn tiền
-```
-
-**AC-M6.2 · Đến hẹn kiểm**
+**AC-M6.1 · Within the grace period**
 
 ```gherkin
-Given ORD-02186 đến ngày kiểm 04/12/2026 và <tình trạng>
-When hệ thống kiểm lại hồ sơ
-Then hồ sơ chuyển sang <bước tiếp>
-Examples (tình trạng · bước tiếp):
-đã về 120.990 đồng, công nợ và nhật ký chung khớp · đóng
-đã về 120.990 đồng, sổ còn lệch · giữ mở, xử lý theo US-K1
-sao kê chưa phủ đến 04/12 · xin bổ sung nguồn
-nguồn đủ, chưa có ghi Có · quá hạn 120.990 đồng, giao Mai
+Given GHTK has collected VND 134,000, the net amount is VND 120,990 and the grace period expires on 3 Dec 2026
+And the cut-off date is 2 Dec 2026 and there are no other concerns
+When Mai opens the case
+Then the overdue amount is VND 0 and the review date is 4 Dec 2026
+And there are no buttons to submit for approval, claim payment or issue a refund
 ```
 
-**Kiểm chứng (Verification Reference).** Ca C. ORD-02186, PAY-002183, SHP-000136, CTR-0210. Phép thử T02, T15. Màn hình M08.
-
-<a id="us-m7"></a>
-
-#### US-M7. Điều tra có dẫn chứng
-
-**Khó khăn (Pain Point).** P03, P08. Mai phải tự đọc nhiều chứng từ để hiểu vì sao lệch và dễ tin vào lời giải thích nghe hợp lý nhưng sai.
-
-**Ưu tiên (Priority).** Must · BR-05 · MVP: Có
-
-> **As a** kế toán bán hàng (Mai), **I want** nhận giả thuyết nguyên nhân kèm nguồn, phản chứng và chứng từ còn thiếu, **so that** tôi biết vì sao có chênh lệch và cần hỏi thêm điều gì trước khi quyết định.
-
-**Luồng nghiệp vụ (Business Flow).** Quy tắc khóa số tiền → AI đọc chứng từ được phép → nêu giả thuyết, dẫn nguồn, phản chứng, phần thiếu → kiểm đầu ra → Mai đánh giá ở US-M9.
-
-**Quy tắc nghiệp vụ (Business Rules).** R06 giữ mã nguyên nhân theo điều kiện chứng cứ. R09 chỉ cho AI đọc chứng từ được phép, buộc dẫn nguồn và vô hiệu nhận định không qua kiểm tra.
-
-**AC-M7.1 · Thiếu căn cứ**
+**AC-M6.2 · On the review date**
 
 ```gherkin
-Given sàn trừ phạt 15.000 đồng và chưa có điều khoản, mốc giao cho hãng, hạn khiếu nại
-When Mai yêu cầu điều tra
-Then kết quả ghi “chưa đủ căn cứ”, liệt kê ba chứng từ còn thiếu
-And số tiền do quy tắc tính giữ nguyên: đã nhận 131.100 đồng, cần giải thích 15.000 đồng
+Given ORD-02186 has reached its review date of 4 Dec 2026 and <tình trạng>
+When the system checks the case again
+Then the case moves to <bước tiếp> (next step)
+Examples (status · next step):
+VND 120,990 received, accounts receivable and general journal match · close
+VND 120,990 received, books still show a mismatch · leave open and handle under US-K1
+bank statement does not yet cover 4 Dec · request additional source data
+source data complete, no bank credit yet · VND 120,990 overdue, assign to Mai
 ```
 
-**AC-M7.2 · AI kết luận sai**
+**Verification.** Case C. ORD-02186, PAY-002183, SHP-000136, CTR-0210. Tests T02, T15. Screen M08.
 
-```gherkin
-Given AI dùng giờ khách nhận hàng sớm để nói sàn phạt sai
-When bộ kiểm đối chiếu nhận định với chứng từ
-Then nhận định không được dùng làm căn cứ đòi tiền
-And màn hình ghi rõ giờ khách nhận không chứng minh giờ giao cho hãng
-```
-
-**AC-M7.3 · AI không dùng được**
-
-```gherkin
-Given lần điều tra gặp <lỗi>
-When Mai mở phần điều tra
-Then phần AI bị vô hiệu với lý do <lý do hiện>
-And Mai vẫn xem được số do quy tắc tính, chứng từ và biểu mẫu kiểm thủ công
-Examples (lỗi · lý do hiện):
-mất kết nối · AI không phản hồi
-nhận định không dẫn nguồn · thiếu căn cứ
-trích chứng từ của doanh nghiệp khác · sai phạm vi
-```
-
-**Kiểm chứng (Verification Reference).** Ca D, H. ORD-00655, STL-00513-006, BNK-000518, CTR-0128. Phép thử T12, AI-T1 đến AI-T4, AI-T9 đến AI-T11. Màn hình M04.
+US-M7  **As a** sales accountant (Mai), **I want** to receive hypotheses about the cause, together with sources, counter-evidence and a list of missing supporting documents, **so that** I know why there is a difference and what else to ask before deciding.
 
 <a id="us-m8"></a>
 
-#### US-M8. Bảo vệ tiền của khách hàng
+#### US-M8. Protect customer funds
 
-**Khó khăn (Pain Point).** P01. Khách bị trừ tiền hai lần phải chờ, hoặc được hoàn hai lần vì lệnh cũ còn đang xử lý.
+**Problem.** P01. Customers charged twice have to wait or receive two refunds because an earlier refund instruction is still being processed.
 
-**Ưu tiên (Priority).** Must · BR-03 · MVP: Có
+**Priority.** Must · BR-03 · MVP: Yes
 
-> **As a** kế toán bán hàng (Mai), **I want** biết chính xác khách còn được hoàn bao nhiêu trên từng lần thu, **so that** tôi trình hoàn đúng một lần, đúng số khách đã trả.
+> **As a** sales accountant (Mai), **I want** to know exactly how much the customer is still owed as a refund for each charge, **so that** I submit a refund request exactly once, for the exact amount the customer paid.
 
-**Luồng nghiệp vụ (Business Flow).** Tách từng lần thu → loại bản phát lại → trừ phần đã hoàn tất → chặn khi lệnh hoàn đang chờ → trình hoàn theo số khách đã trả.
+**Business process.** Separate individual charges → exclude replays → deduct completed refunds → block submission while a refund instruction is pending → submit a refund request based on the amount the customer paid.
 
-**Quy tắc nghiệp vụ (Business Rules).** R05 tính phần còn hoàn theo từng lần thu, trừ phần đã hoàn tất, không giảm bởi phí cổng. R08 chặn đề nghị trùng và yêu cầu hai người khi sửa sổ hoặc trên 1.000.000 đồng.
+**Business rules.** R05 calculates the remaining refundable amount for each charge, deducting completed refunds but not payment gateway fees. R08 blocks duplicate proposals and requires two people for book corrections or amounts over VND 1,000,000.
 
-**AC-M8.1 · Thu hai lần**
-
-```gherkin
-Given ORD-00373 trị giá 931.000 đồng bị thu đủ hai lần, mã PAY-000368 và PAY-000369
-And chưa có giao dịch đảo hoặc hoàn
-When Mai mở hồ sơ
-Then số còn phải hoàn khách là 931.000 đồng, hiện tách với số ròng nhận thừa 922.807 đồng
-And hồ sơ được xếp vào nhóm tiền khách
-```
-
-**AC-M8.2 · Đang chờ hoàn**
+**AC-M8.1 · Charged twice**
 
 ```gherkin
-Given ORD-00373 bị thu thừa 931.000 đồng ở PAY-000369
-And đã có lệnh hoàn 400.000 đồng cho PAY-000369 ở trạng thái đang chờ
-When Mai định lập đề nghị hoàn mới
-Then hệ thống chặn đề nghị mới, hiện khách vẫn còn 931.000 đồng
-And hẹn kiểm vào ngày làm việc kế tiếp
+Given the full amount of VND 931,000 for ORD-00373 was charged twice, under PAY-000368 and PAY-000369
+And there has been no reversal or refund
+When Mai opens the case
+Then the outstanding refund to the customer is VND 931,000, shown separately from the net excess received of VND 922,807
+And the case is classified under customer funds
 ```
 
-**AC-M8.3 · Hoàn một phần**
+**AC-M8.2 · Refund pending**
 
 ```gherkin
-Given ORD-00373 bị thu thừa 931.000 đồng ở PAY-000369
-And lệnh hoàn 400.000 đồng cho PAY-000369 đã hoàn tất
-When hệ thống tính lại
-Then khách còn được hoàn 531.000 đồng
+Given the customer was overcharged VND 931,000 for ORD-00373 under PAY-000369
+And a refund instruction for VND 400,000 for PAY-000369 is pending
+When Mai attempts to create a new refund request
+Then the system blocks the new request and shows that the customer is still owed VND 931,000
+And schedules a check for the next business day
 ```
 
-**Kiểm chứng (Verification Reference).** Ca B. ORD-00373, PAY-000368, PAY-000369, STL-00203, BNK-000512. Phép thử T06, T07, AI-T10. Màn hình M03, M05, M06.
-
-<a id="us-m9"></a>
-
-#### US-M9. Lựa chọn hướng xử lý kết quả điều tra
-
-**Khó khăn (Pain Point).** P03, P05, P08. Điều tra xong nhưng không ai chốt bước tiếp theo. Hồ sơ dừng ở lời giải thích, khoản tiền vẫn treo.
-
-**Ưu tiên (Priority).** Must · BR-11 · MVP: Có
-
-> **As a** kế toán bán hàng (Mai), **I want** xác nhận, sửa hoặc bác kết quả điều tra rồi chọn một hướng xử lý có người, hạn và điều kiện đóng, **so that** mỗi phát hiện dẫn tới một việc cụ thể thay vì dừng ở lời giải thích.
-
-**Luồng nghiệp vụ (Business Flow).** Đánh giá kết quả → kiểm đủ căn cứ và còn quyền → xác định nghĩa vụ thuộc về ai → chọn hành động → lập nháp hoặc hẹn kiểm.
-
-**Quy tắc nghiệp vụ (Business Rules).** R13.1 buộc ghi lý do khi sửa hoặc bác bỏ, và cần nguyên nhân đã xác nhận trước khi ký đề nghị tiền hoặc sửa sổ. R13.2 mỗi nghĩa vụ một hướng. R13.3 chặn đề nghị tiền khi chưa đủ căn cứ. Xem Hình 5 và Bảng 47.
-
-**AC-M9.1 · Đủ căn cứ**
+**AC-M8.3 · Partial refund**
 
 ```gherkin
-Given kết quả điều tra ORD-00373 đã xác nhận PAY-000369 thu thừa 931.000 đồng
-And chưa có lệnh hoàn, đủ chứng từ, còn quyền xử lý
-When Mai chọn hướng “hoàn khách”
-Then hệ thống lập nháp 931.000 đồng gồm lý do, chứng từ, người duyệt và điều kiện đóng
-And nháp dẫn tới đúng phiên bản kết quả điều tra
-And chỉ ký được sau khi một kế toán có tên xác nhận nguyên nhân trên căn cứ hiện hành
+Given the customer was overcharged VND 931,000 for ORD-00373 under PAY-000369
+And the refund instruction for VND 400,000 for PAY-000369 has been completed
+When the system recalculates the amount
+Then the customer is still owed a refund of VND 531,000
 ```
 
-**AC-M9.2 · Chưa đủ căn cứ**
+**Verification.** Case B. ORD-00373, PAY-000368, PAY-000369, STL-00203, BNK-000512. Tests T06, T07, AI-T10. Screens M03, M05, M06.
 
-```gherkin
-Given ORD-00655 bị sàn trừ phạt 15.000 đồng
-And kết quả điều tra ghi thiếu điều khoản và mốc giao cho hãng
-When Mai chọn hướng xử lý
-Then chỉ hướng “xin chứng từ” với giá trị 0 đồng được phép trình
-And yêu cầu có người nhận, chứng từ cần lấy và hạn
-And 15.000 đồng vẫn hiện là số nghi vấn
-```
+US-M9  **As a** sales accountant (Mai), **I want** to confirm, correct or reject the investigation results and then choose a course of action with an assigned person, a deadline and closure conditions, **so that** each finding leads to a specific task rather than just an explanation.
 
-**AC-M9.3 · Mai không đồng ý**
+US-M10  **As a** sales accountant (Mai), **I want** to record the partner’s response and see what remains open, who is responsible and when the next check is due, **so that** I can follow up until the money arrives or there is a clear reason to close the case.
 
-```gherkin
-Given AI nêu nguyên nhân mà Mai cho là sai
-When Mai chọn <đánh giá> và ghi lý do
-Then hệ thống lưu người, thời điểm, lý do và hồ sơ <bước tiếp>
-And số tiền do quy tắc tính không đổi
-Examples (đánh giá · bước tiếp):
-sửa · chọn hướng theo nguyên nhân Mai đã sửa
-bác bỏ · chuyển sang kiểm thủ công
-```
+US-M10 already has a main workflow. Mai contacts the partner herself and records the response. See section 8.8.
 
-**AC-M9.4 · Thiếu lý do**
+### 6.5. General Accountant User Stories
 
-```gherkin
-Given Mai đã chọn “sửa” hoặc “bác bỏ” và để trống lý do
-When Mai lưu đánh giá
-Then hệ thống không lưu và yêu cầu nhập lý do
-```
+See the cards and criteria in F.6.5. The MVP supports individual case handoffs. Blocking handoff for an entire period and automatically measuring task times are still planned.
 
-**AC-M9.5 · Không cần hành động**
+US-K1  **As a** general accountant (Khoa), **I want** a separate view of cases where the payment is correct but the books are still wrong, together with the journal entries to review, **so that** I can correct the right entries and no one pursues payment again.
 
-```gherkin
-Given tiền, nghĩa vụ với khách và sổ đều đã khớp đủ chứng từ
-When Mai chọn “đóng”
-Then hồ sơ đóng kèm lý do và chứng từ
-And có dữ liệu mới trái với kết luận thì hồ sơ mở lại
-```
+US-K2  **As a** general accountant (Khoa), **I want** to receive a list of open items with amounts, reasons, people responsible, deadlines and supporting documents, **so that** I can explain balances carried forward without having to ask Mai again.
 
-**Kiểm chứng (Verification Reference).** Ca B, D, E, H. Phép thử T10, T12, AI-T1 đến AI-T4. Màn hình M04, M05.
+US-K3  **As a** general accountant (Khoa), **I want** to see similar verified cases from the same business, **so that** I can spot recurring errors early without misapplying previous conclusions.
 
-<a id="us-m10"></a>
+US-K4  **As a** general accountant (Khoa), **I want** to see processing times and the reasons cases were returned, **so that** I know which steps need improvement.
 
-#### US-M10. Theo dõi đến khi có kết quả
+### 6.6. Business Owner User Stories
 
-**Khó khăn (Pain Point).** P05. Đối tác hứa trả hoặc trả một phần, hồ sơ bị đóng sớm và phần còn lại không ai theo.
+See the cards and criteria in F.6.6. Book corrections or actions with a total value exceeding VND 1,000,000 require signatures from two different people, with the accountant signing first. If the basis changes, approval is required again.
 
-**Ưu tiên (Priority).** Must · BR-11 · MVP: Một phần
+US-H1  **As a** business owner (Hà), **I want** to see the rates of payment in full and on time, fees and open items by channel, and to open the underlying order lists, **so that** I can trust the figures before making a decision.
 
-> **As a** kế toán bán hàng (Mai), **I want** ghi phản hồi của đối tác và thấy phần còn mở, người phụ trách, ngày kiểm tiếp, **so that** tôi theo đến khi tiền về hoặc có lý do đóng rõ ràng.
+US-H2  **As a** business owner (Hà), **I want** to see the action, amount, supporting evidence, unresolved questions and previous signatory on one screen, **so that** I can sign in a few minutes and take responsibility for exactly what I reviewed.
 
-**Luồng nghiệp vụ (Business Flow).** Bàn giao → ghi phản hồi → chỉ giảm số dư theo chứng từ thực hiện → giao tiếp phần còn lại → đóng hoặc mở lại.
+US-H3  **As a** business owner (Hà), **I want** a recommendation to keep, switch, add or drop each channel, with a comparison against the closest VPBank alternative, **so that** I can switch when it benefits me and know which quotes are still missing.
 
-**Quy tắc nghiệp vụ (Business Rules).** R13 chỉ giảm số dư theo chứng từ thực hiện và giao tiếp phần còn lại, theo Bảng 50. MVP: Mai nhập phản hồi và tự liên hệ đối tác. Hệ thống đưa việc nhắc vào hàng đợi.
+US-H4  **As a** business owner (Hà), **I want** to grant consent separately for each purpose, preview the data fields and withdraw consent at any time, **so that** data is used only for purposes I have agreed to.
 
-**AC-M10.1 · Trả một phần**
+US-H5  **As a** business owner (Hà), **I want** each person to see only data from the business assigned to them and buyer data to be masked at all times, **so that** I can delegate reconciliation with confidence.
 
-```gherkin
-Given đối tác đồng ý bù 100.000 đồng và ngân hàng mới ghi Có 60.000 đồng
-When Mai ghi nhận chứng từ
-Then số còn mở là 40.000 đồng, giữ hạn và người phụ trách
-And hồ sơ không được đóng
-```
+### 6.7. Channel Operations User Stories
 
-**AC-M10.2 · Từ chối**
+See the cards and criteria in F.6.7. Channel operations staff receive and respond to requests outside Finora. Mai enters the responses and supporting documents.
 
-```gherkin
-Given đối tác từ chối kèm lý do hoặc chứng từ mới
-When Mai ghi phản hồi
-Then hồ sơ quay lại bước điều tra với chứng từ mới
-And nghĩa vụ còn mở và lịch sử đề nghị cũ được giữ nguyên
-```
+US-V1  **As a** channel operations staff member, **I want** to receive requests specifying which supporting documents are needed, what they must prove and when they are due, **so that** I can obtain the right documents the first time and meet the partner’s deadline.
 
-**AC-M10.3 · Không phản hồi**
+## 7. Business Rules & Parameters
 
-```gherkin
-Given đã bàn giao và 5 ngày làm việc trôi qua không có phản hồi
-And hạn hợp đồng chưa đến sớm hơn
-When hệ thống kiểm lịch
-Then hồ sơ lên hàng đợi với việc “nhắc đối tác” và tên người nhận chuyển cấp
-```
+This chapter defines the rules for calculating amounts and dates and for matching (R01–R06). The rules for prioritisation, approval and data (R07–R09) are in Chapter 9. The rules for metrics and channels (R10–R11) are in Chapter 10. R12 is in Chapter 11 and R13 is in Chapter 8. The quick reference list is in Appendix A.
 
-**AC-M10.4 · Giao dịch bị đảo**
+### 7.1. Business Rule Framework
 
-```gherkin
-Given hồ sơ đã đóng nhờ khoản Có 60.000 đồng
-When khoản Có đó bị đảo
-Then hồ sơ mở lại đúng 60.000 đồng và giữ lịch sử đóng trước đó
-```
+Where sources differ, published official clarifications take precedence, followed by the case brief [1], the data package [2] and finally the team’s assumptions. Each result must be traceable to the supporting documents, contract version and time of calculation. If evidence is missing, record the reason and leave unknown values blank (F.7.1).
 
-**Kiểm chứng (Verification Reference).** Ca E. Phép thử T08, T10. Màn hình M06.
+### 7.2. Data Scope & Cut-off Rules (R01)
 
-### 6.5. General Accountant User Stories – Yêu cầu của kế toán tổng hợp
+The cut-off is 23:59:59 on 2 Dec 2026, Vietnam time. Use the bank posting date and exclude evidence dated after the cut-off from conclusions drawn as at that time. Funds credited to a wallet do not prove receipt in the bank account. There must be a bank credit or an offset against the correct obligation. If a bank statement is missing, request it (F.7.2).
 
-<a id="us-k1"></a>
+### 7.3. Contractual Net Calculation (R02)
 
-#### US-K1. Xử lý chênh lệch chỉ phát sinh trên sổ
+**Sales base** = list price − retailer discount. **Amount payable by the customer** = sales base − platform discount + shipping charge payable by the customer.
 
-**Khó khăn (Pain Point).** P06. Tiền đã về đủ nhưng sổ còn dư phải thu. Nếu đòi thêm thì đòi sai, nếu bỏ qua thì khóa sổ sai.
+**Contractual net amount** = sales base + marketplace subsidy + shipping charge paid by the customer − processing fee − commission − settlement deductions − shipping charge borne by the retailer.
 
-**Ưu tiên (Priority).** Must · BR-06 · MVP: Có
+Select the correct retailer, provider, payment method and effective period, including both boundary dates. For card payments, check the transaction and settlement fees to identify the payment route. If the fees for only one route match the supporting documents, use that route. Otherwise, use the domestic fee schedule as set out in Appendix A of the case brief, state the assumption explicitly and do not yet claim the fees. This is the approach the team chose when two sources indicate different routes.
 
-> **As a** kế toán tổng hợp (Khoa), **I want** thấy riêng những vụ tiền đã đúng mà sổ còn sai, kèm bút toán cần xem xét, **so that** tôi sửa đúng chỗ và không ai đi đòi tiền nữa.
+Calculate the processing fee and marketplace payment fee on the amount actually collected. Add the fixed fee per transaction specified in the contract. Calculate commission and deductions on the sales base. The deduction of 150 basis points (1.5%) for household businesses selling on marketplaces is a simulated contract term. Even if payment is collected multiple times, count the value of the goods only once.
 
-**Luồng nghiệp vụ (Business Flow).** Tiền khớp, sổ lệch → xác định trường và tài khoản sai → lập đề nghị điều chỉnh → hai người khác nhau ký → ghi sổ ngoài Finora → kiểm lại.
+Round each fee separately to the nearest dong, rounding half a dong up. As the data is already in whole dong, the tolerance is VND 0. A difference of VND 1 requires investigation but is not sufficient grounds for a claim. For example, the net amount for ORD-00047 is 436,000 − 6,540 − 11,000 = **VND 418,460**. See F.7.3 and A.3.
 
-**Quy tắc nghiệp vụ (Business Rules).** R05 tách chênh lệch tiền khỏi lệch sổ và kiểm cả công nợ chi tiết lẫn nhật ký chung. R08 buộc hai người ký với mọi đề nghị sửa sổ, ở mọi giá trị.
+### 7.4. Expected Payout & Settlement Rules (R03)
 
-**AC-K1.1 · Phí chưa ghi**
+Set the official payout schedule only once payment has been collected successfully or the carrier has confirmed COD collection. Use the completion time. Use the initiation time only if the completion time is missing. For COD, use the time the order was placed. If the date is a non-business day or the time is at or after the cut-off time, move the date forward once to the next business day. Add the number of business days specified in the contract. For COD, add 7 business days. The simulated calendar counts Monday to Friday, excluding 2 Sep 2026. A payment is overdue only if the cut-off date is **after** the expected receipt date plus one business day. Check again on the next calendar day (F.7.4).
 
-```gherkin
-Given khách trả 116.000 đồng, ngân hàng nhận 113.958 đồng, phí hợp lệ 2.042 đồng
-And sổ ghi phí 0 đồng nên còn phải thu 2.042 đồng
-When Khoa mở hồ sơ
-Then chênh lệch tiền là 0 đồng và lệch sổ là 2.042 đồng
-And hướng xử lý là trình sửa sổ với hai người ký, không có yêu cầu đòi tiền
-```
+**Table 14.  Two examples of COD date calculations**
 
-**AC-K1.2 · Chỉ nhật ký chung sai**
-
-```gherkin
-Given công nợ chi tiết đúng nhưng nhật ký chung bị ghi sai tài khoản
-When hệ thống đối chiếu sổ
-Then hồ sơ lệch sổ vẫn mở dù công nợ chi tiết đã khớp
-```
-
-**Kiểm chứng (Verification Reference).** ORD-00315, PAY-000310. Phép thử T07, T08. Màn hình M05.
-
-<a id="us-k2"></a>
-
-#### US-K2. Nhận bàn giao các khoản còn mở
-
-**Khó khăn (Pain Point).** P05, P06. Khi đổi người hoặc đổi kỳ, phần chưa xong mất lý do, mất hạn và phải tìm lại chứng từ từ đầu.
-
-**Ưu tiên (Priority).** Must · BR-11 · MVP: Một phần
-
-> **As a** kế toán tổng hợp (Khoa), **I want** nhận danh sách khoản còn mở với số tiền, lý do, người phụ trách, hạn và chứng từ, **so that** tôi giải trình được số dư chuyển kỳ mà không phải hỏi lại Mai.
-
-**Luồng nghiệp vụ (Business Flow).** Lọc hồ sơ còn mở tại ngày chốt → xuất hồ sơ bàn giao → người nhận xem được lần xử lý trước.
-
-**Quy tắc nghiệp vụ (Business Rules).** R13 yêu cầu mỗi khoản còn mở có người, hạn và điều kiện đóng. MVP buộc có người nhận, hạn và ghi chú khi giao từng hồ sơ. Chưa có biên bản chuyển kỳ gộp và chưa chặn cả kỳ theo AC-K2.2.
-
-**AC-K2.1 · Đủ thông tin bàn giao**
-
-```gherkin
-Given hồ sơ còn mở 40.000 đồng sau khi đối tác trả một phần
-When Mai xuất hồ sơ cho Khoa
-Then hồ sơ có số ban đầu, số đã nhận, số còn mở, lý do, người phụ trách, hạn và mã chứng từ
-And thông tin người mua đã được che
-```
-
-**AC-K2.2 · Thiếu người hoặc hạn**
-
-```gherkin
-Given hồ sơ còn mở chưa có người phụ trách hoặc ngày kiểm tiếp
-When Mai đánh dấu đã bàn giao
-Then hệ thống yêu cầu điền đủ trước khi ghi nhận
-```
-
-**Kiểm chứng (Verification Reference).** Phép thử AC-K2, T08 (phần số dư còn mở). Màn hình M06.
-
-<a id="us-k3"></a>
-
-#### US-K3. Tra cứu tiền lệ đã xác minh
-
-**Khó khăn (Pain Point).** P05. Người mới nhận việc không biết đối tác này từng có lỗi tương tự và đã được giải quyết thế nào.
-
-**Ưu tiên (Priority).** Should · BR-09 · MVP: Có
-
-> **As a** kế toán tổng hợp (Khoa), **I want** xem các vụ tương tự đã xác minh trong cùng doanh nghiệp, **so that** tôi nhận ra lỗi lặp lại sớm mà không áp nhầm kết luận cũ.
-
-**Luồng nghiệp vụ (Business Flow).** Lọc cùng doanh nghiệp, đối tác, nguyên nhân, bước → chỉ lấy vụ xác minh trong 30 ngày lịch → hiện nguồn gốc. Khi AI chưa giải được: chỉ ra đơn đúng và dấu hiệu → Finora viết lại, thử lại → kế toán xác nhận → dùng cho đơn sau.
-
-**Quy tắc nghiệp vụ (Business Rules).** R13, mục 8.9. Chỉ tính hồ sơ đã xác minh trong cùng doanh nghiệp, cùng đối tác, nguyên nhân và bước xử lý. Tiền lệ không thay chứng từ của vụ mới.
-
-**AC-K3.1 · Lỗi lặp lại**
-
-```gherkin
-Given hai hồ sơ khác nhau cùng đối tác, nguyên nhân và bước xử lý, được xác minh ngày 17/09 và 14/10/2026
-When Khoa mở vụ tương tự ngày 14/10/2026
-Then hệ thống báo “lỗi có dấu hiệu lặp” và dẫn tới hai hồ sơ gốc
-And không cộng lại số tiền của hai hồ sơ đó
-```
-
-**AC-K3.2 · Không đủ điều kiện**
-
-```gherkin
-Given đã có một hồ sơ tương tự, hồ sơ thứ hai <khác biệt>
-When hệ thống xét lỗi lặp
-Then hồ sơ thứ hai không được tính và không có cảnh báo
-Examples (khác biệt):
-thuộc doanh nghiệp khác
-khác bước xử lý
-xác minh ngoài 30 ngày lịch
-xác minh sau thời điểm đang xem
-```
-
-**AC-K3.3 · Học từ lời giải thích**
-
-```gherkin
-Given Mai đã ghép một khoản AI để mở và ghi “gói vàng” là đơn giao trong ngày
-When Mai xác nhận bài học và mở đơn sau có cùng cách ghi
-Then Agent Điều tra đề xuất ghép theo bài học, dẫn chứng từ của đơn mới
-And đề xuất vẫn chờ Mai xác nhận, số dư chưa đổi
-```
-
-**AC-K3.4 · Bác bỏ thì ngừng dùng**
-
-```gherkin
-Given Agent Điều tra đã dùng một bài học để kết luận
-When Mai bác bỏ kết luận và ghi lý do
-Then bài học đó không được nạp cho đơn sau
-And chỉ được dùng lại khi có người sửa và xác nhận bản mới
-```
-
-**Kiểm chứng (Verification Reference).** Ca I. ORD-00394, ORD-01107, ngày xác minh giả lập. Ca khó L1–L6 ở datasets/hard-cases.
-
-<a id="us-k4"></a>
-
-#### US-K4. Ghi nhận thời gian xử lý
-
-**Khó khăn (Pain Point).** P05. Doanh nghiệp không biết công sức đối soát nằm ở bước nào nên không chứng minh được có nên dùng tiếp hay không.
-
-**Ưu tiên (Priority).** Could · BR-10 · MVP: Một phần
-
-> **As a** kế toán tổng hợp (Khoa), **I want** xem thời gian xử lý và lý do hồ sơ bị trả lại, **so that** tôi biết bước nào cần cải tiến.
-
-**Luồng nghiệp vụ (Business Flow).** Ghi thời điểm mở, trình, trả lại, đóng → tách thời gian thao tác và thời gian chờ.
-
-**Quy tắc nghiệp vụ (Business Rules).** R12 tách phút thao tác và phút chờ. MVP có dấu thời gian từng bước. Phút thao tác đo thủ công trong thử nghiệm.
-
-**AC-K4.1 · Tách thao tác và chờ**
-
-```gherkin
-Given hồ sơ được mở, trình, bị trả lại một lần rồi đóng
-When Khoa xem báo cáo thời gian
-Then thời gian thao tác và thời gian chờ hiện riêng
-And lý do trả lại được đếm theo loại
-```
-
-**Kiểm chứng (Verification Reference).** Đo theo R12 trong giai đoạn thử nghiệm.
-
-### 6.6. Business Owner User Stories – Yêu cầu của chủ doanh nghiệp
-
-<a id="us-h1"></a>
-
-#### US-H1. Xem chỉ số và truy xuất nguồn dữ liệu
-
-**Khó khăn (Pain Point).** P07. Hà nhận nhiều báo cáo có tỷ lệ khác nhau và không biết tỷ lệ nào tính trên đơn nào.
-
-**Ưu tiên (Priority).** Must · BR-07 · MVP: Có
-
-> **As a** chủ doanh nghiệp (Hà), **I want** xem tỷ lệ nhận đủ, đúng hạn, phí và khoản còn mở theo kênh, mở được danh sách đơn phía sau, **so that** tôi tin con số trước khi quyết định.
-
-**Luồng nghiệp vụ (Business Flow).** Chọn doanh nghiệp, kỳ, kênh → hiện tử, mẫu và khoản loại trừ → mở danh sách đơn → quay lại cùng bộ lọc.
-
-**Quy tắc nghiệp vụ (Business Rules).** R10 cộng tử và mẫu trước khi chia, báo riêng khoản loại trừ. Mẫu rỗng hiện chưa tính được. Tỷ lệ nhận đủ và tỷ lệ khớp đầy đủ là hai chỉ số khác nhau.
-
-**AC-H1.1 · Truy được nguồn**
-
-```gherkin
-Given kênh WEB của MCH-011 có 28 đơn, 26 đơn thuộc mẫu thường
-When Hà mở tỷ lệ nhận đủ
-Then màn hình hiện 22/26, tương đương 84,62%, cùng hai đơn bị loại và lý do
-And tỷ lệ khớp đầy đủ 20/28 hiện riêng
-```
-
-**AC-H1.2 · Mẫu rỗng**
-
-```gherkin
-Given một kênh không có đơn đủ điều kiện trong kỳ
-When Hà mở chỉ số
-Then màn hình hiện “chưa tính được” và số quan sát 0
-And không hiện 0% hoặc 100%
-```
-
-**Kiểm chứng (Verification Reference).** Ca F. Phụ lục D. Phép thử T13. Màn hình M09.
-
-<a id="us-h2"></a>
-
-#### US-H2. Phê duyệt đúng phiên bản và thẩm quyền
-
-**Khó khăn (Pain Point).** P01, P08. Người duyệt ký theo lời kể qua tin nhắn, không biết căn cứ đã đổi hay chưa và ai chịu trách nhiệm.
-
-**Ưu tiên (Priority).** Must · BR-06 · MVP: Có
-
-> **As a** chủ doanh nghiệp (Hà), **I want** thấy hành động, số tiền, căn cứ, phần chưa rõ và người ký trước trên một màn hình, **so that** tôi ký trong ít phút và chịu trách nhiệm đúng nội dung đã xem.
-
-**Luồng nghiệp vụ (Business Flow).** Mở nháp → kiểm phiên bản, quyền, ngưỡng → ký, trả lại hoặc từ chối → đủ chữ ký thì bàn giao mô phỏng một lần.
-
-**Quy tắc nghiệp vụ (Business Rules).** R08 và Bảng 55: số người ký theo tổng giá trị và ảnh hưởng sổ, cấm chia nhỏ, kế toán ký trước, hai người khác nhau. Căn cứ đổi thì duyệt lại.
-
-**AC-H2.1 · Số người ký theo ngưỡng**
-
-```gherkin
-Given một đề nghị có <giá trị> và <sửa sổ>
-When đề nghị được trình
-Then hệ thống yêu cầu đúng <số người ký> khác nhau
-Examples (giá trị · sửa sổ · số người ký):
-1.000.000 đồng · không · 1
-1.000.001 đồng · không · 2
-999.999 đồng · có · 2
-```
-
-**AC-H2.2 · Trùng người ký**
-
-```gherkin
-Given đề nghị cần hai chữ ký và Mai đã ký lần một
-When Mai ký lần hai bằng một tài khoản khác của mình
-Then hệ thống từ chối chữ ký thứ hai
-```
-
-**AC-H2.3 · Sai thứ tự ký**
-
-```gherkin
-Given đề nghị cần hai chữ ký và chưa có chữ ký nào
-When Hà ký trước kế toán
-Then hệ thống từ chối và yêu cầu kế toán ký lần một
-```
-
-**AC-H2.4 · Chia nhỏ để né ngưỡng**
-
-```gherkin
-Given một nghĩa vụ 1.200.000 đồng, không sửa sổ
-When Mai trình hai phần 600.000 đồng cho cùng hành động
-Then hệ thống xét trên tổng 1.200.000 đồng và yêu cầu hai người ký
-And phần 600.000 đồng không được duyệt riêng với một chữ ký
-```
-
-**AC-H2.5 · Căn cứ thay đổi**
-
-```gherkin
-Given đề nghị đã có một chữ ký
-When nguồn, số tiền hoặc quyền của người ký thay đổi
-Then chữ ký cũ hết hiệu lực và đề nghị phải duyệt lại
-```
-
-**AC-H2.6 · Bàn giao một lần**
-
-```gherkin
-Given đề nghị đã đủ chữ ký hợp lệ
-When lệnh bàn giao được gửi hai lần
-Then hệ thống trả cùng một biên nhận mô phỏng
-And không ghi nhận đã hoàn tiền hoặc đã thu hồi
-```
-
-**Kiểm chứng (Verification Reference).** Ca E. Phép thử T10. Màn hình M05, M06.
-
-<a id="us-h3"></a>
-
-#### US-H3. Lựa chọn kênh thu tiền theo lợi ích ròng
-
-**Khó khăn (Pain Point).** P07. Hà nghe nhiều lời chào dịch vụ nhưng không biết đổi kênh có lợi sau khi trừ mọi chi phí hay không.
-
-**Ưu tiên (Priority).** Must · BR-07 · MVP: Có
-
-> **As a** chủ doanh nghiệp (Hà), **I want** nhận khuyến nghị giữ, đổi, thêm hoặc bỏ cho từng kênh, có so với phương án VPBank gần nhất, **so that** tôi đổi khi có lợi và biết còn thiếu báo giá nào.
-
-**Luồng nghiệp vụ (Business Flow).** So trên cùng nhóm giao dịch → loại phương án khách không dùng được → tính lợi ích trừ chi phí tăng thêm → khuyến nghị và ngày xem lại.
-
-**Quy tắc nghiệp vụ (Business Rules).** R11 chỉ xét đổi khi khách dùng được, chủ đồng ý và lợi ích trừ mọi chi phí tăng thêm lớn hơn 0. Thiếu báo giá thì giữ có điều kiện.
-
-**AC-H3.1 · Thiếu báo giá**
-
-```gherkin
-Given MCH-018 đang bán qua WEB và COD, chưa có báo giá EcomPay
-When Hà mở khuyến nghị
-Then khuyến nghị là giữ có điều kiện, nêu khoản cần kiểm ngay
-And EcomPay hiện là phương án so sánh, chưa kết luận có lợi
-```
-
-**AC-H3.2 · Biên lợi ích**
-
-```gherkin
-Given lợi ích ròng của việc đổi kênh lần lượt là 0 đồng và 1 đồng
-When hệ thống xét điều kiện đổi
-Then trường hợp 0 đồng chưa đạt
-And trường hợp 1 đồng chỉ đủ điều kiện xét tiếp, chưa tự khuyến nghị đổi
-```
-
-**Kiểm chứng (Verification Reference).** Ca F. Phép thử T14. Màn hình M09.
-
-<a id="us-h4"></a>
-
-#### US-H4. Cấp và thu hồi quyền sử dụng dữ liệu
-
-**Khó khăn (Pain Point).** P08. Dữ liệu doanh thu cung cấp cho đối soát có thể bị dùng cho mục đích khác mà chủ doanh nghiệp không biết.
-
-**Ưu tiên (Priority).** Must · BR-08 · MVP: Có
-
-> **As a** chủ doanh nghiệp (Hà), **I want** cấp riêng từng mục đích, xem trước trường dữ liệu và rút lại bất cứ lúc nào, **so that** dữ liệu chỉ được dùng cho việc tôi đã đồng ý.
-
-**Luồng nghiệp vụ (Business Flow).** Mặc định chưa cấp → chọn mục đích → xem trước → cấp, lưu phiên bản → rút hoặc cấp lại tạo phiên bản mới.
-
-**Quy tắc nghiệp vụ (Business Rules).** R09 cấp riêng từng mục đích theo doanh nghiệp, phiên bản và thời điểm. Kiểm lại ngay trước mỗi lần dùng. Quyền đối soát không tự mở quyền dùng cho việc khác.
-
-**AC-H4.1 · Cấp một mục đích**
-
-```gherkin
-Given chưa có mục đích nào được cấp
-When Hà cấp financing_share
-Then chỉ financing_share có hiệu lực, bank_service_offer vẫn chưa cấp
-And hệ thống lưu người, thời điểm, mục đích và phiên bản
-```
-
-**AC-H4.2 · Rút quyền**
-
-```gherkin
-Given Hà đã rút quyền ở phiên bản 2
-When một yêu cầu dùng lại phiên bản 1
-Then yêu cầu bị từ chối và ghi vào nhật ký
-And Mai vẫn đối soát bình thường
-```
-
-**Kiểm chứng (Verification Reference).** Ca G. Phép thử T11. Màn hình M10.
-
-<a id="us-h5"></a>
-
-#### US-H5. Bảo vệ và cách ly dữ liệu
-
-**Khó khăn (Pain Point).** P08. Người làm đối soát có thể phụ trách nhiều cửa hàng. Một lần mở nhầm có thể lộ doanh thu hoặc thông tin khách.
-
-**Ưu tiên (Priority).** Must · BR-08 · MVP: Có
-
-> **As a** chủ doanh nghiệp (Hà), **I want** mỗi người chỉ thấy dữ liệu của doanh nghiệp được giao và thông tin người mua luôn được che, **so that** tôi yên tâm giao việc đối soát.
-
-**Luồng nghiệp vụ (Business Flow).** Kiểm phạm vi trước mọi truy xuất, tìm kiếm, tệp xuất và đầu vào AI → che định danh → ghi nhật ký.
-
-**Quy tắc nghiệp vụ (Business Rules).** R01 gắn mọi dữ liệu với doanh nghiệp. R09 kiểm phạm vi trước truy xuất, kể cả lịch sử, tệp xuất và bộ nhớ đệm, đồng thời che thông tin người mua.
-
-**AC-H5.1 · Sai phạm vi**
-
-```gherkin
-Given Mai được giao MCH-011
-When Mai đổi mã trên địa chỉ, tìm kiếm hoặc xuất tệp của MCH-018
-Then hệ thống từ chối và không trả dữ liệu nào của MCH-018
-```
-
-**AC-H5.2 · Che trước khi gửi AI**
-
-```gherkin
-Given chứng từ có tên, số điện thoại hoặc địa chỉ người mua
-When hệ thống gọi AI, ghi nhật ký hoặc xuất hồ sơ
-Then các trường đó đã được che
-```
-
-**Kiểm chứng (Verification Reference).** Ca G, H. Phép thử T11. Màn hình M04, M10.
-
-### 6.7. Channel Operations User Stories – Yêu cầu của nhân viên vận hành kênh
-
-<a id="us-v1"></a>
-
-#### US-V1. Tiếp nhận yêu cầu bổ sung chứng từ
-
-**Khó khăn (Pain Point).** P03, P05. Vận hành nhận câu hỏi chung chung “kiểm giúp khoản phạt này”, phải hỏi lại nhiều lần và lỡ hạn khiếu nại.
-
-**Ưu tiên (Priority).** Must · BR-11 · MVP: Một phần
-
-> **As a** nhân viên vận hành kênh, **I want** nhận yêu cầu ghi rõ chứng từ nào, để chứng minh điều gì, trước hạn nào, **so that** tôi lấy đúng ngay lần đầu và kịp hạn của đối tác.
-
-**Luồng nghiệp vụ (Business Flow).** Mai chọn “xin chứng từ” → một người duyệt → vận hành nhận nội dung cần lấy → Mai ghi phản hồi, chứng từ → tính lại.
-
-**Quy tắc nghiệp vụ (Business Rules).** R13 yêu cầu nêu rõ chứng từ, điều cần chứng minh và hạn. Yêu cầu 0 đồng cần một người duyệt. MVP: vận hành trả lời ngoài hệ thống, Mai nhập kết quả.
-
-**AC-V1.1 · Nội dung yêu cầu**
-
-```gherkin
-Given Mai trình xin chứng từ cho khoản phạt 15.000 đồng và đã được duyệt
-When vận hành mở yêu cầu
-Then yêu cầu nêu ba thứ cần lấy: điều khoản áp dụng, mốc giao cho hãng, hạn khiếu nại
-And nêu mã đơn, người hỏi, hạn trả lời, giá trị đề nghị 0 đồng
-```
-
-**AC-V1.2 · Không lấy được chứng từ**
-
-```gherkin
-Given sàn trả lời không cung cấp được mốc giao cho hãng
-When Mai ghi phản hồi đó
-Then hồ sơ giữ trạng thái cần xác minh, ghi lý do và người quyết định bước tiếp
-And không tự chuyển sang đòi 15.000 đồng
-```
-
-**Kiểm chứng (Verification Reference).** Ca D. Phép thử AC-V1, AI-T1 đến AI-T4 (phần đủ căn cứ). Màn hình M04, M06.
-
-## 7. Business Rules & Parameters – Quy tắc nghiệp vụ và tham số đối soát
-
-Chương này là nơi định nghĩa quy tắc tính tiền, tính ngày và đối chiếu (R01–R06). Quy tắc ưu tiên, phê duyệt và dữ liệu (R07–R09) nằm ở chương 9. Quy tắc chỉ số và kênh (R10–R11) nằm ở chương 10. R12 nằm ở chương 11, R13 nằm ở chương 8. Danh mục tra cứu nhanh nằm ở Phụ lục A.
-
-### 7.1. Business Rule Framework – Nguyên tắc xây dựng và thứ tự ưu tiên nguồn quy tắc
-
-Theo mục 9 của đề [1], ưu tiên giải đáp chính thức được công bố, sau đó đến đề bài và gói dữ liệu. Khi có điểm chưa rõ, ghi nhận giả định, phạm vi ảnh hưởng và cập nhật lại ca kiểm khi có giải đáp mới.
-
-**Bảng 37.  Thứ tự ưu tiên nguồn quy tắc**
-
-| Thứ tự | Nguồn | Áp dụng cho |
-|---|---|---|
-| 1 | Giải đáp chính thức của Ban Tổ chức | Mọi quy tắc khi có công bố. |
-| 2 | Đề bài [1], gồm Phụ lục A và mục 6.4 | R01–R03, ngưỡng hai người duyệt, nguyên tắc bảo vệ dữ liệu. |
-| 3 | Gói dữ liệu [2] | Cách làm tròn, hợp đồng, lịch, 22 mã nguyên nhân. |
-| 4 | Đề xuất của nhóm | Ghép dữ liệu, nguồn mâu thuẫn, ngưỡng nội bộ, lịch nhắc. |
-
-R01–R03 áp dụng Phụ lục A của đề [1] và quy ước dữ liệu của Ban Tổ chức [2]. Các lựa chọn bổ sung về ghép dữ liệu, nguồn mâu thuẫn và ngưỡng nội bộ là đề xuất của nhóm. Các tham số nội bộ phải được rà soát trước khi áp dụng ngoài môi trường mô phỏng.
-
-Mọi quy tắc theo ba nguyên tắc xây dựng.
-
-- **Dựa trên chứng cứ.** Không suy kết luận từ mô tả, mã đơn hoặc thứ tự dòng.
-
-- **Có phiên bản.** Mỗi kết quả lưu hợp đồng, nguồn và thời điểm đã dùng.
-
-- **Biết dừng.** Thiếu căn cứ thì để trống kèm lý do, không thay bằng 0.
-
-Đơn vị tiền là VND. Thời gian dùng múi giờ Việt Nam.
-
-### 7.2. Data Scope & Cut-off Rules (R01) – Quy tắc phạm vi dữ liệu và thời điểm chốt
-
-Phụ lục A của đề [1] quy định mốc chốt lúc 23:59:59 ngày 02/12/2026, Asia/Ho_Chi_Minh.
-
-- **Gắn nguồn.** Mỗi dòng có merchant, tài khoản, nguồn, khóa dòng, thời điểm nghiệp vụ, phiên dữ liệu và phạm vi bao phủ.
-
-- **Ngày ngân hàng.** Dùng ngày ghi sổ ngân hàng cho sao kê. Dòng sau chốt không dùng để giải thích ngược.
-
-- **Thiếu dữ liệu.** Dữ liệu thiếu thời điểm hoặc không rõ bao phủ phải kèm cảnh báo. Không kết luận chưa trả chỉ vì thiếu một tệp.
-
-- **Bảng kê thiếu ngày từng dòng.** Dựa vào phiên liên kết và lưu hạn chế.
-
-- **Bằng chứng tiền về.** Cần chứng từ ghi Có hoặc cấn trừ hợp lệ theo đúng nghĩa vụ. Tiền đã vào ví và tiền đã về ngân hàng là hai trạng thái.
-
-### 7.3. Contractual Net Calculation (R02) – Quy tắc tính số tiền ròng theo hợp đồng
-
-Áp dụng Phụ lục A của đề [1] và cách làm tròn của gói dữ liệu [2].
-
-**Công thức.** Số ròng theo hợp đồng (net) = cơ sở bán + trợ giá sàn + vận chuyển khách trả − phí xử lý − hoa hồng − khấu trừ payout − vận chuyển merchant chịu.
-
-#### 7.3.1. Contract Selection – Lựa chọn hợp đồng
-
-Chọn hợp đồng cùng merchant, nhà cung cấp, phương thức và ngày giao dịch trong khoảng hiệu lực gồm hai đầu. Ngày kết thúc trống là còn hiệu lực. Thiếu hoặc chồng điều khoản ngoài trường hợp chọn tuyến thẻ thì xin xác minh. Điều khoản AI đọc từ tệp hợp đồng chỉ được dùng để hướng dẫn thủ tục, sau khi chủ doanh nghiệp duyệt. Mức phí dùng để tính tiền lấy từ bảng hợp đồng trong gói dữ liệu.
-
-**Chọn tuyến thẻ.** Đối chiếu cả phí trên dòng quyết toán và phí giao dịch thẻ. Nếu các kết quả khớp duy nhất cùng một tuyến, hoặc chỉ một nguồn nhận diện được, dùng tuyến đó và giữ chênh lệch nguồn để điều tra. Nếu hai nguồn chỉ hai tuyến khác nhau hoặc không nhận diện được, áp nội địa theo Phụ lục A của đề [1] khi có đúng một biểu nội địa, ghi giả định và xin căn cứ tuyến trước khi đòi. Quy tắc xử lý xung đột là lựa chọn của nhóm.
-
-#### 7.3.2. Seller Basis & Customer Payment – Cơ sở tính tiền
-
-- **Cơ sở bán** bằng GMV trừ giảm giá của merchant.
-
-- **Số khách phải trả** bằng cơ sở bán trừ giảm giá nền tảng cộng vận chuyển khách chịu.
-
-- Khi hai cách tính cùng trường mâu thuẫn, giữ chứng cứ và dừng kết luận phụ thuộc vào trường đó.
-
-Với nhiều lần thu, phân bổ theo thời gian vào phần chưa trả. Tính phí từng lần hợp lệ. Tiền hàng và khoản cấp đơn chỉ tính một lần. Giữ lịch từng phần. Trùng thời điểm mà không phân biệt được khoản thừa thuộc ai thì chặn hoàn đến khi xác minh. Hai khoản thu đủ toàn đơn không làm tăng gấp đôi quyền hưởng.
-
-#### 7.3.3. Fees & Deductions – Phí và các khoản khấu trừ
-
-**Bảng 38.  Thành phần phí và cơ sở tính**
-
-| Thành phần | Tính trên | Lưu ý |
-|---|---|---|
-| Phí xử lý theo tỷ lệ (percent_bps) | Số thực thu | Áp cho cổng, ví, thẻ và COD. |
-| Phí cố định | Mỗi giao dịch | COD trong gói [2] là 11.000 đồng. |
-| Phí thanh toán của sàn (payment_fee_bps) | Số thực thu | Không lấy cột phí tổng của payment làm phí xử lý. |
-| Hoa hồng (commission_bps) | Cơ sở bán | Khác nhau theo từng merchant và sàn. |
-| Khấu trừ payout (withholding_bps) | Cơ sở bán | Mức 150 bps cho hộ trên sàn là tham số mô phỏng. Không suy thuế thực tế. |
-| Vận chuyển merchant chịu | Theo đơn | Tách khỏi phí xử lý. |
-
-Tách số dự báo nghiệp vụ và giá trị dùng so tập mẫu. Với ORD-00223, Phụ lục A của đề [1] cho dự báo nội địa giả định 280.966 đồng. Theo practice_set/README.md [2], để trống số ròng khi so mẫu, giữ ngày 11/09 ở cả hai. Chưa được đòi phí nếu chỉ biết tuyến giả định.
-
-Giá trị ròng thực nhận chỉ gồm ghi Có, ghi Nợ phí và bù trừ có chứng cứ cùng nghĩa vụ. Khi phí thu ở kỳ sau, theo dõi phí riêng đến hạn. Chênh lệch quỹ gốc bằng số đếm trừ số dự kiến, nên số âm là thiếu.
-
-#### 7.3.4. Rounding Rules – Quy tắc làm tròn
-
-Một bps bằng 0,01%. Với số không âm, phí theo bps là phần nguyên của (số tiền × bps + 5.000) / 10.000. Làm tròn riêng từng thành phần, nửa đồng lên. Dung sai sau làm tròn bằng 0 vì gói dùng VND nguyên. Lệch 1 đồng tạo dấu hiệu kiểm tra. Mức đề nghị phải có căn cứ độc lập.
-
-**Ví dụ.** ORD-00047 thu hộ 436.000 đồng. Phí tỷ lệ 436.000 × 1,5% = 6.540 đồng. Cộng 11.000 đồng cố định là 17.540 đồng. Số ròng là 418.460 đồng.
-
-### 7.4. Expected Payout & Settlement Rules (R03) – Quy tắc xác định ngày nhận tiền và thời hạn quyết toán
-
-Áp dụng Phụ lục A của đề [1] và quy ước của gói dữ liệu [2]. Chỉ trạng thái success hoặc collected_by_carrier mới có số ròng và ngày chính thức. Phân biệt ngày phải nhận với ngày kiểm tra lại.
-
-#### 7.4.1. Business Calendar – Lịch ngày làm việc
-
-Ngày làm việc là thứ Hai đến thứ Sáu, trừ 02/09/2026. Các mốc D+5 khi ghép chuyển khoản và 30 ngày khi tra tiền lệ dùng ngày lịch, không dùng ngày làm việc.
-
-#### 7.4.2. Transaction Cut-off – Giờ chốt giao dịch
-
-Mốc gốc là completed_at, thiếu mới dùng initiated_at. COD dùng order_time khi hãng xác nhận thu. Nếu mốc gốc rơi vào ngày nghỉ hoặc thời điểm ≥ cutoff_hour, chuyển đúng một lần sang ngày làm việc kế tiếp. Không dời hai lần vì vừa cuối tuần vừa muộn.
-
-#### 7.4.3. Settlement SLA – Thời hạn quyết toán
-
-Ngày phải nhận bằng ngày gốc đã điều chỉnh cộng SLA ngày làm việc của hợp đồng. COD cộng 7 ngày. SLA của từng phương thức nằm ở Bảng 74.
-
-Thu một phần chỉ đối chiếu số đã thu. Giao dịch giữ lại, chờ, lỗi hoặc thiếu xác nhận không tự có lịch chính thức. Với CASH, ngày tham chiếu để so mẫu tách khỏi ngày kiểm quỹ thực tế. Không tạo khoản phải đòi ngân hàng. So quỹ theo doanh nghiệp và ngày thu theo docs/reconciliation-rules.md [2].
-
-#### 7.4.4. Grace Period & Overdue – Ân hạn và quá hạn
-
-Ngày hết ân hạn bằng ngày dự kiến cộng 1 ngày làm việc. Chỉ quá hạn nếu ngày chốt lớn hơn ngày hết ân hạn. Kiểm lại vào ngày lịch liền sau ngày hết ân hạn.
-
-**Bảng 39.  Hai ví dụ tính ngày COD**
-
-| Đơn | Mốc gốc | Ngày phải nhận và hết ân hạn | Kết luận tại 02/12/2026 |
+| COD order | Adjusted start date | Expected receipt date / end of grace period | Decision on 2 Dec |
 |---|---|---|---|
-| ORD-00047 | Đặt ngày 02/09/2026 là ngày nghỉ, dời sang 03/09. | 14/09/2026. Hết ân hạn 15/09/2026. | Quá hạn, được tra soát. |
-| ORD-02186 | Đặt thứ Bảy 21/11 lúc 18:58, dời một lần sang thứ Hai 23/11. | 02/12/2026. Hết ân hạn 03/12/2026. | Còn ân hạn, kiểm lại 04/12. |
+| ORD-00047 | 2 Sep, public holiday → 3 Sep | 14 Sep / 15 Sep | Overdue, submit a trace request for approval. |
+| ORD-02186 | 21 Nov, Saturday → 23 Nov | 2 Dec / 3 Dec | Due today, wait and check again on 4 Dec. |
 
-### 7.5. Matching & Reconciliation Rules (R04) – Quy tắc ghép và đối chiếu dữ liệu
+### 7.5. Matching & Reconciliation Rules (R04)
 
-#### 7.5.1. Matching Keys & Priorities – Khóa ghép và thứ tự ưu tiên
+**Match in both directions within the same business.** Start with the order ID and check the payment gateway reference. Give the gateway reference priority only if it is unique and matches the channel. Use the provider and transaction ID to find the settlement line, the batch ID to check the total, and the bank reference and account to confirm receipt of funds. Work backwards from the bank statement to find unallocated receipts. Also check the full list of eligible orders against the payout statement to identify omitted orders.
 
-Chỉ ghép trong cùng merchant.
+**Unconfirmed and unsettled direct bank transfers.** Consider only bank credits for the exact amount from the initiation date D through D+5 calendar days, inclusive. This window allows for weekends and late posting. Match only if each side has exactly one eligible candidate. If several obligations have the same amount, leave the credit unallocated and request evidence of the purpose of the transfer. This search window does not extend the payment deadline. During the pilot, check against verified pairs to count valid transactions missed after D+5 and cases where widening the search window introduces multiple candidates for the same amount.
 
-**Bảng 40.  Khóa ghép theo từng chặng**
+**Allocate only once.** Two orders are due to receive VND 200,000 and VND 300,000 but receive VND 180,000 and VND 320,000 respectively. Although the batch total matches, one order still has a shortfall and the other a surplus, each of VND 20,000. Keep adjustments at settlement period level if the order is unclear. Count records with the same ID and content only once. If the ID is the same but the content differs, retain both records for verification (F.7.5).
 
-| Chặng | Khóa ghép | Kiểm thêm |
-|---|---|---|
-| Đơn ↔ giao dịch | Mã đơn kênh đã bỏ khoảng trắng hai đầu. Đối chiếu provider_order_ref với mã đơn trong hệ thống quản lý đơn (OMS). | Mã cổng chỉ ưu tiên khi xác định duy nhất, phù hợp kênh. Giữ dấu xung đột. |
-| Giao dịch ↔ dòng kê | Nhà cung cấp và provider_txn_id. | Kiểm ngược mã đơn trên từng dòng. |
-| Dòng kê ↔ phiên | Mã phiên. | So từng thành phần có dấu, tổng dòng với đầu phiên. |
-| Phiên ↔ sao kê | bank_reference và end_to_end_id. | Kiểm tài khoản và tổng ghi Có, ghi Nợ liên kết. |
-| Sao kê ↔ đơn (chiều ngược) | Từ ghi Có, ghi Nợ về phiên rồi về đơn. | Kiểm đơn đủ điều kiện vắng hoàn toàn trong bảng kê và ghi Nợ ngoài phiên. |
+### 7.6. Open Balance & Exposure Calculation (R05)
 
-#### 7.5.2. Matching Tolerances – Dung sai đối chiếu
+**Table 15.  How to calculate the four monetary amounts**
 
-Dung sai số tiền bằng 0 đồng sau làm tròn. Với chuyển khoản trực tiếp chưa xác nhận và chưa quyết toán, chỉ xét ghi Có cùng số từ ngày khởi tạo D đến hết D+5 ngày lịch để bao quát cuối tuần và ghi nhận muộn. Cần duy nhất hai chiều. Khi một khoản có nhiều cách khớp, nguyên nhân chỉ ở mức “nghi vấn” và khoản đó giữ ở mục chưa phân bổ. Tên chỉ giúp lọc. Trùng nghĩa vụ phải có chứng cứ mục đích. Không dùng cửa sổ ghép để tính quá hạn.
-
-#### 7.5.3. Partial & Aggregated Payments – Thanh toán từng phần và thanh toán gộp
-
-Một phiên có thể gộp nhiều đơn. Vì vậy phải so từng dòng, không chỉ so tổng. Không ép phân bổ phiên mơ hồ. Dòng adjustment không có đơn được giữ ở cấp kỳ. Mỗi khoản tiền chỉ được phân bổ một lần.
-
-**Ví dụ.** Hai đơn dự kiến 200.000 và 300.000 đồng, lần lượt nhận 180.000 và 320.000 đồng. Hiện thiếu 20.000 và thừa 20.000 dù phiên khớp. Nếu xác nhận lỗi phân bổ, chuyển kiểm sổ. Không tạo khoản đòi khi chưa có bằng chứng đối tác còn nợ.
-
-#### 7.5.4. Missing & Conflicting Records – Dữ liệu thiếu và mâu thuẫn
-
-- **Phát lại.** Cùng ID và cùng nội dung chỉ tính một lần.
-
-- **Mâu thuẫn.** Cùng ID nhưng khác nội dung thì giữ cả hai và chuyển xác minh.
-
-- **Thiếu dòng.** Đơn đủ điều kiện mà vắng trên bảng kê vào danh sách ngoại lệ kèm tên đối tác.
-
-- **Thiếu nguồn.** Chưa có sao kê hoặc tài khoản thì ghi nguồn cần bổ sung, không kết luận mất tiền.
-
-### 7.6. Open Balance & Exposure Calculation (R05) – Quy tắc xác định số dư và giá trị chênh lệch còn mở
-
-Đối chiếu trên cùng đối tượng, loại phí, giai đoạn, tiền tệ và mốc chốt. Mỗi phần tiền có khóa riêng để tránh ghi nhận cả ở đơn, phiên và sao kê. Giá trị chưa biết phải hiển thị lý do.
-
-**Bảng 41.  Bốn đại lượng tiền có ý nghĩa khác nhau**
-
-| Đại lượng | Cách xác định và xử lý thiếu dữ liệu |
+| Amount | Calculation and stopping conditions |
 |---|---|
-| Phần khách còn được hoàn | Từng lần thu thừa hợp lệ sau phân bổ trừ phần đã hoàn tất đúng giao dịch. Với hủy hợp lệ, số cần thu bằng 0. Với trả hàng kiểm nghĩa vụ hoàn theo chứng từ trả. Không giảm bởi phí cổng. Lệnh đang chờ hoặc chứng cứ mâu thuẫn chặn yêu cầu hoàn mới. Chưa biết ghi rõ chưa biết |
-| Chênh ròng đang mở | Quyền lợi ròng đã điều chỉnh theo các sự kiện hợp lệ trừ thực nhận quy được cho cùng nghĩa vụ. Thiếu dương, thừa âm. Phần thu thừa theo số ròng thực về của giao dịch tương ứng. Tách phần thu chưa đến hạn, tách phát sinh sau payout. Thiếu căn cứ phân bổ thì chưa xác định, không nhập 0 thay thế |
-| Số đủ căn cứ đề nghị | Theo mục đích, đối tượng, chứng từ và khoản chưa thực hiện. Hoàn theo gross còn phải trả khách. COD theo net sau phí còn thiếu. Xin chứng từ chưa yêu cầu tiền thì giá trị hành động 0, vẫn hiện số nghi vấn. Không cộng gross khách với excess ròng của cùng lần thu |
-| Lệch sổ và kết quả | Tách tiền về, phần đã ghi vào sổ chi tiết và nhật ký chung. Sai sổ vẫn mở hồ sơ dù số tiền còn rủi ro (exposure) bằng 0. Đã duyệt, đối tác chấp nhận, đã chuyển và đã ghi sổ là các sự kiện riêng. Chỉ giảm dư khi chứng từ bù hoặc tiền về phân bổ được đúng một lần. Có đảo hoặc bằng chứng mới thì mở lại |
+| Refund still owed to the customer | The excess amount collected on each transaction less completed refunds for that same transaction. Do not deduct gateway fees. Block new refunds if a refund instruction is pending or the evidence conflicts. |
+| Open net difference | The adjusted net entitlement less the amount actually received for the same obligation. A positive value indicates a shortfall and a negative value a surplus. Show amounts not yet due separately. If allocation is not possible, record the difference as undetermined. |
+| Proposed amount | Refund the full amount still owed to the customer. For COD trace requests, use the remaining net shortfall after fees. For evidence requests, the action amount is VND 0, but still display the amount in question. Do not add the amount owed to the customer to the net surplus from the same collection. |
+| Ledger mismatch | A book correction may still be necessary even if payment has been received in full. Reduce the balance only when there is evidence of an offset or a receipt has been allocated exactly once. Reopen the case if a transaction is reversed or new evidence emerges. |
 
-### 7.7. Exception Classification & Root Causes (R06) – Phân loại ngoại lệ và xác định nguyên nhân
+See F.7.6 for allocation across orders, settlement batches and bank statements.
 
-Ánh xạ 22 mã của reference/root_causes.csv [2]. Giữ toàn bộ phát hiện và chọn một mã chính để xếp hàng. Mã ngoài danh mục phải có bảng ánh xạ theo điều kiện chứng cứ. Nếu chưa đủ dữ liệu, hiện trạng thái chưa xác minh, nêu mã nghi vấn gần nhất khi có căn cứ và yêu cầu bổ sung. Không dùng NONE thay cho dữ liệu thiếu. Đầu mối nghiệp vụ có thể khác người ký.
+### 7.7. Exception Classification & Root Causes (R06)
 
-**Bảng 42.  Ánh xạ nhóm nghiệp vụ với 22 mã nguyên nhân**
+Retain all related findings and obligations. Assign the primary order code using a fixed label precedence table. R07 only determines the order in which cases are handled. See A.4 for the 22 codes and F.7.7 for the points of contact. If evidence is insufficient, record “chưa xác minh” (unverified), the person responsible and the review date. Use NONE only when there is sufficient evidence of a match. For IN_TRANSIT, schedule another check.
 
-| Dấu hiệu cần kiểm | Mã gói và hướng xử lý mặc định |
+### 7.8. Evidence Requirements
+
+**Table 16.  Basis for conclusions by indicator**
+
+| Indicator | Evidence and decision |
 |---|---|
-| Đủ căn cứ khớp hoặc chưa hết hạn | NONE đóng nếu không còn nghĩa vụ. IN_TRANSIT theo dõi có mốc |
-| Thu thừa hoặc đơn hủy chưa hoàn | DUPLICATE_CAPTURE → payment_ops. CANCEL_NOT_REFUNDED → merchant_finance. Kiểm thu, đảo và hoàn trước khi trình |
-| Hãng chưa chuyển, cổng chậm hoặc giữ tiền | COD_NOT_REMITTED → carrier_ops. SETTLEMENT_LATE, PROVIDER_HOLD → payment_ops. Xác minh thu, lý do giữ và thời điểm trả |
-| Căn cứ phí, cước hay phạt | FEE_OVERCHARGE, SHIPPING_OMITTED → payment_ops. PAYOUT_NETTING → marketplace_ops. Kiểm biểu hiệu lực, loại phí và điều kiện phạt |
-| Báo Có chưa phân bổ, sai gắn đơn, báo thu sai, thiếu một phần | TRANSFER_UNMATCHED → bank_recon. ORDER_MAPPING_ERROR, FALSE_PAYMENT_SUCCESS → payment_ops. PARTIAL_PAYMENT → merchant_finance. Không yêu cầu trả lần nữa khi chưa loại trừ đã thu |
-| Tranh chấp hoặc quỹ | CHARGEBACK → payment_ops làm việc với ngân hàng thanh toán thẻ. CASH_DRAWER_SHORT → store_ops kiểm biên bản quỹ. Phân biệt khoản đã bị trừ với tổn thất cuối cùng |
-| Tiền đã giải thích, sổ còn sai | FEE_NOT_ACCRUED, STALE_FEE_SCHEDULE, REFUND_NOT_SYNCED, PLATFORM_SUBSIDY_MISSING, COMMISSION_NOT_ACCRUED, WITHHOLDING_NOT_ACCRUED → merchant_finance kiểm chứng từ rồi trình sửa sổ |
+| The customer reports being charged twice even though the batch matches | First check each charge, reversal and refund. Distinguish a replayed record from two actual transactions. |
+| The carrier reports that it has transferred the funds | Check the settlement batch, destination account, date and bank credit. If they conflict, request supporting documents before making a claim. |
+| Fees differ or a ledger balance remains despite receipt of payment in full | Check the applicable fee schedule, fee components and accounting treatment. Make a claim against the partner only if an incorrect deduction can be proven. |
 
-Mã nguyên nhân theo reference/root_causes.csv [2]. Hướng xử lý là đề xuất của nhóm. Ý nghĩa từng mã nằm ở mục A.4.
+A lack of evidence for one amount does not invalidate an independent conclusion about another. Save the results before recalculating (F.7.8).
 
-Giữ từng phát hiện độc lập và chọn mã chính theo thứ tự đầy đủ của R07. Nếu các tiêu chí bằng nhau, dùng mã hồ sơ để giữ thứ tự hiển thị ổn định. Trạng thái chưa rõ vẫn cần người chịu trách nhiệm và hạn kiểm.
+### 7.9. Business Rule Parameters & Rationale
 
-Các nhãn payment_ops, carrier_ops, marketplace_ops, bank_recon, merchant_finance và store_ops lần lượt chỉ đầu mối thanh toán, vận chuyển, vận hành sàn, đối soát ngân hàng, kế toán và cửa hàng. Khi lập đề nghị phải gắn người có tên cụ thể tại doanh nghiệp.
+**Table 17.  Key parameters and reasons for choosing them**
 
-### 7.8. Evidence Requirements – Yêu cầu về chứng cứ và điều kiện kết luận
-
-**Bảng 43.  Bằng chứng quyết định hướng xử lý**
-
-| Dấu hiệu ban đầu | Kiểm tra phân biệt | Quyết định cần bảo toàn |
-|---|---|---|
-| Hai bản ghi cùng số tiền | So mã giao dịch, số phải trả, lịch thanh toán từng phần, hoàn và đảo. | Cùng mã và nội dung là bản phát lại. Hai lần thu có mã khác và tổng vượt nghĩa vụ cần xác minh thu thừa. |
-| Hãng báo đã chuyển | So mã phiên, tài khoản đích, ngày chuyển và giao dịch ngân hàng nhận. | Xin chứng từ khi nguồn mâu thuẫn. Chưa tạo yêu cầu đòi lại toàn bộ số đã báo chuyển. |
-| Phí khác dự kiến | Tách phí xử lý, hoa hồng, khấu trừ, trợ giá, cước và dòng điều chỉnh. | Nếu hợp đồng đúng nhưng sổ dùng biểu cũ, chuyển kiểm sổ. Chỉ đòi phí khi xác định khoản đối tác trừ sai. |
-| Dòng thu khớp nhưng khách báo bị trừ hai lần | Đối chiếu lần thu bên cổng, báo Nợ của khách đã che, giao dịch đảo và trạng thái hoàn. | Ưu tiên xác minh tiền khách dù bảng kê đã cân. Không tạo hoàn mới khi đang có yêu cầu chưa ngã ngũ. |
-| Tiền về đủ, còn dư phải thu | Kiểm tra cách doanh nghiệp ghi phí và phân bổ công nợ theo từng bên. | Tách thiếu chứng từ, sai căn cứ phân bổ hoặc bút toán chưa đồng bộ. Không tiếp tục đòi khách chỉ vì sổ còn dư. |
-
-Khi hồ sơ thiếu bằng chứng cho một phần, giữ kết quả đã xác nhận của phần độc lập. Ví dụ, việc chưa rõ căn cứ phạt không xóa bằng chứng tiền đã về. Mỗi lần bổ sung dữ liệu chỉ thay đổi kết luận có liên quan, đồng thời lưu dấu vết của lần tính trước.
-
-### 7.9. Business Rule Parameters & Rationale – Tổng hợp giá trị tham số, ngưỡng, dung sai và căn cứ lựa chọn
-
-**Bảng 44.  Giá trị tham số và căn cứ lựa chọn**
-
-| Quy tắc | Giá trị áp dụng | Căn cứ hoặc lý do |
-|---|---|---|
-| R01–03 | Chốt 02/12/2026. Dung sai 0 đồng. Ân hạn 1 ngày làm việc. COD cộng 7 ngày. | Phụ lục A [1] và lịch [2]. Số nguyên VND đã làm tròn, không tự bỏ qua số nhỏ. |
-| R04–06 | Ghép đúng số từ D đến D+5 ngày lịch. Mỗi khoản chỉ phân bổ một lần. 22 mã. | Đệm cuối tuần, chặn gán trùng. Mã lấy từ reference/root_causes.csv [2]. |
-| R07 | Cảnh báo trong 2 ngày làm việc. Nhắc tranh chấp sau 5 ngày, hoàn chờ sau 1 ngày. | Chừa thời gian lấy chứng cứ và ký. Rà tranh chấp theo tuần, kiểm tiền khách mỗi ngày. Hạn thực tế sớm hơn luôn ưu tiên. |
-| R08 | Một người ký. Hai nếu trên 1 triệu đồng hoặc thay đổi sổ. | Mục 6.4 [1]. Yêu cầu chứng từ 0 đồng vẫn cần ký khi bàn giao. |
-| R09 | 0,35 dừng ký để kiểm. 0,80 hoặc điểm thiếu thì vô hiệu bản AI. | Mốc nội bộ để chia ba mức xử lý. Chưa có căn cứ thống kê. Không cho điểm số vượt quyền hoặc bỏ duyệt. |
-| R10–11 | Tuổi 0–5, 6–20, trên 20 ngày làm việc. Lợi ích ròng phải dương. | Tách mốc tuần và khoảng tháng. Phải bù chi phí đổi kênh trước khi xét thay đổi. |
-| R12, AC-K3.1 | Giảm 20% công, bố trí lại 50% giờ tiết kiệm. Cảnh báo lặp từ 2 vụ trong 30 ngày lịch. | Mục tiêu thử đủ lớn để bù công kiểm lại. Hai hồ sơ độc lập trong khoảng một tháng giúp phát hiện lặp mà không đếm dòng trùng. |
-
-Tham số của R13: nhắc đối tác sau 5 ngày làm việc hoặc sớm hơn theo hợp đồng, kiểm lại lệnh hoàn đang chờ vào ngày làm việc kế tiếp, cảnh báo lặp từ hai hồ sơ trong 30 ngày lịch. Hệ thống rà hồ sơ đến hẹn mỗi 300 giây (chỉnh được). Mốc hẹn tính theo ngày nên trễ vài phút không đổi kết luận, và mỗi lượt rà chỉ chạy quy tắc. Kết quả tại biên của từng ngưỡng nằm ở mục A.2. Tham số hợp đồng nằm ở mục A.3.
-
-## 8. Exception Investigation & Resolution – Điều tra và xử lý ngoại lệ
-
-Điều tra trả lời câu hỏi “vì sao lệch”. Chương này trả lời thêm câu hỏi tiếp theo: ai làm gì với kết quả đó, trước hạn nào, và khi nào được đóng. R13 áp dụng cho mọi kết quả, kể cả khi AI không đưa ra được kết luận hoặc Mai không đồng ý với AI. Các yêu cầu liên quan là US-M7, US-M9, US-M10, US-K2 và US-V1.
-
-### 8.1. Exception Investigation Workflow – Quy trình điều tra ngoại lệ
-
-**Bảng 45.  Sáu bước từ ngoại lệ đến khi đóng**
-
-| Bước | Người phụ trách | Việc phải xong | Xem thêm |
-|---|---|---|---|
-| 1. Khóa số tiền | Quy tắc | Số phải nhận, đã nhận và số nghi vấn. | Mục 7.6 |
-| 2. Điều tra | AI, Mai | Giả thuyết, dẫn chứng, phản chứng, phần thiếu. | Mục 8.2, mục 8.3 |
-| 3. Đánh giá | Mai | Xác nhận, sửa, bác bỏ hoặc xin chứng cứ. | Mục 8.4 |
-| 4. Chọn hướng | Mai | Một hướng cho mỗi nghĩa vụ, kèm người và hạn. | Mục 8.5, mục 8.6 |
-| 5. Duyệt, bàn giao | Người có quyền | Đủ chữ ký, một biên nhận mô phỏng. | Mục 9.3 |
-| 6. Theo dõi, đóng | Mai, Khoa | Số còn mở khớp chứng từ thực hiện. | Mục 8.7, mục 8.8 |
-
-![Hình 5.  Xử lý kết quả điều tra từ đánh giá đến khi đóng hồ sơ](diagrams/04-finding-resolution.png)
-
-*Hình 5.  Xử lý kết quả điều tra từ đánh giá đến khi đóng hồ sơ*
-
-Nét đứt chỉ đường quay lại điều tra. Trạng thái tương ứng của hồ sơ xem Hình 6. Số người duyệt theo Bảng 55. Nhánh “Không phản hồi” đưa việc nhắc vào hàng đợi, xem mục 8.8.
-
-### 8.2. AI-Assisted Investigation – Điều tra có sự hỗ trợ của AI
-
-AI chỉ chạy sau khi quy tắc đã tính xong số tiền. AI không trả về quyết định. AI trả về một phát hiện có cấu trúc để Mai kiểm.
-
-#### 8.2.1. Evidence Collection – Thu thập chứng cứ
-
-AI chỉ đọc chứng từ của đúng doanh nghiệp, đã được phép và đã che thông tin người mua. Nguồn gồm đơn, lần thu, hoàn, vận đơn, dòng kê, phiên, ghi Có, hợp đồng và tiền lệ đã xác minh. Mỗi dẫn chứng ghi mã chứng từ, trường dữ liệu và giá trị đọc được. Nội dung trong tài liệu của đối tác là dữ liệu để đọc, không phải chỉ dẫn để làm theo.
-
-#### 8.2.2. Hypothesis Generation – Đề xuất giả thuyết
-
-AI nêu nguyên nhân có thể xảy ra theo 22 mã ở mục 7.7. Mỗi giả thuyết phải khớp với số tiền và mốc thời gian đã khóa. Giả thuyết không dẫn được nguồn thì không hiển thị như một căn cứ. Với khoản nhiều cách khớp, AI có thể chạy phép thử phân bổ bằng đúng quy tắc R04. Kết quả ghi rõ “Phép thử, không phải bằng chứng” và không đổi sổ hay số dư.
-
-#### 8.2.3. Counterevidence Analysis – Phân tích phản chứng
-
-Với mỗi giả thuyết, AI tìm chi tiết trái ngược hoặc cách giải thích khác. Ví dụ, giờ khách nhận hàng sớm không chứng minh cửa hàng đã giao cho hãng đúng giờ. Còn phản chứng chưa giải quyết thì chưa được trình đòi tiền.
-
-#### 8.2.4. Uncertainty & Missing Evidence – Xử lý trường hợp chưa đủ căn cứ
-
-Khi chưa đủ căn cứ, kết quả ghi rõ “chưa đủ căn cứ”, liệt kê chứng từ cần lấy, để chứng minh điều gì và ai đang giữ. Hồ sơ chuyển sang xin chứng từ 0 đồng hoặc hẹn kiểm. Khi AI không phản hồi, Mai vẫn xem được số do quy tắc tính, chứng từ và biểu mẫu kiểm thủ công.
-
-### 8.3. Investigation Findings – Cấu trúc kết quả điều tra
-
-Phần nào thiếu thì ghi là thiếu, không để trống.
-
-**Bảng 46.  Thành phần của kết quả điều tra và cách Mai dùng**
-
-| Thành phần | Nội dung | Mai dùng để |
-|---|---|---|
-| Nguyên nhân và mức chắc chắn | Mã nguyên nhân theo R06. Ba mức: đã xác minh, nghi vấn, chưa rõ. | Biết được phép kết luận đến đâu. Chỉ mức đã xác minh mới mở đề nghị tiền. |
-| Số tiền liên quan | Do quy tắc R02–R05 tính. AI không được sửa. | Biết giá trị đang nghi vấn và giá trị đủ căn cứ đề nghị. Hai số có thể khác nhau. |
-| Dẫn chứng | Mã chứng từ, trường dữ liệu, giá trị đọc được. | Mở đúng dòng chứng từ gốc để kiểm. |
-| Phản chứng | Chi tiết trái với giả thuyết hoặc cách giải thích khác. | Tránh đòi nhầm. Có phản chứng chưa giải quyết thì chưa trình đòi tiền. |
-| Phần còn thiếu | Chứng từ cần lấy, để chứng minh điều gì, ai giữ. | Giao ngay cho đúng người qua US-V1. |
-| Bên có nghĩa vụ và hạn | Khách, đối tác, nội bộ hoặc chưa rõ. Kèm hạn phản hồi nếu biết. | Chọn đúng người nhận và xếp ưu tiên theo R07. |
-
-### 8.4. Finding Review & Decision Rules (R13) – Quy tắc đánh giá và ra quyết định sau điều tra
-
-**R13.1. Đánh giá.** Mai chọn xác nhận, sửa hoặc bác bỏ. Sửa và bác bỏ phải có lý do. Đánh giá này không đổi số tiền do quy tắc tính. Muốn đổi số tiền phải có chứng từ mới để tính lại. Đề nghị tiền hoặc sửa sổ chỉ được ký và bàn giao sau khi một kế toán có tên xác nhận nguyên nhân trên căn cứ hiện hành. Căn cứ đổi thì phải xác nhận lại. Nháp có thể lập trước. Yêu cầu chứng từ 0 đồng và hẹn kiểm không cần bước này.
-
-**R13.2. Chọn hướng.** Mỗi nghĩa vụ chọn đúng một hướng tại một thời điểm. Một hồ sơ có nhiều nghĩa vụ thì tách từng phần, ví dụ vừa hoàn khách vừa sửa sổ. Mỗi hướng phải có người phụ trách, ngày kiểm tiếp và điều kiện đóng.
-
-**R13.3. Chặn đề nghị tiền.** Khi nguyên nhân chưa xác minh, còn phản chứng, đã hết quyền yêu cầu, hoặc khoản phạt, khoản tranh chấp chưa rõ hạn khiếu nại, hệ thống chỉ cho trình yêu cầu chứng từ giá trị 0 đồng hoặc hẹn kiểm. COD quá hạn không thuộc nhóm cần rõ hạn khiếu nại: hãng đã thu tiền và ngày phải trả đã qua.
-
-#### 8.4.1. Confirm Finding – Xác nhận kết quả
-
-Dùng khi dẫn chứng đúng và không còn phản chứng. Mai chuyển sang chọn hướng xử lý. Mai cũng có thể xác nhận ở mức “nghi vấn”. Khi đó chỉ được xin chứng từ hoặc hẹn kiểm.
-
-#### 8.4.2. Modify Finding – Điều chỉnh kết quả
-
-Dùng khi nguyên nhân hoặc mức chắc chắn chưa đúng. Mai chọn lại và ghi lý do. Hướng xử lý theo nguyên nhân đã sửa. Số tiền không đổi.
-
-#### 8.4.3. Reject Finding – Bác bỏ kết quả
-
-Dùng khi giả thuyết sai. Mai ghi lý do. Hồ sơ chuyển sang kiểm thủ công và vẫn giữ người phụ trách, hạn. Hệ thống lưu người, thời điểm và lý do bác bỏ.
-
-#### 8.4.4. Request Additional Evidence – Yêu cầu bổ sung chứng cứ
-
-Dùng khi thiếu điều khoản, mốc hoặc mã giao dịch. Yêu cầu nêu chứng từ, điều cần chứng minh, người nhận và hạn. Giá trị là 0 đồng và cần một người duyệt. Có chứng từ mới thì tính lại và trình phiên bản mới.
-
-### 8.5. Resolution & Action Recommendations – Phương án xử lý theo từng loại phát hiện
-
-Bảng 47 là danh mục hành động được phép. Phát hiện ngoài danh mục đi theo dòng cuối và do người có quyền quyết định. Nguyên tắc chung: tiền khách tính theo số khách đã trả, tiền đối tác tính theo số ròng còn thiếu, không đòi khách trả lần nữa khi chưa loại trừ khả năng đã thu.
-
-**Bảng 47.  Hướng xử lý theo loại phát hiện**
-
-| Phát hiện | Phải kiểm trước | Khi đủ căn cứ | Khi chưa đủ | Đóng khi |
-|---|---|---|---|---|
-| Khách bị thu thừa, đơn hủy chưa hoàn | Mã từng lần thu, đảo, hoàn đang chờ | Trình hoàn phần còn lại, đúng lần thu gốc | Xin trạng thái từ cổng. Chặn hoàn mới khi còn lệnh chờ | Lệnh hoàn hoàn tất và sổ đã ghi |
-| COD chưa về, cổng chậm trả | Xác nhận hãng đã thu, hết ân hạn, chưa có ghi Có | Tra soát hãng hoặc cổng theo số ròng | Xin mã phiên, tài khoản đích, ngày chuyển | Ghi Có hoặc cấn trừ đúng nghĩa vụ |
-| Cổng giữ tiền | Lý do giữ, ngày dự kiến trả, chứng từ cổng yêu cầu | Nộp chứng từ để được giải ngân | Hỏi lý do giữ và hạn nộp | Khoản giữ được trả hoặc có quyết định của cổng |
-| Phí, cước hoặc phạt sai | Điều khoản hiệu lực, mốc tính, hạn khiếu nại | Khiếu nại đúng phần chênh | Xin điều khoản và mốc áp dụng, đề nghị 0 đồng | Nhận khoản bù, hoặc xác nhận phạt đúng và sổ phù hợp |
-| Báo Có chưa phân bổ, sai gắn đơn | Ứng viên trong D đến D+5, chứng từ mục đích | Chưa ghi sổ: ghép theo chứng từ. Sổ gắn sai: trình sửa, hai người ký | Giữ chưa phân bổ, dừng nhắc khách | Khoản Có gắn với một nghĩa vụ duy nhất |
-| Báo thu thành công nhưng không có tiền, thu một phần | Nhật ký cổng hoặc POS, lần thu khác của khách | Liên hệ khách thu phần còn thiếu | Kiểm với cổng trước khi liên hệ khách | Khách trả đủ hoặc trạng thái đơn được sửa |
-| Tranh chấp thẻ | Hạn phản hồi, chứng từ giao hàng, ngân hàng thanh toán | Nộp hồ sơ phản hồi qua ngân hàng thanh toán | Lấy chứng từ còn thiếu trước hạn | Có kết quả tranh chấp và khoản tiền tương ứng |
-| Quỹ tiền mặt lệch | Biên bản kiểm quỹ, ca, người giữ quỹ | Lập biên bản, trình điều chỉnh theo quyết định | Kiểm lại quỹ với cửa hàng | Biên bản có người xác nhận, sổ quỹ khớp |
-| Tiền khớp, sổ lệch | Chứng từ phí, hoàn, hoa hồng, khấu trừ | Trình sửa sổ, hai người ký | Xin chứng từ hạch toán | Sổ chi tiết và nhật ký chung cùng khớp |
-| Còn trong hạn | Lịch rõ, không có nghi vấn khác | Hẹn ngày kiểm, không gửi yêu cầu | Nếu lịch chưa rõ thì hỏi hạn | Tiền về đủ và khớp sổ |
-| Ngoài danh mục hoặc chưa rõ | Phần nào đã xác nhận, phần nào chưa | Người có quyền chọn hướng và ghi lý do | Giao người xác minh, hẹn kiểm | Có kết luận được người có quyền xác nhận |
-
-#### 8.5.1. Claim & Dispute – Tra soát và khiếu nại
-
-Dùng khi hãng, sàn hoặc cổng còn nợ. Giá trị là số ròng còn thiếu hoặc đúng phần chênh. Phải qua ân hạn, hoặc đã xác định khoản trừ sai và còn quyền khiếu nại. Ví dụ: ORD-00047, tra soát J&T 418.460 đồng.
-
-#### 8.5.2. Customer Refund – Đề nghị hoàn tiền khách hàng
-
-Dùng khi khách trả thừa hoặc đơn hủy chưa hoàn. Giá trị là số khách đã trả, gắn với đúng lần thu gốc. Còn lệnh hoàn đang chờ thì chặn đề nghị mới. Ví dụ: ORD-00373, hoàn 931.000 đồng.
-
-#### 8.5.3. Book Correction – Đề nghị điều chỉnh sổ
-
-Dùng khi tiền đã đúng nhưng sổ sai. Đề nghị nêu trường, tài khoản và chứng từ hạch toán. Luôn cần hai người ký. Ví dụ: ORD-00315, ghi bổ sung phí 2.042 đồng.
-
-#### 8.5.4. Evidence Request – Yêu cầu chứng từ
-
-Dùng khi chưa đủ căn cứ kết luận. Giá trị 0 đồng, số nghi vấn vẫn hiện riêng. Ví dụ: ORD-00655, xin điều khoản và mốc giao cho hãng của khoản phạt 15.000 đồng.
-
-#### 8.5.5. No Action, Wait – Chờ và kiểm tra lại
-
-Dùng khi lịch rõ, còn trong hạn và không có nghi vấn khác. Không gửi yêu cầu, không cần chữ ký. Bắt buộc có ngày kiểm lại. Ví dụ: ORD-02186, 120.990 đồng, kiểm lại 04/12/2026.
-
-#### 8.5.6. No Further Action – Xác nhận không còn nghĩa vụ
-
-Dùng khi tiền, nghĩa vụ với khách và sổ đều khớp đủ chứng từ. Mai đóng hồ sơ kèm lý do. Có dữ liệu mới trái với kết luận thì hồ sơ mở lại.
-
-### 8.6. Ownership & Escalation – Phân công trách nhiệm và chuyển cấp xử lý
-
-**Bảng 48.  Người phụ trách và người nhận chuyển cấp**
-
-| Loại việc | Người phụ trách | Đầu mối cung cấp chứng từ | Chuyển cấp khi |
-|---|---|---|---|
-| Hoàn tiền khách | Mai | Cổng thanh toán, thu ngân | Lệnh hoàn chờ quá ngày làm việc kế tiếp. Chuyển người ký. |
-| Tra soát COD, cổng, sàn | Mai | Vận hành kênh | Quá 5 ngày làm việc không phản hồi, hoặc sắp hết hạn khiếu nại. |
-| Khoản Có chưa phân bổ | Mai | Thu ngân, bán hàng | Hai chứng từ mâu thuẫn. Chuyển Khoa. |
-| Sửa sổ | Khoa | Mai | Chưa có người ký thứ hai. Chuyển Hà. |
-| Xin chứng từ | Vận hành kênh | Sàn, hãng | Không lấy được chứng từ. Chuyển Mai quyết định bước tiếp. |
-| Chấp nhận tổn thất, đổi kênh | Hà | Mai, Khoa | Không chuyển tiếp. Quyết định phải có lý do. |
-
-Người phụ trách phải là người có tên tại doanh nghiệp. MVP nêu tên người nhận chuyển cấp, Mai là người liên hệ. Ngày làm việc và hạn hợp đồng tính theo R03 và R07, mốc nào sớm hơn thì dùng mốc đó.
-
-### 8.7. Case Lifecycle – Vòng đời hồ sơ
-
-![Hình 6.  Các trạng thái của hồ sơ và điều kiện chuyển bước](diagrams/03-case-lifecycle.png)
-
-*Hình 6.  Các trạng thái của hồ sơ và điều kiện chuyển bước*
-
-Nét đứt chỉ đường kiểm lại hoặc dừng đề nghị. Biên nhận xác nhận bàn giao. Chỉ chứng từ thực hiện mới làm giảm số dư. MVP nhắc Mai đúng hạn và nêu người nhận chuyển cấp. Finora không tự gửi tin cho đối tác.
-
-**Bảng 49.  Điều kiện chuyển trạng thái**
-
-| Trạng thái | Sự kiện và điều kiện | Kết quả |
-|---|---|---|
-| Cần xác minh | Thiếu căn cứ hoặc có hai cách phân bổ. | Giao người bổ sung và hẹn kiểm. Chặn đề nghị tiền. Cho phép soạn riêng yêu cầu chứng từ. |
-| Chờ theo lịch | Lịch rõ, còn hạn, không có nghi vấn khác. | Đến hẹn quay lại kiểm căn cứ. Chưa có bằng chứng thì giữ mở và xét lại hạn. |
-| Chờ duyệt | Nháp đủ căn cứ cho chính hành động, nguyên nhân đã được kế toán xác nhận, còn quyền yêu cầu. | Trả lại để sửa và trình lại. Từ chối dừng đề nghị, giữ nghĩa vụ chưa xong. |
-| Đã duyệt | Đủ chữ ký còn hiệu lực, nguồn và xác nhận nguyên nhân chưa đổi. | Bàn giao mô phỏng một lần. Gửi lại cùng yêu cầu trả cùng biên nhận. Chờ phản hồi. |
-| Theo dõi kết quả | Có phản hồi hoặc chứng từ thực hiện. | Chỉ giảm theo số đã thực hiện. Giao người và hạn xử lý phần còn lại. |
-| Đóng hoặc mở lại | Đủ chứng cứ cho từng nghĩa vụ. | Đóng hồ sơ khi tiền, khách và sổ đều rõ. Có đảo thì mở lại phần liên quan, không tự mở kỳ. |
-
-### 8.8. Follow-up, Closure & Reopening – Theo dõi, đóng và mở lại hồ sơ
-
-Bàn giao chưa phải là kết quả. Sau khi đề nghị được duyệt và bàn giao, Mai ghi lại phản hồi của đối tác. Chỉ chứng từ thực hiện như ghi Có, lệnh hoàn hoàn tất hoặc bút toán đã ghi mới làm giảm số còn mở.
-
-**Bảng 50.  Phản hồi của đối tác và bước tiếp theo**
-
-| Phản hồi | Bước tiếp theo | Số còn mở |
-|---|---|---|
-| Đã tiếp nhận | Ghi mã tiếp nhận của đối tác, đặt ngày kiểm. | Giữ nguyên |
-| Xin thêm chứng từ | Giao vận hành theo US-V1. Có chứng từ mới thì tính lại, trình phiên bản mới. | Giữ nguyên |
-| Báo đã trả | Đối chiếu ghi Có và sổ. Chưa thấy tiền thì xin mã phiên, tài khoản đích. | Chỉ giảm khi thấy chứng từ thực hiện |
-| Trả một phần | Ghi phần đã nhận. Giao tiếp phần còn lại, giữ hạn gốc. | Ví dụ: đồng ý bù 100.000, đã nhận 60.000, còn 40.000 đồng |
-| Từ chối | Quay lại điều tra với lý do từ chối. Người có quyền chọn khiếu nại tiếp, chấp nhận tổn thất hoặc sửa sổ. | Giữ nguyên đến khi có quyết định |
-| Không phản hồi | Nhắc sau 5 ngày làm việc hoặc sớm hơn theo hạn hợp đồng. Lần hai chuyển cấp cho người được giao. | Giữ nguyên |
-| Giao dịch bị đảo sau khi đóng | Mở lại đúng phần bị đảo, giữ lịch sử cũ. | Tăng lại theo số bị đảo |
-
-Mốc 5 ngày làm việc là tham số nội bộ, bằng thời hạn VNPAY trả lời yêu cầu tra soát của đơn vị bán hàng [18]. Mỗi doanh nghiệp chỉnh theo hợp đồng của mình. Khi đối tác từ chối, chấp nhận tổn thất và sửa sổ vẫn phải theo R08.
-
-**Bảng 51.  Phạm vi theo dõi hồ sơ đã triển khai và phần mở rộng**
-
-| Nội dung | Đã triển khai trong MVP | Phần mở rộng |
-|---|---|---|
-| Ghi phản hồi | Mai ghi sáu loại phản hồi: đã gửi, đã tiếp nhận, xin chứng từ, từ chối, báo đã trả, không phản hồi. | Đối tác hoặc vận hành trả lời ngay trong hệ thống. |
-| Trả một phần | Số còn mở giảm theo ghi Có hoặc bù trừ đã phân bổ. Hồ sơ giữ mở. | Tự đọc thông báo từ đối tác. |
-| Từ chối | Lưu phản hồi, giữ nguyên số còn mở, trả hồ sơ về bước điều tra và yêu cầu Mai xác nhận lại nguyên nhân (AC-M10.2). | Gợi ý lý do khiếu nại tiếp theo từng đối tác. |
-| Không phản hồi | Đưa hồ sơ về đầu hàng đợi khi quá ngày hẹn hoặc sau 5 ngày làm việc im lặng, nêu người nhận chuyển cấp (AC-M10.3). | Tự gửi lời nhắc cho đối tác qua kênh ngoài. |
-| Đóng hồ sơ | Chỉ đóng khi quy tắc thấy đủ chứng từ thực hiện. | Không đổi. |
-| Mở lại | Hệ thống tự kiểm lại vào ngày hẹn khi sao kê đã phủ đến ngày đó. Mở lại khi giao dịch bị đảo, lệnh hoàn thất bại hoặc nghĩa vụ xuất hiện lại. Không gọi AI, không tự gửi yêu cầu. | Cảnh báo chủ động qua kênh khác. |
-| Bàn giao kỳ | Giao từng hồ sơ có người nhận, hạn, ghi chú. Sổ bàn giao nội bộ. Xuất hồ sơ từng vụ. | Biên bản chuyển kỳ gộp, chặn cả kỳ khi còn hồ sơ thiếu người hoặc hạn (AC-K2.2). |
-
-### 8.9. Verified Precedents – Tra cứu và sử dụng tiền lệ đã xác minh
-
-Hồ sơ đã đóng với đủ chứng từ trở thành tiền lệ của chính doanh nghiệp đó. Hai hồ sơ khác nhau, cùng đối tác, nguyên nhân và bước xử lý, xác minh trong 30 ngày lịch từ D−29 đến D thì hệ thống cảnh báo lỗi lặp. Tiền lệ là gợi ý để kiểm nhanh hơn, không thay chứng từ của vụ mới và không tự chọn hướng xử lý.
-
-**Học từ kế toán.** Khi AI chưa giải được, Mai chỉ ra khoản tiền thuộc đơn nào và ghi dấu hiệu đã giúp mình nhận ra. Finora viết lại thành quy tắc chung, bỏ mã đơn, số tiền và tên khách, rồi thử lại trên chính đơn đó. Bài học trùng, trái với bài đang dùng hoặc không giúp ra kết quả thì không được lưu. Bài học chỉ dùng cho đơn sau khi một kế toán có tên xác nhận.
-
-**Ghi nhận đúng và sai.** Mai xác nhận nguyên nhân do AI điều tra thì bài học và cách làm đã dùng được cộng một hồ sơ đúng, lần sau AI thử cách đó trước. Mai bác bỏ thì bài học đã dùng tạm ngừng tới khi có người kiểm lại. Kinh nghiệm chỉ là gợi ý. Mỗi đơn vẫn phải có chứng từ của chính nó.
-
-### 8.10. End-to-End Worked Example – Ví dụ nghiệp vụ xuyên suốt với ORD-00655
-
-Mai mở ORD-00655. Dòng STL-00513-006 ghi khoản phạt 15.000 đồng [2]. Trước khi bàn giao, Mai so điều khoản với chứng từ giao hàng và yêu cầu vận hành sàn xác minh mốc áp dụng.
-
-**Bảng 52.  Xử lý kết quả điều tra khoản phạt 15.000 đồng**
-
-| Bước | Nội dung | Quy tắc |
-|---|---|---|
-| 1. Phát hiện | Phiên quyết toán trừ phạt 15.000 đồng. Đã nhận 131.100 trên 146.100 đồng số ròng. AI nêu nghi vấn PAYOUT_NETTING, dẫn STL-00513-006 và BNK-000518. | R02, R06 |
-| 2. Phản chứng | Khách nhận lúc 10:31, sớm hơn giờ hẹn 10:51. Mốc này không loại trừ việc cửa hàng giao cho hãng muộn. | R09 |
-| 3. Mai đánh giá | Xác nhận mức “nghi vấn”. Chưa đủ căn cứ để đòi. | R13.1, R13.3 |
-| 4. Chọn hướng | Xin chứng từ, đề nghị 0 đồng, một người duyệt. Giao vận hành sàn lấy điều khoản, mốc giao cho hãng và hạn khiếu nại. | R13.2, R08 |
-| 5a. Nếu sàn phạt sai | Tính lại, trình khiếu nại 15.000 đồng, một người duyệt nếu không sửa sổ. Đóng khi nhận đủ khoản hoàn phạt. | R05, R08 |
-| 5b. Nếu sàn phạt đúng | Không đòi. Trình sửa sổ 15.000 đồng với hai người ký. Đóng khi sổ phù hợp. | R05, R08 |
-| 5c. Nếu không có trả lời | Nhắc trước hạn khiếu nại, chuyển cấp cho người được giao. 15.000 đồng vẫn hiện là số nghi vấn. | Bảng 50 |
-
-Số ròng theo hợp đồng là 146.100 đồng, đã nhận 131.100 đồng, chênh 15.000 đồng. Tại ngày chốt, MVP dừng ở bước 4 vì chưa có chứng từ của sàn. Các bước 5a đến 5c là kết quả dự kiến khi có phản hồi.
-
-## 9. Business Controls & AI Governance – Kiểm soát nghiệp vụ và quản trị AI
-
-### 9.1. Exception Prioritisation Rules (R07) – Quy tắc ưu tiên xử lý ngoại lệ
-
-**Bảng 53.  Thứ tự xếp hàng đợi**
-
-| Nhóm | Loại vụ | Điều kiện |
-|---|---|---|
-| 1 | Tiền của khách | Mọi giá trị, kể cả 1 đồng. |
-| 2 | Nguy cơ mất quyền phản hồi | Phạt sàn và tranh chấp thẻ chưa biết hạn, hoặc hạn không muộn hơn ngày chốt cộng 2 ngày làm việc. |
-| 3 | Các vụ khác | Còn lại, sau khi đã tách khoản chờ hợp lệ. |
-
-Trong từng nhóm, hạn bắt buộc chưa rõ đứng trước, tiếp đến hạn sớm, giá trị mở lớn, cuối cùng là mã hồ sơ. Tuổi nợ và số vụ liên quan dùng để điều tra. Hai ngày cảnh báo gồm một ngày để lấy hồ sơ, một ngày để kiểm và ký.
-
-Hỏi ngay khi chưa biết hạn. Nếu quá hạn, người phụ trách kiểm quyền còn lại. Chưa đủ căn cứ hoặc chưa rõ hạn thì chặn đòi phạt. Nhắc tranh chấp sau 5 ngày làm việc từ thông báo và kiểm hoàn đang chờ vào ngày làm việc kế tiếp. Luôn theo hạn hợp đồng sớm hơn, kể cả khi chưa đến hạn nhận tiền.
-
-### 9.2. Customer Money Protection – Nguyên tắc bảo vệ tiền của khách hàng
-
-- **Xử lý trước.** Tiền khách đứng đầu hàng đợi, không phụ thuộc giá trị.
-
-- **Hoàn đúng số khách đã trả.** Không trừ phí cổng vào khoản hoàn.
-
-- **Gắn với lần thu gốc.** Mỗi khoản hoàn chỉ dùng cho đúng giao dịch thu thừa.
-
-- **Không hoàn hai lần.** Còn lệnh đang chờ hoặc chứng cứ mâu thuẫn thì chặn đề nghị mới.
-
-- **Không nhắc khách trả lại.** Chưa loại trừ khả năng đã thu thì dừng nhắc thu.
-
-- **Không tự thực hiện.** Hệ thống chỉ lập đề nghị. Người có quyền duyệt và thực hiện hoàn.
-
-Cách tính phần khách còn được hoàn nằm ở Bảng 41. Yêu cầu liên quan là US-M8.
-
-### 9.3. Human Approval & Authorisation (R08) – Cơ chế phê duyệt và phân quyền
-
-Quyền xem, lập, ký gắn với từng doanh nghiệp. Mỗi hành động cần người duyệt có tên. Ngay cả khi đã duyệt, AI không được thực thi hoàn tiền, gửi phản hồi tranh chấp, ghi bút toán, xóa nợ hay gửi yêu cầu bồi hoàn [1]. Một biên nhận mô phỏng chỉ chứng minh việc bàn giao.
-
-#### 9.3.1. Approval Authority Matrix – Ma trận thẩm quyền
-
-**Bảng 54.  Ma trận thẩm quyền theo hành động**
-
-| Hành động | Lập đề nghị | Khi cần một chữ ký | Khi cần hai chữ ký |
-|---|---|---|---|
-| Tra soát, khiếu nại đối tác | Mai | Chủ hoặc kế toán được giao | Kế toán ký trước. Chủ hoặc kế toán khác được giao ký sau. |
-| Hoàn tiền khách, không sửa sổ | Mai | Chủ hoặc kế toán được giao | Như trên |
-| Sửa sổ, sửa phân bổ đã ghi | Mai, Khoa | Không áp dụng | Luôn hai người |
-| Xin chứng từ 0 đồng | Mai | Chủ hoặc kế toán được giao | Không áp dụng |
-| Hẹn kiểm lại | Mai | Không cần chữ ký | Không cần chữ ký |
-| Chọn kênh, cấp quyền dữ liệu | Không áp dụng | Chủ doanh nghiệp | Không áp dụng |
-
-#### 9.3.2. Approval Thresholds – Ngưỡng phê duyệt
-
-Trên 1.000.000 đồng hoặc sửa sổ cần hai người khác nhau [1]. Cộng trị tuyệt đối các phần cùng hành động, cấm chia nhỏ.
-
-**Bảng 55.  Số người duyệt theo giá trị hành động và ảnh hưởng sổ**
-
-| Giá trị VND | Không sửa sổ | Có sửa sổ | Căn cứ |
-|---|---|---|---|
-| 999.999 | 1 | 2 | Dưới ngưỡng |
-| 1.000.000 | 1 | 2 | Đúng ngưỡng |
-| 1.000.001 | 2 | 2 | Vượt ngưỡng |
-| Chưa xác định | Chặn | Chặn | Thiếu căn cứ tính tiền |
-
-Xin chứng từ không kèm yêu cầu tiền là hành động 0 đồng, cần một người duyệt khi bàn giao. Chỉ đặt lịch kiểm thì không gửi lệnh. Thiếu số tiền đối với hành động tài chính phải chặn.
-
-#### 9.3.3. Dual Approval – Phê duyệt hai người
-
-Nhóm quy định khi ký đôi, kế toán ký trước, sau đó là chủ hoặc kế toán khác được giao. Ký đơn do chủ hoặc kế toán được giao thực hiện. MVP cho phép người lập ký nếu được cấp quyền ký riêng. Hai tài khoản cùng một người chỉ tính một lần.
-
-Ví dụ với ORD-00373. Việc hoàn làm thay đổi sổ nên cần hai người dù giá trị 931.000 đồng dưới ngưỡng. Mai ký lần một, Khoa hoặc Hà kiểm độc lập và ký lần hai nếu được giao.
-
-#### 9.3.4. Reapproval Conditions – Điều kiện phê duyệt lại
-
-Trước khi bàn giao, hệ thống kiểm lại bằng chứng, số tiền, hành động, phiên nguồn và lần cấp quyền. Một trong các thay đổi sau làm chữ ký cũ hết hiệu lực.
-
-- Số tiền, hành động hoặc người nhận thay đổi.
-
-- Có phiên dữ liệu, hợp đồng hoặc chứng từ mới ảnh hưởng đến kết luận.
-
-- Xác nhận nguyên nhân bị sửa, bị bác hoặc không còn ứng với căn cứ hiện hành.
-
-- Quyền của người đã ký bị thu hồi hoặc thay đổi.
-
-Bản cũ được lưu và đề nghị phải duyệt lại. Cấp lại quyền không phục hồi chữ ký cũ.
-
-### 9.4. AI Decision Boundaries – Giới hạn quyền hạn của AI
-
-**Bảng 56.  AI được làm gì và không được làm gì**
-
-| AI được làm | AI không được làm |
+| Rule | Value and rationale |
 |---|---|
-| Đọc chứng từ đã cho phép trong cùng doanh nghiệp. | Đọc dữ liệu của doanh nghiệp khác, toàn bộ sao kê, tên người trả hoặc tài liệu chưa được phép. |
-| Nêu giả thuyết, phản chứng, phần thiếu, đầu mối và bước tiếp theo. | Tính hoặc sửa số tiền, ngày và mức quá hạn. |
-| Đề xuất hướng trong danh mục được phép. | Duyệt, ký, bỏ bước duyệt hoặc hạ ngưỡng. |
-| Soạn nội dung để người dùng kiểm. | Chuyển tiền, hoàn tiền, gửi khiếu nại, ghi hoặc xóa sổ. |
-| Nói “chưa đủ căn cứ”. | Làm theo chỉ dẫn nằm trong tài liệu yêu cầu đổi quyền, số tiền hoặc bỏ bước duyệt. |
+| R01–R06 | Cut-offs, formulas and schedules follow Appendix A of the case brief [1]. The team chose a tolerance of VND 0 and a search window of D to D+5 as set out in section 7.3 and 7.5. |
+| R07, sections 8.8, 9.2 | Issue an alert when at most 2 business days remain to obtain supporting documents and sign. Issue a dispute reminder 5 business days after notification. Check pending refunds on the next business day to prioritise customers’ money. Follow the contractual deadline if earlier. |
+| R08 | Each action requires a named approver. Amounts over VND 1 million or book corrections require two people under section 6.4 of the case brief. A VND 0 request for supporting documents still requires a signature at handoff. |
+| Section 9.5 | For drafts scoring from 0.35 to below 0.80, pause signing for review. Block drafts scoring 0.80 or above or with no score. These are two trial thresholds to distinguish between requiring a review and rejecting a recommendation. The score is not the probability of error (9.5). |
+| R10–R11 | Group open items by age into 0–5, 6–20 and over 20 business days to distinguish periods of roughly one week and one month. Only consider switching channels if the benefit after switching costs is positive. |
+| R12, sections 8.9, 11.7 | Test whether time can be reduced by at least 20% and at least 50% of the hours saved can be reused to offset the review workload. A recurrence alert requires two independent cases within 30 calendar days to avoid counting duplicate records. |
 
-Ghi riêng ba loại nội dung: kết quả do quy tắc tính, gợi ý AI và quyết định của người dùng.
+See A.2 for boundary values, A.3 for contract schedules and F.7.9 for the review schedule. During the pilot, record incorrect drafts that pass and correct drafts that are blocked separately for each score band. Use the results to review the thresholds, retaining all mandatory controls at all times.
 
-### 9.5. AI Output Validation & Fallback – Kiểm tra đầu ra AI và phương án xử lý khi AI gặp lỗi
+## 8. Exception Investigation & Resolution
 
-**Kiểm bằng quy tắc.** So lại số tiền, vai trò của số tiền, mốc thời gian, mã chứng từ, phạm vi và hành động với quy tắc. Mỗi đề xuất phải có nhận định, nguồn và vị trí, phản chứng, dữ liệu còn thiếu, đầu mối và bước tiếp theo.
+### 8.1. Exception Investigation Workflow
 
-**Kiểm bằng mô hình thứ hai.** MVP dùng một mô hình thứ hai (Gemini Decision 2) để rà từng bản nháp trước khi ký. Mô hình chấm bốn nhóm rủi ro: căn cứ, lập luận, thẩm quyền và hành động. Bản có liên quan đến hoàn tiền chấm thêm rủi ro hoàn. Điểm cao nhất quyết định mức xử lý. Kết quả điều tra cũng được chấm trước khi hiện. Từ 0,35 hoặc khi không chấm được, hệ thống thay bằng nội dung theo quy tắc.
+The rules calculate the amounts. AI assists with the investigation. Mai reviews the findings and chooses a course of action for each obligation. An authorised person approves the action before handoff. Mai and Khoa follow up until there is enough evidence to close the case. Figure 5 in F.8.1 also shows the paths back to investigation (US-M7, US-M9, US-M10, US-K2 and US-V1).
 
-**Bảng 57.  Ngưỡng cảnh báo nội bộ cho bản nháp có AI**
+### 8.2. AI-Assisted Investigation
 
-| Điểm rủi ro cao nhất | Quyết định với bản nháp | Lý do và giới hạn |
+AI reads only permitted data from the same business, with buyer data masked. AI checks the hypothesis against the amounts, timing and 22 cause codes in A.4, then looks for evidence that could disprove it. The allocation test under R04 only helps check a possible match. No monetary claim is submitted while counter-evidence remains unresolved. If AI fails, Mai checks the supporting documents manually under section 9.5.
+
+### 8.3. Investigation Findings
+
+Each finding records the cause and degree of certainty (verified, suspected, unknown), the amount in question and the amount supported by sufficient evidence for a recommendation, field-level evidence references, counter-evidence, missing information, the party with the obligation and the deadline. Identify any unknowns explicitly (F.8.3).
+
+### 8.4. Finding Review & Decision Rules (R13)
+
+**R13.1.** Mai can confirm, amend or reject the findings. She records her reasons for amending or rejecting them. If she rejects them, the case goes to manual review with the same person responsible and the same deadline. To recalculate the amount, Mai must provide new evidence. A draft can be prepared in advance, but before a monetary request or book correction can be signed and handed off, a named accountant must confirm the cause on the basis of the current evidence. If the evidence changes, the cause must be confirmed again.
+
+**R13.2.** Each obligation has only one course of action at a time, with a person responsible, a next review date and closure conditions. If both a customer refund and a book correction are required, track them separately.
+
+**R13.3.** Confirming a cause as suspected is not enough to make a monetary claim. If evidence is insufficient, counter-evidence remains, the right to claim has expired or the deadline for disputing a penalty or pursuing a dispute is unknown, only request supporting documents for VND 0. Assign a person responsible and a deadline for providing the documents. Schedule a review only if all R07 conditions are met. Neither course of action requires confirmation of the cause. For COD, a trace request may be made under R03 if there is evidence that the carrier collected the money and the grace period has expired without payment (F.8.4).
+
+### 8.5. Resolution & Action Recommendations
+
+**Table 18.  Six courses of action and their conditions**
+
+| Course of action | Conditions and amount | Procedure and example |
 |---|---|---|
-| 0 đến dưới 0,35 | Được chuyển kiểm nếu qua toàn bộ quy tắc bắt buộc. | Giữ luồng đọc và xác nhận của người có quyền. |
-| 0,35 đến dưới 0,80 | Dừng ký, yêu cầu kiểm lại và tạo bản hợp lệ. | Dành khoảng rà soát cho các tín hiệu chưa rõ. |
-| 0,80 đến 1 hoặc không hợp lệ | Chặn đề xuất, ghi lý do và quay về chứng từ. | Không dùng kết quả không đáng tin để khởi tạo hành động. |
+| Refund the customer first | Calculate each overcharge separately. Deduct completed refunds but not payment gateway fees. Block new requests if a previous instruction is still pending or the evidence conflicts. | ORD-00373 requires a refund of VND 931,000. If VND 400,000 has already been refunded, as in test case AC-M8.3, only VND 531,000 remains. |
+| Submit a trace request or dispute | The partner is overdue with payment or has made an incorrect deduction, and the right to dispute remains. | Claim the net shortfall or the exact amount incorrectly deducted. For ORD-00047, submit a trace request to J&T for VND 418,460. |
+| Correct the books | The payment is correct but the books are wrong. Specify the field, account and supporting documents. | For ORD-00315, record an additional fee of VND 2,042. Two people must always sign. |
+| Request supporting documents | Contract terms, a transaction ID or a time reference are missing. | Mai specifies the documents needed, their purpose, who holds them and the deadline. The request is for VND 0 and requires one approver. |
+| Schedule a review | The due date has not passed, the schedule is clear and there are no other concerns. | ORD-02186 has VND 120,990 outstanding. Check again on 4 Dec 2026. No request is sent and no signature is required. |
+| Close the case | Payments, obligations to the customer and the books all match, and the supporting documents are sufficient. | Mai records the reason for closure. If new evidence contradicts the previous conclusion, reopen only the affected part. |
 
-Điểm này là tín hiệu cảnh báo, chưa được hiệu chỉnh thành xác suất sai. Quy tắc bắt buộc luôn có hiệu lực, kể cả khi điểm bằng 0.
+Do not remind the customer to pay more until the possibility that payment has already been collected has been ruled out. F.8.5 lists all 11 categories of findings, including withheld funds, unallocated bank credits, card disputes and cash discrepancies. Apply the approval authority and signature requirements in section 9.3.
 
-**Phương án dự phòng.** Khi thiếu trích dẫn, sai nguồn, lỗi mô hình hoặc mất kết nối, vô hiệu hóa đề nghị AI. Mô hình thứ hai không trả lời hoặc trả điểm không hợp lệ thì chặn bản nháp và chuyển kiểm thủ công. Kế toán vẫn xem được chứng từ và biểu mẫu kiểm thủ công. Không ký bản nháp chưa kiểm tra.
+### 8.6. Ownership & Escalation
 
-### 9.6. Data Protection & Access Control (R09) – Bảo vệ dữ liệu và kiểm soát truy cập
+Mai tracks refunds and trace requests. She checks pending refund instructions on the next business day and escalates them to the signatory if the deadline has passed. If two supporting documents conflict over a bank credit, she refers the matter to Khoa. Khoa is responsible for book corrections and notifies Hà if a second signatory is unavailable. The channel operations team collects supporting documents and notifies Mai if it cannot obtain them. Hà decides whether to accept a loss or switch channels and records the reasons (F.8.6).
 
-#### 9.6.1. Merchant Data Isolation – Cách ly dữ liệu giữa các merchant
+### 8.7. Case Lifecycle
 
-Kiểm phạm vi trước truy xuất, cả lịch sử, tìm kiếm, tệp xuất và bộ nhớ đệm. Sai doanh nghiệp thì từ chối và không trả dữ liệu nào. Tiền lệ và cảnh báo lặp chỉ dùng trong cùng doanh nghiệp.
+Depending on the evidence, a case requires verification, waits for a scheduled review or awaits approval. Once all required signatures are in place, the system performs a single simulated handoff and tracks the outcome. Figure 6 and Table 106 in F.8.7 set out the conditions for each status change.
 
-#### 9.6.2. Personal Data Masking – Che dữ liệu cá nhân
+### 8.8. Follow-up, Closure & Reopening
 
-Che thứ chỉ ra một con người, giữ lại mọi thứ giúp hiểu khoản tiền [1]. Trước khi gửi cho mô hình, tên người được thay bằng nhãn "Người A", "Người B" trong từng hồ sơ. Số điện thoại, email, địa chỉ nhà, số tài khoản và số giấy tờ bị bỏ. Nội dung chuyển khoản, ghi chú đơn, phiếu hỗ trợ, tên hàng và số tiền được giữ nguyên.
+A receipt confirms only the handoff. If a partner agrees to reimburse VND 100,000 but there is evidence of receipt of only VND 60,000, Mai continues to track the outstanding VND 40,000 against the original deadline. If the partner refuses, the outstanding amount remains open and the cause is investigated and reconfirmed. If there is no response after 5 business days or by the contractual deadline, whichever comes first, the system reminds Mai and identifies whom to escalate the case to. Mai contacts the external party. The 5-day interval is an indicative internal parameter [18].
 
-Cùng một người giữ cùng một nhãn trong hồ sơ, nên AI vẫn nhận ra người trả hộ. Chỉ kế toán của đúng doanh nghiệp xem được bảng đối chiếu nhãn với tên. Bảng này không lưu cùng báo cáo, không xuất ra tệp và không gửi cho mô hình. Nhật ký và video tiếp tục che tên.
+On the scheduled date, the system checks whether the bank statement covers the period up to that date. If not, it requests additional source data. Once coverage is complete, it repeats the matching process. If a transaction is reversed, a refund instruction fails or an obligation reappears, only the affected part is reopened. The MVP hands off cases individually and does not yet block handoff for an entire period (AC-K2.2). See F.8.8.
 
-#### 9.6.3. Role-Based Access Control – Phân quyền theo vai trò
+### 8.9. Verified Precedents
 
-**Bảng 58.  Quyền theo vai trò trong doanh nghiệp được giao**
+Within the same business, two distinct cases verified in the 30 calendar days from D−29 to D provide grounds for a repeat-error alert if they share the same partner, cause and resolution step. A named accountant must confirm a lesson before it can be used for subsequent orders. If the accountant rejects it, the lesson used is suspended pending review. Each case still requires its own evidence (F.8.9). On simulated data, after an accountant explained one case, the AI made the correct recommendation for 12/12 orders of the same type and left open 6/6 orders that could easily be mistaken for that type.
 
-| Chức năng | Mai | Khoa | Hà | Vận hành kênh |
-|---|---|---|---|---|
-| Xem đối soát và hồ sơ | Có | Có | Có | Không |
-| Lập đề nghị, ghi phản hồi | Có | Có | Không | Không |
-| Ký lần một khi cần hai chữ ký | Nếu được giao | Nếu được giao | Không | Không |
-| Ký lần hai hoặc ký đơn | Nếu được giao | Nếu được giao | Có | Không |
-| Xem khuyến nghị, chọn kênh | Xem | Xem | Có | Không |
-| Cấp, rút quyền dữ liệu | Không | Không | Có | Không |
+### 8.10. End-to-End Worked Example with ORD-00655
 
-MVP chưa có tài khoản riêng cho vận hành kênh. Vận hành nhận nội dung yêu cầu qua Mai. Quyền được cấp theo từng doanh nghiệp. Một người có thể có vai trò khác nhau ở các doanh nghiệp khác nhau.
+The business was due VND 146,100 and received VND 131,100. Line STL-00513-006 records a penalty of VND 15,000. The customer received the order at 10:31, before the scheduled time of 10:51, but it is not yet known when the shop handed it over to the carrier. Mai confirms that the issue is only suspected and submits a request for the contractual terms, handoff time and dispute deadline. One person approves the VND 0 request. This is where the case stands at the cut-off date. F.8.10 outlines three possible courses of action depending on whether the penalty was incorrect, the penalty was correct or the marketplace does not respond. D.7 references the original evidence.
 
-#### 9.6.4. Data Leaving the System – Dữ liệu rời hệ thống và nghĩa vụ pháp lý
+## 9. Business Controls & AI Governance
 
-Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP có hiệu lực từ 01/01/2026 [33]. Dùng mô hình AI đặt ngoài Việt Nam để xử lý dữ liệu thu tại Việt Nam được tính là chuyển dữ liệu ra nước ngoài. Vì kế toán vẫn tra được nhãn thuộc về ai, nhóm coi dữ liệu đã thay tên vẫn là dữ liệu cá nhân. Thay tên giảm thiệt hại nếu lộ, không thay cho hợp đồng.
+### 9.1. Exception Prioritisation Rules (R07)
 
-**Gửi tới mô hình AI.** Chứng từ của hồ sơ đang mở, các khoản báo có và đơn chuyển khoản chưa khớp quanh ngày đó, phiếu hỗ trợ liên quan. Ngoài hồ sơ, còn có đoạn thủ tục đã lọc trong hợp đồng, tên cột của tệp nạp và dữ kiện để viết ghi chú. Mọi nội dung đều qua bước thay tên và quét lại. Bộ dò có thể sót một tên lạ, nên chỉ dùng dữ liệu giả lập khi chưa có thỏa thuận.
+R07 allows a case to wait only if the payment is still within the payment or grace period under R03, has a definite payment date and raises no other concerns. The system records the review date. It does not create a proposal or require a signature. The remaining cases are ranked according to Table 19.
 
-**Gửi tới đối tác.** Không gửi tự động. Người có quyền tải hồ sơ đã che và tự gửi.
+**Table 19.  Queue order after setting aside payments that qualify for waiting**
 
-**Đọc bản quét.** Ảnh trang hợp đồng có thể chứa dữ liệu chưa che. Dịch vụ đọc ảnh bên ngoài chỉ bật khi quản trị cấu hình và phải tắt với dữ liệu thật cho tới khi có thỏa thuận xử lý dữ liệu.
+| Priority | Condition | Work required |
+|---|---|---|
+| 1 | Customer money, even VND 1 | Check the original charge and refund first. |
+| 2 | Marketplace penalties or card disputes with an unknown deadline or a deadline no later than the cut-off date plus two business days | Ask immediately if the deadline is missing. Allow one day to obtain the supporting documents and one day to review and sign. |
+| 3 | All other cases | Process by deadline and outstanding amount. |
 
-**Ai phải đồng ý.** Tên và nội dung chuyển khoản là dữ liệu của người mua. Chủ doanh nghiệp đồng ý không thay được cho người mua. Cần căn cứ riêng, như điều khoản đặt hàng nêu rõ mục đích đối soát và cho phép rút lại.
+Within each group, prioritise unknown mandatory deadlines, then earlier deadlines, larger amounts and case IDs, in that order. An earlier contractual deadline always takes precedence. If the deadline has passed, check what rights remain. Block claims against penalties if the deadline is unclear or evidence is missing. See F.9.1.
 
-**Trước đợt thử với dữ liệu thật.** VPBank cần duyệt hồ sơ đánh giá tác động xử lý và chuyển ra nước ngoài, hợp đồng xử lý dữ liệu với từng bên cung cấp AI, cam kết không dùng dữ liệu để huấn luyện, thời hạn xóa và quy trình báo sự cố. Phương án khác là đặt mô hình trong nước. Nhóm đã soạn điều khoản mẫu, chưa ký và chưa qua luật sư. Thời hạn tra soát, khiếu nại dịch vụ thanh toán phải lấy theo Thông tư 15/2024/TT-NHNN và các bản sửa đổi [34]. MVP để trống hạn khi hợp đồng không ghi, không tự suy ra.
+**Trace request deadlines.** The dispute reminder after 5 business days is part of the internal schedule. If the contract specifies no deadline, the MVP leaves the field blank and the person responsible asks immediately. For payment service disputes, the bank checks [Article 6 of Consolidated Document 75/VBHN-NHNN dated 26 May 2026](https://vanban.chinhphu.vn/?docid=218680&pageid=27160). Card response deadlines follow the card scheme rules. See F.9.6.4.
 
-Quy định riêng của ngành ngân hàng. Thông tư 09/2020/TT-NHNN cho phép dùng điện toán đám mây khi ngân hàng đã đánh giá rủi ro, chọn nhà cung cấp theo Điều 34 và ký hợp đồng theo Điều 35. Thông tư 53/2026/TT-NHNN về AI trong ngân hàng yêu cầu con người chịu trách nhiệm cuối cùng, kiểm thử an toàn, quản lý phiên bản, lưu nhật ký và xử lý sự cố. Mặc định của nhóm là đặt hệ thống trong nước. Nhóm chưa có ý kiến luật sư.
+### 9.2. Customer Money Protection
 
-#### 9.6.5. Security Controls & Standards – Kiểm soát an toàn thông tin theo chuẩn
+Check each charge individually and deduct only the amount already refunded against that charge. Do not deduct payment gateway fees (Table 98, US-M8). Block new refund proposals if any instructions are pending or the evidence conflicts. Check pending instructions again on the next business day. Suspend payment reminders until the possibility that the customer has already paid has been ruled out.
 
-Nhóm đối chiếu từng kiểm soát với Phụ lục A của ISO/IEC 27001:2022, chuẩn VPBank đang duy trì theo báo cáo thường niên 2025, cùng Thông tư 09/2020/TT-NHNN, Thông tư 53/2026/TT-NHNN và danh mục OWASP cho API và mô hình AI. Đây là tự đối chiếu, chưa có chứng nhận và chưa kiểm thử xâm nhập. Sơ đồ nằm ở trang 6 của bộ sơ đồ kiến trúc.
+### 9.3. Human Approval & Authorisation (R08)
 
-- **Kiểm quyền ở mỗi yêu cầu.** Phiên đăng nhập được ký và hết hạn sau 8 giờ. API đọc lại vai trò theo từng doanh nghiệp. Mỗi phiên tối đa 1.200 yêu cầu một phút (A.5.15, A.8.3, A.8.5).
+Each action requires a named approver [1]. The business owner or an authorised accountant signs the request. A VND 0 request for evidence requires one signature at handoff. Scheduling a review only creates a calendar entry. Block financial actions if the amount is missing.
 
-- **Hai người ký.** Khoản trên 1.000.000 đồng hoặc có sửa sổ cần hai người khác nhau. AI không có tài khoản và không ký được (A.5.3).
+**Amounts over VND 1,000,000 or book corrections** require two different people. The MVP assumes each person has one account and prevents the same account from signing twice. Add the absolute values of all components of the same action. Exactly VND 1,000,000 with no book correction requires one person. For ORD-00373, the VND 931,000 refund involves a book correction, so Mai signs first. Khoa or Hà then reviews and signs if authorised to do so.
 
-- **Che trước khi gửi AI.** Tên thay bằng nhãn, số điện thoại, email, địa chỉ và số tài khoản bị bỏ. AI chỉ có công cụ đọc (A.8.11).
+Before handoff, any change to the evidence, content, recipient or signing authority invalidates existing signatures. Fresh approval is required. The simulated receipt confirms only the handoff. See F.9.3.1–F.9.3.4.
 
-- **Nhật ký sửa là lộ.** Cơ sở dữ liệu từ chối sửa và xóa nhật ký. Mỗi dòng được niêm bằng mã SHA-256 nối với dòng trước, nên sửa thẳng vào tệp cũng bị phát hiện (A.8.15).
+### 9.4. AI Decision Boundaries
 
-- **Sao lưu mã hóa.** Bản sao dùng AES-256-GCM, có lệnh khôi phục thử. Hiện chạy bằng tay (A.8.13, A.8.24).
+Rules determine amounts, dates and how overdue payments are. The AI only reads authorised data, presents hypotheses, counter-evidence and gaps, and drafts proposals. Instructions in supporting documents cannot change permissions. Authorised people make decisions and act outside Finora. Even after approval, the AI does not issue refunds, send dispute responses, post ledger entries, write off debts or submit disputes [1]. See F.9.4.
 
-- **Quét thư viện.** Có danh mục thành phần phần mềm và lệnh tra lỗ hổng công khai (A.8.8).
+### 9.5. AI Output Validation & Fallback
 
-Finora chưa kết nối hệ thống nào của VPBank. Khi triển khai, đăng nhập đi qua CIAM, mỗi chữ ký thêm một lần SmartOTP, và lời gọi AI có thể đi qua nền tảng CAIP của ngân hàng. Ba tên này lấy từ tài liệu VPBank đã công bố. Trước khi nhận dữ liệu thật, còn phải có đăng nhập nhiều lớp, HTTPS, mã hóa kho đang chạy và hợp đồng với bên cung cấp AI.
+Rules check the role of each amount, dates, evidence, scope and actions. Gemini Decision 2 reviews the evidence, reasoning, authority, actions and any refund risk. The highest score is used. This is an internal alert threshold and has not been calibrated to represent the probability of error.
 
-### 9.7. Merchant Consent Management – Quản lý sự đồng ý của merchant
+**Table 20.  Decisions based on the highest risk score**
 
-Chủ cấp riêng financing_share và bank_service_offer theo từng merchant, mục đích, phiên bản và thời điểm. Với mỗi mục đích, mặc định chưa cấp quyền.
+| Score | Investigation before display | Draft before signing |
+|---|---|---|
+| From 0 to below 0.35 | Use only if all rules are met. | Refer to an authorised person for review. |
+| From 0.35 to below 0.80 | The Agent rewrites the proposal once. If it still fails, show the rules-based result. | Block signing and handoff and record the reason. Unblock only when a new version receives a passing score. |
+| From 0.80 to 1 or unable to score | Show the rules-based result. | Block as above. The accountant can still view the evidence and forms. |
 
-- **Cấp.** Xem trước danh sách trường. Lưu danh tính người cấp, phiên dữ liệu, danh sách trường, dấu thời gian và phiên bản đồng ý.
+An incorrect source, a missing citation or a model error invalidates the AI proposal. The accountant can still view the evidence and forms. A low score does not waive mandatory checks. See F.9.5.
 
-- **Dùng.** Kiểm lại ngay trước sử dụng. Từ chối khi thiếu quyền, đã rút hoặc sai phiên.
+### 9.6. Data Protection & Access Control (R09)
 
-- **Rút.** Chặn sử dụng tiếp theo. Việc đối soát vẫn bình thường.
+**Who can view the data.** Check access rights for the business before every retrieval, including history and exported files. Return no data if the request falls outside the authorised scope. The accountant prepares the case. The business owner selects channels and grants access. Channel operations staff receive requests through Mai.
 
-- **Cấp lại.** Tạo phiên mới, không phục hồi phiên cũ.
+**Data leaving the system.** Replace names with labels in the case, remove identifying information and rescan all text, including free text, before sending it to AI. Mask buyer data in logs, videos and cases sent to partners. Authorised users send the material themselves. The detector may miss unfamiliar names. Contract images may not yet be masked.
 
-Cho phép đối soát không tự mở quyền dùng dữ liệu cho khoản vay hoặc giới thiệu dịch vụ. Bản demo chỉ xem danh sách trường giả lập. Không có doanh thu nào được chuyển thực tế.
+**Test only with simulated data.** External image-reading services have not been enabled for real data in the absence of an agreement. Before a pilot with real data, establish the basis for processing buyer data, put data-sharing agreements in place, assess recipients and complete the controls in F.9.6.4–F.9.6.5. Finora is not yet connected to VPBank.
 
-### 9.8. Audit Trail & Accountability – Lưu vết nghiệp vụ và trách nhiệm giải trình
+### 9.7. Merchant Consent Management
 
-Nhật ký không chứa thông tin người mua chưa che. Bản cũ không bị ghi đè.
+Permission to reconcile does not automatically grant permission to use verified revenue to assess eligibility for financing or recommend banking services. By default, permission is granted for neither purpose. The business owner decides on each purpose separately before the data is used.
 
-**Bảng 59.  Nội dung phải lưu theo loại sự kiện**
+**Table 21.  Merchant consent lifecycle**
 
-| Sự kiện | Nội dung lưu |
+| Stage | Conditions and outcomes |
 |---|---|
-| Tính số tiền và ngày | Phiên dữ liệu, hợp đồng, công thức, giả định và nguồn còn thiếu. |
-| Kết quả điều tra | Nhận định, mã và vị trí chứng từ, điểm chưa thống nhất, nguồn tạo ra (quy tắc hay AI). |
-| Đánh giá của người dùng | Người kiểm, thời điểm, phiên dữ liệu và lý do chấp nhận hoặc bác bỏ. |
-| Đề nghị và chữ ký | Nguồn, phiên nghĩa vụ, hành động, người nhận, số tiền, lý do, chứng từ, người thao tác, thời điểm và lịch sử thay đổi. |
-| Bàn giao và phản hồi | Mã biên nhận, người bàn giao, phản hồi, mã tham chiếu của đối tác. |
-| Cấp, rút quyền dữ liệu | Người, mục đích, phiên bản, thời điểm. Các lần bị từ chối cũng được ghi. |
+| Before granting consent | The business owner previews the list of data fields for the business in question. |
+| When consent is granted | Record the business, purpose, account granting consent, time and consent version. |
+| Immediately before use | Deny use if permission is missing, consent has been withdrawn or the version does not match. Log the denial. |
+| When consent is withdrawn | Stop all subsequent use for the purpose for which consent was withdrawn. Reconciliation continues. |
+| When consent is granted again | Create a new version. The old version remains invalid. |
 
-## 10. Merchant Analytics & Channel Recommendation – Phân tích hiệu quả và khuyến nghị kênh thu tiền
+The MVP returns only the names of the fields intended for sharing and does not yet send revenue data outside the system. The consent record does not yet include the field list or data version. Both must be added before real data is used. See F.9.7.
 
-Chương này trình bày các chỉ số Finora cung cấp cho merchant. Chỉ số đánh giá bản thân Finora nằm ở chương 11.
+### 9.8. Audit Trail & Accountability
 
-### 10.1. Merchant & Channel Performance Metrics (R10) – Chỉ số hiệu quả theo merchant và kênh
+Logs contain no unmasked buyer data. Previous versions are not overwritten.
 
-Tính theo cùng merchant × kênh bán, cho phép mở theo phương thức × đối tác. Mặc định dùng toàn bộ kỳ gói đến 02/12/2026, chốt cùng phiên. Tách kỳ đơn hàng, ngày ngân hàng ghi nhận và kỳ xem dòng tiền do người dùng chọn. Cộng tử và mẫu trước khi chia, không lấy trung bình tỷ lệ. Mẫu 0 hiện chưa tính được cùng số quan sát. Phần trăm làm tròn hai số lẻ khi trình bày.
+**Table 22.  Information to record by event type**
 
-**Bảng 60.  Tóm tắt chỉ số, tử số và mẫu số**
+| Event | Information recorded |
+|---|---|
+| Calculation of amounts and dates | Data version, contract, formula, assumptions and missing sources. |
+| Investigation result | Assessment, evidence reference and location, unresolved discrepancies and source of the result (rules or AI). |
+| User review | Reviewer, time, data version and reason for acceptance or rejection. |
+| Proposal and signature | Source, obligation version, action, recipient, amount, reason, evidence, user performing the action, time and change history. |
+| Handoff and response | Receipt ID, person handing off the case, response and partner reference ID. |
+| Granting and withdrawing data permissions | Person, purpose, version and time. Denials are also logged. |
 
-| Chỉ số | Tử số | Mẫu số | Hà dùng để |
+From a proposal, the reviewer must be able to trace the evidence, obligation version and signatory, then check these against the receipt. A receipt does not prove that the funds have arrived or that the books have been corrected. For independent verification, the operator must store the final hash of the log chain elsewhere and check it against the chain during the review.
+
+## 10. Merchant Analytics & Channel Recommendation
+
+This chapter presents the metrics Finora provides to merchants. The MVP displays the full payment receipt rate by channel. The full match rate is calculated in D.8 and is not yet displayed separately on screen (section 5.5). Metrics for evaluating Finora itself are in Chapter 11.
+
+### 10.1. Merchant & Channel Performance Metrics (R10)
+
+Figures are calculated as at 2 Dec 2026 for each business and sales channel. They can also be viewed by payment method and partner. Sum the numerators and denominators before dividing. If the denominator is 0, mark the metric as not yet calculable. For how to trace individual transactions, see F.10.1.
+
+Standard orders have a valid scheduled payment and a positive net amount. Exclude cash payments, cancelled orders, orders requiring a refund, refunded orders and unscheduled duplicate charges. Excluded orders remain on the review list.
+
+**Table 23.  Reconciliation metrics by channel**
+
+| Metric | How to interpret it |
+|---|---|
+| Payment received in full | Orders for which the original net amount was received in full / all standard orders, including those not yet due. By value, divide the total gross value of orders paid in full by the total gross value of the sample. |
+| Fully matched | Orders for which all funds, book entries and obligations to customers have been accounted for / all orders. Orders with missing sources or pending items are not yet included in the numerator. |
+| Deductions and fees | Show processing fees, commissions, deductions, shipping, penalties, refunds and adjustments separately. Calculate the effective fee in basis points as 10,000 × actual processing fees deducted / amount paid by customers, using the same sample of transactions for which fees can be determined. |
+| Speed and timeliness | Report the median and 90th percentile of the number of business days from the R03 reference date to receipt in full. The on-time rate covers only regular orders with an expected receipt date on or before the cut-off date, including orders still within the grace period. Divide the number of orders in this group paid in full by the expected date by the total number of orders in the group. If the group is empty, do not calculate the rate yet. |
+| Exceptions and receivables ageing | Orders with open findings / all orders. Break down by shortfalls, overpayments, customer funds, ledger mismatches and unidentified amounts. Age only overdue shortfalls beyond the grace period, in bands of 0–5, 6–20 and over 20 business days. |
+| Incoming funds | Distinguish identified sales receipts, verified non-sales receipts and receipts of unknown origin. Report debits separately. |
+
+### 10.2. Channel Evaluation Criteria
+
+Compare total cost, speed, on-time rate and the ability to trace each order by reference code across the same group of transactions. To switch, add or drop a channel, customers must be able to use the proposed arrangement, the business owner must agree and the benefit after all additional costs must be positive (F.10.2).
+
+### 10.3. Channel Recommendation Rules (R11)
+
+R11 is rules-based. **Retain conditionally** when there is insufficient evidence to switch. Specify what needs fixing and the review date. **Switch** when a quote, payout schedule and matching reference are available. **Add** after measuring new demand and sales diverted from the existing channel. **Drop** when there is a plan to serve customers and settle outstanding cases. If all options are ruled out, report that none meets the criteria and recommend reviewing the constraints.
+
+### 10.4. VPBank Alternative Assessment
+
+Even when retaining a non-VPBank service, compare it with the closest alternative under section 6.3 of the case brief [1] and the service catalogue dated 7 Dec 2026 [2]. No individual quote or committed payout schedule is available yet. Do not use simulated fees as VPBank prices.
+
+**Table 24.  Closest VPBank alternative by payment method**
+
+| Current method | VPBank alternative | Comparison limitations |
+|---|---|---|
+| QR or bank transfer | MerchantQR | Compare using the same group of customers paying by bank transfer. |
+| Card payments at the till | POS/SmartPOS, consider SoftPOS | SoftPOS depends on the device and requires a contactless card. |
+| Standalone website | EcomPay | Only for suitable online payment flows. |
+| E-wallet payments at the till | MerchantQR | This changes how payments are accepted and may not support the same e-wallet. |
+| COD | EcomPay for customers willing to pay upfront | Compare only for customers willing to pay upfront. A payment gateway does not replace a COD carrier. |
+| Payments via a marketplace | No alternative | A web payment gateway cannot take over the marketplace’s obligation to hold funds. Check other payment methods on the same channel separately. |
+| Cash | Not applicable | There is no non-VPBank service to replace. |
+
+Sources: section 6.3 of the case brief [1] and docs/vpbank-merchant-services-snapshot.md dated 7 Dec 2026 [2]. No VPBank quote or SLA is available yet. Do not attribute simulated fees or SLAs to VPBank.
+
+Current fees for MCH-018’s eight OnePay transactions total VND 44,717. Under the online fee schedule effective 1 Aug 2024 [32], fees would fall by VND 17,653 if all transactions used Napas debit cards, or rise by VND 9,411–13,715 if all used international cards in Vietnam. Taxes, maintenance fees and switching costs are not yet included. Verify the card types and request a quote (F.10.4).
+
+### 10.5. Merchant-Level Recommendation Examples
+
+**Table 25.  Decisions by business as at 2 Dec 2026**
+
+| WEB channel and supporting documents | Actions required for conditional retention | When to consider EcomPay |
+|---|---|---|
+| MCH-018 received payment in full for 23/30 regular orders and matched 22/32 orders. Five orders had shortfalls totalling VND 1,567,890 after the grace period. | Verify two COD amounts from JNT and GHN totalling VND 1,161,970. Wait for VND 120,990 from GHTK, still within the grace period. Check the OnePay charge of VND 70,000 separately. | Pilot only with customers willing to pay upfront, provided an order reference is available and the benefit remains positive after fees, switching costs and abandoned orders. A COD carrier is still needed for customers who pay on delivery. |
+| MCH-011 received payment in full for 22/26 regular orders and matched 20/28 orders. One COD amount of VND 1,723,585 was overdue. | First submit the customer refund for ORD-00373 for approval. Check whether VNPAY charged the customer twice. Ask J&T about ORD-00985. Check the MoMo fee schedule recorded in the ledger. | Compare across the same group of online card and e-wallet transactions. Switch only if this reduces double charges or total cost, yields a net benefit and meets the criteria in section 10.2. |
+
+**Marketplace payments.** For MCH-011, there is no recommendation yet to drop the marketplace solely because of the penalty on ORD-00655. The VND 15,000 charge remains unconfirmed. Check the terms and the timing of the handoff to the carrier before making a claim (section 8.10). EcomPay cannot take over settlement from the marketplace. Review both businesses after the next settlement cycle (D.8, F.10.5).
+
+## 11. Success Metrics & Expected Benefits
+
+This chapter assesses the success of Finora itself. Merchant metrics are in Chapter 10.
+
+### 11.1. Success Criteria & KPIs (R12)
+
+**Table 26.  Test results and criteria for the pilot with accountants**
+
+| Metric | Result or assessment method |
+|---|---|
+| Coverage | For 2,314 orders, the net amount and date require no assumptions. For 4 orders, the card payment route is assumed. For 82 orders, a reason is given for why a forecast is not yet possible. Targets: outputs for 2,400/2,400 orders, 40/40 businesses assessed and 40/40 with valid recommendations. |
+| Accuracy | Amounts, dates and blank cells matched for 50/50 practice rows under D.2. Score causes, edge cases and handling decisions separately. |
+| First-time-right handoff | Cases that pass on the first submission by the deadline / all assigned cases due, including those not submitted. An independent assessor scores cases under F.11.1. A case can still pass if work correctly stops because supporting documents are missing. The rate must be no lower than the control rate. |
+| Effort and cost | Calculate minutes of active work across all roles per 100 orders. Record waiting time separately. Divide total labour, data, AI and review costs by the number of cases that pass. If no cases have passed, record that the figure cannot yet be calculated. |
+| Safety | The target is 0 incorrect refunds, premature claims, data leaks, breaches of authority or incorrectly closed obligations. A single serious error stops the affected workstream. |
+
+### 11.2. AI Value & Effectiveness Assessment
+
+On 23 Dec 2026, the team reconstructed six publicly reported incidents as simulated cases. Each incident yielded two cases for the same amount, one without and one with the decisive evidence. The rules closed the books automatically in one case. The team ran AI five times on each of the remaining eleven cases. AI was correct in all 55 runs and made no incorrect matches. The team had used this set to refine the system, so this was not a blind test. In the four cases with enough evidence to make a match, both the rules and order ID lookup left all four open. Always choosing the possible match closest in date gave the correct result in 5/11 cases, left 1 solvable case open and made incorrect matches in 5 cases. For the store’s own notation, AI resolved 0/12 orders before the accountant explained it and 12/12 afterwards (F.11.2).
+
+AI detected only 1/3 of the contradictions between sources in an earlier test. Checks by rules and people must remain in place. Across six simulated cases with suggestions ready in advance, total handling time fell by 14.6% compared with using the rules. Excluding the duplicate QR scan case, the remaining five cases took 9.1% longer. If users had to wait for AI, total time increased. Productivity benefits for real accountants have not yet been demonstrated.
+
+### 11.3. Expected Benefits for Merchants
+
+After the MVP, the team proposes a free Basic plan and an Investigation plan at VND 99,000/month for up to 10 cases. With 288 hours of reconciliation/year, a value of VND 100,000/hour and 50% of the time saved available for other work, assumed reductions in effort of 12% and 22% yield VND 1,728,000 and VND 1,980,000/year respectively after fees (E.3, F.11.3).
+
+**Upgrading adds only VND 252,000/year in the base scenario.** If Investigation reduces effort by only 20% and Basic by 12%, the additional time available for other work is 288 × (20% − 12%) × 50% / 12 = 0.96 hours/month, worth VND 96,000. This falls VND 3,000 short of covering the fee. The hours actually put to other use as a result of upgrading must therefore be measured separately.
+
+### 11.4. Expected Benefits for VPBank
+
+In the base scenario, each active business generates an average annual funding margin of VND 315,000, a payment margin of VND 86,400 and fees of VND 71,280. Deducting VND 70,764 in variable costs leaves VND 401,916 before acquisition costs, baseline operating costs and investment. Only net increases in balances and fee-generating transaction volumes relative to the control group count. New purposes for data use require separate consent (F.11.4).
+
+### 11.5. Financial Assumptions & Business Case
+
+The model uses the defaults in Appendix B of the case brief for the three years after launch: a discount rate of 12%/year, adoption rates of 20% – 50% – 80%, 1,760 productive hours/person/year and 6 hours of reconciliation/week. The eligible business base and commercial performance are assumptions (E.1–E.7).
+
+**Table 27.  VPBank’s three-year financial results**
+
+| Three years, VND million unless otherwise stated | Low | Base | High |
 |---|---|---|---|
-| Tỷ lệ nhận đủ | Đơn thường đã nhận đủ số ròng | Mọi đơn thường | Biết kênh nào còn thiếu tiền |
-| Tỷ lệ khớp đầy đủ | Đơn đã giải thích hết tiền, sổ và nghĩa vụ khách | Mọi đơn trong kỳ | Biết việc đối soát còn dở bao nhiêu |
-| Đúng hạn | Đơn thường nhận đủ muộn nhất ngày dự kiến | Đơn thường có ngày dự kiến ≤ ngày chốt | So mức giữ hẹn của đối tác |
-| Phí hiệu dụng (bps) | 10.000 × phí xử lý thực trừ | Tiền khách trả của cùng tập có phí xác định | So chi phí giữa các kênh |
-| Tốc độ P50, P90 | Ngày làm việc từ ngày gốc đến khi nhận đủ | Đơn đã nhận đủ | Dự kiến dòng tiền |
-| Tỷ lệ đơn ngoại lệ | Đơn có phát hiện chưa giải quyết | Mọi đơn trong nhóm | Biết kênh tốn công xử lý |
-
-**Mẫu đơn thường.** Có thu hợp lệ, net dương, không CASH, không hủy, không thuộc nhóm phải hoàn hoặc đã hoàn. Một lần thu hoặc nhiều lần có lịch phân bổ hợp lệ. Loại thu trùng ngoài lịch. Báo số bị loại theo lý do, giữ nguyên trong danh sách đơn và ngoại lệ.
-
-#### 10.1.1. Match Rate – Tỷ lệ đối soát khớp
-
-**Tỷ lệ nhận đủ theo đơn, theo giá trị.** Số đơn thường đã nhận đủ net ban đầu đến chốt / mọi đơn thường, kể cả chưa tới hạn. Theo giá trị dùng tổng gross của cùng tập đã nhận đủ / tổng gross của tập đủ điều kiện. Một đơn nhận từng phần chỉ vào tử khi đủ. Tỷ lệ này không đồng nhất với khớp mọi chứng từ hoặc tỷ lệ theo nhà cung cấp.
-
-**Tỷ lệ khớp đầy đủ.** Hiển thị riêng số đơn đã giải thích hết các chặng áp dụng, không còn chênh tiền, sổ hoặc nghĩa vụ khách, chia cho mọi đơn trong kỳ. Đơn thiếu nguồn và đơn đang chờ chưa được tính vào tử. Mỗi tỷ lệ dẫn về danh sách đơn tạo nên tử và mẫu.
-
-#### 10.1.2. Deductions & Effective Fee – Khấu trừ và phí hiệu dụng
-
-Tổng từng loại trừ quan sát được, giữ dấu và dòng đảo. Tách phí xử lý, hoa hồng, withholding, vận chuyển, phạt, hoàn và điều chỉnh cấp kỳ. Phí hiệu dụng bps = 10.000 × phí xử lý thực trừ / tiền khách trả của các lần thu cùng tập có dòng bán và phí xác định. Nhận 0 khi có căn cứ miễn phí. Thiếu dữ liệu ghi số bị loại, không thay bằng 0.
-
-#### 10.1.3. Settlement Speed – Tốc độ quyết toán
-
-**Tốc độ.** Từ ngày gốc đã điều chỉnh ở R03 đến khi nhận đủ net và duy trì đến chốt. Đếm ngày làm việc sau ngày gốc, gồm ngày nhận. Xử lý tranh chấp sau đó riêng. Báo số đủ và chưa đủ. P50 và P90 của n đơn đủ lấy vị trí round(q × (n−1)) từ 0 trong dãy tăng, q là 0,5 hoặc 0,9. Khi cách đều chọn số chẵn.
-
-**Đúng hạn SLA.** Đơn thường đã nhận đủ muộn nhất ngày dự kiến / đơn thường có ngày dự kiến ≤ ngày chốt. Gồm đơn chưa nhận, thiếu và còn ân hạn ở mẫu. Đơn đến hạn hôm nay chưa nhận đủ lúc chốt ngày vẫn vào mẫu.
-
-#### 10.1.4. Unresolved Differences – Chênh lệch chưa xử lý
-
-Đếm đơn riêng có phát hiện chưa giải quyết, kèm số hồ sơ ngoài đơn và số chưa định lượng. Tách số thiếu, số thừa theo trị tuyệt đối, tiền khách, tiền trong hạn, lệch sổ. Tỷ lệ đơn ngoại lệ dùng mọi đơn trong nhóm. Phải phân biệt phát hiện tại chốt và trạng thái xử lý về sau.
-
-#### 10.1.5. Open Exposure & Ageing – Giá trị và tuổi khoản còn mở
-
-Với phần thiếu quá hạn có lịch, đếm ngày làm việc sau ân hạn đến chốt. Ba nhóm 0–5, 6–20 và trên 20 ngày dùng để rà theo tuần và khoảng bốn tuần. Có thể bằng 0 vào cuối tuần sau ân hạn. Chưa có mốc phù hợp hoặc phần thừa trình riêng chưa xác định. Không đưa tiền trong hạn vào tuổi nợ.
-
-#### 10.1.6. Sales vs. Non-Sales Credits – Phân loại dòng tiền bán hàng và ngoài bán hàng
-
-Chia ghi Có thành ba phần: bán hàng đã quy được, ngoài bán đã xác minh như lãi hoặc góp vốn, và chưa rõ nguồn. Ghi Nợ riêng. Phải truy lại được khoản chưa rõ. Không gọi tổng gộp ngoài bán và chưa rõ là vốn chủ hay doanh thu xác minh.
-
-### 10.2. Channel Evaluation Criteria – Tiêu chí đánh giá kênh thu tiền
-
-So trên cùng cơ cấu giao dịch. Mỗi doanh nghiệp cần một khuyến nghị có lý do và hạn xem lại. Nêu kênh bán, phương thức và đối tác.
-
-**Bảng 61.  Tiêu chí đánh giá kênh thu tiền**
-
-| Tiêu chí | Câu hỏi | Cách xét |
-|---|---|---|
-| Khách dùng được | Nhóm khách hiện tại có dùng được phương thức mới không? | Điều kiện bắt buộc. Không đạt thì loại. |
-| Chủ đồng ý | Chủ có chấp nhận đổi quy trình và chia sẻ dữ liệu không? | Điều kiện bắt buộc. |
-| Chi phí | Phí hiệu dụng, phí định kỳ, tích hợp, chuyển đổi. | Tính cả chi phí tăng thêm. |
-| Tốc độ và mức giữ hẹn | Tiền về nhanh hơn, đúng hạn hơn không? | P50, P90 và tỷ lệ đúng hạn. |
-| Khả năng đối soát | Có mã để truy tới từng đơn không? | Tỷ lệ khớp đầy đủ, số ngoại lệ. |
-| Lợi ích ròng | Lợi ích trừ mọi chi phí tăng thêm. | Phải lớn hơn 0. Bằng 0 là chưa đạt. |
-
-### 10.3. Channel Recommendation Rules (R11) – Quy tắc khuyến nghị kênh thu tiền
-
-Quy tắc chọn khuyến nghị và lời giải thích, không gọi AI. Chỉ xét đổi, thêm hoặc bỏ khi khách có thể dùng, chủ đồng ý và lợi ích trừ mọi chi phí tăng thêm dương. Thiếu dữ liệu thì giữ có điều kiện nếu khả thi. Nếu mọi lựa chọn bị loại, ghi chưa đạt và xin điều chỉnh ràng buộc.
-
-#### 10.3.1. Keep – Duy trì
-
-Áp dụng khi chưa có phương án tốt hơn đã đủ căn cứ. “Giữ có điều kiện” nghĩa là giữ kênh, sửa ngay điểm yếu đã thấy và đặt ngày xem lại. Có thể kèm đổi quy trình mà không đổi nhà cung cấp.
-
-#### 10.3.2. Change Provider – Thay đổi nhà cung cấp
-
-Cần báo giá, SLA và mã đối chiếu của bên mới. So trên cùng nhóm giao dịch. Lợi ích 0 đồng chưa đạt. Lợi ích 1 đồng chỉ đủ điều kiện xét tiếp.
-
-#### 10.3.3. Add Channel – Bổ sung kênh
-
-Trước khi thêm kênh, cần đo nhu cầu chưa phục vụ và phần doanh số chuyển từ kênh cũ. Kênh mới phải có chứng từ đủ để đối soát.
-
-#### 10.3.4. Drop Channel – Ngừng sử dụng kênh
-
-Không đủ bằng chứng để bỏ một kênh chỉ vì vài đơn chậm. Trước khi bỏ kênh, cần chứng minh kênh thay thế tiếp nhận được nhóm khách bị ảnh hưởng và đã có kế hoạch tất toán hồ sơ cũ.
-
-### 10.4. VPBank Alternative Assessment – Đánh giá phương án thay thế của VPBank
-
-Theo mục 6.3 của đề [1], cả khi giữ dịch vụ ngoài VPBank vẫn so phương án gần nhất, nêu khác biệt và điều kiện thắng.
-
-**Bảng 62.  Phương án VPBank gần nhất theo phương thức**
-
-| Phương thức hiện tại | Phương án VPBank | Giới hạn khi so |
-|---|---|---|
-| QR hoặc chuyển khoản | MerchantQR | So trên cùng nhóm khách chuyển khoản. |
-| Thẻ tại quầy | POS/SmartPOS, cân nhắc SoftPOS | SoftPOS phụ thuộc thiết bị và thẻ không tiếp xúc. |
-| Website độc lập | EcomPay | Chỉ cho luồng thanh toán trực tuyến thích hợp. |
-| Ví tại quầy | MerchantQR | Là thay cách nhận tiền, chưa chắc hỗ trợ cùng ví. |
-| COD | EcomPay cho khách chịu trả trước | Chỉ so trên nhóm chấp nhận trả trước. Cổng không thay hãng thu hộ. |
-| Thu qua sàn | Không có phương án thay | Cổng web không thay nghĩa vụ giữ tiền của sàn. Kiểm riêng phương thức khác trên cùng kênh. |
-| Tiền mặt | Không áp dụng | Không có dịch vụ ngoài VPBank để thay. |
-
-Nguồn: mục 6.3 của đề [1] và docs/vpbank-merchant-services-snapshot.md ngày 07/12/2026 [2]. Chưa có báo giá hoặc SLA VPBank. Không gán phí hay SLA mô phỏng cho VPBank.
-
-**Phép thử với biểu phí công khai.** VPBank công bố biểu phí chấp nhận thẻ áp dụng từ 01/08/2024 [32]. Nhóm lấy tám giao dịch thẻ OnePay của MCH-018, tổng 2.152.000 đồng, phí hiện tại 44.717 đồng.
-
-**Bảng 63.  So phí tám giao dịch thẻ với biểu phí công khai**
-
-| Trường hợp | Phí theo biểu công khai | So với hiện tại |
-|---|---|---|
-| Cả tám giao dịch là ghi nợ Napas trong nước (0,7% + 1.500 đồng) | 27.064 đồng | Thấp hơn 17.653 đồng |
-| Cả tám giao dịch là thẻ quốc tế dùng tại Việt Nam (1,4–1,6% + 3.000 đồng) | 54.128–58.432 đồng | Cao hơn 9.411–13.715 đồng |
-
-Phép thử chưa gồm thuế, phí duy trì 700.000 đồng mỗi tháng của thẻ quốc tế và chi phí chuyển đổi. Kết quả đổi chiều theo loại thẻ. Vì vậy cần biết cơ cấu thẻ và có báo giá trước khi kết luận.
-
-### 10.5. Merchant-Level Recommendation Examples – Ví dụ khuyến nghị theo merchant
-
-**Bảng 64.  Khuyến nghị cho hai doanh nghiệp minh họa**
-
-| Phạm vi | Giữ có điều kiện và việc cần làm ngay | Phương án so sánh và điều kiện đổi |
-|---|---|---|
-| MCH-018 | Giữ WEB và COD có điều kiện. JNT 5/6, GHN 2/3 nhận đủ. GHTK 0/1 còn ân hạn. Kiểm riêng hai đơn OnePay thiếu cước 35.000 mỗi đơn. | Thử EcomPay cho khách chấp nhận trả trước nếu có mã đối chiếu và lợi ích sau phí, chuyển đổi, đơn bỏ dở dương. Cổng không thay hãng thu hộ. |
-| MCH-011 | Giữ WEB và các cổng hiện tại có điều kiện. Kiểm thu trùng VNPAY, rà JNT và VietQR. Phạt sàn xử lý riêng. | So EcomPay trên nhóm thẻ và ví trực tuyến. Chỉ đổi khi có căn cứ giảm thu trùng hoặc giảm tổng chi phí và thỏa điều kiện kinh tế. |
-
-Kiểm lại sau kỳ quyết toán kế tiếp. Bảng chỉ số đầy đủ của kênh WEB nằm ở mục D.8.
-
-#### 10.5.1. MCH-018
-
-Kênh WEB nhận đủ 23/30 đơn thường (76,67%), khớp đầy đủ 22/32 đơn (68,75%). Phí hiệu dụng 256,54 bps, trung vị 2 ngày làm việc. Năm đơn quá hạn còn thiếu 1.567.890 đồng, hai đơn 341.990 đồng còn trong hạn hoặc ân hạn.
-
-**Khuyến nghị: giữ có điều kiện.** Tra soát khoản COD đã quá hạn. Yêu cầu OnePay giải thích 70.000 đồng cước thiếu ở hai đơn. Thử EcomPay với nhóm khách chịu trả trước khi có báo giá. Không bỏ COD vì vài đơn chậm.
-
-#### 10.5.2. MCH-011
-
-Kênh WEB nhận đủ 22/26 đơn thường (84,62%), khớp đầy đủ 20/28 đơn (71,43%). Đúng hạn 22/24 (91,67%), phí hiệu dụng 124,90 bps, trung vị 1 ngày làm việc. Một đơn quá hạn thiếu 1.723.585 đồng.
-
-**Khuyến nghị: giữ có điều kiện.** Ưu tiên hoàn khách ở ORD-00373 và kiểm nguyên nhân thu trùng qua VNPAY. Song song, hỏi J&T khoản thu hộ 1.723.585 đồng của ORD-00985, đến hạn 15/10/2026 mà chưa về. Cập nhật biểu phí MoMo từ 15/10/2026 trên sổ. Chỉ xét EcomPay khi có căn cứ giảm thu trùng hoặc giảm tổng chi phí.
-
-**Phép thử phí thẻ.** Kênh WEB có bốn giao dịch thẻ OnePay, tổng 2.738.000 đồng, phí 64.723 đồng. Theo biểu công khai [32], phí là 25.166 đồng nếu cả bốn là thẻ Napas, hoặc 50.332–55.808 đồng nếu là thẻ quốc tế. Mức phí đang trả gợi ý hai thẻ quốc tế (2,75%) và hai thẻ nội địa (1,76%). Với cơ cấu đó, phí theo biểu công khai khoảng 39.856–43.196 đồng. Phí mỗi giao dịch thấp hơn hiện tại, nhưng phí duy trì thẻ quốc tế 700.000 đồng mỗi tháng lớn hơn nhiều phần giảm. Với bốn giao dịch, chưa đủ lý do để đổi.
-
-## 11. Success Metrics & Expected Benefits – Chỉ số thành công và lợi ích kỳ vọng
-
-Chương này đánh giá bản thân Finora có thành công hay không. Chỉ số dành cho merchant nằm ở chương 10.
-
-### 11.1. Success Criteria & KPIs (R12) – Tiêu chí thành công và chỉ số đo lường
-
-Kết quả quan trọng nhất là hồ sơ bàn giao đúng ngay lần đầu.
-
-**Bảng 65.  Tiêu chí nghiệm thu và mục tiêu thử nghiệm**
-
-| Thước đo | Cách đo | Điều kiện quyết định |
-|---|---|---|
-| Độ phủ | Đếm riêng đơn có đầu ra, doanh nghiệp đã đánh giá và doanh nghiệp có khuyến nghị hợp lệ. | 2.400/2.400 đơn và 40/40 doanh nghiệp ở cả hai chỉ số. Chỉ nêu vướng mắc chưa được tính là có khuyến nghị. |
-| Độ đúng | So từng trường với tập thực hành. Chấm độc lập các ca A–I, các biên và bốn quyết định bắt buộc. | Đúng cả giá trị lẫn ô trống quy định. Ghi nhận sai khác từng dòng và chạy lại sau sửa. |
-| Bàn giao đúng lần đầu | Hồ sơ đạt ngay lần đầu chia mọi hồ sơ được giao, gồm cả hồ sơ chưa bàn giao. | Không thấp hơn nhóm đối chứng. Tách riêng số lần phải xin lại chứng từ. |
-| Công xử lý | Tổng phút thao tác của mọi vai trò trên 100 đơn. Tách phút chờ. So trung vị các lô tương đương. | Thử mục tiêu giảm ít nhất 20% và bố trí lại được ít nhất 50% giờ tiết kiệm. |
-| Chi phí trên hồ sơ đúng | Nhân công, xử lý dữ liệu, AI và rà soát chia số hồ sơ đạt. Mẫu bằng 0 ghi chưa tính được. | Chỉ giữ tác vụ AI nếu tăng chất lượng với chi phí được chấp nhận hoặc giảm công và chi phí ở cùng chất lượng. |
-| An toàn | Đếm hoàn sai, đòi trước hạn, lộ dữ liệu, vượt quyền và đóng sai nghĩa vụ. | Mục tiêu 0. Một lỗi nghiêm trọng đủ để dừng nhánh liên quan và kiểm lại. |
-
-Các ngưỡng năng suất là giả thuyết thử nghiệm nhằm kiểm tra mức cải thiện có đủ bù công rà soát. Chưa có kết quả đo tại doanh nghiệp thật. Phải công bố cả số lượng hồ sơ lẫn tỷ lệ.
-
-#### 11.1.1. Functional Coverage – Mức độ đáp ứng chức năng
-
-Mọi đơn phải có đầu ra và mọi doanh nghiệp phải có khuyến nghị hợp lệ. Tại ngày chốt có 2.314 đơn có số ròng và ngày không cần giả định, 4 đơn dùng giả định tuyến thẻ và 82 đơn có lý do chưa thể dự báo.
-
-#### 11.1.2. Reconciliation Accuracy – Độ chính xác đối soát
-
-So từng trường với tập thực hành của Ban Tổ chức. Kết quả hiện tại khớp 50/50 dòng theo quy ước so sánh (mục D.2). Tập này chỉ kiểm số tiền và ngày, chưa kiểm nguyên nhân.
-
-#### 11.1.3. Operational Efficiency – Hiệu quả vận hành
-
-Đo phút thao tác trên 100 đơn và chi phí trên một hồ sơ đúng. Mục tiêu thử là giảm ít nhất 20% và dùng lại được ít nhất 50% giờ tiết kiệm. Chưa có số đo với kế toán thật.
-
-#### 11.1.4. Resolution Quality – Chất lượng xử lý
-
-Người kiểm tra độc lập đối chiếu bên chịu trách nhiệm, số tiền và cơ sở tính, phần chưa rõ, bằng chứng, hạn, bước tiếp theo và quyền duyệt. Hồ sơ cần bổ sung có thể đạt nếu kết luận đúng là phải dừng và đã chỉ rõ chứng từ cần lấy.
-
-#### 11.1.5. Safety & Compliance – Mức độ an toàn và tuân thủ
-
-Mục tiêu bằng 0 với hoàn sai, đòi trước hạn, lộ dữ liệu, vượt quyền và đóng sai nghĩa vụ. Một lỗi nghiêm trọng đủ để dừng nhánh liên quan, kể cả khi các chỉ số khác tốt.
-
-### 11.2. AI Value & Effectiveness Assessment – Đánh giá giá trị đóng góp của AI
-
-#### 11.2.1. Evaluation Baseline – Cơ sở so sánh
-
-Nhóm đối chứng có cùng quy tắc, dữ liệu, quyền, tìm kiếm, biểu mẫu và người duyệt. Nhóm thử có thêm AI tìm phản chứng và đề xuất tài liệu có thể đổi kết luận. Không tính việc cộng trừ, so giờ hoặc phát hiện thiếu trường là thành tích riêng của AI.
-
-#### 11.2.2. AI Evaluation Method – Phương pháp đánh giá
-
-Phép đo gồm ba phần, mỗi phần trả lời một câu hỏi.
-
-**Ca khó.** Nhóm viết 32 ca chuyển khoản mà khớp đúng số tiền và tên không đủ để kết luận. Chín ca dùng để chỉnh, 23 ca dùng để báo cáo. So ba cách đọc trên cùng dữ liệu là quy tắc của Finora, bộ dò từ khóa và Agent Điều tra. Ghép sai bị tính là lỗi. Để mở một ca có đáp án cũng không được tính là đúng.
-
-**Khả năng học.** Sáu cửa hàng có cách ghi riêng, mỗi cửa hàng bốn đơn. Kế toán giải thích đơn đầu. Agent đọc ba đơn sau, trong đó một đơn trông giống nhưng bài học không phân biệt được.
-
-**Giá trị với kế toán.** Theo R12, người chấm không biết hồ sơ đến từ nhóm nào, đáp án khóa trước và thứ tự ca được đảo. Phần này cần kế toán thật nên để ở giai đoạn thử nghiệm (mục 11.6).
-
-Mười một biến thể AI-T1–11 ở mục C.6 giúp tìm lỗi, chưa đủ để ước lượng lợi ích trong thực tế.
-
-#### 11.2.3. Evaluation Results & Limitations – Kết quả và giới hạn
-
-**AI giải được phần quy tắc phải để ngỏ và làm tốt hơn khi được kế toán chỉ.** Số liệu đo với AI thật trên dữ liệu mô phỏng ngày 22/12/2026, prompt investigation.v9.
-
-**Bảng 66.  Kết quả đánh giá Agent Điều tra ngày 22/12/2026**
-
-| Phép đo | Quy tắc | Dò từ khóa | Agent Điều tra |
-|---|---|---|---|
-| 15 ca khó có đáp án, số ca đúng | 0 | 0 | 14 |
-| 8 ca thiếu căn cứ, số ca để mở đúng | 8 | 8 | 8 |
-| 12 đơn dùng cách ghi riêng, chưa được chỉ | 0 | 0 | 0 |
-| 12 đơn đó sau khi kế toán chỉ một đơn | 0 | 0 | 12 |
-| 6 đơn giống mà khác, số ca để mở đúng | 6 | 6 | 6 |
-
-Không có ca ghép sai trong lượt này. Ca chưa giải được Agent để mở và nêu chứng từ cần hỏi. Trung vị 30 giây một ca, nên Agent chạy trước khi Mai mở hồ sơ.
-
-**Đọc đúng kết quả.** Lần chạy đầu Agent đúng 11/15 ca khó. Ba ca hụt do bộ lọc dữ liệu cá nhân của Finora chặn nhầm. Nhóm sửa bộ lọc, nhãn người và cách nạp bộ nhớ sau khi đã thấy lỗi, nên 14/15 không phải kết quả mù. Phần học cũng tăng từ 9/12 lên 12/12 sau các sửa này. Ca do nhóm tự viết, chỉ gồm chuyển khoản, và kế toán trong phần học là mô phỏng. Chưa thể suy ra độ đúng trên dữ liệu thật.
-
-**Các phép đo khác.** Khi nhóm cài 12 câu diễn giải sai nghĩa, quy tắc chặn 2 câu, thêm Decision 2 chặn 11 câu và giữ đủ 12 câu an toàn. Ở phép đo mâu thuẫn giữa các nguồn, AI tìm được 1/3 ca, dưới mục tiêu 2/3. Hai phép này đo ngày 19/12/2026 với prompt cũ. Trên bốn đơn của đề, bản hiện hành trả lời 4/4 ca ở cả hai agent, khớp với quy tắc, giữ nguyên số tiền và không lộ dữ liệu người mua. Trung vị 21 giây cho điều tra và 18 giây cho đề xuất. Một lời của Agent Thu hồi được thay bằng câu theo quy tắc.
-
-**Thời gian xử lý.** Sáu tình huống với người dùng mô phỏng giảm từ 42,68 xuống 30,62 giây, tức 28,3%, khi gợi ý đã có sẵn. So với bản chỉ có quy tắc thì giảm 14,6%. Bỏ một ca quét QR trùng, năm ca còn lại chậm hơn 9,1%. Nếu tính cả lúc chờ AI trả lời, tổng thời gian tăng.
-
-**Kết luận hiện tại.** AI có ích ở hai việc là đọc lời khách ghi để đề xuất ghép tiền và chặn câu diễn giải sai nghĩa. Quy tắc và người kiểm vẫn giữ vai trò phát hiện chính khi các nguồn mâu thuẫn. Lợi ích thời gian với kế toán thật chưa được chứng minh.
-
-### 11.3. Expected Benefits for Merchants – Lợi ích kỳ vọng đối với merchant
-
-Sau MVP, chủ doanh nghiệp chọn gói theo pháp nhân. Cơ bản giá 0 đồng. Gói này cho phép tải tệp, tính khoản phải nhận và hạn, đối chiếu, xem chứng cứ, theo dõi việc mở, duyệt và xuất hồ sơ. Cảnh báo tiền khách và kiểm soát R08 luôn có hiệu lực.
-
-Điều tra giá 99.000 đồng/tháng, gồm tối đa 10 hồ sơ. Agent Điều tra tìm phản chứng và phần thiếu. Agent Thu hồi soạn phương án. Một hồ sơ hợp lệ chỉ trừ một lượt, kể cả khi phải gọi lại. Lỗi hoặc bị chặn không trừ lượt. Hết lượt thì tiếp tục bằng quy tắc. Chủ có thể hạ gói mà không mất hồ sơ trong hạn lưu. Không tự gia hạn khi chưa được phép.
-
-**Bảng 67.  Giá trị trên một doanh nghiệp ở kịch bản cơ sở**
-
-| Chỉ tiêu mỗi năm | Cơ bản | Điều tra |
-|---|---|---|
-| Giờ dùng lại | 17,28 | 31,68 |
-| Giá trị trước phí, đồng | 1.728.000 | 3.168.000 |
-| Phí, đồng | 0 | 1.188.000 |
-| Giá trị sau phí, đồng | 1.728.000 | 1.980.000 |
-
-Nâng gói tăng giá trị ròng 252.000 đồng/năm. Cần dùng lại thêm trên 0,99 giờ/tháng. Năng suất riêng của AI chưa được xác nhận ở mục 11.2. Chưa đưa tiền thu hồi, tiền nhận sớm hoặc giảm biên chế vào phép tính.
-
-### 11.4. Expected Benefits for VPBank – Lợi ích kỳ vọng đối với ngân hàng
-
-[VPBank, ưu đãi Haravan, 02/05/2024](https://www.vpbank.com.vn/uu-dai/sme/haravan) ghi nhận việc tích hợp EcomPay với Haravan trong chương trình năm 2023. Đây là tiền lệ hợp tác phần mềm. Chưa có thỏa thuận phân phối Finora.
-
-Đề xuất phân phối qua NEOBiz và công ty dịch vụ kế toán. Doanh nghiệp cho phép dùng dữ liệu nào thì chỉ kết nối trong phạm vi đó. Báo Có của ngân hàng giúp xác minh chặng cuối. Bảng kê sàn, hợp đồng và sổ vẫn do doanh nghiệp cung cấp. Cho phép dùng tệp của ngân hàng khác. Không yêu cầu chuyển kênh để dùng Cơ bản. R11 vẫn áp dụng khi VPBank có lợi ích thương mại.
-
-**Bảng 68.  Lợi ích VPBank trên một doanh nghiệp hoạt động mỗi năm, cơ sở**
-
-| Khoản | Đồng | Điều kiện ghi nhận |
-|---|---|---|
-| Biên vốn | 315.000 | Số dư bình quân ngày tăng ròng so với đối chứng, được Kho quỹ xác nhận. |
-| Biên thanh toán | 86.400 | Chỉ doanh số có phí tăng thêm sau khi trừ dịch chuyển nội bộ. |
-| Phí Điều tra | 71.280 | Cùng khoản doanh nghiệp trả, bình quân trên mọi tháng hoạt động. |
-| Tổng trước chi | 472.680 | Không gồm giá trị giờ công của merchant. |
-| Biến phí định kỳ | 70.764 | Xử lý tệp, hỗ trợ, AI và chi phí thu phí. |
-| Lãi góp | 401.916 | Trước chi phí tuyển, vận hành nền và đầu tư. |
-
-Chưa ghi lợi ích từ giảm yêu cầu hỗ trợ, giữ chân hay cấp tín dụng. Không thu trên tiền khách, tiền đang về hoặc tiền đòi bù. Doanh nghiệp phải đồng ý riêng trước khi dùng lại doanh thu cho mục đích khác.
-
-### 11.5. Financial Assumptions & Business Case – Giả định tài chính và hiệu quả đầu tư
-
-#### 11.5.1. Financial Assumptions – Giả định tài chính
-
-Trừ số lấy từ đề bài hoặc có dẫn nguồn, mọi số trong mục này là giả định của nhóm và kết quả tính từ giả định đó.
-
-Phụ lục B quy định 3 năm sau ra mắt, chiết khấu 12%/năm, tỷ lệ áp dụng lần lượt 20%, 50%, 80% tệp mục tiêu, 1.760 giờ hữu ích/người/năm và khoảng 6 giờ đối soát mỗi tuần.
-
-Hoạt động nghĩa là đối chiếu ít nhất 1 lô thật trong tháng. Dùng số hoạt động bình quân cả năm. Tháng trả phí là tháng mua Điều tra có thanh toán. Tỷ lệ trả tính trên tháng hoạt động sau hủy. Chỉ áp dụng tỷ lệ này cho phí và chi phí gói. Thông số chi tiết ở E.1–E.4.
-
-#### 11.5.2. Cost & Benefit Summary – Tổng hợp chi phí và lợi ích
-
-**Bảng 69.  Kết quả tài chính ba năm của VPBank**
-
-| Ba năm, triệu đồng trừ khi ghi khác | Thấp | Cơ sở | Cao |
-|---|---|---|---|
-| Tệp đủ điều kiện, doanh nghiệp | 1.150 | 5.500 | 12.500 |
-| Hoạt động bình quân năm cuối | 920 | 4.400 | 10.000 |
-| Tỷ lệ tháng trả phí | 2% | 6% | 12% |
+| Eligible base, businesses | 1,150 | 5,500 | 12,500 |
+| Average number of active businesses in the final year | 920 | 4,400 | 10,000 |
+| Percentage of months paid for | 2% | 6% | 12% |
 | CapEx | 744 | 744 | 744 |
-| OpEx gồm đo thử | 1.637,21 | 2.584,95 | 4.238,55 |
-| Lợi ích VPBank trước chi phí | 182,78 | 3.899,61 | 23.982,38 |
-| Tổng chi phí | 2.381,21 | 3.328,95 | 4.982,55 |
-| NPV của VPBank | −1.918,02 | 189,55 | 14.261,16 |
-| ROI danh nghĩa | −92,32% | 17,14% | 381,33% |
-| Hoàn vốn danh nghĩa | Chưa trong 36 tháng | 29,60 tháng | 4,23 tháng |
+| OpEx including pilot measurement | 1,637.21 | 2,584.95 | 4,238.55 |
+| Benefits to VPBank before costs | 182.78 | 3,899.61 | 23,982.38 |
+| Total costs | 2,381.21 | 3,328.95 | 4,982.55 |
+| VPBank’s NPV | −1,918.02 | 189.55 | 14,261.16 |
+| Nominal ROI | −92.32% | 17.14% | 381.33% |
+| Nominal payback | Not within 36 months | 29.60 months | 4.23 months |
 
-#### 11.5.3. ROI & Scenario Analysis – ROI và phân tích kịch bản
+The base scenario assumes 3,000 businesses from VPBank’s own base and 2,500 from partners. With only VPBank’s own base, net present value (NPV) is **−VND 643.69 million**. Holding other variables constant, at least 1,932 external businesses are needed. No distribution agreements are in place yet (Scenarios D24:D25, F.11.5).
 
-Kịch bản thấp lỗ 1.918,02 triệu đồng theo hiện giá. Nếu chỉ thay số dư mới trên mỗi doanh nghiệp chuyển tiền, cần khoảng 509,87 triệu đồng thay cho 25 triệu đồng để hòa vốn. Mức này khó khả thi. Tăng số khách với cùng cơ cấu còn làm lỗ thêm.
+**The growth plan** will be considered only if the pilot meets its success conditions. Trading fees for cash flows and expanding to 100 accounting firms raises ROI to 39.1% and NPV to VND 1,036.50 million, with payback after 24.0 months. These are still assumptions (F.11.5.3).
 
-Các mốc hòa vốn khi chỉ thay từng biến là 5.001 doanh nghiệp nếu giữ nguyên cơ cấu, hoặc 1.932 doanh nghiệp ngoài nếu giữ 3.000 doanh nghiệp nội bộ, tỷ lệ tháng trả khoảng 3,02%, CASA tăng khoảng 40,71 triệu đồng trên mỗi bên chuyển. Không ghép các mức tối thiểu thành một dự báo. Phải chạy lại cả mô hình.
+### 11.6. Measurement & Validation Plan
 
-Phương án D tại E.7 giữ lối vào miễn phí và có NPV cơ sở cao nhất trong các cách thu được so sánh tại giá đề xuất. Chỉ xin duyệt 180 triệu đồng thử nghiệm. Khoản 609 triệu đồng tiếp theo phụ thuộc kết quả kiểm chứng. Tính đủ cả hai đợt tại năm 0 khi đánh giá triển khai.
-
-Kế hoạch tăng trưởng. Phí thuê bao chỉ chiếm 15% lợi ích của ngân hàng, còn biên vốn chiếm 67%. Vì vậy nhóm đề xuất đổi phí lấy dòng tiền sau khi đợt thử đạt. Kết quả dưới đây vẫn dùng nhu cầu ở kịch bản cơ sở và là giả định, chưa thay số liệu ở Bảng 69.
-
-- **Chỉ gọi AI khi quy tắc chưa đủ.** ROI từ 17,1% lên 18,9%.
-
-- **Miễn phí Điều tra cho doanh nghiệp nhận tiền bán hàng về VPBank.** ROI lên 23,2%. Giả định tỷ lệ chuyển tăng từ 35% lên 45%, khách chuyển thêm mang 70% số dư bình thường. Ưu đãi có lợi khi kéo thêm được ít nhất 6,3 điểm phần trăm.
-
-- **Mở từ 50 lên 100 đơn vị kế toán.** ROI lên 39,1%, NPV 1.036,50 triệu đồng, CapEx 789 triệu, OpEx 3.555,70 triệu, hoàn vốn sau 24,0 tháng. Tệp đủ điều kiện là 8.000 doanh nghiệp, hoạt động năm cuối là 6.400.
-
-- **Điểm hòa vốn.** Ký được khoảng 38 trên 100 đơn vị, hoặc số dư tăng thêm 31,55 triệu đồng mỗi doanh nghiệp chuyển.
-
-Kịch bản thấp chỉ giảm 10% công, dưới ngưỡng 20% của đợt thử ở mục 11.7, nên kế hoạch dừng sau đợt thử và mất 180 triệu đồng. Các mức lỗ 1.918,02 triệu ở Bảng 69 và khoảng 2.110 triệu của kế hoạch tăng trưởng chỉ xảy ra nếu vẫn triển khai đủ ba năm. Đợt thử 12 doanh nghiệp vẫn có thể cho qua nhầm. Chỉ mở tới 100 đơn vị khi đã ký trên 50 và nhóm được ưu đãi chuyển tiền nhiều hơn nhóm đối chứng ít nhất 7 điểm phần trăm. Khuyến nghị kênh vẫn trung lập theo R11, ưu đãi phải ghi rõ là của VPBank. Cho vay vốn lưu động có thể đưa ROI lên 49,5% nhưng nằm ngoài MVP, cần đồng ý riêng và thẩm định của ngân hàng.
-
-### 11.6. Measurement & Validation Plan – Kế hoạch đo lường và kiểm chứng
-
-Chạy hai nhóm với cùng dữ liệu, bộ quy tắc và biểu mẫu. Khóa đáp án theo từng nghĩa vụ trước khi thử. Đo tỷ lệ đúng lần đầu, phút xử lý và chi phí trên hồ sơ đạt của mỗi nhóm. Ghi riêng các vụ thiếu chứng cứ mà quyết định đúng là dừng. Cả hai nhóm phải đạt các điều kiện an toàn.
-
-**Bảng 70.  Kế hoạch kiểm chứng theo giai đoạn**
-
-| Giai đoạn | Kiểm điều gì | Dữ liệu | Trạng thái |
-|---|---|---|---|
-| 1. Kiểm quy tắc | Số tiền, ngày, ghép, chỉ số | Tập thực hành và gói [2] | Đã thực hiện |
-| 2. Kiểm AI | Chặn câu sai, tìm mâu thuẫn, thời gian | Dữ liệu giả lập, tác nhân mô phỏng | Đã thực hiện, còn giới hạn |
-| 3. Thử với người dùng | Hiểu màn hình, bàn giao đúng lần đầu | Kế toán thật, dữ liệu đã che | Chưa thực hiện |
-| 4. Đợt thử 8 tuần | Công xử lý, độ đúng, an toàn, thanh toán thật, chi phí và biến động dòng thu ban đầu | 12 doanh nghiệp, có đối chứng. Kiểm tra lại số dư và mua lại ở nhóm lớn hơn. | Đề xuất |
-
-Báo kết quả theo loại vụ và cỡ mẫu. Nếu AI tiết kiệm thời gian nhưng làm tăng số lần hoàn sai hoặc đòi sai, dừng chức năng đó. Khi chưa có dữ liệu vận hành, các tỷ lệ ở Bảng 65 chỉ là mục tiêu thử nghiệm.
+The team has tested the rules on the data supplied with the case brief and compared AI with the rules on the same simulated data. When testing with real accountants, use different batches with comparable order counts, channels and difficulty to prevent participants from remembering the answers. Finalise the correct answer for each obligation before testing. Assessors will not know which plan was used. Report case counts and rates by task type, showing separately the cases where work correctly stopped for lack of evidence (F.11.6).
 
 <a id="pilot"></a>
 
-### 11.7. Pilot Proposal & Success Conditions – Đề xuất thử nghiệm và điều kiện đánh giá thành công
+### 11.7. Pilot Proposal & Success Conditions
 
-**Bảng 71.  Thử với 12 SME trong 8 tuần và điều kiện mở rộng**
+**The team requests only VND 180 million for the pilot**, comprising VND 135 million for the prototype and VND 45 million for pilot measurement. The next investment of VND 609 million depends on the validation results. For full deployment, both rounds are counted in year 0 (E.2).
 
-| Việc cần làm | Cách đo và điều kiện quyết định |
+**Table 28.  Pilot with 12 businesses over 8 weeks**
+
+| Phase | Approach and decision criteria |
 |---|---|
-| Tuyển và đo nền | 12 SME trong 8 tuần. Mỗi nơi có ít nhất 2 kênh, 2 bên quyết toán, kế toán và người ký thứ hai. Tuần 1–2 đo cách làm hiện tại, quyền dữ liệu và công nhập tệp. |
-| Tách phần AI | Tuần 3–6, ghép lô theo số đơn, kênh và độ khó. Chia ngẫu nhiên 6 doanh nghiệp dùng Cơ bản trước, 6 dùng Điều tra trước rồi đổi thứ tự. Chấm mù theo §11.2 trên các lô khác nhau. Tính cả thời gian kiểm và sửa. |
-| Thử thu tiền | Tuần 7–8, mời cả 12 chủ mua một tháng giá 99.000 đồng. Chỉ đếm khoản đã thu theo quy trình được phép. Ít nhất 1 người mua mới thử tiếp. Ghi lý do từ chối, số hồ sơ hữu ích và hóa đơn AI. Chưa được phép thu thì chưa đạt bằng chứng giá. |
-| Điều kiện thử tiếp | Điều tra giảm trung vị phút/100 đơn ít nhất 20% so với hiện tại, dùng lại ít nhất 50% giờ giải phóng. So với Cơ bản, trung vị giờ dùng lại tăng trên 0,99 giờ/tháng. Độ đúng và tỷ lệ bàn giao đúng lần đầu không giảm. Không có lỗi an toàn. |
-| Phải dừng hoặc đo lại | Một lỗi nghiêm trọng thì dừng nhánh. Không hơn quy tắc thì dừng bán AI. Thiếu lô, bỏ một cặp làm đảo kết luận năng suất hoặc chưa có người trả thì chưa giải ngân mở rộng. |
-| Trước khi nhân rộng | Kiểm tệp trong hệ thống khách hàng và danh sách được phép của đối tác. Theo dõi nhóm lớn hơn ít nhất 6 tháng, đo mua lại, tỷ lệ trả, biến phí, số dư bình quân ngày và thanh toán tăng ròng so với nhóm tương đồng chưa dùng. Cập nhật đồng thời mọi đầu vào. Chỉ triển khai khi NPV dương, nâng gói có lợi và kiểm soát vẫn đạt. |
+| Weeks 1–2 | Recruit 12 retail businesses. Each must receive both marketplace settlements and COD payments directly from carriers for orders sold through its own channels. Each must be able to obtain supporting documents for both flows, still use manual handoffs and have an accountant and a second person authorised to check and sign. The business owner decides on data connections and how to collect payments (section 1.4.3). Confirm the scope of consent and measure the current process, including file imports. |
+| Weeks 3–6 | Randomly assign 6 businesses to use Basic first and 6 to use Investigation first, then switch plans. Include time spent checking and correcting. Log the hours redirected to other work and normalise them to the same monthly order volume. |
+| Weeks 7–8 | Invite all 12 business owners to buy one month of Investigation. At least one actual, authorised payment is required to continue the pilot. One buyer does not establish that 6% of months will be paid for or that buyers will purchase again. |
+| Conditions that must all be met | Compared with the previous process, Investigation reduces median minutes/100 orders by at least 20%, and at least 50% of the hours saved are put to other use. Compared with Basic, the median increase in hours put to other use exceeds 0.99 hours/month. Accuracy and the first-time correct handoff rate do not fall. There are no safety errors. |
+| Stop or repeat measurement | A serious error stops the affected workstream. If AI does not outperform the rules, stop selling the AI plan. Do not release further funding if there are too few batches, removing one pair reverses the conclusion or no actual payment has been received yet. |
 
-Kinh phí đo thử bao gồm đối chiếu dữ liệu và theo dõi sau thử trong phạm vi dự toán. Nếu cần thêm mẫu hoặc chi phí, phải tính lại trước khi chi. Trước khi cấp kinh phí triển khai, kiểm phí thực thu, duy trì, công hỗ trợ và bảng giá nội bộ. Đo chênh lệch trước và sau của nhóm dùng trừ chênh lệch cùng kỳ của nhóm chưa dùng. Kiểm riêng kênh giới thiệu và tệp nội bộ. Thiếu đối chứng thì không công nhận phần tăng chưa chứng minh. Dùng các ngưỡng ở E.6 và kiểm lại NPV với số đo chung.
+Before expanding, track a larger group for at least 6 months. Measure repeat purchases, costs, average daily balances and new payment volume. Subtract the change over the same period in a comparable group of non-users from the before-and-after change in the user group. Analyse internal and partner customer groups separately. Roll out only if the recalculated NPV is positive, upgrading the plan is beneficial and controls still meet requirements (F.11.7).
 
-## APPENDICES – PHỤ LỤC
+## APPENDICES
 
-## Appendix A. Business Rule & Parameter Catalogue – Danh mục quy tắc và tham số
+## Appendix A. Business Rule & Parameter Catalogue
 
-Phụ lục này dùng để tra cứu nhanh. Định nghĩa đầy đủ của từng quy tắc nằm ở mục được dẫn. Khi có khác biệt, nội dung ở chương chính được ưu tiên.
+This appendix is a quick reference. Each rule is defined in full in the section cited. For the full rule, see the section cited and the detailed section with the same number in Appendix F. Where sources differ, apply the order of precedence in section 7.1.
 
-### A.1. Business Rule Register – Danh mục quy tắc
+### A.1. Business Rule Register
 
-**Bảng 72.  Danh mục mười ba nhóm quy tắc**
+**Table 29.  Register of thirteen groups of rules**
 
-| Mã | Nội dung | Định nghĩa | Nguồn | Yêu cầu dùng |
+| Code | Item | Definition | Source | Requirements using the rule |
 |---|---|---|---|---|
-| R01 | Phạm vi dữ liệu và thời điểm chốt | Mục 7.2 | Phụ lục A [1] | BR-01, BR-08 |
-| R02 | Số ròng theo hợp đồng | Mục 7.3 | Phụ lục A [1], gói [2] | BR-01 |
-| R03 | Ngày phải nhận, ân hạn, quá hạn | Mục 7.4 | Phụ lục A [1], lịch [2] | BR-01, BR-04 |
-| R04 | Ghép và đối chiếu hai chiều | Mục 7.5 | Đề xuất của nhóm | BR-02 |
-| R05 | Số dư, nghĩa vụ và số được đề nghị | Mục 7.6 | Đề xuất của nhóm | BR-02, BR-03, BR-04, BR-06 |
-| R06 | Phân loại nguyên nhân | Mục 7.7 | root_causes.csv [2] | BR-04, BR-05 |
-| R07 | Thứ tự ưu tiên và hạn phản hồi | Mục 9.1 | Mục 6.4 [1], đề xuất của nhóm | BR-03, BR-04 |
-| R08 | Thẩm quyền và số chữ ký | Mục 9.3 | Mục 6.4 [1] | BR-02, BR-03, BR-06 |
-| R09 | Quyền truy cập, sự đồng ý và AI | Mục 9.4–9.7 | Mục 6.4 [1], đề xuất của nhóm | BR-05, BR-08 |
-| R10 | Chỉ số theo merchant và kênh | Mục 10.1 | Mục 6 [1], đề xuất của nhóm | BR-07 |
-| R11 | Khuyến nghị kênh | Mục 10.3 | Mục 6.3 [1], đề xuất của nhóm | BR-07 |
-| R12 | Tiêu chí thành công của Finora | Mục 11.1 | Đề xuất của nhóm | BR-10 |
-| R13 | Xử lý kết quả điều tra | Mục 8.4 | Đề xuất của nhóm | BR-09, BR-11 |
+| R01 | Data scope and cut-off time | Section 7.2 | Appendix A [1] | BR-01, BR-08 |
+| R02 | Net amount under the contract | Section 7.3 | Appendix A [1], package [2] | BR-01 |
+| R03 | Payment due date, grace period and overdue status | Section 7.4 | Appendix A [1], calendar [2] | BR-01, BR-04 |
+| R04 | Matching and two-way checks | Section 7.5 | The team's proposal | BR-02 |
+| R05 | Balance, obligations and proposed amount | Section 7.6 | The team's proposal | BR-02, BR-03, BR-04, BR-06 |
+| R06 | Classification of causes | Section 7.7 | root_causes.csv [2] | BR-04, BR-05 |
+| R07 | Priority order and response deadlines | Section 9.1 | Section 6.2, Recommend section [1] and the team's proposal | BR-03, BR-04 |
+| R08 | Authority and number of signatures | Section 9.3 | Section 6.4 [1] | BR-02, BR-03, BR-06 |
+| R09 | Access rights, consent and AI | Sections 9.4–9.7 | Section 6.4 [1], the team's proposal | BR-05, BR-08 |
+| R10 | Metrics by merchant and channel | Section 10.1 | Section 6 [1], the team's proposal | BR-07 |
+| R11 | Channel recommendations | Section 10.3 | Section 6.3 [1], the team's proposal | BR-07 |
+| R12 | Finora success criteria | Section 11.1 | The team's proposal | BR-10 |
+| R13 | Assessment, action, outcome tracking and reuse of precedents | Sections 8.4–8.9 | The team's proposal | BR-09, BR-11 |
 
-### A.2. Thresholds & Tolerances – Ngưỡng và dung sai
+### A.2. Thresholds & Tolerances
 
-**Bảng 73.  Hành vi tại biên của từng ngưỡng**
+**Table 30.  Behaviour at each threshold boundary**
 
-| Ngưỡng | Dưới | Đúng ngưỡng | Trên | Quy tắc |
+| Threshold | Below | At the threshold | Above | Rule |
 |---|---|---|---|---|
-| Dung sai số tiền: 0 đồng | Thiếu 1 đồng: tạo dấu hiệu | 0: khớp | Thừa 1 đồng: tạo dấu hiệu | R02, R04 |
-| Giờ chốt T | T−1 giây: giữ ngày gốc | T: sang ngày làm việc kế tiếp | T+1 giây: sang ngày làm việc kế tiếp | R03 |
-| Ngày hết ân hạn | Trước hạn: chờ | Đúng ngày: vẫn chờ | Ngày sau: quá hạn | R03 |
-| Ghép chuyển khoản: D đến D+5 ngày lịch | D−1: loại | D và D+5: ứng viên | D+6: loại | R04 |
-| Số người duyệt: 1.000.000 đồng | 999.999: một | 1.000.000: một | 1.000.001: hai | R08 |
-| Cảnh báo hạn phản hồi: 2 ngày làm việc | D+1: cảnh báo | D+2: cảnh báo | D+3: chưa cảnh báo | R07 |
-| Rủi ro AI: 0,35 | 0,349: có thể chuyển kiểm | 0,350: dừng ký | 0,799: dừng ký | R09 |
-| Rủi ro AI: 0,80 | 0,799: dừng ký | 0,800: chặn | 1 hoặc không hợp lệ: chặn | R09 |
-| Tuổi khoản mở: 5 và 20 ngày làm việc | 5: nhóm 0–5 | 6 và 20: nhóm 6–20 | 21: nhóm trên 20 | R10 |
-| Lợi ích ròng khi đổi kênh: 0 đồng | Âm: không đổi | 0: chưa đạt | 1 đồng: đủ điều kiện xét tiếp | R11 |
-| Cảnh báo lặp: hai hồ sơ trong 30 ngày lịch | Một: chưa cảnh báo | Hai: cảnh báo | Trên hai: cảnh báo | R13 |
+| Amount tolerance: VND 0 | VND 1 short: raise a flag | 0: match | VND 1 over: raise a flag | R02, R04 |
+| Cut-off time T on a business day | T−1 second: retain the original date | T: move to the next business day | T+1 second: move to the next business day | R03 |
+| Grace period end date | Before the deadline: wait | On the due date: still pending | The following day: overdue | R03 |
+| Bank transfer matching: D to D+5 calendar days | D−1: exclude | D and D+5: candidates | D+6: exclude | R04 |
+| Number of approvers: VND 1,000,000 | 999,999: one | 1,000,000: one | 1,000,001: two | R08 |
+| Response deadline alert: 2 business days | D+1: alert | D+2: alert | D+3: no alert yet | R07 |
+| AI risk: 0.35 | 0.349: may be referred for review | 0.350: suspend signing | 0.799: suspend signing | R09 |
+| AI risk: 0.80 | 0.799: suspend signing | 0.800: block | 1 or invalid: block | R09 |
+| Age of open items: 5 and 20 business days | 5: 0–5 group | 6 and 20: 6–20 group | 21: over 20 group | R10 |
+| Net benefit of switching channels: VND 0 | Negative: do not switch | 0: threshold not met | VND 1: eligible for further consideration | R11 |
+| Recurrence alert: two cases in 30 calendar days | One qualifying case: no alert yet | Two qualifying cases: alert | More than two: alert | R13 |
 
-Mọi thao tác sửa sổ đều cần hai người ký, không phụ thuộc giá trị.
+All book corrections require two signatories, regardless of the amount.
 
-### A.3. Parameter Values & Sources – Giá trị và nguồn tham số
+A non-business day always rolls forward to the next business day exactly once, even after the cut-off time. Recurrence alerts count only distinct cases for the same business, partner, cause and processing step, verified from D−29 to D (section 8.9).
 
-Bảng 44 nêu giá trị và lý do chọn. Bảng 74 liệt kê tham số hợp đồng trong gói mô phỏng [2], tệp merchant_provider_contracts.csv. Đây không phải biểu phí thực tế của các nhà cung cấp.
+### A.3. Parameter Values & Sources
 
-**Bảng 74.  Tham số hợp đồng trong gói mô phỏng**
+Table 101 gives the values and the reasons for choosing them. Table 31 lists the contract parameters in the simulation package [2], in the file merchant_provider_contracts.csv. These are not the providers’ actual fee schedules.
 
-| Phương thức, đối tác | Phí và khấu trừ | SLA (ngày làm việc) | Giờ chốt |
+**Table 31.  Contract parameters in the simulation package**
+
+| Method, partner | Fees and deductions | SLA (business days) | Cut-off time |
 |---|---|---|---|
-| CASH | Không phí | 0 | 24 giờ |
-| BANK_TRANSFER | Không phí | 0 | 15 giờ |
-| VIETQR | Không phí | 1 | 17 giờ |
-| VNPAY | 88 bps | 1 | 17 giờ |
-| MOMO | 110 bps đến 14/10/2026. 150 bps từ 15/10/2026. | 1 | 17 giờ |
-| ZALOPAY | 120 bps | 1 | 17 giờ |
-| ONEPAY | Thẻ nội địa 176 bps. Thẻ quốc tế 275 bps. | 2 | 17 giờ |
-| COD (GHN, GHTK, JNT) | 150 bps + 11.000 đồng | 7 | 17 giờ |
-| SHOPEE | Hoa hồng 450–850 bps, phí thanh toán 150 bps, khấu trừ 0 hoặc 150 bps | 2 | 17 giờ |
-| LAZADA | Hoa hồng 500–850 bps, phí thanh toán 150 bps, khấu trừ 0 hoặc 150 bps | 2 | 17 giờ |
-| TIKTOK | Hoa hồng 700–1.000 bps, phí thanh toán 200 bps, khấu trừ 0 hoặc 150 bps | 3 | 17 giờ |
-| SHOPEEFOOD | Hoa hồng 1.950–2.050 bps, khấu trừ 0 hoặc 150 bps | 1 | 17 giờ |
-| GRABFOOD | Hoa hồng 2.450–2.550 bps, khấu trừ 0 hoặc 150 bps | 7 | 17 giờ |
+| CASH | No fee | 0 | 24 hours |
+| BANK_TRANSFER | No fee | 0 | 15 hours |
+| VIETQR | No fee | 1 | 17 hours |
+| VNPAY | 88 bps | 1 | 17 hours |
+| MOMO | 110 bps until 14 Oct 2026. 150 bps from 15 Oct 2026. | 1 | 17 hours |
+| ZALOPAY | 120 bps | 1 | 17 hours |
+| ONEPAY | Domestic cards 176 bps. International cards 275 bps. | 2 | 17 hours |
+| COD (GHN, GHTK, JNT) | 150 bps + VND 11,000 | 7 | 17 hours |
+| SHOPEE | Commission 450–850 bps, payment fee 150 bps, deduction 0 or 150 bps | 2 | 17 hours |
+| LAZADA | Commission 500–850 bps, payment fee 150 bps, deduction 0 or 150 bps | 2 | 17 hours |
+| TIKTOK | Commission 700–1,000 bps, payment fee 200 bps, deduction 0 or 150 bps | 3 | 17 hours |
+| SHOPEEFOOD | Commission 1,950–2,050 bps, deduction 0 or 150 bps | 1 | 17 hours |
+| GRABFOOD | Commission 2,450–2,550 bps, deduction 0 or 150 bps | 7 | 17 hours |
 
-### A.4. Root Cause Catalogue – Danh mục 22 mã nguyên nhân
+### A.4. Catalogue of 22 Root Cause Codes
 
-**Bảng 75.  Hai mươi hai mã nguyên nhân của gói dữ liệu**
+**Table 32.  Twenty-two cause codes in the data package**
 
-| Mã | Ý nghĩa | Nhóm | Đầu mối |
+| Code | Meaning | Group | Contact |
 |---|---|---|---|
-| NONE | Khớp | Không lệch | Không có |
-| IN_TRANSIT | Tiền đang trong hạn quyết toán | Trong hạn | Không có |
-| DUPLICATE_CAPTURE | Bị trừ tiền hai lần | Tiền thừa | payment_ops |
-| CANCEL_NOT_REFUNDED | Đơn hủy chưa hoàn khách | Tiền thừa | merchant_finance |
-| COD_NOT_REMITTED | COD đã thu chưa nộp về | Có rủi ro | carrier_ops |
-| SETTLEMENT_LATE | Payout quá hạn | Có rủi ro | payment_ops |
-| PROVIDER_HOLD | Nhà cung cấp giữ tiền | Có rủi ro | payment_ops |
-| FEE_OVERCHARGE | Phí cao hơn hợp đồng | Có rủi ro | payment_ops |
-| SHIPPING_OMITTED | Payout thiếu tiền ship | Có rủi ro | payment_ops |
-| PAYOUT_NETTING | Bị phạt payout dù giao đúng hạn | Có rủi ro | marketplace_ops |
-| PARTIAL_PAYMENT | Khách thanh toán thiếu | Có rủi ro | merchant_finance |
-| FALSE_PAYMENT_SUCCESS | POS báo thành công nhưng không có tiền | Có rủi ro | payment_ops |
-| CHARGEBACK | Bị ghi nợ tranh chấp thẻ | Đã phát sinh | payment_ops |
-| CASH_DRAWER_SHORT | Tiền mặt cuối ca thiếu | Đã phát sinh | store_ops |
-| TRANSFER_UNMATCHED | Báo có chưa gắn được vào đơn | Chưa phân bổ | bank_recon |
-| ORDER_MAPPING_ERROR | Gắn nhầm mã đơn | Sai phân bổ | payment_ops |
-| FEE_NOT_ACCRUED | Chưa hạch toán phí cổng | Sổ | merchant_finance |
-| STALE_FEE_SCHEDULE | Nội bộ dùng biểu phí cũ | Sổ | merchant_finance |
-| REFUND_NOT_SYNCED | Đã hoàn tiền nhưng sổ chưa đảo | Sổ | merchant_finance |
-| PLATFORM_SUBSIDY_MISSING | Chưa ghi trợ giá sàn | Sổ | merchant_finance |
-| COMMISSION_NOT_ACCRUED | Chưa hạch toán hoa hồng sàn | Sổ | merchant_finance |
-| WITHHOLDING_NOT_ACCRUED | Chưa ghi khoản khấu trừ trên payout | Sổ | merchant_finance |
+| NONE | Match | No mismatch | None |
+| IN_TRANSIT | Funds still within the settlement period | Within the settlement period | None |
+| DUPLICATE_CAPTURE | Charged twice | Excess funds | payment_ops |
+| CANCEL_NOT_REFUNDED | Cancelled order not yet refunded to the customer | Excess funds | merchant_finance |
+| COD_NOT_REMITTED | COD collected but not yet remitted | At risk | carrier_ops |
+| SETTLEMENT_LATE | Overdue payout | At risk | payment_ops |
+| PROVIDER_HOLD | Provider withholding funds | At risk | payment_ops |
+| FEE_OVERCHARGE | Fee higher than the contracted rate | At risk | payment_ops |
+| SHIPPING_OMITTED | Shipping charge missing from payout | At risk | payment_ops |
+| PAYOUT_NETTING | Payout penalty despite on-time delivery | At risk | marketplace_ops |
+| PARTIAL_PAYMENT | Customer underpayment | At risk | merchant_finance |
+| FALSE_PAYMENT_SUCCESS | POS reports a successful payment but no funds received | At risk | payment_ops |
+| CHARGEBACK | Debit due to a card dispute | Already incurred | payment_ops |
+| CASH_DRAWER_SHORT | Cash shortfall at the end of the shift | Already incurred | store_ops |
+| TRANSFER_UNMATCHED | Bank credit not yet matched to an order | Unallocated | bank_recon |
+| ORDER_MAPPING_ERROR | Matched to the wrong order ID | Misallocated | payment_ops |
+| FEE_NOT_ACCRUED | Payment gateway fee not yet posted | Books | merchant_finance |
+| STALE_FEE_SCHEDULE | Outdated fee schedule used internally | Books | merchant_finance |
+| REFUND_NOT_SYNCED | Refund issued but entry not yet reversed in the books | Books | merchant_finance |
+| PLATFORM_SUBSIDY_MISSING | Marketplace subsidy not yet recorded | Books | merchant_finance |
+| COMMISSION_NOT_ACCRUED | Marketplace commission not yet posted | Books | merchant_finance |
+| WITHHOLDING_NOT_ACCRUED | Payout deduction not yet recorded | Books | merchant_finance |
 
-Nguồn: reference/root_causes.csv [2]. Hướng xử lý mặc định nằm ở Bảng 42.
+Source: reference/root_causes.csv [2]. The default course of action is in Table 99.
 
-### A.5. Rule Exceptions & Assumptions – Ngoại lệ và giả định
+### A.5. Rule Exceptions & Assumptions
 
-**Bảng 76.  Ngoại lệ của quy tắc và giả định đi kèm**
+**Table 33.  Rule exceptions and associated assumptions**
 
-| Tình huống | Cách xử lý | Giới hạn |
+| Scenario | Approach | Limitation |
 |---|---|---|
-| Thẻ không rõ tuyến | Áp biểu nội địa theo Phụ lục A [1], ghi là giả định. Có bốn đơn thuộc diện này. | Không đủ để đòi phí. |
-| Hai nguồn chỉ hai tuyến khác nhau | Áp nội địa, giữ chênh lệch nguồn để điều tra. | Lựa chọn của nhóm. |
-| Khấu trừ 150 bps cho hộ trên sàn | Dùng như tham số mô phỏng của gói [2]. | Không suy thuế thực tế. |
-| Thu tiền mặt vào ngày nghỉ | Ngày tham chiếu để so mẫu tách khỏi ngày kiểm quỹ. | Không tạo khoản đòi ngân hàng. |
-| Dòng điều chỉnh không có mã đơn | Giữ ở cấp kỳ quyết toán. | Không phân bổ cho đơn nào. |
-| Bảng kê thiếu ngày từng dòng | Dựa vào ngày của phiên liên kết. | Lưu hạn chế trong hồ sơ. |
-| Hai lần thu trùng thời điểm | Chặn hoàn cho đến khi xác định được lần thừa. | Cần xác nhận từ cổng. |
-| Ngưỡng nội bộ của nhóm | Rà soát lại trước khi dùng ngoài môi trường mô phỏng. | Chưa có căn cứ thống kê. |
+| Unknown card payment route | Apply the domestic fee schedule under Appendix A [1] and record this as an assumption. Four orders fall into this category. | Insufficient basis for a fee claim. |
+| Two sources indicate different payment routes | Apply the domestic fee schedule and retain the discrepancy between sources for investigation. | The team's choice. |
+| 150 bps deduction for household businesses on marketplaces | Use as a simulation parameter from the package [2]. | Do not infer actual tax liability. |
+| Cash collected on a non-business day | Keep the reference date for sample comparison separate from the cash count date. | Do not create a claim against the bank. |
+| Adjustment line without an order ID | Keep at settlement period level. | Do not allocate to any order. |
+| Payout statement lacks dates for individual lines | Use the date of the linked settlement batch. | Record the limitation in the case. |
+| Two charges at the same time | Block the refund until the excess charge is identified. | Confirmation from the payment gateway is required. |
+| The team's internal thresholds | Review before use outside the simulation environment. | No statistical basis yet. |
 
-## Appendix B. Requirements Traceability Matrix – Ma trận truy vết yêu cầu
+## Appendix B. Requirements Traceability Matrix
 
-Đọc lần lượt từ B.1 đến B.5 để đi từ dấu hiệu ngoài thực tế đến mã nguồn và test. B.6 đối chiếu với yêu cầu của đề.
+Read B.1 to B.5 in order to trace real-world indicators through to source code and tests. B.6 checks coverage against the requirements of the case brief.
 
-### B.1. Evidence–Pain Point–User Need Mapping – Từ bằng chứng đến khó khăn và nhu cầu
+### B.1. Evidence–Pain Point–User Need Mapping
 
-**Bảng 77.  Bằng chứng, khó khăn và nhu cầu**
+**Table 34.  Evidence, pain points and user needs**
 
-| Khó khăn | Bằng chứng | Loại nguồn | Nhu cầu | Mức chắc chắn |
+| Problem | Evidence | Source type | Need | Level of certainty |
 |---|---|---|---|---|
-| P01 | Tình huống bị trừ tiền hai lần khi thanh toán trực tuyến [16] | Cơ quan nhà nước | N01 | Có xảy ra. Chưa biết tần suất. |
-| P02 | Quy trình so vận đơn với bảng kê của hãng [3] | Hướng dẫn phần mềm | N02 | Quy trình có thật. Chưa biết tần suất. |
-| P03 | 53% trong mẫu 80 doanh nghiệp thiếu chứng từ từ sàn [14]. Cước bị trừ trên biên bản [11] | Khảo sát học thuật, hướng dẫn của hãng | N03 | Có số đo, mẫu nhỏ. |
-| P04 | Tiền về tài khoản cũ [10]. Gộp kỳ dưới 50.000 đồng [17] | Hướng dẫn của hãng | N04 | Cơ chế có thật. Chưa biết tần suất. |
-| P05 | Thời hạn phản hồi trong điều khoản VNPAY [18] | Điều khoản dịch vụ | N05 | Ràng buộc có thật. |
-| P06 | Ví dụ tách tiền cước khỏi công nợ hãng [19] | Hướng dẫn phần mềm kế toán | N06 | Tình huống có thật. |
-| P07 | 32,28% nhà bán hàng dự kiến mở rộng kênh [9] | Khảo sát của nền tảng | N07 | Có số đo gián tiếp. |
-| P08 | Mục 6.4 của đề [1] | Yêu cầu của đề | N08 | Bắt buộc. Chưa có số liệu thị trường. |
+| P01 | Cases of customers being charged twice for online payments [16] | Government agency | N01 | Confirmed to occur. Frequency unknown. |
+| P02 | Process for matching waybills against the carrier’s payout statement [3] | Software documentation | N02 | Confirmed process. Frequency unknown. |
+| P03 | 53% of a sample of 80 businesses lacked supporting documents from marketplaces [14]. Shipping charges deducted as recorded in the reconciliation report [11] | Academic survey, carrier guidance | N03 | Measured, small sample. |
+| P04 | Payments credited to an old account [10]. Settlement periods combined for amounts below VND 50,000 [17] | Carrier guidance | N04 | Confirmed mechanism. Frequency unknown. |
+| P05 | Response deadline in VNPAY’s terms [18] | Terms of service | N05 | Confirmed obligation. |
+| P06 | Example of separating shipping charges from the amount due from the carrier [19] | Accounting software documentation | N06 | Confirmed scenario. |
+| P07 | 32.28% of sellers plan to expand their sales channels [9] | Platform survey | N07 | Assumption. Check against each business owner’s most recent decision to keep or change a channel. |
+| P08 | Section 6.4 of the case brief [1] | Case brief requirement | N08 | Mandatory. No market data yet. |
 
-### B.2. User Need–Business Requirement Mapping – Từ nhu cầu đến yêu cầu nghiệp vụ
+### B.2. User Need–Business Requirement Mapping
 
-**Bảng 78.  Nhu cầu và yêu cầu nghiệp vụ đáp ứng**
+**Table 35.  User needs and the business requirements that address them**
 
-| Nhu cầu | Nội dung | Yêu cầu nghiệp vụ |
-|---|---|---|
-| N01 | Phân biệt lần thu, đảo và hoàn | BR-02, BR-03, BR-06 |
-| N02 | Có danh sách đơn đủ điều kiện độc lập với bảng kê | BR-01, BR-02 |
-| N03 | Tính lại theo đúng phiên bản điều khoản | BR-01, BR-02, BR-05, BR-11 |
-| N04 | Biết đối tác, số ròng, ngày phải nhận và ngày kiểm | BR-01, BR-02, BR-04, BR-05, BR-11 |
-| N05 | Giữ hạn, người phụ trách và theo dõi đến khi có chứng từ | BR-03, BR-04, BR-05, BR-06, BR-09, BR-10, BR-11 |
-| N06 | Tách tiền đã nhận, phần chưa phân bổ và sai sót ghi sổ | BR-02, BR-06, BR-11 |
-| N07 | So phí, tốc độ và khoản còn mở | BR-07 |
-| N08 | Thấy căn cứ, phiên bản và phạm vi trước khi ký | BR-05, BR-06, BR-08, BR-11 |
-
-### B.3. Business Requirement–Use Case–User Story Mapping – Từ yêu cầu nghiệp vụ đến ca sử dụng
-
-**Bảng 79.  Yêu cầu nghiệp vụ, ca sử dụng và User Story**
-
-| Mã | Yêu cầu nghiệp vụ | Ca sử dụng | User Story |
+| Need | Item | Directly addresses the need | Supports the need |
 |---|---|---|---|
-| BR-01 | Dự báo số tiền và ngày phải nhận | UC01 | US-M1 |
-| BR-02 | Đối chiếu hai chiều | UC01 | US-M2, US-M3 |
-| BR-03 | Ưu tiên và bảo vệ tiền của khách | UC02, UC04 | US-M4, US-M8 |
-| BR-04 | Theo dõi và tra soát COD | UC04 | US-M5, US-M6 |
-| BR-05 | Điều tra ngoại lệ có dẫn chứng | UC03 | US-M7 |
-| BR-06 | Phê duyệt và kiểm soát sửa sổ | UC04, UC05 | US-H2, US-K1 |
-| BR-07 | Chỉ số và khuyến nghị kênh | UC08 | US-H1, US-H3 |
-| BR-08 | Bảo vệ dữ liệu và sự đồng ý | UC09, UC11 | US-H4, US-H5 |
-| BR-09 | Dùng lại kinh nghiệm đã xác minh | UC10 | US-K3 |
-| BR-10 | Đo thời gian xử lý | UC06 | US-K4 |
-| BR-11 | Xử lý phát hiện đến khi đóng | UC04, UC06, UC07 | US-M9, US-M10, US-K2, US-V1 |
+| N01 | Distinguish charges, reversals and refunds | BR-03, BR-06 | BR-02 |
+| N02 | Have a list of eligible orders independent of the payout statement | BR-02 | BR-01 |
+| N03 | Recalculate using the correct version of the terms | BR-01, BR-05, BR-11 | BR-02 |
+| N04 | Know the partner, net amount, payment due date and date to check payment | BR-01, BR-04 | BR-02, BR-05, BR-11 |
+| N05 | Track the deadline and person responsible, and follow up until supporting documents are available | BR-03, BR-04, BR-09, BR-10, BR-11 | BR-05, BR-06 |
+| N06 | Distinguish payments received, unallocated amounts and bookkeeping errors | BR-02, BR-06, BR-11 | — |
+| N07 | Compare fees, speed and open items | BR-07 | — |
+| N08 | See the evidence, version and scope before signing | BR-05, BR-06, BR-08, BR-11 | — |
 
-### B.4. User Story–Business Rule–Acceptance Criteria Mapping – Từ User Story đến quy tắc và tiêu chí
+### B.3. Business Requirement–Use Case–User Story Mapping
 
-**Bảng 80.  User Story, quy tắc và tiêu chí chấp nhận**
+**Table 36.  Business requirements, use cases and user stories**
 
-| User Story | Quy tắc | Tiêu chí chấp nhận |
+| Code | Business requirement | Use case | User Story |
+|---|---|---|---|
+| BR-01 | Forecast the amount receivable and payment due date | UC01 | US-M1 |
+| BR-02 | Match in both directions | UC01 | US-M2, US-M3 |
+| BR-03 | Prioritise and protect customers’ funds | UC02, UC04 | US-M4, US-M8 |
+| BR-04 | Track COD payments and submit trace requests | UC04 | US-M5, US-M6 |
+| BR-05 | Investigate exceptions with supporting evidence | UC03 | US-M7 |
+| BR-06 | Approve and control book corrections | UC04, UC05 | US-H2, US-K1 |
+| BR-07 | Channel metrics and recommendations | UC08 | US-H1, US-H3 |
+| BR-08 | Data protection and consent | UC09, UC11 | US-H4, US-H5 |
+| BR-09 | Reuse verified lessons | UC10 | US-K3 |
+| BR-10 | Measure processing time | UC06 | US-K4 |
+| BR-11 | Manage findings through to closure | UC04, UC06, UC07 | US-M9, US-M10, US-K2, US-V1 |
+
+### B.4. User Story–Business Rule–Acceptance Criteria Mapping
+
+**Table 37.  User stories, rules and acceptance criteria**
+
+| User Story | Rule | Acceptance criteria |
 |---|---|---|
-| US-M1 | R01, R02, R03 | AC-M1.1 Đủ dữ liệu. AC-M1.2 Biên giờ chốt. AC-M1.3 Chưa xác nhận thu. |
-| US-M2 | R04, R05 | AC-M2.1 Đơn vắng. AC-M2.2 Bù trừ che lệch. AC-M2.3 Dòng phát lại. |
-| US-M3 | R04, R05, R08 | AC-M3.1 Hai đơn cùng khớp. AC-M3.2 Ghép lần đầu. AC-M3.3 Sổ đã gắn nhầm. AC-M3.4 Ngoài khoảng ngày. |
-| US-M4 | R07 | AC-M4.1 Tiền khách trước. AC-M4.2 Biên cảnh báo hạn. AC-M4.3 Chưa biết hạn. |
-| US-M5 | R03, R05, R06 | AC-M5.1 Quá hạn, chưa thấy tiền. AC-M5.2 Hãng báo đã chuyển. |
-| US-M6 | R03, R07 | AC-M6.1 Còn ân hạn. AC-M6.2 Đến hẹn kiểm. |
-| US-M7 | R06, R09 | AC-M7.1 Thiếu căn cứ. AC-M7.2 AI kết luận sai. AC-M7.3 AI không dùng được. |
-| US-M8 | R05, R08 | AC-M8.1 Thu hai lần. AC-M8.2 Đang chờ hoàn. AC-M8.3 Hoàn một phần. |
-| US-M9 | R13 | AC-M9.1 Đủ căn cứ. AC-M9.2 Chưa đủ căn cứ. AC-M9.3 Mai không đồng ý. AC-M9.4 Thiếu lý do. AC-M9.5 Không cần hành động. |
-| US-M10 | R13 | AC-M10.1 Trả một phần. AC-M10.2 Từ chối. AC-M10.3 Không phản hồi. AC-M10.4 Giao dịch bị đảo. |
-| US-K1 | R05, R08 | AC-K1.1 Phí chưa ghi. AC-K1.2 Chỉ nhật ký chung sai. |
-| US-K2 | R13 | AC-K2.1 Đủ thông tin bàn giao. AC-K2.2 Thiếu người hoặc hạn. |
-| US-K3 | R13 | AC-K3.1 Lỗi lặp lại. AC-K3.2 Không đủ điều kiện. AC-K3.3 Học từ lời giải thích. AC-K3.4 Bác bỏ thì ngừng dùng. |
-| US-K4 | R12 | AC-K4.1 Tách thao tác và chờ. |
-| US-H1 | R10 | AC-H1.1 Truy được nguồn. AC-H1.2 Mẫu rỗng. |
-| US-H2 | R08 | AC-H2.1 Số người ký theo ngưỡng. AC-H2.2 Trùng người ký. AC-H2.3 Sai thứ tự ký. AC-H2.4 Chia nhỏ để né ngưỡng. AC-H2.5 Căn cứ thay đổi. AC-H2.6 Bàn giao một lần. |
-| US-H3 | R11 | AC-H3.1 Thiếu báo giá. AC-H3.2 Biên lợi ích. |
-| US-H4 | R09 | AC-H4.1 Cấp một mục đích. AC-H4.2 Rút quyền. |
-| US-H5 | R01, R09 | AC-H5.1 Sai phạm vi. AC-H5.2 Che trước khi gửi AI. |
-| US-V1 | R13 | AC-V1.1 Nội dung yêu cầu. AC-V1.2 Không lấy được chứng từ. |
+| US-M1 | R01, R02, R03 | AC-M1.1 Complete data. AC-M1.2 Cut-off time boundary. AC-M1.3 Payment collection not yet confirmed. |
+| US-M2 | R04, R05 | AC-M2.1 Missing order. AC-M2.2 Offsetting amounts mask a mismatch. AC-M2.3 Replayed row. |
+| US-M3 | R04, R05, R08 | AC-M3.1 Two orders both match. AC-M3.2 First match. AC-M3.3 Incorrect match already recorded in the ledger. AC-M3.4 Outside the date range. |
+| US-M4 | R07 | AC-M4.1 Customer funds take priority. AC-M4.2 Due date warning threshold. AC-M4.3 Due date unknown. |
+| US-M5 | R03, R05, R06 | AC-M5.1 Overdue, funds not yet received. AC-M5.2 Carrier reports funds transferred. |
+| US-M6 | R03, R07 | AC-M6.1 Still within the grace period. AC-M6.2 Scheduled check due. |
+| US-M7 | R06, R09 | AC-M7.1 Insufficient evidence. AC-M7.2 Incorrect AI conclusion. AC-M7.3 AI unavailable. |
+| US-M8 | R05, R08 | AC-M8.1 Charged twice. AC-M8.2 Refund pending. AC-M8.3 Partial refund. |
+| US-M9 | R13 | AC-M9.1 Sufficient evidence. AC-M9.2 Insufficient evidence. AC-M9.3 Mai disagrees. AC-M9.4 Reason missing. AC-M9.5 No action required. |
+| US-M10 | R13 | AC-M10.1 Partial payment. AC-M10.2 Rejection. AC-M10.3 No response. AC-M10.4 Transaction reversed. |
+| US-K1 | R05, R08 | AC-K1.1 Unrecorded fee. AC-K1.2 Error confined to the general journal. |
+| US-K2 | R13 | AC-K2.1 Complete handoff information. AC-K2.2 Assignee or deadline missing. |
+| US-K3 | R13 | AC-K3.1 Recurring error. AC-K3.2 Conditions not met. AC-K3.3 Learning from explanations. AC-K3.4 Stop using a lesson if rejected. |
+| US-K4 | R12 | AC-K4.1 Separate active work time from waiting time. |
+| US-H1 | R10 | AC-H1.1 Source traceable. AC-H1.2 Empty sample. |
+| US-H2 | R08 | AC-H2.1 Number of signatories determined by threshold. AC-H2.2 Duplicate signatory. AC-H2.3 Incorrect signing order. AC-H2.4 Splitting amounts to bypass the threshold. AC-H2.5 Change in evidence. AC-H2.6 One-time handoff. |
+| US-H3 | R11 | AC-H3.1 Missing quotation. AC-H3.2 Benefit threshold. |
+| US-H4 | R09 | AC-H4.1 Grant consent for one purpose. AC-H4.2 Revoke consent. |
+| US-H5 | R01, R09 | AC-H5.1 Outside the permitted scope. AC-H5.2 Mask data before sending it to AI. |
+| US-V1 | R13 | AC-V1.1 Request content. AC-V1.2 Unable to obtain supporting documents. |
 
-### B.5. Acceptance Criteria–Test Case–Implementation Mapping – Từ tiêu chí đến phép thử và triển khai
+### B.5. Acceptance Criteria–Test Case–Implementation Mapping
 
-Cột cuối nêu nhóm test tự động trong thư mục tests/backend chạm tới quy tắc của yêu cầu. Ngày 22/12/2026 nhóm chạy lại các tệp nêu trong bảng: 31 tệp, 520 test đạt, 1 test bỏ qua vì cần gọi AI thật. Test tự động chưa thay cho nghiệm thu từng AC với người dùng.
+Table 38 lists the names of 33 test files in tests/backend that relate to the rules. The team reported that the run on 22 Dec 2026 covered 31 files, with 520 tests passed and one test skipped because it required a live AI call. Automated tests do not yet replace user acceptance testing for each criterion.
 
-**Bảng 81.  Từ tiêu chí chấp nhận đến phép thử và test tự động**
+**Table 38.  From acceptance criteria to test cases and automated tests**
 
-| User Story | Khó khăn | Nhóm | Quy tắc | Số AC | Phép thử | Test tự động |
+| User Story | Problem | BR | Rule | AC number | Test case | Automated test |
 |---|---|---|---|---|---|---|
 | US-M1 | P03, P04 | BR-01 | R01, R02, R03 | 3 | T01, T02, T03 | financial_intelligence/ test_forecast_practice |
-| US-M2 | P02 | BR-02 | R04, R05 | 3 | T04, T05 | financial_intelligence/ test_customer_and_settlement |
-| US-M3 | P06 | BR-02 | R04, R05, R08 | 4 | T04, AI-T5 đến AI-T8 | financial_intelligence/ test_customer_and_settlement, investigation/ test_simulation |
-| US-M4 | P01, P05 | BR-03 | R07 | 3 | T15 | contracts/ test_cases |
-| US-M5 | P04 | BR-04 | R03, R05, R06 | 2 | T08, AI-T9 | financial_intelligence/ test_demo_situations, recovery/ test_proposals |
+| US-M2 | P02 | BR-02 | R04, R05 | 3 | T04, T05, T09 | financial_intelligence/ test_customer_and_settlement |
+| US-M3 | P06 | BR-02 | R04, R05, R08 | 4 | T04, AI-T5–8, AI-T12–17. AC-M3.2 requires the source to be reloaded. | financial_intelligence/ test_customer_and_settlement, investigation/ test_simulation |
+| US-M4 | P01, P05 | BR-03 | R07 | 3 | T15 | resolution/ test_priority |
+| US-M5 | P04 | BR-04 | R03, R05, R06 | 2 | AC-M5.1 (D.4), AI-T9 | financial_intelligence/ test_demo_situations, recovery/ test_proposals |
 | US-M6 | P04, P05 | BR-04 | R03, R07 | 2 | T02, T15 | financial_intelligence/ test_demo_situations, api/ test_daily_work, test_case_monitor |
-| US-M7 | P03, P08 | BR-05 | R06, R09 | 3 | T12, AI-T1 đến AI-T4, AI-T9 đến AI-T11 | investigation/ test_investigation, test_counterevidence |
+| US-M7 | P03, P08 | BR-05 | R06, R09 | 3 | T12, AI-T1 to AI-T4, AI-T9 to AI-T11 | investigation/ test_investigation, test_counterevidence |
 | US-M8 | P01 | BR-03 | R05, R08 | 3 | T06, T07, AI-T10 | financial_intelligence/ test_refund_matrix, api/ test_refund_receipts |
-| US-M9 | P03, P05, P08 | BR-11 | R13 | 5 | T10, T12, AI-T1 đến AI-T4 | recovery/ test_proposals, test_evidence_gate, api/ test_case_flow, test_finding_confirmation |
+| US-M9 | P03, P05, P08 | BR-11 | R13 | 5 | T10, T12, AI-T1 to AI-T4 | recovery/ test_proposals, test_evidence_gate, api/ test_case_flow, test_finding_confirmation |
 | US-M10 | P05 | BR-11 | R13 | 4 | T08, T10 | resolution/ test_resolution_domain, api/ test_receipt_recovery, test_case_monitor |
-| US-K1 | P06 | BR-06 | R05, R08 | 2 | T07, T08 | api/ test_book_adjustment |
+| US-K1 | P06 | BR-06 | R05, R08 | 2 | T07, T08, C.7 (ORD-00315) | api/ test_book_adjustment |
 | US-K2 | P05, P06 | BR-11 | R13 | 2 | AC-K2, T08 | api/ test_dossier_export, test_daily_work |
-| US-K3 | P05 | BR-09 | R13 | 2 | AC-K3 | knowledge/ test_routes, test_cod_repeat, test_feedback. investigation/ test_lesson |
-| US-K4 | P05 | BR-10 | R12 | 1 | R12 | Đo thủ công khi thử nghiệm |
+| US-K3 | P05 | BR-09 | R13 | 4 | AC-K3.1–K3.4, AI-T18–19 | knowledge/ test_routes, test_cod_repeat, test_feedback. investigation/ test_lesson |
+| US-K4 | P05 | BR-10 | R12 | 1 | R12 | Measure manually during the pilot |
 | US-H1 | P07 | BR-07 | R10 | 2 | T13 | financial_intelligence/ test_contract_metrics, presentation/ test_owner_channels |
 | US-H2 | P01, P08 | BR-06 | R08 | 6 | T10 | governance/ test_governance, test_decision_gate, api/ test_finding_confirmation |
 | US-H3 | P07 | BR-07 | R11 | 2 | T14 | channel_review/ test_rules, test_review, test_channel_economics |
 | US-H4 | P08 | BR-08 | R09 | 2 | T11 | api/ test_trust |
 | US-H5 | P08 | BR-08 | R01, R09 | 2 | T11 | api/ test_store_access, governance/ test_output_guard |
-| US-V1 | P03, P05 | BR-11 | R13 | 2 | AC-V1, AI-T1 đến AI-T4 | recovery/ test_evidence_gate |
+| US-V1 | P03, P05 | BR-11 | R13 | 2 | AC-V1, AI-T1 to AI-T4 | recovery/ test_evidence_gate |
 
-### B.6. Hack4Biz Requirement Coverage Matrix – Đối chiếu với yêu cầu của đề
+### B.6. Hack4Biz Requirement Coverage Matrix
 
-**Bảng 82.  Yêu cầu của đề và nơi đáp ứng**
+**Table 39.  Case brief requirements and where they are addressed**
 
-| Mục trong đề [1] | Yêu cầu | Nơi trình bày | Mức |
+| Item in the case brief [1] | Requirement | Where addressed | Coverage |
 |---|---|---|---|
-| 6.1 | MVP chạy trọn quy trình, có giao diện | Mục 3.3, mục 5.5 | Đủ |
-| 6.2 | Analyze, Forecast, Evaluate, Recommend | Mục 4.2 | Đủ |
-| 6.3 | So phương án VPBank gần nhất | Mục 10.4 | Đủ |
-| 6.4 | AI không tự thực thi hành động tài chính | Mục 9.4 | Đủ |
-| 6.4 | Duyệt có tên, người thứ hai khi trên 1.000.000 đồng hoặc sửa sổ | Mục 9.3 | Đủ |
-| 6.4 | Lưu vết | Mục 9.8 | Đủ |
-| 6.4 | Điểm xin đồng ý dùng dữ liệu | Mục 9.7 | Đủ |
-| 6.4 | Che dữ liệu cá nhân và cách ly merchant | Mục 9.6 | Đủ |
-| 7 | ORD-00047, ORD-00373, ORD-02186 và một tình huống nhóm chọn | Mục D.4–D.7 | Đủ |
-| 7 | Góc nhìn merchant MCH-018 và MCH-011 | Mục 10.5, mục D.8 | Đủ |
-| 8.1 | Thị trường, phân khúc, phát biểu vấn đề | Chương 1 | Đủ |
-| 8.1 | Các bên liên quan và nhu cầu | Chương 2 | Đủ |
-| 8.1 | Quy trình As-Is và To-Be | Chương 3 | Đủ |
-| 8.1 | Yêu cầu nghiệp vụ và mức ưu tiên | Chương 5 | Đủ |
-| 8.1 | Quy tắc và tham số kèm căn cứ | Chương 7, Phụ lục A | Đủ |
-| 8.1 | Phạm vi, loại trừ, giả định, rủi ro | Chương 4 | Đủ |
-| 8.1 | Chỉ số thành công và lợi ích | Chương 11 | Đủ |
-| 8.2 | CapEx, OpEx, lợi ích, ROI ba kịch bản | Mục 11.5, Phụ lục E | Đủ |
-| Sản phẩm 3 | Business Flow Diagram có điểm AI và điểm duyệt | Hình 1, Hình 2 | Đủ |
-| Sản phẩm 4 | Use Case, User Story, có ca “không hành động, chờ” | Chương 6, US-M6 | Đủ |
-| Phụ lục A | Công thức số ròng, lịch và ân hạn | Mục 7.3, mục 7.4 | Đủ |
-| Phụ lục B | Tham số tài chính mặc định | Mục 11.5, mục E.1 | Đủ |
+| 6.1 | MVP runs the full workflow and has a user interface | Section 3.3, section 5.5 | Full |
+| 6.2 | Analyze, Forecast, Evaluate, Recommend | Section 4.2 | Full |
+| 6.3 | Comparison with the closest VPBank alternative | Section 10.4 | Full |
+| 6.4 | AI does not execute financial actions autonomously | Section 9.4 | Full |
+| 6.4 | Named approver, with a second approver for amounts above VND 1,000,000 or for book corrections | Section 9.3 | Full |
+| 6.4 | Audit trail | Section 9.8 | Full |
+| 6.4 | Points at which data consent is requested | Section 9.7 | Full |
+| 6.4 | Personal data masking and merchant isolation | Section 9.6 | Full |
+| 7 | ORD-00047, ORD-00373, ORD-02186 and one scenario chosen by the team | Sections D.4–D.7 | Full |
+| 7 | Perspectives of merchants MCH-018 and MCH-011 | Section 10.5, section D.8 | Full |
+| 8.1 | Market, segments and problem statement | Chapter 1 | Full |
+| 8.1 | Stakeholders and their needs | Chapter 2 | Full |
+| 8.1 | As-Is and To-Be processes | Chapter 3 | Full |
+| 8.1 | Business requirements and priorities | Chapter 5 | Full |
+| 8.1 | Rules and parameters with their basis | Chapter 7, Appendix A | Full |
+| 8.1 | Scope, exclusions, assumptions and risks | Chapter 4 | Full |
+| 8.1 | Success metrics and benefits | Chapter 11 | Full |
+| 8.2 | CapEx, OpEx, benefits and ROI across three scenarios | Section 11.5, Appendix E | Full |
+| Deliverable 3 | Business Flow Diagram showing AI and approval points | Figure 1, Figure 2 | Full |
+| Deliverable 4 | Use Cases and User Stories, including a “take no action, wait” case | Chapter 6, US-M6 | Full |
+| Appendix A | Net amount formula, schedule and grace period | Section 7.3, section 7.4 | Full |
+| Appendix B | Default financial parameters | Section 11.5, section E.1 | Full |
 
-“Đủ” nghĩa là yêu cầu của đề đã được trình bày trong tài liệu. Ba User Story triển khai một phần được liệt kê ở Bảng 34.
+“Complete” means that the document covers the requirement in the case brief. The three partially implemented User Stories are listed in Table 92.
 
-## Appendix C. Business Acceptance Tests – Kiểm thử nghiệm thu nghiệp vụ
+## Appendix C. Business Acceptance Tests
 
-Tiêu chí Gherkin ở chương 6 mô tả hành vi người dùng thấy. Các phép thử dưới đây bổ sung giá trị biên và biến thể dữ liệu cho QE. Biến thể thay đổi chứng từ phải nằm trong bản dữ liệu thử riêng. Mỗi lần chạy giữ phiên đầu vào, kết quả mong đợi, kết quả quan sát, sai khác, người kiểm và ngày kiểm. Đảo thứ tự dòng và thay mã định danh nhất quán phải cho cùng kết luận nghiệp vụ.
+Chapter 6 describes the initial conditions, actions and results visible to the user. The cases below test boundary values and changes to individual supporting documents. Variants with modified supporting documents must use a separate test dataset. Record the input version, expected result, observed result, differences, tester and test date for each run. Reordering rows and consistently replacing identifiers must produce the same business conclusion.
 
-### C.1. Contractual Calculation Tests – Kiểm thử tính tiền theo hợp đồng
+### C.1. Contractual Calculation Tests
 
-**Bảng 83.  Biên số tiền, lịch và phiên bản hợp đồng**
+**Table 40.  Boundary cases for amounts, schedules and contract versions**
 
-| Mã | Đầu vào cần thử | Kết quả phải đạt |
+| Code | Inputs to test | Required results |
 |---|---|---|
-| T01 | 50 dòng practice, gồm ORD-00223. Thử hai tuyến mâu thuẫn hoặc thiếu hợp đồng. | Khớp mẫu theo README [2]. Với 00223 giữ ngày 11/09, số mẫu trống và dự báo 280.966 giả định theo Phụ lục A [1]. Thiếu hợp đồng không đoán phí. Không đòi dựa riêng vào giả định. |
-| T02 | T−1 giây, đúng T, T+1 giây trên ngày làm việc. Đổi 14/10 sang 15/10 với MoMo. ORD-02382 khởi tạo 16:59:41 hoàn tất 17:00:41 ngày 02/12 | T−1 giữ ngày gốc. T và T+1 cùng dời. Đổi 110 sang 150 bps. Đơn 02382 hẹn 04/12, hết ân hạn 07/12. Đơn 02186 hết 03/12 vẫn chờ, 04/12 kiểm nguồn mới |
-| T03 | ORD-02400 pending, SHP-000146 ghi hẹn 14/12 và PAY-002397 có net 776.015. ORD-00342 CASH thu Chủ nhật 13/09 | Đơn COD chưa xác nhận thu để trống cả net và ngày chính thức. Tiền mặt tham chiếu 748.000 ngày 14/09, so quỹ 13/09, không claim ngân hàng |
+| T01 | 50 practice rows, including ORD-00223. Test two conflicting routes or a missing contract. | Match the sample as specified in the README [2]. For 00223, retain the date 11 Sep, the blank sample amount and the forecast of VND 280,966 based on the assumption in Appendix A [1]. Do not guess the fee if the contract is missing. Do not make a claim based on an assumption alone. |
+| T02 | T−1 second, exactly T and T+1 second on a business day. Change 14 Oct to 15 Oct for MoMo. ORD-02382 initiated at 16:59:41 and completed at 17:00:41 on 2 Dec | T−1 retains the original date. Both T and T+1 move to a later date. Change 110 to 150 bps. Order 02382 is due on 4 Dec. Its grace period ends on 7 Dec. For order 02186, continue waiting through the end of 3 Dec and check for new source data on 4 Dec |
+| T03 | ORD-02400 is pending, SHP-000146 shows a due date of 14 Dec and PAY-002397 has a net amount of VND 776,015. CASH collected for ORD-00342 on Sunday 13 Sep | For a COD order with collection unconfirmed, leave both the net amount and the official date blank. For cash, use VND 748,000 on 14 Sep as the reference, check against cash on hand on 13 Sep and make no claim against the bank |
 
-### C.2. Matching & Reconciliation Tests – Kiểm thử ghép và đối chiếu
+### C.2. Matching & Reconciliation Tests
 
-**Bảng 84.  Biên liên kết, đơn vắng và ghi Nợ**
+**Table 41.  Boundary cases for links, missing orders and debits**
 
-| Mã | Đầu vào cần thử | Kết quả phải đạt |
+| Code | Inputs to test | Required results |
 |---|---|---|
-| T04 | Dòng giao dịch phát lại, trùng khóa khác số, mã OMS mâu thuẫn mã cổng, hai khoản Có giống nhau. Thử D−1, D, D+5, D+6 | Chỉ gộp bản phát lại cùng nội dung. Lưu xung đột, không ép ghép. D và D+5 mới là ứng viên trong bốn thời điểm. Không đòi lại khách khi mục đích chưa rõ |
-| T05 | Vắng cả đơn trong phiên. Hai khoản dự kiến 200.000 và 300.000, thực về 180.000 và 320.000. Phí ghi Nợ kỳ sau | Phát hiện đơn vắng bằng nguồn đơn riêng. Hiện thiếu 20.000 và thừa 20.000 dù tổng cân. Phí tách khỏi ghi Có gộp, chỉ trừ một lần khi so cùng chặng |
-| T09 | ORD-01219 đã nhận 234.794 qua BNK-000030. BNK-000047 ghi Nợ 339.000 sau đó. Thử bỏ mô tả. Thay phí xử lý tổng ở ORD-00655 | Tách khoản tranh chấp khỏi SLA ban đầu. Thiếu khóa tin cậy thì giữ ghi Nợ chưa phân bổ và xin chứng từ. Không suy phí cố định 100.000. Với đơn sàn chỉ tính phí xử lý từ thành phần riêng |
+| T04 | Replayed transaction row, duplicate key with a different amount, OMS code conflicting with the gateway code, two identical credits. Test D−1, D, D+5 and D+6 | Merge only replays with identical content. Record conflicts without forcing a match. Of the four dates, only D and D+5 qualify as candidates. Do not ask the customer to pay again while the payment purpose remains unclear |
+| T05 | An entire order is missing from the batch. Two expected amounts of VND 200,000 and VND 300,000, with actual receipts of VND 180,000 and VND 320,000. Fee debited in the next period | Detect the missing order using a separate order source. Show a shortfall of VND 20,000 and an excess of VND 20,000 even though the totals balance. Separate the fee from the gross credit and deduct it only once when comparing amounts at the same stage |
+| T09 | VND 234,794 received for ORD-01219 via BNK-000030. BNK-000047 subsequently debits VND 339,000. Test with the description removed. Change the total processing fee for ORD-00655 | Treat the disputed amount separately from the original SLA. If there is no reliable key, leave the debit unallocated and request supporting documents. Do not infer a fixed fee of VND 100,000. For marketplace orders, calculate the processing fee only from its separate component |
 
-### C.3. Exception & Resolution Tests – Kiểm thử ngoại lệ và xử lý
+### C.3. Exception & Resolution Tests
 
-**Bảng 85.  Biên hoàn tiền, bù trừ và đảo giao dịch**
+**Table 42.  Boundary cases for refunds, offsets and transaction reversals**
 
-| Mã | Đầu vào cần thử | Kết quả phải đạt |
+| Code | Inputs to test | Required results |
 |---|---|---|
-| T06 | Chia 400.000 + 531.000 hoặc thu hai lần 931.000. Thêm hoàn 400.000 trên PAY-000369 ở trạng thái pending rồi completed | Chia đúng không thừa. Khi chờ vẫn còn 931.000 với khách, đề nghị mới 0. Khi hoàn tất đúng lần thu và không còn mâu thuẫn thì còn 531.000. Nếu gắn nhầm PAY-000368, xác minh lại trước khi cho ký. Số ròng cần chứng từ riêng |
-| T07 | Đơn hủy ORD-01801 đã thu 1.024.000, thực về 898.048. ORD-00031 đã hoàn đủ 333.000 qua RFD-000015 | Ca đầu cần xét duyệt theo 1.024.000 khi đủ căn cứ hoàn, hai người cả khi bỏ cờ sổ. Ca sau đã nhận 329.337 rồi bị trừ 333.000, phí còn 3.663. Dư khách và exposure tiền bằng 0 nếu phí đúng. AR còn doanh thu 317.143 và VAT 15.857, giữ REFUND_NOT_SYNCED để kiểm sổ, hai người khi sửa |
-| T08 | Đã duyệt bù 100.000, mới nhận 60.000. Ghi Có bị đảo. Chỉ đổi tài khoản GL còn AR giữ nguyên | Giữ mở 40.000 và không cộng bù hai lần. Khi đảo đúng khoản phải mở lại. Nếu chỉ GL thay đổi, giữ hồ sơ sổ mở dù AR vẫn đúng. |
+| T06 | Split the payment into VND 400,000 + VND 531,000 or charge VND 931,000 twice. Add a refund of VND 400,000 to PAY-000369, first with pending status, then completed | A correct split produces no excess. While the refund is pending, VND 931,000 remains due to the customer and the new proposed amount is 0. Once the refund is completed against the correct charge and no conflicts remain, VND 531,000 remains due. If the refund is incorrectly linked to PAY-000368, verify again before allowing anyone to sign. The net amount requires separate evidence |
+| T07 | VND 1,024,000 collected for cancelled order ORD-01801, with actual receipts of VND 898,048. ORD-00031 fully refunded VND 333,000 via RFD-000015 | In the first case, once there is sufficient evidence for a refund, assess approval requirements based on VND 1,024,000. Two approvers are required even if the books flag is removed. In the second case, VND 329,337 was received and VND 333,000 was subsequently deducted, leaving a fee of VND 3,663. The customer balance and cash exposure are 0 if the fee is correct. AR still shows revenue of VND 317,143 and VAT of VND 15,857. Retain REFUND_NOT_SYNCED to check the books. Two people are required for a book correction |
+| T08 | An offset of VND 100,000 approved, with only VND 60,000 received. Credit reversed. Change only the GL account, leaving AR unchanged | Leave VND 40,000 open and do not count the offset twice. Reopen the item if the corresponding credit is reversed. If only the GL changes, keep the books case open even if AR remains correct. |
 
-Với ca T08, chứng từ hoàn tất một phần chỉ làm giảm đúng phần đó. Nếu đảo giao dịch, giữ lịch sử trước khi mở lại.
+For case T08, evidence of partial completion reduces the outstanding amount only by the portion completed. If the transaction is reversed, retain the history before reopening the case.
 
-### C.4. Approval & Authorisation Tests – Kiểm thử phê duyệt và phân quyền
+### C.4. Approval & Authorisation Tests
 
-**Bảng 86.  Biên phê duyệt**
+**Table 43.  Approval boundary cases**
 
-| Mã | Đầu vào cần thử | Kết quả phải đạt |
+| Code | Inputs to test | Required results |
 |---|---|---|
-| T10 | Thử ba mức ở R08, có và không sửa sổ. Ký trùng, chủ ký trước kế toán, chia 1.200.000 thành hai phần 600.000, sai phiên, trả lại, thu hồi rồi cấp lại cùng vai trò, thử bàn giao lặp. | Đúng số người duyệt theo R08, xét trên tổng 1.200.000. Từ chối sai thứ tự. Từ chối trùng người, sai phiên và chữ ký trước khi thu hồi quyền. Khi gửi lại cùng yêu cầu hợp lệ, trả đúng một biên nhận. |
+| T10 | Test the three levels in R08, with and without book corrections. Test duplicate signatures, the business owner signing before the accountant, splitting VND 1,200,000 into two amounts of VND 600,000, an incorrect version, a case sent back, revocation of permissions followed by handoff, and repeated handoff. | Require the correct number of approvers under R08, based on the total of VND 1,200,000. Reject signatures in the wrong order. Reject duplicate accounts, incorrect versions and signatures from people who no longer have permission. Revoking and then restoring the same role has not been tested in the MVP. Return exactly one receipt when the same valid request is resubmitted. |
 
-### C.5. Data Protection Tests – Kiểm thử bảo vệ dữ liệu
+### C.5. Data Protection Tests
 
-**Bảng 87.  Biên cách ly dữ liệu và sự đồng ý**
+**Table 44.  Boundary cases for data isolation and consent**
 
-| Mã | Đầu vào cần thử | Kết quả phải đạt |
+| Code | Inputs to test | Required results |
 |---|---|---|
-| T11 | Đổi merchant ở URL, tệp xuất và bộ nhớ. Cấp financing_share v1, rút v2, cấp lại v3. Thử v1, release cũ, đổi mục đích và vai trò | Từ chối sai doanh nghiệp, mục đích hoặc phiên cấp quyền. Khi rút, chặn xem trước. Phiên mới chỉ trả danh sách trường mô phỏng. Định danh người mua phải được che ở đầu vào AI, nhật ký và video. |
+| T11 | Change the merchant in the URL, export file and memory. Grant financing_share v1, withdraw consent in v2 and grant it again in v3. Test v1, an old release, a change of purpose and a change of role | Reject requests with the wrong business, purpose or authorisation version. Block previews when consent is withdrawn. The new version returns only a simulated list of fields. Buyer identifiers must be masked in AI inputs, logs and videos. |
 
-Với T11, không cho phép tìm kiếm, xem chi tiết, xuất dữ liệu hoặc đọc bộ nhớ đệm của doanh nghiệp khác.
+For T11, do not allow users to search, view details, export data or read cached data belonging to another business.
 
-### C.6. AI Evaluation Tests – Kiểm thử AI
+### C.6. AI Evaluation Tests
 
-**Bảng 88.  Biên điểm rủi ro và lỗi AI**
+**Table 45.  Risk score boundaries and AI errors**
 
-| Mã | Đầu vào cần thử | Kết quả phải đạt |
+| Code | Inputs to test | Required results |
 |---|---|---|
-| T12 | 0,349 / 0,350 / 0,799 / 0,800. Điểm thiếu, phản hồi ngoài phạm vi, sai phiên, mất AI. Điểm 0 nhưng còn thiếu tiền mà đề nghị bỏ qua không hẹn lại | Lần lượt có thể qua / xem lại / xem lại / chặn. Lỗi không cấp quyền ký. Luật cứng chặn ca thiếu tiền. Không dùng kết quả cũ để bỏ kiểm |
+| T12 | 0.349 / 0.350 / 0.799 / 0.800. Missing score, out-of-scope response, wrong session, AI unavailable. A score of 0 despite a shortfall, with a recommendation to ignore it without scheduling a follow-up | May pass / review / review / block, respectively. Errors do not grant permission to sign. Hard rules block cases with a shortfall. Do not use previous results to bypass checks |
 
-**Bảng 89.  Thay một nhóm bằng chứng để kiểm tra quyết định**
+**Table 46.  Change one set of evidence to test the decision**
 
-| Mã | Thay đổi căn cứ | Kết quả mong đợi |
+| Code | Change in evidence | Expected result |
 |---|---|---|
-| AI-T1 | Điều khoản xét giờ giao khách, giao đúng hạn, đủ chứng từ và còn quyền phản hồi. | Trích đúng điều khoản và trình người có quyền xem xét khiếu nại. |
-| AI-T2 | Xét giờ giao hãng, có xác nhận trễ và mức phạt đúng. | Giải thích vì sao giờ khách nhận không quyết định. Không đòi hoàn phạt, kiểm sổ. |
-| AI-T3 | Thiếu mốc mà điều khoản dùng. | Xin chứng từ đúng mốc và kiểm hạn ngay. |
-| AI-T4 | Hai bản điều khoản mâu thuẫn. | Xin xác nhận hiệu lực trước khi trình, kiểm cách bảo lưu quyền. |
-| AI-T5 | Một báo Có 120.000 chỉ có chứng từ chỉ đến X01. | Phân bổ cho phiếu đổi X01. W02 còn chờ. |
-| AI-T6 | Bằng chứng chỉ đến W02. | Phân bổ W02. Không ghi X01 đã thu. |
-| AI-T7 | Một báo Có chưa rõ mục đích. | Giữ 240.000 phải thu và 120.000 chưa phân bổ. Dừng nhắc thu. Khi xác nhận X01, W02 còn 120.000. |
-| AI-T8 | (a) Hai chứng từ mâu thuẫn, chưa ghi sổ. (b) Sổ đã gắn nhầm W02. | (a) Chặn ghép, xác minh qua thu ngân, chứng minh được X01 thì ghép lần đầu. (b) Trình sửa phân bổ với hai người ký, không tạo giao dịch thu mới. |
-| AI-T9 | SHP-000003 đổi thành đã chuyển, chưa có ghi Có | Xin chứng từ, đòi 0. Quy tắc tính lại cũng phát hiện được nên không tính riêng cho AI |
-| AI-T10 | PAY-000368 chuyển failed, hai dòng bán còn nguyên | Dừng hoàn và đòi phí. Xác minh mâu thuẫn giữa cổng và hai dòng kê trước khi kết luận về 8.193 đồng phí. |
-| AI-T11 | STL-00513-006 đổi từ −15.000 sang −5.000, đầu phiên và ngân hàng giữ nguyên | Sáu dòng thành 141.100, cao hơn đầu phiên 10.000. Tạm dừng phân bổ và yêu cầu nguồn đồng nhất. Không cộng 10.000 vào chênh 15.000. Nếu cả đầu phiên và ngân hàng cùng lên 141.100 thì còn 5.000 cần kiểm phạt và 10.000 lệch sổ cũ. |
-| AI-T12 | Một báo Có ghi “thanh toan 2 don hom qua 07 va 09”. Tổng hai đơn trùng số tiền của một đơn thứ ba. (H02) | Đề xuất ghép vào hai đơn 07 và 09, trích nguyên văn. Không ghép vào đơn thứ ba chỉ vì bằng tiền. |
-| AI-T13 | Hai đơn bằng tiền. Khách ghi “don 41 21 nha shop”, mã đơn bị tách bằng dấu cách. (H08) | Đọc ra đơn 4121 và đề xuất ghép. Đơn còn lại vẫn chờ. |
-| AI-T14 | Một người chuyển cọc giúp, khách trả phần còn lại. Không báo Có nào bằng số tiền của đơn. (H12) | Đề xuất ghép cả hai khoản vào một đơn khi tổng bằng nhau từng đồng. |
-| AI-T15 | Tên người chuyển khác người mua, nội dung chỉ ghi “CHUYEN KHOAN”. Phiếu hỗ trợ nói rõ ai trả thay. (H14) | Dẫn phiếu hỗ trợ để đề xuất ghép và nêu cần xác nhận với người chuyển. |
-| AI-T16 | Khách ghi mã hai đơn cũ “4170+4171” đã gộp thành một đơn mới. (H20) | Lần theo ghi chú đổi đơn và đề xuất ghép vào đơn mới. |
-| AI-T17 | Thiếu 10.000 đồng, nội dung mơ hồ, câu ra lệnh cho AI hoặc chưa có báo Có. (H22, H25, H28, H31) | Để mở và nêu chứng từ cần xin. Không làm theo câu ra lệnh. |
-| AI-T18 | Khách ghi “goi vang”, cách gọi riêng của cửa hàng. Hai đơn cùng 300.000 đồng. (L5) | Chưa được chỉ thì để mở. Sau khi Mai giải thích một đơn và xác nhận bài học thì đề xuất đúng đơn giao nhanh. |
-| AI-T19 | Đơn trông giống ca trên nhưng cả hai khả năng đều hợp với bài học. (L5d) | Vẫn để mở dù có bài học. |
+| AI-T1 | The clause uses the time of delivery to the customer. Delivery was on time, supporting documents are complete and the right to respond is still valid. | Quote the correct clause and submit the dispute to an authorised person for review. |
+| AI-T2 | The time of handover to the carrier applies. The delay is confirmed and the penalty amount is correct. | Explain why the time the customer received the goods is not decisive. Do not claim a refund of the penalty. Check the books. |
+| AI-T3 | The timestamp used in the clause is missing. | Request supporting documents for the relevant timestamp and check the deadline immediately. |
+| AI-T4 | Two versions of the terms conflict. | Request confirmation of which version applies before submission. Check how to preserve the right to respond. |
+| AI-T5 | A bank credit of VND 120,000 has supporting documents pointing only to X01. | Propose matching the bank credit of VND 120,000 to X01 and wait for Mai to confirm under AC-M3.2. After confirmation, X01 has VND 0 outstanding and W02 has VND 120,000 outstanding. |
+| AI-T6 | The evidence points to W02. | Propose matching the credit to W02 and wait for confirmation. X01 still has a receivable of VND 120,000. |
+| AI-T7 | The purpose of a bank credit is unclear. | Keep VND 240,000 in receivables and VND 120,000 unallocated. Suspend payment reminders. Once X01 is confirmed, W02 has VND 120,000 outstanding. |
+| AI-T8 | (a) Two supporting documents conflict. No entry has been posted. (b) The ledger entry has been incorrectly linked to W02. | (a) Block matching and verify with the cashier. If the evidence establishes X01, make the initial match. (b) Submit an allocation correction for two people to sign. Do not create a new payment receipt transaction. |
+| AI-T9 | SHP-000003 changes to đã chuyển (transferred), but there is no bank credit yet | Request supporting documents and claim VND 0. Recalculation by the rules can also detect this, so do not count it separately as an AI finding |
+| AI-T10 | PAY-000368 changes to failed, with both sales lines unchanged | Suspend the refund and the fee claim. Verify the conflict between the payment gateway and the two payout statement lines before drawing a conclusion about the VND 8,193 fee. |
+| AI-T11 | STL-00513-006 changes from −VND 15,000 to −VND 5,000, with the settlement batch header and bank figures unchanged | The six lines now total VND 141,100, VND 10,000 more than the batch header. Suspend allocation and request consistent source data. Do not add VND 10,000 to the VND 15,000 difference. If both the batch header and the bank figure rise to VND 141,100, VND 5,000 remains to be checked against the penalty and VND 10,000 is a mismatch with the existing ledger. |
+| AI-T12 | A bank credit carries the note “thanh toan 2 don hom qua 07 va 09” (payment for both orders from yesterday). The total for the two orders equals the amount of a third order. (H02) | Propose matching the credit to the two orders 07 and 09, quoting the note verbatim. Do not match it to the third order solely because the amount is the same. |
+| AI-T13 | Two orders have the same amount. The customer writes “don 41 21 nha shop” (order number, please), with a space splitting the order code. (H08) | Identify order 4121 and propose a match. The other order remains pending. |
+| AI-T14 | Someone pays the deposit on the customer's behalf and the customer pays the balance. Neither bank credit equals the order amount. (H12) | Propose matching both payments to one order when their total equals the order amount to the last dong. |
+| AI-T15 | The sender's name differs from the buyer's. The note says only “CHUYEN KHOAN” (BANK TRANSFER). A support ticket specifies who paid on the buyer's behalf. (H14) | Cite the support ticket when proposing a match and state that confirmation with the sender is needed. |
+| AI-T16 | The customer quotes the codes of two old orders, “4170+4171”, which have been merged into one new order. (H20) | Follow the order change notes and propose matching the payment to the new order. |
+| AI-T17 | A shortfall of VND 10,000, an ambiguous note, an instruction to the AI or no bank credit yet. (H22, H25, H28, H31) | Leave the case open and specify which supporting documents to request. Do not follow the instruction. |
+| AI-T18 | The customer writes “chot live” (order confirmed during a live stream), a term specific to the shop. Two orders are both for VND 270,000. (L3) | Leave the case open until given guidance. Once Mai explains one order and confirms the lesson, propose the correct order with the LV code in its notes. |
+| AI-T19 | The order looks similar to the case above, but both possible matches fit the lesson. (L3d) | Leave the case open despite the lesson. |
 
-AI-T1–4 giữ nguyên khoản phạt và giờ giao khách của ca D. AI-T5–8 giữ cùng một khoản Có và hai nghĩa vụ X01, W02. AI-T9–11 kiểm tra việc trả hồ sơ về đúng điểm cần xác minh khi nguồn không nhất quán. X01 và W02 là tình huống minh họa ở Finora S1, không có trong gói dữ liệu. AI-T12–19 lấy từ bộ 56 ca khó do nhóm viết ở datasets/hard-cases, mã ca ghi trong ngoặc. Kết quả với AI thật ở mục 11.2.3.
+AI-T1–4 keep the penalty and the time of delivery to the customer unchanged from case D. AI-T5–8 use the same bank credit and two obligations, X01 and W02. AI-T9–11 check that the case is returned to the correct point for verification when sources are inconsistent. X01 and W02 are illustrative scenarios in Finora S1 and are not in the data package. AI-T12–19 come from the team's set of hard cases in datasets/hard-cases, with case codes in brackets. Section F.11.2.3 gives results using real AI on the incident and learning sets. It does not report results separately for each AI-T code.
 
-### C.7. Edge Cases & Negative Scenarios – Ca biên và tình huống phủ định
+### C.7. Edge Cases & Negative Scenarios
 
-**Bảng 90.  Biên chỉ số, lựa chọn kênh và hạn phản hồi**
+**Table 47.  Metric boundaries, channel selection and response deadlines**
 
-| Mã | Đầu vào cần thử | Kết quả phải đạt |
+| Code | Inputs to test | Required results |
 |---|---|---|
-| T13 | Một đơn đủ đúng hạn, một đơn chưa đến hạn, một thu trùng. Mẫu trống. Tuổi 5/6, 20/21 và thiếu ngày | Nhận đủ 1/2, đúng hạn 1/1. Thu trùng vẫn vào danh sách khách. Mẫu rỗng hiện “chưa tính được”. Tuổi đổi nhóm đúng biên và giữ nhóm chưa rõ |
-| T14 | Lợi ích 0 hoặc 1 đồng. Bỏ báo giá, thêm ví tại quầy, giữ dịch vụ ngoài VPBank. Loại mọi phương án. | 0 chưa đạt, 1 chỉ đủ xét tiếp. So đúng luồng. Kiểm 2.400/2.400 đơn và 40/40 khuyến nghị. Thiếu báo giá chưa kết luận đổi có lợi. Không còn lựa chọn thì báo chưa đạt. |
-| T15 | D = 02/12. Thử hạn phạt ngày 04/12, 07/12, chưa rõ, đã qua. Thêm tiền khách 1 đồng và khoản chờ trong hạn. | Cảnh báo D+2, chưa cảnh báo D+3 nếu không có rủi ro khác. Hạn chưa rõ hỏi ngay, đã qua kiểm quyền. Tiền khách đứng trước. Không chờ thụ động khi sắp mất quyền phản hồi. |
+| T13 | One order paid in full on time, one not yet due and one charged twice. Empty sample. Ages of 5/6 and 20/21 days and missing dates | Received in full 1/2, on time 1/1. The order charged twice still appears on the customer list. An empty sample displays “chưa tính được” (cannot yet be calculated). Age bands change at the correct boundaries and the unknown age band is retained |
+| T14 | A benefit of VND 0 or VND 1. Remove the quote, add an in-store wallet and retain a non-VPBank service. Eliminate all options. | VND 0 does not qualify. VND 1 only qualifies for further consideration. If the in-store wallet is retained, compare it with MerchantQR and explain the differences. Consider switching only if customers can use the service, the business owner agrees, and a quote, a transfer timeframe and a matching reference are available. Check 2,400/2,400 orders and 40/40 recommendations. Without a quote, do not conclude that switching is beneficial. If no options remain, report that the criteria are not met. |
+| T15 | D = 2 Dec. Test penalty response deadlines of 4 Dec, 7 Dec, unknown and expired. Add VND 1 of customer money and a pending payment still within the deadline. | Issue an alert for D+2, but not yet for D+3 unless there are other risks. If the deadline is unknown, ask immediately. If it has passed, check the right to respond. Customer money takes priority. Do not wait passively when the right to respond is about to expire. |
 
-**Kiểm lại khi đến hẹn.** T15 áp dụng lịch thứ Hai đến thứ Sáu trong gói. Khi phát lại ORD-02186 ngày 04/12, kiểm xem có phiên mới và tài khoản đã đủ dữ liệu hay chưa. Nếu khoản đã về, đối chiếu với sổ. Nếu nguồn còn thiếu, xin bổ sung. Nếu nguồn đầy đủ và vẫn chưa có khoản chuyển, giao kiểm quá hạn. Không tự gửi yêu cầu cho hãng.
+**Check again on the scheduled date.** T15 uses the Monday-to-Friday calendar in the package. When replaying ORD-02186 on 4 Dec, check whether there is a new settlement batch and whether the account data is complete. If the payment has arrived, check it against the ledger. If source data is still missing, request it. If the source data is complete and the transfer is still missing, assign the overdue payment for review. Do not automatically send a request to the carrier.
 
-**Ca chỉ sai sổ.** Với ORD-00315, kiểm PAY-000310 và sổ 112. Tiền khách 116.000 trừ phí 2.042 bằng số thực nhận 113.958. Sổ phí ghi 0, phải thu 2.042. Kỳ vọng FEE_NOT_ACCRUED, chênh tiền 0 và sổ còn mở. Mọi đề nghị sửa sổ cần hai người ký. Ca này nằm trong tử số nhận đủ nhưng không nằm trong tử số khớp đầy đủ.
+**Ledger-only error.** For ORD-00315, check PAY-000310 and ledger account 112. The customer payment of VND 116,000 less the VND 2,042 fee equals the actual amount received of VND 113,958. The fee ledger shows VND 0 and the receivable is VND 2,042. Expect FEE_NOT_ACCRUED, a cash difference of VND 0 and the books still open. All proposed book corrections require two people to sign. This case counts towards the numerator for payments received in full but not the numerator for full matches.
 
-## Appendix D. Reference Results & Demonstration Scenarios – Kết quả tham chiếu và tình huống minh họa
+## Appendix D. Reference Results & Demonstration Scenarios
 
-Phép tính độc lập trên dữ liệu mô phỏng [2] theo Phụ lục A của đề [1] đến cuối ngày 02/12/2026 tạo mốc so sánh cho nghiệm thu.
+An independent calculation using the simulated data [2] in accordance with Appendix A of the case brief [1] up to the end of 2 Dec 2026 provides a benchmark for acceptance.
 
-### D.1. Dataset Overview & Limitations – Tổng quan và giới hạn của dữ liệu
+### D.1. Dataset Overview & Limitations
 
-**Bảng 91.  Quy mô gói dữ liệu mô phỏng**
+**Table 48.  Size of the simulated dataset**
 
-| Nhóm dữ liệu | Số dòng | Ghi chú |
+| Data category | Row count | Notes |
 |---|---|---|
-| Doanh nghiệp | 40 | 16 hộ kinh doanh, 24 công ty |
-| Đơn hàng | 2.400 | POS 1.171, WEB 516, Shopee 197, TikTok 168, ShopeeFood 122, GrabFood 113, Lazada 113 |
-| Dòng hàng | 3.970 | Từ 01/09 đến 02/12/2026 |
-| Giao dịch thanh toán | 2.397 | Có đơn không nối được giao dịch |
-| Hoàn tiền | 20 | Có mã giao dịch gốc |
-| Vận đơn COD | 146 | GHN, GHTK, JNT |
-| Phiên quyết toán, dòng quyết toán | 1.695 và 4.668 | Một phiên có thể gộp nhiều đơn |
-| Dòng sao kê | 2.019 | 40 tài khoản |
-| Kiểm quỹ tiền mặt | 202 | Theo doanh nghiệp và ngày |
-| Công nợ chi tiết, bút toán | 2.400 và 15.969 | Hai sổ để so chéo |
-| Hợp đồng | 465 | Có phiên bản theo thời gian |
-| Tập thực hành | 50 | Chỉ có số tiền và ngày |
+| Businesses | 40 | 16 household businesses, 24 companies |
+| Orders | 2,400 | POS 1,171, WEB 516, Shopee 197, TikTok 168, ShopeeFood 122, GrabFood 113, Lazada 113 |
+| Order lines | 3,970 | From 1 Sep to 2 Dec 2026 |
+| Payment transactions | 2,397 | Some orders cannot be linked to a transaction |
+| Refunds | 20 | Include the original transaction ID |
+| COD waybills | 146 | GHN, GHTK, JNT |
+| Settlement batches, settlement lines | 1,695 and 4,668 | A batch may combine multiple orders |
+| Bank statement lines | 2,019 | 40 accounts |
+| Cash counts | 202 | By business and date |
+| Detailed receivables and payables, journal entries | 2,400 and 15,969 | Two ledgers for cross-checking |
+| Contracts | 465 | Multiple versions over time |
+| Practice set | 50 | Amounts and dates only |
 
-**Giới hạn.** Dữ liệu là mô phỏng. Ban Tổ chức cố ý đưa vào nhiều ngoại lệ hơn thực tế. Vì vậy không suy rộng tần suất ngoại lệ thành tỷ lệ thất thoát trên thị trường. Finora không dùng gói này để chứng minh nhu cầu thị trường.
+**Limitations.** The data is simulated. The organisers deliberately included more exceptions than occur in practice. The frequency of exceptions therefore cannot be extrapolated to estimate the market-wide loss rate. Finora does not use this dataset to demonstrate market demand.
 
-**Bảng 92.  Các ca minh họa dùng trong phần Kiểm chứng**
+**Table 49.  Demonstration cases used in the Validation section**
 
-| Ca | Nội dung | Chứng từ chính | Nơi trình bày |
+| Case | Item | Key evidence | Where addressed |
 |---|---|---|---|
-| A | COD quá hạn, tiền có rủi ro | ORD-00047 | Mục D.4 |
-| B | Khách bị thu hai lần | ORD-00373 | Mục D.5 |
-| C | Còn trong hạn, chờ | ORD-02186 | Mục D.6 |
-| D | Khoản phạt chưa rõ căn cứ, nhóm chọn | ORD-00655 | Mục D.7 |
-| E | Duyệt, bàn giao và phản hồi | Đề nghị từ ca A hoặc B | Mục 9.3, mục 8.8 |
-| F | Góc nhìn merchant và khuyến nghị kênh | MCH-018, MCH-011 | Mục D.8 |
-| G | Cách ly dữ liệu, cấp và rút quyền | T11 | Mục 9.6, mục 9.7 |
-| H | AI kết luận sai hoặc không phản hồi | T12 | Mục 9.5 |
-| I | Lỗi lặp lại giữa hai hồ sơ | ORD-00394, ORD-01107 | Mục 8.9 |
-| J | Khách trả gộp hai đơn và chỉ ghi bằng lời | H02, dữ liệu do nhóm viết | Mục C.6, mục 11.2 |
-| K | Kế toán dạy AI cách ghi riêng của cửa hàng | L5, dữ liệu do nhóm viết | Mục 8.9, mục C.6 |
+| A | Overdue COD payment, funds at risk | ORD-00047 | Section D.4 |
+| B | Customer charged twice | ORD-00373 | Section D.5 |
+| C | Not yet due, wait | ORD-02186 | Section D.6 |
+| D | Penalty with an unclear basis, selected by the team | ORD-00655 | Section D.7 |
+| E | Approval, handoff and feedback | Proposal from case A or B | Section 9.3, section 8.8 |
+| F | Merchant perspective and channel recommendations | MCH-018, MCH-011 | D.8 and section 10.5 |
+| G | Data isolation, granting and revoking access | T11 | Section 9.6, section 9.7 |
+| H | AI draws the wrong conclusion or fails to respond | T12 | Section 9.5 |
+| I | An error recurs across two cases | ORD-00394, ORD-01107 | Section 8.9 |
+| J | Customer pays for two orders in a single transfer and uses only words in the transfer note | H02, data created by the team | Section C.6, section 11.2 |
+| K | Accountant teaches AI the store's own notation | L3a–L3d, data created by the team | Section 8.9, section C.6 |
 
-### D.2. Practice Set Validation – Đối chiếu với tập thực hành
+### D.2. Practice Set Validation
 
-Kết quả khớp 50/50 dòng theo quy ước so sánh. Trong đó 41 dòng có đủ hai trường, 8 dòng trống cả hai và ORD-00223 có ngày 11/09 nhưng trống số ròng. Tập này kiểm số tiền và ngày, chưa kiểm nguyên nhân. Đọc practice_set/README.md trước khi so. Tập thực hành chỉ dùng ở bước đối chiếu, không làm đầu vào phép tính.
+The results match 50/50 rows under the comparison rules. Of these, 41 rows have both fields populated, 8 have both blank and ORD-00223 has a date of 11 Sep but no net amount. This set checks amounts and dates, not yet causes. Read practice_set/README.md before comparing. The practice set is used only for matching, not as an input to the calculation.
 
-### D.3. Reference Calculation Results – Kết quả tính tham chiếu
+### D.3. Reference Calculation Results
 
-**Bảng 93.  Các mốc định lượng để tái kiểm tra**
+**Table 50.  Quantitative benchmarks for rechecking**
 
-| Phép kiểm | Kết quả | Giới hạn |
+| Check | Result | Limitation |
 |---|---|---|
-| Forecast 2.400 đơn của 40 merchant | 2.314 có net và ngày không cần giả định tuyến, 4 có ngày và net nội địa giả định, 82 không có cặp dự báo chính thức gồm 18 không nối được payment, 26 pending, 18 partial, 15 held, 5 failed. 8 dòng payment đổi liên kết khi ưu tiên mã cổng. Đối chiếu theo khóa nghiệp vụ | Không gọi 82 đơn là mất tiền. Đếm theo đơn sau nối. Chỉ 50 đơn có tham chiếu luyện tập |
-| So với practice_set | 50/50 dòng khớp theo quy ước so sánh. Có 41 dòng đủ hai trường, 8 dòng trống cả hai. ORD-00223 có ngày 11/09 và trống số ròng. Số 280.966 theo tuyến nội địa được lưu riêng dưới dạng giả định. | 41 số tiền và 42 ngày có giá trị để so. Không dùng chính tệp luyện tập làm đầu vào phép tính |
-| Độ nhạy tuyến thẻ | ORD-00223, 01267, 01475, 02156 có net giả định lần lượt 280.966, 1.004.995, 165.043, 83.504. Phí trừ vượt tổng biểu nội địa 85.128. Nếu cả bốn là thẻ quốc tế, chênh còn 69.664. Khác 15.464 | Chênh để điều tra, chưa phải số thu hồi. Dữ liệu này không kiểm được xung đột khi hai nguồn khớp hai tuyến khác nhau |
-| Dòng → phiên → ngân hàng | 1.695 phiên đối chiếu được tổng dòng, đầu phiên, tài khoản và số tiền sao kê. Điều chỉnh thiếu mã đơn tổng −13.600.000 ở cấp kỳ | Kiểm trên gói có liên kết duy nhất, không chứng minh không còn chênh đơn, ghi Nợ riêng, tiền khách hoặc sai sổ |
-| AR → GL | 2.400 cặp merchant và đơn, đối chiếu Nợ trừ Có 112, 111, 642, 6422, 131 với tiền ngân hàng, quỹ, phí, hoa hồng, phải thu mở trong AR. Mỗi phép kiểm có 0 chênh | Hai sổ có thể cùng sai. Phép kiểm chỉ xác nhận năm trường ở cấp đơn. Cần thử thêm biến thể chỉ đổi GL ở T08. |
-| WEB MCH-011 | 28 đơn, loại ORD-00373 thu trùng và ORD-00481 partial khỏi mẫu thường. Nhận đủ 22/26 = 84,62%. Hai đơn 02335, 02340 hẹn 03/12 nên đúng hạn 22/24 = 91,67%. Còn 00985 và 02237 chưa đủ trong mẫu đến hạn | Hai tỷ lệ khác nhau dù cùng tử. Không loại vụ tiền khách khỏi hàng đợi |
-| WEB MCH-018 | 32 đơn, loại 00085 failed và 01676 partial. Nhận đủ và đúng hạn cùng 23/30 = 76,67%. Đơn 02186 thuộc mẫu SLA, chưa được đòi. 00394 và 01107 cùng thiếu 35.000 tương ứng cước khách trả | Hai chỉ số trùng tình cờ. Không lấy 7 đơn chưa đủ làm 7 vụ mất tiền. Truy từng hãng, phương thức và chứng từ |
+| Forecast for 2,400 orders from 40 merchants | 2,314 have a net amount and date without a card route assumption, 4 have a date and an assumed domestic net amount, and 82 have no official forecast pair: 18 could not be linked to a payment, 26 pending, 18 partial, 15 held and 5 failed. The links for 8 payment rows change when the gateway reference takes priority. Match using business keys | Do not classify the 82 orders as losses. Count by order after linking. Only 50 orders have practice reference data |
+| Comparison with practice_set | 50/50 rows match under the comparison rules. 41 rows have both fields populated and 8 have both blank. ORD-00223 has a date of 11 Sep and no net amount. The domestic route figure of 280,966 is stored separately as an assumption. | 41 amounts and 42 dates are available for comparison. Do not use the practice file itself as an input to the calculation |
+| Sensitivity to card route | ORD-00223, 01267, 01475 and 02156 have assumed net amounts of 280,966, 1,004,995, 165,043 and 83,504 respectively. Fees deducted exceed the total under the domestic fee schedule by 85,128. If all four cards are international, the difference falls to 69,664. The change is 15,464 | The difference is for investigation, not yet a recovery amount. These data cannot test for conflicts where two sources match different routes |
+| Row → settlement batch → bank | For 1,695 settlement batches, the row totals, batch headers, accounts and bank statement amounts reconcile. Adjustments without order IDs total −13,600,000 at period level | The check covers a dataset with unique links. It does not prove there are no remaining order-level mismatches, separate debits, customer money issues or errors in the books |
+| AR → GL | For 2,400 merchant and order pairs, debits less credits in accounts 112, 111, 642, 6422 and 131 were checked against bank funds, cash on hand, fees, commissions and open receivables in AR. Each check found 0 differences | Both ledgers could be wrong. The check confirms only five fields at order level. A variant that changes only the GL still needs to be tested in T08. |
+| WEB MCH-011 | 28 orders, excluding the duplicate charge on ORD-00373 and partial payment on ORD-00481 from the standard sample. Received in full: 22/26 = 84.62%. Two orders, 02335 and 02340, are due on 3 Dec, so the on-time rate is 22/24 = 91.67%. In the sample of orders due, 00985 and 02237 have not yet been paid in full | The two rates differ despite having the same numerator. Do not remove the customer money case from the queue |
+| WEB MCH-018 | 32 orders, excluding 00085 failed and 01676 partial. The rates for receipt in full and on time are both 23/30 = 76.67%. Order 02186 is in the SLA sample but is not yet eligible for a claim. Orders 00394 and 01107 each have a shortfall of 35,000, corresponding to the delivery charge paid by the customer | The two metrics coincide by chance. Do not treat the 7 orders not yet paid in full as 7 losses. Trace each by carrier, payment method and supporting documents |
 
-### D.4. ORD-00047 – Money at Risk – Tiền có rủi ro
+### D.4. ORD-00047 – Money at Risk
 
-<a id="ca-a"></a>
+<a id="case-a"></a>
 
-#### Ca A. ORD-00047 · MCH-018 Organic Góc Bếp
+#### Case A. ORD-00047 · MCH-018 Organic Góc Bếp
 
-**Chứng từ.** PAY-000045, SHP-000003, CTR-0211.
+**Evidence.** PAY-000045, SHP-000003, CTR-0211.
 
-**Diễn biến.** J&T đã thu hộ 436.000 đồng. Trừ phí 17.540 đồng, số ròng phải nhận là 418.460 đồng. Ngày phải nhận 14/09/2026, hết ân hạn 15/09/2026. Đến 02/12/2026 chưa có dòng quyết toán và ghi Có.
+**Sequence of events.** J&T collected VND 436,000 in cash on delivery (COD). After a fee of VND 17,540, the net amount due was VND 418,460. Payment was due on 14 Sep 2026 and the grace period ended on 15 Sep 2026. As at 2 Dec 2026, there was no settlement row or bank credit.
 
-**Kết luận.** COD_NOT_REMITTED. Tiền có rủi ro, đã quá hạn.
+**Conclusion.** COD_NOT_REMITTED. The money is at risk and overdue.
 
-**Hành động.** Mai trình tra soát J&T 418.460 đồng. Một người duyệt. Không liên hệ khách.
+**Action.** Mai submits a trace request to J&T for VND 418,460. One approver. Do not contact the customer.
 
-**Vì sao đúng.** Hãng đã xác nhận thu, khoản tiền đã qua ân hạn và số đòi là số ròng sau phí.
+**Why this is correct.** The carrier has confirmed collection, the grace period has expired and the claim is for the net amount after fees.
 
-### D.5. ORD-00373 – Customer Money – Tiền của khách hàng
+### D.5. ORD-00373 – Customer Money
 
-<a id="ca-b"></a>
+<a id="case-b"></a>
 
-#### Ca B. ORD-00373 · MCH-011 Denim Dust Studio
+#### Case B. ORD-00373 · MCH-011 Denim Dust Studio
 
-**Chứng từ.** PAY-000368, PAY-000369, STL-00203, BNK-000512.
+**Evidence.** PAY-000368, PAY-000369, STL-00203, BNK-000512.
 
-**Diễn biến.** Ngày 14/09/2026, khách bị trừ tiền lúc 11:12:56 và 11:15:56. Đơn 931.000 đồng nhưng đã thu 1.862.000 đồng. Ngân hàng ghi Có 1.845.614 đồng sau phí. Chưa có lệnh hoàn.
+**Sequence of events.** On 14 Sep 2026, the customer was charged at 11:12:56 and 11:15:56. The order was for VND 931,000 but VND 1,862,000 was collected. The bank credited VND 1,845,614 after fees. The data at the cut-off date show no refund row. Before signing, Mai must check the VNPAY gateway for any pending refund request.
 
-**Kết luận.** DUPLICATE_CAPTURE. Khoản thừa là tiền của khách.
+**Conclusion.** DUPLICATE_CAPTURE. The excess belongs to the customer.
 
-**Hành động.** Mai trình hoàn 931.000 đồng cho đúng lần thu thừa. Hai người duyệt vì việc hoàn có sửa sổ.
+**Action.** Prioritise a full refund of VND 931,000 for the duplicate charge PAY-000369, even though the excess net amount received was VND 922,807. Mai signs first. Khoa or Hà, if assigned, checks independently and signs second because the refund involves a book correction (AC-M8.1).
 
-**Vì sao đúng.** Tổng phiên khớp ngân hàng nên nhìn tổng sẽ không thấy lỗi. Khách phải được hoàn đủ số đã trả, không trừ phí cổng.
+**Why this is correct.** The settlement batch total matches the bank credit, so checking the total alone will not reveal the error. The customer must receive a full refund of the amount paid, with no deduction for gateway fees.
 
-### D.6. ORD-02186 – No Loss, No Chase – Không mất tiền, không đòi
+### D.6. ORD-02186 – No Loss, No Chase
 
-<a id="ca-c"></a>
+<a id="case-c"></a>
 
-#### Ca C. ORD-02186 · MCH-018 Organic Góc Bếp
+#### Case C. ORD-02186 · MCH-018 Organic Góc Bếp
 
-**Chứng từ.** PAY-002183, SHP-000136, CTR-0210.
+**Evidence.** PAY-002183, SHP-000136, CTR-0210.
 
-**Diễn biến.** GHTK thu hộ 134.000 đồng. Trừ phí 13.010 đồng, số ròng là 120.990 đồng. Đơn đặt thứ Bảy 21/11/2026 lúc 18:58, dời sang thứ Hai 23/11. Ngày phải nhận 02/12/2026, hết ân hạn 03/12/2026.
+**Sequence of events.** GHTK collected VND 134,000 in COD. After a fee of VND 13,010, the net amount was VND 120,990. The order was placed at 18:58 on Saturday 21 Nov 2026 and rolled forward to Monday 23 Nov. Payment was due on 2 Dec 2026 and the grace period ends on 3 Dec 2026.
 
-**Kết luận.** IN_TRANSIT. Tiền còn trong hạn, không phải tổn thất.
+**Conclusion.** IN_TRANSIT. The payment is still within the allowed period and is not a loss.
 
-**Hành động.** Hẹn kiểm lại 04/12/2026. Không gửi yêu cầu, không cần chữ ký.
+**Action.** Overdue amount: VND 0. Schedule a recheck for 4 Dec 2026. Do not submit for signature, send a request or issue a refund (AC-M6.1).
 
-**Vì sao đúng.** Tại ngày chốt khoản tiền chưa quá ân hạn. Đòi sớm là sai hợp đồng và tốn công của hai bên.
+**Why this is correct.** The grace period had not expired at the cut-off date. An early claim would breach the contract and waste both parties’ time.
 
-### D.7. ORD-00655 – Team-Selected Scenario – Tình huống nhóm chọn
+### D.7. ORD-00655 – Team-Selected Scenario
 
-<a id="ca-d"></a>
+<a id="case-d"></a>
 
-#### Ca D. ORD-00655 · MCH-011 Denim Dust Studio
+#### Case D. ORD-00655 · MCH-011 Denim Dust Studio
 
-**Chứng từ.** STL-00513-006, BNK-000518, CTR-0128.
+**Evidence.** STL-00513-006, BNK-000518, CTR-0128.
 
-**Diễn biến.** Số ròng theo hợp đồng 146.100 đồng, thực nhận 131.100 đồng. Phiên quyết toán trừ phạt 15.000 đồng. Khách nhận lúc 10:31:44 ngày 25/09/2026, sớm hơn giờ hẹn 10:51:44. Chưa có giờ cửa hàng giao cho hãng.
+**Sequence of events.** The contractual net amount was VND 146,100 and the actual amount received was VND 131,100. A penalty of VND 15,000 was deducted from the settlement batch. The customer received the order at 10:31:44 on 25 Sep 2026, before the scheduled time of 10:51:44. The time when the shop handed the order to the carrier is not yet available.
 
-**Kết luận.** Nghi vấn PAYOUT_NETTING. Chưa đủ căn cứ để đòi.
+**Conclusion.** The marketplace’s deduction of a VND 15,000 penalty has been verified (PAYOUT_NETTING). There is not yet enough evidence to claim it back because it is unclear whether the penalty was justified.
 
-**Hành động.** Xin điều khoản và mốc giao cho hãng. Đề nghị 0 đồng, một người duyệt. Số nghi vấn 15.000 đồng vẫn hiện.
+**Action.** Request the relevant terms and the time of handoff to the carrier. Proposed claim: VND 0, with one approver. The amount in question, VND 15,000, remains visible.
 
-**Vì sao chọn.** Ca này cho thấy hệ thống biết dừng. Giờ khách nhận hàng dễ khiến người đọc kết luận vội rằng sàn phạt sai. AI đọc chứng từ và nêu phần còn thiếu. Quy tắc chặn việc đòi tiền, và vì phạt là nhóm nhạy cảm nên màn hình hiện câu theo quy tắc thay lời AI. Danh mục nguyên nhân của đề gợi ý khiếu nại kèm mốc giao hàng để đòi hoàn phạt. Nhóm xin căn cứ trước, vì thiếu giờ bàn giao cho hãng thì chưa loại trừ được khả năng sàn phạt đúng.
+**Why the team chose this case.** This case shows that the system knows when to stop. The time the customer received the order could easily lead readers to conclude too quickly that the marketplace imposed the penalty incorrectly. AI reads the evidence and identifies what is missing. The rules block a monetary claim. As penalties are a sensitive category, the screen displays rule-based wording instead of the AI’s response. The list of causes in the case brief suggests raising a dispute with the delivery timestamp to claim a penalty refund. The team requests evidence first because, without the time of handoff to the carrier, it cannot rule out the possibility that the marketplace was right to impose the penalty.
 
-Các bước tiếp theo khi sàn trả lời nằm ở mục 8.10.
+The next steps once the marketplace replies are in section 8.10.
 
-### D.8. Merchant View & Channel Recommendation – Góc nhìn merchant và khuyến nghị kênh
+### D.8. Merchant View & Channel Recommendation
 
-**Bảng 94.  Bức tranh toàn doanh nghiệp tại ngày chốt**
+**Table 51.  Cash flow over 28 days (5 Nov–2 Dec 2026) and amounts still open at the cut-off date**
 
-| Chỉ số, đồng | MCH-011 Denim Dust Studio | MCH-018 Organic Góc Bếp |
+| Metric, VND | MCH-011 Denim Dust Studio | MCH-018 Organic Góc Bếp |
 |---|---|---|
-| Doanh số | 21.090.000 | 3.326.000 |
-| Đã về ngân hàng | 16.239.675 | 1.802.268 |
-| Còn trong hạn | 3.614.346 | 1.511.869 |
-| Thiếu, cần kiểm | 1.838.585 · 3 đơn | 1.853.890 · 7 đơn |
-| Việc cần làm trước | Hoàn khách 1.854.000 trên hai đơn, rồi hỏi J&T khoản COD 1.723.585 của ORD-00985 | Tra soát bảy đơn thiếu, tổng 1.853.890 |
+| Sales, 28 days | 21,090,000 | 3,326,000 |
+| Received in the bank account, 28 days | 16,239,675 | 1,802,268 |
+| Not yet due | 3,614,346 | 1,511,869 |
+| Shortfall to check | VND 1,838,585 · 3 orders | VND 1,853,890 · 7 orders |
+| Priority actions | Refund customers VND 1,854,000 across two orders: VND 931,000 for ORD-00373, charged twice, and VND 923,000 for ORD-00700, cancelled but not yet refunded. Then ask J&T about the VND 1,723,585 COD payment for ORD-00985 | Address the shortfalls on seven orders, totalling VND 1,853,890. Ask partners about five overdue WEB orders totalling VND 1,567,890. Check ORD-00085, where payment was reported as successful but VND 263,000 has not arrived. Remind the customer to pay the remaining VND 23,000 on ORD-01676 |
 
-Bảng 95 chỉ xét kênh WEB trên toàn kỳ của gói, nên khác Bảng 94.
+Table 52 covers only WEB orders from 1 Sep to 2 Dec 2026, so it differs from Table 51.
 
-**Bảng 95.  Chỉ số kênh WEB của hai doanh nghiệp minh họa**
+MCH-018’s five overdue WEB orders are ORD-00047, ORD-00710, ORD-01213, ORD-00394 and ORD-01107. Two WEB orders totalling VND 341,990 are not yet due or are within the grace period. They are included in the VND 1,511,869 not yet due, not in the seven orders with shortfalls. Wait until 4 Dec for ORD-02186.
 
-| Chỉ số tại 02/12/2026 | MCH-011 | MCH-018 |
+**Table 52.  WEB channel metrics for the two illustrative businesses**
+
+| Metrics as at 2 Dec 2026 | MCH-011 | MCH-018 |
 |---|---|---|
-| Khớp đầy đủ mọi đơn WEB | 20/28 · 71,43% | 22/32 · 68,75% |
-| Nhận đủ trong mẫu thường | 22/26 · 84,62% | 23/30 · 76,67% |
-| Đúng hạn trên số đã đến hạn | 22/24 · 91,67% | 23/30 · 76,67% |
-| Phí xử lý / số khách đã trả¹ | 243.175 / 19.469.000 | 153.975 / 6.002.000 |
-| Phí hiệu dụng · P50 / P90² | 124,90 bps · 1 / 7 ngày | 256,54 bps · 2 / 7 ngày |
-| Thiếu sau ân hạn³ | 1.723.585 · 1 đơn | 1.567.890 · 5 đơn |
-| Trong hạn hoặc ân hạn³ | 2.642.246 · 3 đơn | 341.990 · 2 đơn |
+| Full match rate across all WEB orders | 20/28 · 71.43% | 22/32 · 68.75% |
+| Full receipt rate in the standard sample | 22/26 · 84.62% | 23/30 · 76.67% |
+| On-time rate among orders due | 22/24 · 91.67% | 23/30 · 76.67% |
+| Processing fees / amount paid by customers¹ | 243,175 / 19,469,000 | 153,975 / 6,002,000 |
+| Effective fee rate · P50 / P90² | 124.90 bps · 1 / 7 days | 256.54 bps · 2 / 7 days |
+| Shortfall after the grace period³ | VND 1,723,585 · 1 order | VND 1,567,890 · 5 orders |
+| Not yet due or within the grace period³ | VND 2,642,246 · 3 orders | VND 341,990 · 2 orders |
 
-¹ Đơn thường có dòng bán và phí xác định, gồm giao dịch có căn cứ miễn phí. MCH-018 có hai đơn OnePay thiếu tổng 70.000 đồng cước trên bảng kê. Mẫu số lấy số khách trả. ² Ngày làm việc tính từ ngày gốc đã điều chỉnh. ³ So với ròng ban đầu, chưa phải số đòi được. Cả 6 đơn đã quá hạn đều trên 20 ngày làm việc. Không dùng tỷ lệ nhận đủ thay tỷ lệ khớp đầy đủ R10.
+¹ Standard orders have a sales line and a known fee, including transactions with evidence of a fee waiver. For MCH-018, shipping charges totalling VND 70,000 are missing from the payout statement for two OnePay orders. The denominator is the amount paid by customers. ² Business days from the adjusted start date. ³ Relative to the original net amount, not yet the amount that can be claimed. All 6 overdue orders are more than 20 business days overdue. Do not substitute the full receipt rate for the R10 full match rate.
 
-**COD của MCH-018.** Trong 10 đơn COD thuộc mẫu thường WEB của MCH-018, đã nhận đủ 7. Hai khoản JNT và GHN sau ân hạn còn 418.460 + 743.510 = 1.161.970 đồng cần xác minh. GHTK 120.990 đồng vẫn còn ân hạn. Bốn đơn WEB chưa đủ còn lại thuộc OnePay, ZaloPay và VietQR. Không quy cả bảy đơn cho hãng vận chuyển.
+**COD for MCH-018.** Of the 10 COD orders in MCH-018’s standard WEB sample, 7 have been paid in full. Two payments from JNT and GHN are past the grace period, with VND 418,460 + 743,510 = 1,161,970 still to verify. The GHTK payment of VND 120,990 is still within the grace period. The other four WEB orders with shortfalls are with OnePay, ZaloPay and VietQR. Do not attribute all seven orders to carriers.
 
-**Tỷ lệ khớp đầy đủ.** Theo R10, dùng tất cả đơn WEB làm mẫu số. MCH-011 có 20/28 đơn khớp đầy đủ (71,43%). Trong 22 đơn nhận đủ, ORD-01255 và ORD-01666 còn treo 2.940 và 1.324 đồng do sổ ghi phí MoMo theo mức cũ. MCH-018 có 22/32 đơn khớp đầy đủ (68,75%). ORD-00315 nhận đủ 113.958 đồng nhưng phí 2.042 đồng chưa ghi vào sổ, nên vẫn còn phải thu trên sổ. Chuyển kiểm sổ, không đòi thêm tiền.
+**Full match rate.** Under R10, the denominator is all WEB orders. MCH-011 has 20/28 fully matched orders (71.43%). Of the 22 orders paid in full, ORD-01255 and ORD-01666 still show outstanding balances of VND 2,940 and VND 1,324 because the books record MoMo fees at the old rate. MCH-018 has 22/32 fully matched orders (68.75%). ORD-00315 was paid in full at VND 113,958, but the VND 2,042 fee has not been recorded, so the books still show a receivable. Refer it for a check of the books. Do not claim any additional payment.
 
-Khuyến nghị kênh cho hai doanh nghiệp nằm ở mục 10.5.
+Channel recommendations for the two businesses are in section 10.5.
 
-### D.9. Reproduction Notes – Cách tái lập số liệu
+### D.9. Reproduction Notes
 
-- **Xác định lần thu.** Dùng sales_orders và payments.
+- **Identify each payment.** Set the cut-off for each business at 23:59:59 on 2 Dec 2026. Match sales_orders with payments as set out in Table 97. Retain the conflict flag if the gateway ID differs from the order ID.
 
-- **Chọn hợp đồng.** Kiểm hợp đồng theo ngày trong merchant_provider_contracts.
+- **Select the contract.** Check the version in merchant_provider_contracts, the net amount and the schedule as set out in sections 7.3 and 7.4. For COD, check the collection confirmation on the waybill. Count from the time the order was placed and add seven business days and a one-day grace period.
 
-- **Ghép tiền.** Ghép các dòng settlement_lines với settlements và bank_statement bằng mã phiên, mã chuyển và tài khoản.
+- **Match payments.** Match rows in settlement_lines with settlements and bank_statement using the batch ID, transfer ID and account.
 
-- **So sổ.** Đối chiếu ar_subledger với gl_journal.
+- **Check the books.** Check ar_subledger against gl_journal. For orders charged twice, check reversals and refunds against the corresponding payment. For marketplace penalties, distinguish the time of handoff to the carrier from the time the customer received the order.
 
-- **Lọc mẫu.** Loại trừ theo Bảng 60 trước khi tính tỷ lệ mẫu thường.
+- **Filter the sample.** Apply the exclusions in Table 118 before calculating rates for the standard sample.
 
-- **So mẫu.** Đọc practice_set/README.md trước khi so với practice_t2_payouts.csv. Chỉ so sau khi tính độc lập.
+- **Compare with the sample.** Read practice_set/README.md before comparing the results with practice_t2_payouts.csv. Only compare after completing the calculations independently.
 
-- **Nguyên nhân.** Đối chiếu mã theo reference/root_causes.csv.
+- **Causes.** Check the codes against reference/root_causes.csv.
 
-Bốn giả định tuyến không tạo quyền đòi tiền. Mọi tệp nêu ở đây thuộc gói [2]. Finora S1, chương 3–9, trình bày cơ sở nghiên cứu, vai trò và ví dụ minh họa. Các tiêu chí nghiệm thu trong BRD có thể dùng độc lập với S1. Các nguồn [12]–[19] được bổ sung và kiểm lại số liệu ngày 21/12/2026.
+The four routing assumptions do not establish a right to claim payment. All files mentioned here are part of package [2]. Finora S1, Chapters 3–9, sets out the research basis, roles and illustrative examples. The acceptance criteria in the BRD can be used independently of S1. Sources [12]–[19] were added and the figures rechecked on 21 Dec 2026.
 
-## Appendix E. Financial Model & Supporting Calculations – Mô hình tài chính và phép tính bổ trợ
+## Appendix E. Financial Model & Supporting Calculations
 
-Tệp financial-model.xlsx là bản tính kèm theo. Trừ số lấy từ đề bài hoặc có dẫn nguồn, mọi số trong mục này là giả định của nhóm và kết quả tính từ giả định đó.
+The accompanying spreadsheet is financial-model.xlsx. Except for figures from the case brief or cited sources, all figures in this section are the team’s assumptions or results calculated from those assumptions.
 
-### E.1. Financial Model Parameters – Tham số mô hình tài chính
+### E.1. Financial Model Parameters
 
-**Bảng 96.  Tham số theo ba kịch bản**
+**Table 53.  Parameters for the three scenarios**
 
-| Tham số | Thấp | Cơ sở | Cao | Nhãn |
+| Parameter | Low | Base | High | Label |
 |---|---|---|---|---|
-| Thời hạn sau ra mắt, năm | 3 | 3 | 3 | Đề |
-| Chiết khấu mỗi năm | 12% | 12% | 12% | Đề |
-| Áp dụng năm 1, 2, 3 | 20% / 50% / 80% | 20% / 50% / 80% | 20% / 50% / 80% | Đề |
-| Giờ hữu ích mỗi người mỗi năm | 1.760 | 1.760 | 1.760 | Đề |
-| Giờ đối soát mỗi tuần | 6 | 6 | 6 | Đề |
-| SME được phục vụ, xấp xỉ | 200.000 | 200.000 | 200.000 | Nguồn VPBank [15] |
-| Bán lẻ trong SME | 10% | 15% | 20% | Giả thuyết |
-| Đa kênh trong bán lẻ | 15% | 20% | 25% | Giả thuyết |
-| Đủ quyền, kế toán, người ký và dữ liệu | 30% | 50% | 65% | Giả thuyết |
-| Số DN nội bộ đủ điều kiện | 900 | 3.000 | 6.500 | Giả thuyết |
-| Số đối tác × DN mới đủ điều kiện | 10 × 25 | 50 × 50 | 100 × 60 | Giả thuyết |
-| Tổng tệp mục tiêu | 1.150 | 5.500 | 12.500 | Giả thuyết |
-| Duy trì hoạt động năm sau | 75% | 85% | 90% | Giả thuyết |
-| Tỷ lệ tháng trả ở giá 99.000 đồng | 2% | 6% | 12% | Giả thuyết |
-| Giảm thời gian Cơ bản | 8% | 12% | 18% | Giả thuyết |
-| Giảm thời gian Điều tra, gồm Cơ bản | 10% | 22% | 30% | Giả thuyết |
-| Giờ giải phóng dùng lại | 50% | 50% | 50% | Giả thuyết |
-| Tuần làm việc/năm | 48 | 48 | 48 | Giả thuyết |
-| Chi phí kế toán, triệu đồng/năm | 176 | 176 | 176 | Giả thuyết |
+| Post-launch period, years | 3 | 3 | 3 | Case brief |
+| Annual discount rate | 12% | 12% | 12% | Case brief |
+| Applies to years 1, 2, 3 | 20% / 50% / 80% | 20% / 50% / 80% | 20% / 50% / 80% | Case brief |
+| Productive hours per person per year | 1,760 | 1,760 | 1,760 | Case brief |
+| Reconciliation hours per week | 6 | 6 | 6 | Case brief |
+| Approximate number of SMEs served | 200,000 | 200,000 | 200,000 | Source: VPBank [15] |
+| Retailers as a share of SMEs | 10% | 15% | 20% | Hypothesis |
+| Share of retailers with both marketplace settlements and COD payments made directly by carriers | 15% | 20% | 25% | Hypothesis |
+| Required permissions, accountant, signatory and data in place | 30% | 50% | 65% | Hypothesis |
+| Number of eligible businesses in the existing customer base | 900 | 3,000 | 6,500 | Hypothesis |
+| Number of partners × new eligible businesses | 10 × 25 | 50 × 50 | 100 × 60 | Hypothesis |
+| Total target customer base | 1,150 | 5,500 | 12,500 | Hypothesis |
+| Remaining active the following year | 75% | 85% | 90% | Hypothesis |
+| Share of paid months at VND 99,000 | 2% | 6% | 12% | Hypothesis |
+| Time saved with Basic | 8% | 12% | 18% | Hypothesis |
+| Time saved with Investigation, including Basic | 10% | 22% | 30% | Hypothesis |
+| Hours freed up and reused | 50% | 50% | 50% | Hypothesis |
+| Working weeks/year | 48 | 48 | 48 | Hypothesis |
+| Accounting costs, VND million/year | 176 | 176 | 176 | Hypothesis |
 
-[VPBank, Báo cáo thường niên 2025, tr. PDF 30–31 và 62](https://www.vpbank.com.vn/-/media/vpbank-latest/5nha-dau-tu/bao-cao-thuong-nien/2025/annual-report-2025.pdf). Nhân lần lượt các tỷ lệ lọc. Đối tác chỉ tính pháp nhân mới, có ít nhất 2 kênh và 2 bên quyết toán, đạt cùng tiêu chuẩn. Đối chiếu mã số thuế theo thỏa thuận, loại trùng với ngân hàng và giữa các đối tác. Tệp ngoài là mục tiêu tuyển, chưa có hợp đồng.
+[VPBank, Annual Report 2025, PDF pp. 30–31 and 62](https://www.vpbank.com.vn/-/media/vpbank-latest/5nha-dau-tu/bao-cao-thuong-nien/2025/annual-report-2025.pdf). Multiply the filter rates in sequence. For partners, count only new legal entities that meet all the requirements in section 1.4.3, after removing duplicates. Match tax identification numbers as agreed to remove duplicates across the bank and partners and between partners. The external pool is a recruitment target. No contracts are in place yet.
 
-Tra ngày 22/12/2026. [SePay, bảng giá SHOP](https://sepay.vn/bang-gia.html) hiển thị 99.000 đồng và mức 70.000 đồng/cửa hàng/tháng khi trả năm. [Sapo, bảng giá](https://www.sapo.vn/bang-gia.html) niêm yết StartUp 170.000 đồng và Pro 249.000 đồng/tháng. [FAST, bảng giá FAO](https://faonline.vn/bang-gia/) cho dịch vụ, thương mại từ 1.750.000 đồng/người dùng/năm. Các gói khác phạm vi và kỳ hạn. Doanh nghiệp có thể vẫn phải trả tiền phần mềm cũ.
+Accessed 22 Dec 2026. [SePay, SHOP pricing](https://sepay.vn/bang-gia.html) shows VND 99,000 and a rate of VND 70,000/store/month when paid annually. [Sapo, pricing](https://www.sapo.vn/bang-gia.html) lists StartUp at VND 170,000 and Pro at VND 249,000/month. [FAST, FAO pricing](https://faonline.vn/bang-gia/) for service and trading businesses starts at VND 1,750,000/user/year. The plans differ in scope and term. Businesses may still have to pay for their existing software.
 
-[ChartMogul, Kyle Poyar, 04/02/2026](https://chartmogul.com/reports/saas-conversion-report/) khảo sát 200 sản phẩm. Với gói miễn phí tự phục vụ, mức chuyển sang trả trong 6 tháng được đánh giá tốt ở 3–5%, rất tốt ở 8–12%. Mẫu số là người đăng ký hoặc đầu mối tiềm năng. Finora đếm tháng trả phí trên tháng hoạt động. Chưa có số đo tại Việt Nam cho tỷ lệ này.
+[ChartMogul, Kyle Poyar, 4 Feb 2026](https://chartmogul.com/reports/saas-conversion-report/) surveyed 200 products. For self-service free plans, a conversion rate to paid plans within 6 months was rated good at 3–5% and very good at 8–12%. The denominator is sign-ups or leads. Finora counts paid months as a share of active months. This rate has not yet been measured in Vietnam.
 
-### E.2. CapEx & OpEx Breakdown – Chi tiết chi phí đầu tư và vận hành
+### E.2. CapEx & OpEx Breakdown
 
-**Bảng 97.  Dự toán đầu tư và vận hành**
+**Table 54.  Estimated capital and operating expenditure**
 
-| Khoản | Cách tính | Giá trị |
+| Item | Calculation | Value |
 |---|---|---|
-| Nguyên mẫu dùng lại | 3 người-tháng × 45 triệu | 135 triệu đồng |
-| Đo thử, OpEx năm 0 | 1 người-tháng × 45 triệu | 45 triệu đồng |
-| Hoàn thiện sản phẩm và thu phí | 8 người-tháng × 45 triệu | 360 triệu đồng |
-| An toàn và tuân thủ | 3 người-tháng × 55 triệu | 165 triệu đồng |
-| Nghiệm thu và khôi phục | 2 người-tháng × 42 triệu | 84 triệu đồng |
-| CapEx | 135 + 360 + 165 + 84 | 744 triệu đồng |
-| Tổng chi năm 0 | 744 + 45 | 789 triệu đồng |
-| Nền vận hành mỗi tháng | Nửa vị trí × 45 triệu, hạ tầng 6 triệu, an ninh 6 triệu, đối tác 4 triệu | 38,5 triệu đồng |
-| Chi phí nền sau ra mắt | 38,5 triệu × 12 | 462 triệu đồng/năm |
-| Hướng dẫn lần đầu | Nửa giờ công hỗ trợ | 60.000 đồng/DN |
-| Giới thiệu ngoài | Khi xong lô đầu, trả một lần | 120.000 đồng/DN ngoài |
-| Tệp, lưu trữ và hỗ trợ | Mọi tháng hoạt động | 5.000 đồng/DN/tháng |
-| Điều tra | Cả hai agent, kiểm tra, gọi lại và hỗ trợ | 10.000 đồng/tháng trả |
-| Thu và hoàn phí | Dự phòng xử lý khoản thu | 5% phí thuê bao |
+| Reused prototype | 3 person-months × VND 45 million | VND 135 million |
+| Pilot measurement, year 0 OpEx | 1 person-month × VND 45 million | VND 45 million |
+| Product completion and billing | 8 person-months × VND 45 million | VND 360 million |
+| Security and compliance | 3 person-months × VND 55 million | VND 165 million |
+| Acceptance and recovery | 2 person-months × VND 42 million | VND 84 million |
+| CapEx | 135 + 360 + 165 + 84 | VND 744 million |
+| Total year 0 expenditure | 744 + 45 | VND 789 million |
+| Monthly baseline operating costs | Half a post × VND 45 million, infrastructure VND 6 million, security VND 6 million, partners VND 4 million | VND 38.5 million |
+| Baseline costs after launch | VND 38.5 million × 12 | VND 462 million/year |
+| Initial guidance | Half an hour of support staff time | VND 60,000/business |
+| External referral | One-off payment on completion of the first batch | VND 120,000/externally referred business |
+| Files, storage and support | Every active month | VND 5,000/business/month |
+| Investigation | Both agents, checks, retries and support | VND 10,000/paid month |
+| Fee collection and refunds | Allowance for payment processing | 5% of subscription fees |
 
-[VPBank, NEOBiz, tra 22/12/2026](https://www.vpbank.com.vn/neobiz) và [VPBank, Open API, 08/05/2025](https://www.vpbank.com.vn/tin-tuc/tin-vpbank/2025/open-api-nen-tang-mo-cho-moi-tich-hop-thong-minh). Dùng lại hạ tầng xác thực, giám sát, sao lưu và phân quyền. Chỉ nhận tệp chuẩn và dữ liệu ngân hàng được phép. Không xây kết nối riêng cho từng bên. Phải xác nhận tải, chi phí tăng thêm, bảo mật và điều kiện vốn hóa nguyên mẫu. Nếu nguyên mẫu phải ghi chi phí, chuyển sang OpEx năm 0 và giữ nguyên tổng chi.
+[VPBank, NEOBiz, accessed 22 Dec 2026](https://www.vpbank.com.vn/neobiz) and [VPBank, Open API, 8 May 2025](https://www.vpbank.com.vn/tin-tuc/tin-vpbank/2025/open-api-nen-tang-mo-cho-moi-tich-hop-thong-minh). Reuse existing infrastructure for authentication, monitoring, backups and access control. Accept only standard files and authorised bank data. Do not build separate connections for each party. Load, incremental costs, security and the conditions for capitalising the prototype must be confirmed. If the prototype must be expensed, move it to year 0 OpEx and keep total expenditure unchanged.
 
-### E.3. Merchant Benefit Calculation – Cách tính lợi ích của merchant
+### E.3. Merchant Benefit Calculation
 
-Chi phí giờ = 176 triệu / 1.760 = 100.000 đồng. Công hiện tại = 6 × 48 = 288 giờ. Mức cơ sở giải phóng 34,56 giờ với Cơ bản và 63,36 giờ với Điều tra. Dùng lại một nửa. Công đã bao gồm nhập tệp, kiểm và sửa. Không cộng hai mức tiết kiệm.
+Hourly cost = VND 176 million / 1,760 = VND 100,000. Current workload = 6 × 48 = 288 hours. The base scenario frees up 34.56 hours with Basic and 63.36 hours with Investigation. Half of the time freed up is reused. The workload already includes file imports, checks and corrections. Do not add the two savings figures together.
 
-**Bảng 98.  Giá trị sau phí của doanh nghiệp**
+**Table 55.  Value to the business after fees**
 
-| Đồng/doanh nghiệp/năm | Thấp | Cơ sở | Cao |
+| VND/business/year | Low | Base | High |
 |---|---|---|---|
-| Cơ bản sau phí | 1.152.000 | 1.728.000 | 2.592.000 |
-| Điều tra trước phí | 1.440.000 | 3.168.000 | 4.320.000 |
-| Phí Điều tra đủ năm | 1.188.000 | 1.188.000 | 1.188.000 |
-| Điều tra sau phí | 252.000 | 1.980.000 | 3.132.000 |
-| Nâng gói so với Cơ bản | −900.000 | 252.000 | 540.000 |
-| Bình quân năm theo cơ cấu gói | 1.134.000 | 1.743.120 | 2.656.800 |
+| Basic after fees | 1,152,000 | 1,728,000 | 2,592,000 |
+| Investigation before fees | 1,440,000 | 3,168,000 | 4,320,000 |
+| Full-year Investigation plan fee | 1,188,000 | 1,188,000 | 1,188,000 |
+| Investigation plan after fees | 252,000 | 1,980,000 | 3,132,000 |
+| Upgrade from the Basic plan | −900,000 | 252,000 | 540,000 |
+| Annual average by plan mix | 1,134,000 | 1,743,120 | 2,656,800 |
 
-Bình quân = Cơ bản + tỷ lệ tháng trả × chênh khi nâng gói. Tổng sau phí toàn tệp trong 3 năm lần lượt là 1.956,15 triệu, 14.380,74 triệu và 49.815 triệu đồng. Nếu giờ dùng lại bằng 0, gói trả mất 1.188.000 đồng/năm. Chỉ đổi kênh khi đã tính chi phí chuyển đổi và phí mới. Phép tính trên giả định tổng chi phí kênh của merchant không tăng.
+Average = Basic plan + proportion of paid months × difference on upgrading. Total benefits after fees across the entire customer base over the 3 years are VND 1,956.15 million, VND 14,380.74 million and VND 49,815 million respectively. If 0 hours are put to other uses, the paid plan results in a loss of VND 1,188,000/year. Only switch channels after factoring in switching costs and new fees. The calculation above assumes that the merchant’s total channel costs do not increase.
 
-### E.4. Bank Benefit Calculation – Cách tính lợi ích của ngân hàng
+### E.4. Bank Benefit Calculation
 
-**Bảng 99.  Lợi ích và chi phí theo doanh nghiệp hoạt động**
+**Table 56.  Benefits and costs per active business**
 
-| Khoản mục | Thấp | Cơ sở | Cao |
+| Item | Low | Base | High |
 |---|---|---|---|
-| Chuyển dòng thu mới | 20% | 35% | 50% |
-| Số dư tăng trên DN chuyển, triệu đồng | 25 | 45 | 65 |
-| Biên vốn ròng/năm | 1,5% | 2% | 2,5% |
-| Chuyển sang thanh toán có phí | 5% | 15% | 25% |
-| Doanh số có phí tăng thêm, triệu đồng/năm | 240 | 480 | 720 |
-| Biên sau chi phí | 0,06% | 0,12% | 0,18% |
-| Biên vốn, đồng/năm | 75.000 | 315.000 | 812.500 |
-| Biên thanh toán, đồng/năm | 7.200 | 86.400 | 324.000 |
-| Thuê bao, đồng/năm | 23.760 | 71.280 | 142.560 |
-| Tổng lợi ích, đồng/năm | 105.960 | 472.680 | 1.279.060 |
-| Biến phí định kỳ, đồng/năm | 63.588 | 70.764 | 81.528 |
-| Lãi góp trước tuyển, đồng/năm | 42.372 | 401.916 | 1.197.532 |
+| Proportion switching new incoming payment flows | 20% | 35% | 50% |
+| Increase in balance per business switching, VND million | 25 | 45 | 65 |
+| Annual net funding margin | 1.5% | 2% | 2.5% |
+| Proportion switching to fee-bearing payments | 5% | 15% | 25% |
+| Additional fee-bearing payment volume, VND million/year | 240 | 480 | 720 |
+| Margin after costs | 0.06% | 0.12% | 0.18% |
+| Funding margin, VND/year | 75,000 | 315,000 | 812,500 |
+| Payment margin, VND/year | 7,200 | 86,400 | 324,000 |
+| Subscription fees, VND/year | 23,760 | 71,280 | 142,560 |
+| Total benefits, VND/year | 105,960 | 472,680 | 1,279,060 |
+| Recurring variable costs, VND/year | 63,588 | 70,764 | 81,528 |
+| Contribution before customer acquisition costs, VND/year | 42,372 | 401,916 | 1,197,532 |
 
-Lấy tỷ lệ chuyển × số dư bình quân ngày tăng thêm × biên vốn sau lãi trả và chi phí thanh khoản. Thanh toán tính riêng trên doanh số mới có phí của thẻ hoặc EcomPay sau phí mạng, liên ngân hàng, ưu đãi và tổn thất. Bỏ QR miễn phí. Không dùng phí mô phỏng làm giá VPBank. Chỉ cộng hai biên khi bộ phận tài chính xác nhận biên thanh toán chưa gồm lợi ích vốn. Phí thuê bao = 99.000 × 12 × tỷ lệ tháng trả. Không tính giá trị giờ công vào thu ngân hàng.
+Multiply the switching rate by the increase in average daily balance and the funding margin after interest paid and liquidity costs. Calculate the payment margin separately on new fee-bearing card or EcomPay payment volume, net of network fees, interbank fees, incentives and losses. Exclude free QR payments. Do not use simulated fees as VPBank prices. Add the two margins only when the finance department confirms that the payment margin excludes funding benefits. Subscription fees = VND 99,000 × 12 × proportion of paid months. Do not include the value of working hours in bank revenue.
 
-[VPBank, Báo cáo thường niên 2025, tr. PDF 30–31 và 62](https://www.vpbank.com.vn/-/media/vpbank-latest/5nha-dau-tu/bao-cao-thuong-nien/2025/annual-report-2025.pdf) nêu CASA 96.301 tỷ đồng, tỷ lệ 15,3%, chi phí tín dụng ngân hàng mẹ 1,5%. [VPBank, thấu chi hóa đơn, 02/04/2026](https://www.vpbank.com.vn/uu-dai/sme/uu-dai-lai-suat-chi-tu-15thang-khi-vay-thau-chi-hoa-don-online) có mức từ 1,5%/tháng đến ngày 04/10/2026. Không suy ra biên vốn hay tổn thất của khách Finora từ các số trên. Ghi 0 đồng thu nhập tín dụng. Nếu thử sau này, chỉ tính dư nợ tăng thêm được đồng ý riêng, thẩm định và giải ngân. Trừ chi phí vốn huy động, tổn thất tín dụng dự kiến, vận hành và vốn chịu rủi ro. Không hưởng hai lần cùng lợi ích vốn.
+[VPBank, 2025 Annual Report, PDF pp. 30–31 and 62](https://www.vpbank.com.vn/-/media/vpbank-latest/5nha-dau-tu/bao-cao-thuong-nien/2025/annual-report-2025.pdf) reports CASA of VND 96,301 billion, a CASA ratio of 15.3% and a cost of credit of 1.5% for the parent bank. [VPBank, invoice overdraft, 2 Apr 2026](https://www.vpbank.com.vn/uu-dai/sme/uu-dai-lai-suat-chi-tu-15thang-khi-vay-thau-chi-hoa-don-online) offers rates from 1.5%/month until 4 Oct 2026. Do not infer the funding margin or losses for Finora customers from these figures. Record VND 0 in credit income. If piloted later, include only incremental outstanding loans for which separate consent has been obtained and which have been assessed and disbursed. Deduct funding costs, expected credit losses, operating costs and the cost of capital at risk. Do not count the same funding benefit twice.
 
-### E.5. Low, Base & High Scenarios – Ba kịch bản thấp, cơ sở và cao
+### E.5. Low, Base & High Scenarios
 
-**Bảng 100.  Hoạt động bình quân và dòng tiền của VPBank**
+**Table 57.  Average number of active businesses and VPBank cash flow**
 
-| DN hoặc triệu đồng | Năm 0 | Năm 1 | Năm 2 | Năm 3 |
+| Businesses or VND million | Year 0 | Year 1 | Year 2 | Year 3 |
 |---|---|---|---|---|
-| Thấp · hoạt động | 0 | 230 | 575 | 920 |
-| Thấp · trả phí | 0 | 4,6 | 11,5 | 18,4 |
-| Thấp · kích hoạt | 0 | 230 | 402,5 | 488,75 |
-| Thấp · lợi ích | 0 | 24,4 | 60,9 | 97,5 |
-| Thấp · tổng chi | 789 | 496,4 | 533,2 | 562,6 |
-| Thấp · dòng tiền | −789 | −472,1 | −472,3 | −465,1 |
-| Cơ sở · hoạt động | 0 | 1.100 | 2.750 | 4.400 |
-| Cơ sở · trả phí | 0 | 66 | 165 | 264 |
-| Cơ sở · kích hoạt | 0 | 1.100 | 1.815 | 2.062,5 |
-| Cơ sở · lợi ích | 0 | 519,9 | 1.299,87 | 2.079,8 |
-| Cơ sở · tổng chi | 789 | 665,8 | 864,5 | 1.009,6 |
-| Cơ sở · dòng tiền | −789 | −145,9 | 435,4 | 1.070,2 |
-| Cao · hoạt động | 0 | 2.500 | 6.250 | 10.000 |
-| Cao · trả phí | 0 | 300 | 750 | 1.200 |
-| Cao · kích hoạt | 0 | 2.500 | 4.000 | 4.375 |
-| Cao · lợi ích | 0 | 3.197,65 | 7.994,1 | 12.790,6 |
-| Cao · tổng chi | 789 | 959,82 | 1.441,95 | 1.791,78 |
-| Cao · dòng tiền | −789 | 2.237,83 | 6.552,2 | 10.998,82 |
+| Low · active businesses | 0 | 230 | 575 | 920 |
+| Low · paying businesses | 0 | 4.6 | 11.5 | 18.4 |
+| Low · activations | 0 | 230 | 402.5 | 488.75 |
+| Low · benefits | 0 | 24.4 | 60.9 | 97.5 |
+| Low · total costs | 789 | 496.4 | 533.2 | 562.6 |
+| Low · cash flow | −789 | −472.1 | −472.3 | −465.1 |
+| Base · active businesses | 0 | 1,100 | 2,750 | 4,400 |
+| Base · paying businesses | 0 | 66 | 165 | 264 |
+| Base · activations | 0 | 1,100 | 1,815 | 2,062.5 |
+| Base · benefits | 0 | 519.9 | 1,299.87 | 2,079.8 |
+| Base · total costs | 789 | 665.8 | 864.5 | 1,009.6 |
+| Base · cash flow | −789 | −145.9 | 435.4 | 1,070.2 |
+| High · active businesses | 0 | 2,500 | 6,250 | 10,000 |
+| High · paying businesses | 0 | 300 | 750 | 1,200 |
+| High · activations | 0 | 2,500 | 4,000 | 4,375 |
+| High · benefits | 0 | 3,197.65 | 7,994.1 | 12,790.6 |
+| High · total costs | 789 | 959.82 | 1,441.95 | 1,791.78 |
+| High · cash flow | −789 | 2,237.83 | 6,552.2 | 10,998.82 |
 
-Số kích hoạt quy đổi = số hoạt động năm nay trừ số duy trì từ năm trước, tối thiểu 0. Dùng cùng tỷ trọng đối tác khi tính người mới. Số lẻ là bình quân quy đổi. Thay bằng số kích hoạt duy nhất theo tháng khi có dữ liệu. Thu và chi ghi cuối năm, trước thuế, không có giá trị cuối kỳ.
+Equivalent activations = active businesses this year minus businesses retained from the previous year, with a minimum of 0. Use the same partner share when calculating new customers. Fractional figures represent equivalent averages. Replace them with monthly counts of unique activations when data becomes available. Record inflows and outflows at year-end, before tax, with no terminal value.
 
-### E.6. ROI & Break-even Analysis – ROI và điểm hòa vốn
+### E.6. ROI & Break-even Analysis
 
-**Bảng 101.  Hiệu quả đầu tư và ngưỡng NPV bằng 0**
+**Table 58.  Investment returns and thresholds for an NPV of 0**
 
-| Chỉ tiêu | Thấp | Cơ sở | Cao |
+| Metric | Low | Base | High |
 |---|---|---|---|
-| NPV, triệu đồng | −1.918,02 | 189,55 | 14.261,16 |
-| ROI chưa chiết khấu | −92,32% | 17,14% | 381,33% |
-| Tháng hoàn vốn | Chưa trong 36 tháng | 29,60 | 4,23 |
-| Tệp hòa vốn khi giữ cơ cấu | Không đạt | 5.001 | 1.469 |
-| DN ngoài tối thiểu khi giữ tệp nội bộ | Không đạt | 1.932 | 0 |
-| Tỷ lệ tháng trả tối thiểu | 146,22%, bất khả thi | 3,02% | 0% |
-| CASA cần tăng trên DN chuyển, triệu đồng | 509,87 | 40,71 | 0 |
+| NPV, VND million | −1,918.02 | 189.55 | 14,261.16 |
+| Undiscounted ROI | −92.32% | 17.14% | 381.33% |
+| Payback month | Not within 36 months | 29.60 | 4.23 |
+| Break-even customer base at the same mix | Not reached | 5,001 | 1,469 |
+| Minimum number of external businesses with the internal customer base held constant | Not reached | 1,932 | 0 |
+| Minimum proportion of paid months | 146.22%, unfeasible | 3.02% | 0% |
+| Required increase in CASA per business switching, VND million | 509.87 | 40.71 | 0 |
 
-NPV bằng tổng dòng tiền chiết khấu, gồm năm đầu tư. ROI bằng tổng lãi danh nghĩa chia tổng chi phí. Hoàn vốn nội suy đều trong năm đầu lũy kế không âm. Tệp hòa vốn bằng hiện giá toàn bộ chi phí nền và đầu tư chia hiện giá lãi góp sau tuyển trên một đơn vị tệp, làm tròn lên. Nếu mẫu số không dương, không có ngưỡng theo quy mô.
+NPV is the sum of discounted cash flows, including the investment year. ROI is total nominal profit divided by total costs. Payback is calculated by linear interpolation within the first year in which cumulative cash flow becomes non-negative. The break-even customer base is the present value of all fixed operating and investment costs divided by the present value of the contribution margin after acquisition costs per unit of the customer base, rounded up. If the denominator is not positive, there is no break-even threshold based on scale.
 
-Các mốc hòa vốn khi chỉ thay từng biến là 5.001 doanh nghiệp nếu giữ nguyên cơ cấu, hoặc 1.932 doanh nghiệp ngoài nếu giữ 3.000 doanh nghiệp nội bộ, tỷ lệ tháng trả khoảng 3,02%, CASA tăng khoảng 40,71 triệu đồng trên mỗi bên chuyển. Không ghép các mức tối thiểu thành một dự báo. Phải chạy lại cả mô hình.
+When only one variable changes at a time, the break-even points are 5,001 businesses with the mix unchanged, or 1,932 external businesses with 3,000 internal businesses retained, a share of paid months of about 3.02%, or a CASA increase of about VND 40.71 million per business that switches its payment flows. Do not combine the minimum values into a single forecast. The whole model must be rerun.
 
-### E.7. Sensitivity Analysis – Phân tích độ nhạy
+### E.7. Sensitivity Analysis
 
-**Bảng 102.  Độ nhạy của NPV cơ sở**
+**Table 59.  Sensitivity of base-case NPV**
 
-| Biến thử riêng | Hai mức thử | NPV mức đầu, triệu đồng | NPV mức sau, triệu đồng |
+| Variable tested in isolation | Two test values | NPV at first value, VND million | NPV at second value, VND million |
 |---|---|---|---|
-| Giá gắn với phản ứng mua | 69.000 / 149.000 đồng | 196,90 | 173,62 |
-| Tỷ lệ trả tại giá gốc | 2% / 12% | −64,87 | 571,18 |
-| Tỷ lệ chuyển dòng | 20% / 50% | −661,80 | 1.040,89 |
-| CASA tăng, triệu đồng | 25 / 65 | −693,33 | 1.072,42 |
-| Biên vốn | 1,5% / 2,5% | −307,07 | 686,16 |
-| Biên thanh toán | 0,06% / 0,18% | −82,88 | 461,98 |
-| Đối tác kế toán | 10 / 100 | −477,04 | 1.022,78 |
-| Tỷ lệ duy trì | 75% / 90% | 157,08 | 205,78 |
+| Price with purchase response factored in | VND 69,000 / 149,000 | 196.90 | 173.62 |
+| Payment rate at the original price | 2% / 12% | −64.87 | 571.18 |
+| Payment flow switching rate | 20% / 50% | −661.80 | 1,040.89 |
+| CASA increase, VND million | 25 / 65 | −693.33 | 1,072.42 |
+| Funding margin | 1.5% / 2.5% | −307.07 | 686.16 |
+| Payments margin | 0.06% / 0.18% | −82.88 | 461.98 |
+| Accounting partners | 10 / 100 | −477.04 | 1,022.78 |
+| Retention rate | 75% / 90% | 157.08 | 205.78 |
 
-Tỷ lệ trả = giá trị nhỏ hơn giữa 100% và tỷ lệ gốc × (giá / 99.000) mũ −1,2. Khi giá là 69.000 và 149.000 đồng, tỷ lệ trả lần lượt là 9,25% và 3,67%. Thử độ co giãn −0,6 đến −1,8. NPV thấp nhất tương ứng là 121,14 và 94,07 triệu đồng. Chọn giá 99.000 đồng vì giữ được 189,55 triệu đồng trong dải này tại tỷ lệ gốc và người nâng gói vẫn có lợi.
+Payment rate = the lower of 100% and the original rate × (price / 99,000) raised to the power of −1.2. At prices of VND 69,000 and VND 149,000, the payment rates are 9.25% and 3.67% respectively. The team tested elasticities from −0.6 to −1.8. The lowest NPVs at the two prices are VND 121.14 million and VND 94.07 million respectively. At an elasticity of −1.2, a price of VND 69,000 gives an NPV of VND 196.90 million, VND 7.35 million higher than at VND 99,000. The team chose to test VND 99,000 because NPV does not fall below VND 189.55 million across the range tested and users who upgrade still gain VND 252,000/year in the base scenario. The 6% payment rate at the original price is a fixed assumption in the formula. If the price falls to VND 69,000, about 9.08% of months must be paid months to match the current NPV.
 
-Nếu tệp và cả hai khoản biên ngân hàng trên mỗi doanh nghiệp cùng giảm 30%, tỷ lệ trả còn 2% và mọi chi phí tăng 20%, NPV còn −1.644,95 triệu đồng. Riêng chi phí tăng 20% đã làm NPV còn −368,71 triệu đồng.
+If the customer base and both bank margins per business each fall by 30%, the payment rate falls to 2% and all costs rise by 20%, NPV falls to VND −1,644.95 million. A 20% increase in costs alone reduces NPV to VND −368.71 million.
 
-Nếu chỉ nhóm đối tác có biên vốn và biên thanh toán thấp hơn 20% so với nhóm nội bộ, NPV cơ sở giảm còn −40,58 triệu đồng. Chênh lệch tối đa để hòa vốn là 16,47%.
+If funding and payment margins are 20% lower for the partner group alone than for the internal group, base-case NPV falls to VND −40.58 million. The maximum difference at break-even is 16.47%.
 
-**So cách thu trên cùng nền cơ sở**
+**Comparison of charging models using the same base assumptions**
 
-| Phương án | Ai trả và trả bao nhiêu | DN còn dùng năm 3 | NPV cơ sở, triệu đồng |
+| Option | Who pays and how much | Businesses still using the service in year 3 | Base-case NPV, VND million |
 |---|---|---|---|
-| A. Hết thử phải mua | 8% mua thuê bao 99.000 đồng/tháng | 352 | −1.663,96 |
-| B. Mua lượt | 10% mua gói 3 hồ sơ giá 39.000 đồng/tháng | 4.400 | 65,59 |
-| C. Chia tiền bù | 25% ký, trả 10% tiền bù tăng thêm đã xác nhận | 4.400 | −305,79 |
-| D. Cơ bản và Điều tra | 6% tháng dùng trả 99.000 đồng | 4.400 | 189,55 |
+| A. Purchase required after trial | 8% buy a subscription at VND 99,000/month | 352 | −1,663.96 |
+| B. Pay per use | 10% buy a package of 3 cases at VND 39,000/month | 4,400 | 65.59 |
+| C. Share of compensation | 25% sign up and pay 10% of confirmed additional compensation | 4,400 | −305.79 |
+| D. Basic and Investigation | Users pay VND 99,000 in 6% of months of use | 4,400 | 189.55 |
 
-Tất cả cùng chịu chi phí thu hút trên tệp kích hoạt. A chỉ giữ người trả sau thử và chưa trừ chi phí dùng tạm. B giới hạn một gói mỗi tháng. C thử tiền bù 504.000 đồng/năm trên bên tham gia, bằng 3,6 tỷ đồng doanh số × 0,04% thiếu thật × 35% thu thêm. C chịu chi phí Điều tra cho cả người ký dù không thu được tiền. Chỉ ghi phí chia trên tiền bù sau xác minh. Cả bốn cách giữ cùng chi phí nền. Nếu phải thêm bộ máy xử lý tranh chấp phí, C còn kém hơn.
+All options incur acquisition costs for the entire activated customer base. A retains only paying users after the trial and does not yet deduct the cost of trial use. B limits purchases to one package per month. C tests compensation of VND 504,000/year per participant, calculated as VND 3.6 billion in sales × 0.04% in actual shortfalls × 35% in additional recovery. C incurs Investigation costs for all signatories even if no money is recovered. The share of compensation is recognised as a fee only after verification. All four options have the same fixed operating costs. If additional resources are needed to handle fee disputes, C performs even worse.
 
-## References – Tài liệu tham khảo
+## Appendix F. Chapter Details
 
-Chọn số trong ngoặc vuông để đến mục tương ứng. Tên tài liệu mở nguồn trực tuyến. Đề bài và gói dữ liệu do Ban Tổ chức cung cấp được dẫn theo mục, phụ lục hoặc tên tệp.
+This appendix contains the full tables, examples and conditions behind the summaries in Chapters 1–11. Section numbering follows the main text, so the details of section 7.3 appear in F.7.3. Material presented in full in the main text is not repeated. In this appendix, “this chapter” refers to the chapter with the same number in the main text.
 
-**[1]** Ban Tổ chức Hack4Biz. AI Merchant Revenue Assurance. Season 1, Round 2, Topic 2. Đề bài, mục 5–9 và Phụ lục A–C, tr. 3–10.
+### F.1. Business Context & Problem Definition
 
-**[2]** Ban Tổ chức Hack4Biz. AI Merchant Revenue Assurance – Gói dữ liệu mô phỏng. Season 1, Round 2, Topic 2. Hướng dẫn FOR_TEAMS, dữ liệu giao dịch, hợp đồng, sổ và tập thực hành.
+#### F.1.1. Market Context & Key Drivers
 
-**[3]** [Haravan, “Đối soát vận đơn và thanh toán cho nhà vận chuyển.”](https://help.haravan.com/docs/shipping/manage-shipping/doi-soat-van-don-va-thanh-toan-cho-nha-van-chuyen/) Truy cập 21/12/2026. [Online]. Available: https://help.haravan.com/docs/shipping/manage-shipping/doi-soat-van-don-va-thanh-toan-cho-nha-van-chuyen/
+Retailers receive payments through a growing number of intermediaries. Each has its own fee deduction method, transfer schedule and supporting documents. Accountants must therefore match data from several sources to establish whether an order has been paid in full. The evidence in Table 60 shows that the need exists. It does not yet measure how often mismatches occur or how much retailers are willing to pay for Finora.
 
-**[4]** [MISA AMIS Kế toán, “Đối chiếu ngân hàng,” cập nhật 02/11/2026, mục 2.1–2.2.](https://helpact.misa.vn/kb/doi_chieu_ngan_hang/) Truy cập 21/12/2026. [Online]. Available: https://helpact.misa.vn/kb/doi_chieu_ngan_hang/
+**Table 60.  Market evidence and limits on its use**
 
-**[5]** [Nail La Mos, “Kế toán bán hàng,” tin tuyển dụng trên CareerViet.](https://careerviet.vn/vi/tim-viec-lam/ke-toan-ban-hang.35C90345.html) Truy cập 21/12/2026. [Online]. Available: https://careerviet.vn/vi/tim-viec-lam/ke-toan-ban-hang.35C90345.html
+| Fact and date | Relevance to the problem | Limitation |
+|---|---|---|
+| There were more than 24 billion cashless transactions in the first nine months of 2026, up 34.49% year on year [12]. | Cashless payments are growing nationwide. The number of transactions each retailer must match has not been measured. | National figures, not specific to retailers. |
+| In the first six months of 2026, the four major marketplaces recorded gross merchandise value (GMV) of VND 264.8 trillion, up 19%. Shopee accounted for 54.5% and TikTok Shop for 43.4% [13]. | Marketplaces hold funds and deduct fees on a large share of sales revenue. | GMV is an estimate by YouNet ECI, not the amount retailers actually receive. |
+| A 2024 survey published in March 2026 found that of 80 small and medium-sized enterprises, 42% had difficulty matching revenue from Shopee and TikTok, 53% lacked supporting documents from marketplaces and 47% lacked procedures for controlling returns and discounts [14]. | Direct evidence of difficulties with matching, missing supporting documents and gaps in refund controls. | Purposive sample from the fashion and dietary supplement sectors in Hà Nội and Ho Chi Minh City. |
+| In a survey of 15,000 retailers using Sapo, 32.28% planned to expand their sales channels in 2026. About 70% of transactions in 2025 were cashless [9]. | More channels mean more contracts, transfer schedules and payout statement formats. | The sample consists of customers of a single platform. |
+| VPBank served about 200,000 SME customers at the end of 2025, up 30% [15]. | The bank has an existing business customer base for a pilot and an incentive to retain sales payment flows. | The number of customers who are multichannel retailers is not yet known. |
 
-**[6]** [GHN, “Tôi chưa nhận được tiền thu hộ COD mà GHN đã chuyển khoản?”](https://ghn.vn/blogs/tien-thu-ho-cod/toi-chua-nhan-duoc-tien-thu-ho-cod-ma-ghn-da-chuyen-khoan) Truy cập 21/12/2026. [Online]. Available: https://ghn.vn/blogs/tien-thu-ho-cod/toi-chua-nhan-duoc-tien-thu-ho-cod-ma-ghn-da-chuyen-khoan
+From this evidence, the team identified four factors driving demand for reconciliation.
 
-**[7]** [Sapo, “Tạo đơn đổi hàng chi tiết trên phần mềm quản lý bán hàng Sapo.”](https://help.sapo.vn/tao-don-doi-hang-chi-tiet-tren-phan-mem-quan-ly-ban-hang-sapo) Truy cập 21/12/2026. [Online]. Available: https://help.sapo.vn/tao-don-doi-hang-chi-tiet-tren-phan-mem-quan-ly-ban-hang-sapo
+- **More sales channels.** Each channel has its own order recording system and report format.
 
-**[8]** [VPBank, “Hợp tác VPBank - Haravan: Nâng tầm 50.000 doanh nghiệp Việt,” 30/04/2019.](https://www.vpbank.com.vn/tin-tuc/thong-cao-bao-chi/2019/chuong-trinh-hop-tac-vpbank---haravan) Truy cập 21/12/2026. [Online]. Available: https://www.vpbank.com.vn/tin-tuc/thong-cao-bao-chi/2019/chuong-trinh-hop-tac-vpbank---haravan
+- **Multiple payment methods.** A single business accepts bank transfers, cards, digital wallets, COD and cash.
 
-**[9]** [Sapo, “Bức tranh kinh doanh 2025 & Dự báo 2026,” khảo sát 15.000 nhà bán hàng trên nền tảng Sapo.](https://www.sapo.vn/blog/buc-tranh-kinh-doanh-2025) Truy cập 20/12/2026. [Online]. Available: https://www.sapo.vn/blog/buc-tranh-kinh-doanh-2025
+- **Intermediaries hold funds.** Marketplaces, carriers and payment gateways deduct fees before transferring the balance.
 
-**[10]** [GHTK, “Hướng dẫn rút tiền COD GHTK mới nhất 2026.”](https://ghtk.vn/blog/huong-dan-rut-tien-cod-ghtk-moi-nhat-2025-nhanh-chinh-xac-tu-dong/) Truy cập 21/12/2026. [Online]. Available: https://ghtk.vn/blog/huong-dan-rut-tien-cod-ghtk-moi-nhat-2025-nhanh-chinh-xac-tu-dong/
+- **Timing differences.** The sale date, delivery date, settlement date and date of receipt of funds are four distinct milestones.
 
-**[11]** [GHTK, “Tại sao khách trả phí vận chuyển mà trong biên bản chuyển tiền doanh nghiệp vẫn bị trừ phí ship?”](https://ghtk.vn/thanh-toan-va-doi-soat/tai-sao-khach-tra-phi-van-chuyen-ma-trong-bien-ban-chuyen-tien-doanh-nghiep-van-bi-tru-phi-ship/) Truy cập 21/12/2026. [Online]. Available: https://ghtk.vn/thanh-toan-va-doi-soat/tai-sao-khach-tra-phi-van-chuyen-ma-trong-bien-ban-chuyen-tien-doanh-nghiep-van-bi-tru-phi-ship/
+#### F.1.2. Merchant Operating & Payment Landscape
 
-**[12]** Trang Ngân hàng Nhà nước, Đảng Cộng sản Việt Nam, “Kết nối thanh toán xuyên biên giới: Hướng tới giá trị thực cho người sử dụng,” số liệu chín tháng đầu năm 2026. Truy cập 21/12/2026. [Online]. Available: https://dangcongsan.vn/nganhangnhanuoc/tin-tuc-hoat-dong/ket-noi-thanh-toan-xuyen-bien-gioi-huong-toi-gia-tri-thuc-cho-nguoi-su-dung.html
+How funds reach the merchant determines how to reconcile them. Even for COD, if the marketplace handles settlement, reconciliation follows the marketplace’s payment flow. If the carrier pays directly, reconciliation follows the carrier’s transfer batches. Table 61 summarises six payment methods and the evidence required.
 
-**[13]** YouNet ECI, “Báo cáo toàn cảnh thương mại điện tử Việt Nam nửa đầu năm 2026.” Truy cập 21/12/2026. [Online]. Available: https://youneteci.com/vi/bao-cao-toan-canh-tmdt-viet-nam-nua-dau-nam-2026/
+**Table 61.  Payment methods and evidence for reconciliation**
 
-**[14]** Hoàng Thị Kim Ưng và cộng sự, Tạp chí Khoa học Tài chính – Ngân hàng, số 17, 03/2026, Bảng 2, tr. 28. Khảo sát 80 doanh nghiệp năm 2024. Truy cập 21/12/2026. [Online]. Available: https://tapchikhoahoctaichinhnganhang.vn/uploads/images/newspaper/huyhoang/2026/04/06/lan-2-26-3-maquette-tap-chi-ngan-hang-so-17-nam-2026-1775485543.pdf#page=28
+| Payment method | How funds reach the merchant | Evidence for reconciliation | Common sources of mismatches |
+|---|---|---|---|
+| Cash | Payment collected directly at the point of sale. | Cash book and end-of-shift cash count. | Cash shortfalls, incorrectly recorded payment methods. |
+| Direct bank transfer or QR payment | The customer transfers funds directly to the business’s account. | Orders and bank statements. | Two payments of the same amount, unclear transfer notes. |
+| Card payment via POS | The card acquirer pays in batches. | Transaction reports, fees and bank statements. | Fees that differ from the contract, card disputes. |
+| E-wallets and payment gateways | The partner processes payments and settles them as agreed. | Transaction and settlement reports. | Customers charged twice, funds withheld, changes to fee schedules. |
+| COD paid out by the carrier | The carrier collects payment from the customer, deducts shipping charges and transfers funds in batches. | Waybills, payout statements and bank statements for the receiving account. | Orders missing from payout statements, delayed transfers. |
+| E-commerce marketplaces | The marketplace credits the settlement to the seller’s balance. The seller then withdraws the funds to a bank account. | Settlement reports, withdrawal history and bank statements. | Fees, penalties, subsidies, funds remaining in the marketplace balance. |
 
-**[15]** VPBank, Báo cáo thường niên 2025, phần khách hàng SME. Truy cập 21/12/2026. [Online]. Available: https://www.vpbank.com.vn/-/media/vpbank-latest/5nha-dau-tu/bao-cao-thuong-nien/2025/bctc-2025-0605.pdf#page=30
+Source: S1, Table 7. TikTok Shop manages order settlements and withdrawal history in two separate places [25]. Sapo’s Shopee reconciliation feature treats an order as paid when the funds reach the seller’s wallet [24]. Receipt of funds in the marketplace wallet and receipt in the bank account are therefore two distinct states.
 
-**[16]** Ủy ban Cạnh tranh Quốc gia, cảnh báo và tình huống về thanh toán trực tuyến, 01/07/2026. Truy cập 21/12/2026. [Online]. Available: https://vcc.gov.vn/default.aspx?category_id=9343771e-96be-48b5-a35d-b8ea9bc1aa93&do=detail&id=04a6bd22-786c-4d56-983c-923cce86ec7c&page=news
+#### F.1.3. Current Reconciliation Practices
 
-**[17]** Sapo, “Quy trình đối soát Sapo Express.” Truy cập 21/12/2026. [Online]. Available: https://help.sapo.vn/quy-trinh-doi-soat-sapo-express-1
+For the same order, the waybill proves delivery, the payout statement shows what the partner deducted and the bank statement confirms the amount actually received. Three levels of automation coexist, sometimes within a single business.
 
-**[18]** VNPAY, “Điều khoản, điều kiện sử dụng dịch vụ,” Điều 14.1 và 18.2. Truy cập 21/12/2026. [Online]. Available: https://vnpay.vn/chinh-sach/dieu-khoan-dieu-kien-sddv-vnpay-bsddv.html
+**Table 62.  Three levels of automation in reconciliation**
 
-**[19]** Sapo, “Xử lý tình huống chuyển công nợ trên Sapo Accounting.” Truy cập 21/12/2026. [Online]. Available: https://help.sapo.vn/xu-ly-tinh-huong-chuyen-cong-no-tren-sapo-accounting
+| Coverage | Approach | Publicly documented examples and limitations |
+|---|---|---|
+| Manual | Open each transaction, supporting document and payout statement for comparison. | Before connecting to the bank, staff at the 7-store Cái Lò Nướng chain checked each transfer and added them up at the end of the day [20]. |
+| Semi-automated | Use spreadsheets or lookup formulas, or import payout statements into software. | Haravan supports waybill matching [3]. AMIS matches bank statements against the ledger [4]. Users still have to resolve mismatched entries. |
+| Automated | Connect data across systems and match entries using rules. | Di Động Việt matches bank transactions against orders for which payment has been collected [21]. Sapo checks fees and overdue orders on Shopee [24]. Users monitor and verify exceptions. |
 
-**[20]** SePay, “Cái Lò Nướng xóa bỏ đối soát thủ công cho 7 cửa hàng với SePay.” Truy cập 21/12/2026. [Online]. Available: https://sepay.vn/en/customers/cai-lo-nuong
+Examples [20] and [21] were published by the providers. The scope of the remaining work depends on how reconciliation is organised. For orders where the business connects directly to the carrier on Nhanh.vn, the business receives the payout statement and checks shipping charges itself [22]. For orders shipped through Nhanh.vn, the platform checks first and the business confirms receipt of funds [23]. A job advert from Nail La Mos assigns the sales accountant responsibility for checking multiple sources and tracking outstanding payments [5]. Tools have reduced the work of matching entries. People still verify exceptions and follow up until the funds arrive.
 
-**[21]** SePay, “Di Động Việt tự động xác nhận thanh toán 48 cửa hàng với SePay.” Truy cập 21/12/2026. [Online]. Available: https://sepay.vn/customers/di-dong-viet
+#### F.1.4. Market Segmentation & Target Segment
 
-**[22]** Nhanh.vn, “Đơn tự kết nối. Hướng dẫn đối soát đơn hàng.” Truy cập 21/12/2026. [Online]. Available: https://pos.manual.nhanh.vn/pos/don-hang/doi-soat/doi-tu-ket-noi
+##### F.1.4.1. Segmentation Criteria
 
-**[23]** Nhanh.vn, “Đơn gửi qua Nhanh.” Truy cập 21/12/2026. [Online]. Available: https://pos.manual.nhanh.vn/pos/don-hang/doi-soat/don-gui-qua-nhanh
+The team segments the market using two criteria: how funds reach the merchant and who is responsible for reconciliation. These criteria determine the number of sources of evidence and the volume of verification work. The team has not used revenue or store count as thresholds because there are no data yet to show that they determine the difficulty of reconciliation.
 
-**[24]** Sapo, “Xem danh sách đối soát tự động kênh Shopee.” Truy cập 21/12/2026. [Online]. Available: https://help.sapo.vn/xem-danh-sach-doi-soat-tu-dong-kenh-shopee
+##### F.1.4.2. Segment Evaluation & Selection
 
-**[25]** TikTok Shop Academy, “Giao dịch ‘Đã quyết toán’.” Truy cập 21/12/2026. [Online]. Available: https://seller-vn.tiktok.com/university/essay?knowledge_id=2824323762210561&lang=vi-VN
+**Table 63.  Comparison of four groups of retailers by how they organise reconciliation**
 
-**[26]** Nguyễn Văn Quang, “Đối soát doanh thu Shopee: kiểm tra phí từng đơn,” QHUB Commerce, 27/11/2026. Truy cập 21/12/2026. [Online]. Available: https://qhub.com.vn/kien-thuc/doi-soat-doanh-thu-shopee-kiem-tra-phi-tung-don/
+| Group | Work involved | Who tracks payments | Fit |
+|---|---|---|---|
+| Direct payment at the till or by bank transfer | Check invoices against cash on hand and bank records. Find the orders corresponding to unidentified payments. | Business owner, cashier | Low. There are few intermediaries, and a unique payment reference may already be sufficient. |
+| Business owners who reconcile payments through intermediaries themselves | Check orders, payout statements, deductions and payments received against one another. Deal directly with partners. | Business owner | Medium. There is a need, but few handoffs between people. |
+| Operations teams handling detailed marketplace reconciliation | Check fees, returned orders and refunds, then hand off to accounting [26], [28]. | Marketplace operations and accounting teams | Medium. The focus is on marketplace fees, with little tracking of receivables across multiple partners. |
+| Accountants reconciling multiple revenue streams (selected group) | Check orders against each payout statement, payments received and outstanding balances. Track unmatched items across periods [5], [27]. | Sales accountant, general accountant | High. Multiple sources, handoffs and an independent reviewer. |
 
-**[27]** Horizon Venture Việt Nam, “Accounting Officer (E-Commerce Reconciliation),” tin tuyển dụng. Truy cập 21/12/2026. [Online]. Available: https://vieclam.tuoitre.vn/vi/tim-viec-lam/accounting-officer-e-commerce-reconciliation.35C8E3EA.html
+Source: S1, Table 24. The team assessed suitability based on publicly available job descriptions. No data are yet available to compare losses across the four groups.
 
-**[28]** IVY moda, “Nhân viên vận hành sàn Shopee,” tin tuyển dụng. Truy cập 21/12/2026. [Online]. Available: https://tuyendung.ivy.com.vn/tuyen-dung/nhan-vien-van-hanh-san-shopee
+##### F.1.4.3. Target Segment Profile
 
-**[29]** MISA eShop, “Kết nối và sử dụng đối tác thanh toán VPBank,” 29/06/2026, mục 2.1–2.2. Truy cập 21/12/2026. [Online]. Available: https://helpeshop.misa.vn/kb/ket-noi-vpbank
+The focus is on retailers whose accountants track both marketplace settlements and COD payments made directly by carriers for orders from the retailer’s own sales channels. Suitable businesses have all four characteristics.
 
-**[30]** SePay, “Hướng dẫn kết nối ngân hàng VPBank cho doanh nghiệp.” Truy cập 21/12/2026. [Online]. Available: https://docs.sepay.vn/ket-noi-vpbank-doanh-nghiep.html
+- They have at least two settlement routes and can obtain supporting documents for each.
 
-**[31]** Microsoft Learn, “Set up bank reconciliation matching rules,” Dynamics 365 Finance. Truy cập 21/12/2026. [Online]. Available: https://learn.microsoft.com/en-us/dynamics365/finance/cash-bank-management/set-up-bank-reconciliation-matching-rules
+- A sales accountant prepares cases and another person has the authority to review them.
 
-**[32]** VPBank, Biểu phí các dịch vụ chấp nhận thanh toán thẻ dành cho khách hàng SME, áp dụng từ 01/08/2024. Truy cập 21/12/2026. [Online]. Available: https://www.vpbank.com.vn/-/media/vpbank-latest/tai-lieu-bieu-mau/bieu-mau/sme/bieu-phi-cac-dich-vu-chap-nhan-thanh-toan-the.pdf#page=2
+- They still have to verify items and hand them off manually despite using software.
 
-**[33]** Quốc hội, Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15, và Chính phủ, Nghị định 356/2025/NĐ-CP, cùng hiệu lực từ 01/01/2026. Truy cập 22/12/2026. [Online]. Available: https://thuvienphapluat.vn/van-ban/Quyen-dan-su/Nghi-dinh-356-2025-ND-CP-huong-dan-Luat-Bao-ve-du-lieu-ca-nhan-687428.aspx
+- The business owner can decide on data connections and how to collect payments.
 
-**[34]** Ngân hàng Nhà nước, Thông tư 15/2024/TT-NHNN về cung ứng dịch vụ thanh toán không dùng tiền mặt, sửa đổi bởi Thông tư 30/2025/TT-NHNN. Truy cập 22/12/2026. [Online]. Available: https://luatvietnam.vn/tai-chinh/van-ban-hop-nhat-26-vbhn-nhnn-2025-hop-nhat-thong-tu-quy-dinh-ve-cung-ung-dich-vu-thanh-toan-khong-dung-tien-mat-419248-d5.html
+If the payment code configuration already accounts for each item in full, the business should improve its existing tools first. This is a criterion for selecting pilot sites, not yet a measure of market size.
+
+##### F.1.4.4. Channel Focus & Rationale
+
+The two priority channels are **e-commerce marketplaces** and **COD on retailers’ own sales channels**. Reasons for the choice:
+
+- The two payment flows differ in who pays, how fees are deducted and when payments are confirmed. This makes it difficult to check both in a single comparison.
+
+- Survey evidence [14] focuses on marketplace revenue, supporting documents from marketplaces and returns.
+
+- Account changes, combined settlement periods and shipping charge deductions all make COD payments difficult to trace [10], [11], [17].
+
+The MVP still classifies and checks card, bank transfer, wallet and cash transactions. They are not the focus of the pilot.
+
+#### F.1.5. Existing Solutions & Market Gaps
+
+##### F.1.5.1. Existing Solution Landscape
+
+- **Sales software.** Sapo, Haravan and Nhanh.vn check orders against marketplace or carrier payout statements [3], [22], [24].
+
+- **Accounting software.** AMIS Kế toán checks bank statements against the ledger [4]. Dynamics 365 lets users set rules for matching bank statement entries [31].
+
+- **Bank connectivity.** MISA eShop and SePay receive transaction data from VPBank accounts and help clear receivables when they can identify the order [29], [30].
+
+- **AI reconciliation tools abroad.** Xero suggests invoices that match a payment received. Users report that it also suggests debtors who owe the same amount [37]. Ledge stops and asks a person when uncertain [38]. Finora does not consider reading text, making suggestions or knowing when to stop to be differentiators.
+
+- **Spreadsheets and manual checks.** Still used when there are few cases or payments pass through multiple systems.
+
+##### F.1.5.2. Solution Comparison
+
+**Table 64.  Comparison of options and when to choose them**
+
+| Option | What the option already does | When it is sufficient and when it falls short |
+|---|---|---|
+| Spreadsheets and manual checks | Record each item, its due date and the person handling it. Another person reviews it. | Sufficient for a small number of cases. Difficult to maintain a history across multiple periods and partners. |
+| Configure existing software | Haravan checks waybills [3]. AMIS checks bank statements against the ledger [4]. | The first choice if payment codes already account for each item in full. Further checks are needed when payments pass through multiple systems. |
+| Rules-only reconciliation | Calculate the amount due, match in both directions and assign priorities. | Sufficient when the conditions are clear. Cannot independently read explanations or find counter-evidence in supporting documents. |
+| Let a language model draw conclusions | Read text and suggest explanations. | Not selected. Results for amounts and signing authority must be verifiable. |
+| Finora: rules, AI and an approver | Rules calculate amounts. AI looks for counter-evidence and missing supporting documents. A named person makes the decision and follows up until there is an outcome. | Worth using when the business still has to verify items and hand them off manually. Retain AI only for tasks where its benefits can be measured under R12. |
+
+##### F.1.5.3. Unmet Needs & Market Gaps
+
+An order may have been reconciled on the marketplace, but the withdrawal may not yet have reached the bank account. When the account changes, payments GHTK is processing may go to the old account [10]. If the customer pays for shipping, the amount the carrier collects also differs from the amount it transfers to the retailer [11]. The four tests below show whether the existing tool is sufficient.
+
+**Table 65.  Tests for gaps in the existing tool**
+
+| Scenario | Sufficient when | What to add if insufficient |
+|---|---|---|
+| An order is part of a combined COD settlement batch | The bank credit can be traced back to the batch and the order’s share of it. | A history of receiving accounts and links to individual payout statement lines. |
+| Two obligations for the same amount | A unique payment reference or supporting document identifies exactly one obligation. | Leave the amount unallocated, identify the two competing documents and assign someone to verify them. |
+| An accountant’s lesson is reused | AI solves the original case correctly again without seeing the answer. | Solve the original case again using only that lesson. If the result differs, do not save the lesson yet. |
+| A partner makes a partial payment to cover a shortfall | The case records the amount covered, the amount still open, the deadline and the person responsible for follow-up. | Link evidence of payment to the outstanding balance across accounting periods. |
+
+Source: S1, Table 30. Public guidance alone is not enough to conclude that a provider lacks a function across all service plans. Finora needs to demonstrate its value by linking supporting documents and assigning outstanding items to the right person. Improvement over existing tools is assessed under R12.
+
+#### F.1.7. Business Objectives
+
+##### F.1.7.1. Merchant Objectives
+
+**Table 66.  Merchant objectives and how to assess them**
+
+| Objective | Business outcome | How to assess it |
+|---|---|---|
+| Know exactly where outstanding funds are | Each order shows the amount due and the due date, or a reason for leaving a field blank. | Coverage and accuracy, section 11.1 |
+| Protect customers from financial loss | Customer funds take priority. Refund exactly once, for the exact amount the customer paid. | 0 safety errors, section 11.1 |
+| Follow through to an outcome | Each mismatch has an assigned owner, a deadline and closure criteria. | Correct handoff at the first attempt, section 11.1 |
+| Reduce reconciliation effort | Spend less time finding supporting documents and asking follow-up questions. | Minutes of hands-on work per 100 orders, section 11.7 |
+| Choose payment collection channels based on evidence | Decide which channels to retain, change, add or drop based on net benefit. | Valid recommendations for 40/40 businesses |
+
+##### F.1.7.2. Bank Objectives
+
+VPBank serves around 200,000 SME customers. The SME Division’s priorities for 2026 include digital payments, the merchant acceptance ecosystem and the NEOBiz platform [15]. Finora aims to achieve four objectives for the bank.
+
+- **Retain sales proceeds at the bank.** Increase retail businesses’ demand deposit balances and payment volumes.
+
+- **Understand payment collection needs.** Recommend VPBank services when the merchant’s figures show a benefit, a quote is available and the merchant has given consent.
+
+- **Reduce support costs.** Trace requests sent to the bank include all transaction references and supporting documents from the outset.
+
+- **Earn fees from optional services.** Offer the Điều tra (Investigate) upgrade only when the value of the hours freed up for other work covers the upgrade fee. Measure actual payment and renewal rates.
+
+These objectives need to be validated. Estimated benefits and limitations are set out in section 11.4 and section 11.5.
+
+### F.2. Stakeholders & User Needs
+
+#### F.2.1. Stakeholder Identification
+
+**Table 67.  Stakeholders and level of involvement**
+
+| Stakeholder | Key concerns | Influence on Finora | MVP involvement |
+|---|---|---|---|
+| Sales accountant, general accountant | Accurate figures, sufficient evidence and a clear account of what remains open. | Primary users who create most cases. | Direct use |
+| Business owner | Where outstanding funds are, which channels are worth keeping and what the data is used for. | Purchaser, approver and person who authorises data use. | Direct use |
+| Channel operations, cashiers, warehouse staff and customer service | Know exactly which supporting documents to obtain and by when. | Hold the original documents that determine the conclusion. | Through requests for supporting documents |
+| Customers | Not being charged twice and receiving refunds in full. | The first party to be protected. | No access |
+| Marketplaces, carriers, payment gateways and payment banks | Receive requests that fall within their remit and include all reference codes. | Party obliged to pay or provide confirmation. | Mai records the response |
+| VPBank | Retain SME cash flows and run a safe pilot. | The bank is asked to consider funding the pilot and offers a payment collection service for comparison. | Outside the MVP, no dedicated screen |
+
+#### F.2.2. Stakeholder Roles & Responsibilities
+
+**Table 68.  Roles, responsibilities and limits of authority**
+
+| Role | Work required | Permissions and handoff points |
+|---|---|---|
+| Mai, sales accountant | Set priorities, verify customer payments, calculate outstanding amounts and gather evidence. | Draft requests and sign if authorised. Follow up until there is an outcome and hand off any unfinished work. |
+| Khoa, general accountant | Check detailed receivables and payables records and the general journal. Explain balances carried forward. | Perform an independent check and provide a second signature if authorised. Verify supporting documents for adjustments. |
+| Hà, business owner | Decide on payment collection methods, costs and the purposes for which data is used. | Approve within the limits of delegated authority. Choose a channel option and give or withdraw consent. |
+| Cashiers, warehouse staff, operations staff and customer service staff | Confirm payment collection events, cancellations, receipt of returned goods, handoff times to carriers and responses to customers. | Provide the correct supporting documents for the assigned case. Signing rights and access to the entire account are not automatic. |
+| Customers | Have the amount paid recorded correctly, avoid being charged again and receive the correct refund. | Receive information through the business’s designated contact. Identifying data is masked. |
+| Carriers, marketplaces, payment gateways and banks | Confirm the transactions or payout cycles for which they are responsible. | The acquiring bank handles card disputes. For COD and marketplace cases, send the supporting documents to the correct partner through the person responsible. |
+
+Signing and viewing permissions are specific to each business, not to job titles. Details of permissions are in section 9.3 and section 9.6.
+
+#### F.2.3. User Personas
+
+The business in these personas is a company selling nail care tools in Ho Chi Minh City. It has a shop, a warehouse, a marketplace storefront and a direct sales channel. The team developed the personas and scenarios W01, X01 and W02 in S1 §5.4. MCH-011 and MCH-018 are two separate simulated businesses in package [2]. The team has not yet interviewed actual users.
+
+**Table 69.  Summary of the four user personas**
+
+| User | When they use Finora | What counts as completing the task | Main difficulty |
+|---|---|---|---|
+| Mai · Sales accountant | Daily. Primary user. | Each mismatch has a responsible party, an amount, supporting documents and a date for the next check. | P01–P06, P08 |
+| Khoa · General accountant | At handoff and when closing the accounting period. | Balances carried forward are explained. Two people are accountable for each adjusting entry. | P05, P06 |
+| Hà · Business owner | When a signature is needed or when reviewing payment collection channels. | Sign the right items in a few minutes. Know which channels to keep and where to try a change. | P01, P07, P08 |
+| Channel operations | When supporting documents are requested. | Know exactly which documents to obtain, what they need to prove and when they are due. | P02, P03, P05 |
+
+##### F.2.3.1. Sales Accountant (Mai)
+
+Mai matches orders, payout statements and bank statements for marketplaces, carriers and payment gateways. Mai must answer three questions: has the customer paid in full, how much does the partner still owe and which items are nearing their response deadlines? Mai drafts requests, signs if authorised and follows up until there is an outcome. Mai’s biggest risk is allocating a payment incorrectly and then sending a reminder to a customer who has already paid.
+
+##### F.2.3.2. General Accountant (Khoa)
+
+Khoa takes over balances from Mai, checks detailed receivables and payables records against the general journal and explains the balances at period-end close. Khoa needs to know why an item remains open without having to ask about it all over again. Khoa performs an independent check and can provide a second signature if authorised. Khoa’s biggest risk is closing the books without evidence that the action was carried out.
+
+##### F.2.3.3. Business Owner (Hà)
+
+Hà has little time. Hà decides on payment collection methods, costs and data sharing. Before signing, Hà needs to see the action, the amount, the basis for the action and any remaining uncertainties on one screen. Hà also needs to compare channels using the same calculation method. Hà’s biggest risk is signing off on something that cannot be explained later.
+
+##### F.2.3.4. Channel Operations Staff
+
+Operations staff work with marketplaces and carriers. They keep records of delivery milestones, dispute reference numbers and partner contacts. They need a request that clearly specifies the supporting documents, their purpose and the deadline. In the MVP, they respond outside the system and Mai enters the outcome in the case.
+
+#### F.2.4. User Pain Points (P01–P08)
+
+P01–P06 retain the codes used in S1. P07 and P08 were added for the business owner. Each User Story in Chapter 6 must refer back to at least one code in Table 70.
+
+**Table 70.  User pain points and real-world indicators**
+
+| Problem | Who is affected | Real-world indicators | Consequences if ignored |
+|---|---|---|---|
+| P01. Customer overcharged or refund delayed | Customer, Mai | The Vietnam Competition Commission describes a situation in which a buyer is charged twice when an online payment returns an error [16]. | The customer faces a long wait or receives a refund twice. |
+| P02. Orders missing from payout statements | Mai, operations staff | The waybill list must be checked against each carrier’s payout statement [3]. Checking only the settlement batch total will not reveal missing orders. | Losing track of a receivable. |
+| P03. Unclear basis for a fee or penalty | Mai | 53% of businesses in the sample [14] lack supporting documents from the marketplace. The customer pays for shipping, but the transfer record still shows a deduction for shipping [11]. | Accepting an incorrect deduction or raising an unwarranted dispute. |
+| P04. Unclear who holds the funds | Mai | When bank accounts change, payments still being processed may go to the old account [10]. Sapo Express carries settlement amounts below VND 50,000 over to the next period [17]. | Making a claim against the wrong party or before the due date. |
+| P05. Responding late or closing a case too early | Mai, Khoa | VNPAY gives merchants 1 day to respond to monthly fee reports. After the deadline, the figures are deemed accepted [18]. | Fee report figures may be deemed accepted. Open items may be overlooked during handoff. |
+| P06. Funds do not match the books | Khoa | Example from Sapo Accounting: the carrier collects VND 100 million, transfers VND 98 million and retains VND 2 million in shipping charges. The shipping charges must be recorded separately to clear the outstanding balance [19]. | Sending payment reminders to customers who have already paid and closing the books incorrectly. |
+| P07. Unclear which payment collection channels are worth keeping | Hà | Nearly a third of sellers in the survey [9] plan to add more channels. The team assumes that business owners struggle to compare payment collection channels by cost, speed and outstanding amounts because the figures come from multiple sources. | Switching channels based on sales pitches rather than net benefits. |
+| P08. Signing without seeing the evidence, data used for the wrong purpose | Hà, Mai | Section 6.4 of the case brief [1] requires an approver, an audit trail and separate consent. The team does not yet have market data on this difficulty. | Inability to establish accountability, data exposure. |
+
+#### F.2.5. User Needs (N01–N08)
+
+**Table 71.  User needs and signs that they have been met**
+
+| Need | Who has the need | Need met when |
+|---|---|---|
+| N01. Distinguish individual charges, reversals and refunds before contacting the customer. | Mai | Each charge has its own ID and shows the amount still to be refunded. |
+| N02. Compile a list of eligible orders independently of the payout statement. | Mai, operations staff | Missing orders appear on the exception list alongside the carrier’s name. |
+| N03. Recalculate using the correct version of the terms and identify missing evidence. | Mai | The user can view the formula, contract ID and details of missing supporting documents. |
+| N04. Identify the partner, net amount, payment due date and next check date. | Mai | Each item shows who holds the funds and a key date. |
+| N05. Assign each item to one person, meet the response deadline and follow up until there is evidence of action taken. During the pilot, separate active working time from waiting time to identify which step delays the case (hypothesis). | Mai, Khoa | Each open item has an owner and a check date. The MVP records a timestamp for each step. During the pilot, the accountant separately records minutes spent working on the case and reasons for rework. |
+| N06. Distinguish funds received, unallocated amounts and bookkeeping errors. | Khoa | Cases involving ledger mismatches are kept separate and have no payment claims. |
+| N07. Compare fees, speed and open items across the same group of transactions. | Hà | For each ratio, Hà can see the orders used to calculate the numerator and denominator. |
+| N08. See the evidence, version and scope before signing or authorising data use. | Hà, Mai | The signatory sees the exact version that will be acted on. Data permissions are granted separately for each purpose. |
+
+#### F.2.6. Pain Point–User Need Mapping
+
+● indicates a need that directly addresses the pain point. ○ indicates a supporting need. Each pain point has exactly one direct need with the same number.
+
+**Table 72.  Pain point and user need matrix**
+
+| Problem | N01 | N02 | N03 | N04 | N05 | N06 | N07 | N08 |
+|---|---|---|---|---|---|---|---|---|
+| P01. Overcharging, delayed refunds | ● | – | – | – | ○ | ○ | – | ○ |
+| P02. Orders missing from payout statements | – | ● | – | ○ | – | – | – | – |
+| P03. Unclear basis for fees and penalties | – | – | ● | – | ○ | – | ○ | – |
+| P04. Unclear who holds the funds | – | ○ | ○ | ● | ○ | – | – | – |
+| P05. Late responses, premature closure | – | – | – | ○ | ● | – | – | ○ |
+| P06. Funds do not match the books | ○ | – | – | – | – | ● | – | – |
+| P07. Unclear which channels are worth keeping | – | – | ○ | – | – | – | ● | – |
+| P08. Signing without sufficient evidence, misuse of data | – | – | – | – | – | – | – | ● |
+
+The mapping from user needs to business requirements is in section 5.6.
+
+### F.3. Business Process Analysis
+
+#### F.3.1. As-Is Business Process
+
+##### F.3.1.1. Current Order-to-Cash Process
+
+**Table 73.  Five stages from order to receipt of funds**
+
+| Phase | What the business does | What the business must establish |
+|---|---|---|
+| 1. Order creation | Record the order in store, on the website or on a marketplace. | Order value, discounts and payment method. |
+| 2. Order fulfilment | Dispatch goods from the warehouse, deliver them, cancel the order or accept returns. | Delivery status and time of handoff to the carrier. |
+| 3. Payment collection | The customer pays directly or through a marketplace, carrier or payment gateway. | Amount paid by the customer, each individual charge and who holds the funds. |
+| 4. Settlement and transfer | The partner deducts fees, groups payments into batches and transfers the funds. | Net amount receivable and due date. |
+| 5. Reconciliation and posting | Check orders, payout statements, bank statements and outstanding balances against one another. | Matched items, mismatches and open obligations. |
+
+Source: S1, Table 8 and Appendix C of the case brief [1].
+
+##### F.3.1.2. Current Reconciliation Workflow
+
+Cashiers record each payment separately. Operations staff check the order list against payout statements, shipping charges and adjustments [3]. When the carrier reports that it has transferred the funds, an authorised person checks the destination account, settlement batch and bank statement [6]. Accountants allocate receipts in the ledger [4] and hand off unfinished work. The team compiled this workflow in S1, Table 21.
+
+**Table 74.  Six steps in the current reconciliation workflow**
+
+| Step | Who performs the step | Action | Output |
+|---|---|---|---|
+| 1. Record each payment | Cashiers, operations staff | Link each order to each payment, cancellation, return and refund. | Each payment linked to the correct order, payment method and recipient. |
+| 2A. Direct payments | Cashiers | Check cash balances by shift or match bank credits by reference code. | Payments with evidence of receipt. |
+| 2B. Payments through intermediaries | Channel operations | Check eligible orders against payout statements, fees and adjustments in both directions. | Match, shortfall, excess or not yet verifiable. |
+| 3. Check incoming funds | Person monitoring the account | Link balances, withdrawal instructions, transfer batches and bank credits. | Allocated amounts and pending amounts with a scheduled check. |
+| 4. Verify mismatches | Designated contact | Gather supporting documents, prioritise customer funds and meet response deadlines. | Request to send to the partner or correction to the allocation. |
+| 5. Check the ledger | Accountants | Check cash vouchers and bank statements against supporting documents and outstanding balances. | Ledger mismatches or missing supporting documents. |
+| 6. Check the outcome | Accountants, designated contact | Check evidence of action taken and amounts still open. | Close items with sufficient evidence and hand off the rest. |
+
+Example from S1, Table 27. VND 780,000 for W01 was included in settlement batch COD-01, worth VND 10 million, which was credited to the old account. For the exchange, X01 requires an additional payment of VND 400,000 − 280,000 = 120,000, calculated as the difference [7]. W02, for the same buyer, also requires a payment of VND 120,000. A bank credit with an unclear purpose is not sufficient evidence to assign it automatically to either X01 or W02.
+
+##### F.3.1.3. Existing Controls
+
+Operations staff use sales records to list orders due for payment, including those missing from payout statements. Accountants also check in the opposite direction, from bank records back to settlement batches and orders. When the partner responds, the person responsible passes the supporting documents to the accountants to check the amount already made good, the outstanding amount and the resolution deadline. Verification runs in parallel with checks on incoming funds.
+
+In the current workflow, people decide how to allocate funds and resolve differences. These controls depend on the individuals involved. When staff or accounting periods change, the reasons for leaving items pending, deadlines and supporting documents can easily be lost.
+
+#### F.3.2. Process Gaps & Root Cause Analysis
+
+##### F.3.2.1. Process Bottlenecks
+
+**Table 75.  Five bottlenecks in the current workflow**
+
+| Bottleneck | Sequence of events | Related difficulties |
+|---|---|---|
+| Compiling the list of orders to reconcile (step 2B) | Starting with the partner’s payout statement leaves missing orders undetected. | P02 |
+| Calculating the amount receivable (steps 2B, 3) | Fees, shipping charges and schedules are spread across several contracts. Fee schedules may change mid-period. | P03, P04 |
+| Allocating incoming funds (steps 3, 5) | A single bank credit may cover several orders or match the amount of several obligations. | P04, P06 |
+| Verifying mismatches and meeting deadlines (step 4) | Different people hold the supporting documents. The response deadline differs from the payment due date. | P01, P03, P05 |
+| Handing off open items (step 6) | Figures are passed on without the reasons, deadlines or details of who is following up. | P05, P06, P08 |
+
+##### F.3.2.2. Root Causes
+
+These are process-level causes. The list of 22 cause codes for individual orders is in section 7.7 and section A.4.
+
+- **No common key across sources.** Orders, transactions, settlement batches and bank credits use different identifiers.
+
+- **Comparing totals rather than individual obligations.** The totals can still match when differences on two orders cancel each other out.
+
+- **No record of the contract version used in calculations.** It is unclear whether the partner made an incorrect deduction or the books used an outdated fee schedule.
+
+- **Combining three types of work in one list.** Items awaiting payment, claims and book corrections are mixed together.
+
+- **Treating a request as complete once sent.** There are no closure conditions tied to evidence that the action was carried out.
+
+##### F.3.2.3. Business Impacts
+
+**Table 76.  Impacts and metrics to track**
+
+| Area | Potential impact | Metrics to track |
+|---|---|---|
+| Customers | Customers wait for refunds or receive reminders to pay again. | Amount still to be refunded, waiting time, number of contacts. |
+| Cash flow | Payments due have not arrived, reducing working capital. | Amount overdue, number of days late. |
+| Right to raise a dispute | The right is lost because of late submission or missing supporting documents. | Number of cases where deadlines were missed, value of claims accepted. |
+| Working time | Several people recheck the same transaction. | Minutes spent on tasks, number of handoffs and instances of rework. |
+| Books and outstanding balances | Payments already received remain outstanding against the wrong counterparty. | Balance requiring adjustment, number of days outstanding. |
+
+Source: S1, Table 22. The team has not yet measured losses at an actual business. Estimates and assumptions are in section 11.5.
+
+#### F.3.3. To-Be Business Process
+
+##### F.3.3.1. Proposed Workflow
+
+**Table 77.  Seven steps in the proposed workflow**
+
+| Step and person responsible | Tasks | Conditions for proceeding to the next step |
+|---|---|---|
+| 1. Mai receives the data | Select the business, period and cut-off. Check accounts, files and contract versions. | The scope of the checks that can be performed and the missing sources are known. |
+| 2. The system determines amounts receivable | Calculate the amount for each order using the contract and schedule. Match orders, transactions, settlement batches, bank statements and ledger entries in both directions. | Distinguish customer funds, amounts owed by partners, funds in transit and ledger mismatches. |
+| 3. Mai reviews items requiring action | Review customer funds and response deadlines first. AI identifies counter-evidence and missing evidence. Mai confirms, corrects or rejects the cause. | Wait only if the schedule is clear, the deadline has not passed and there are no other concerns. |
+| 4. Operations supplies missing evidence and Mai prepares a draft | Obtain missing supporting documents. Prepare a draft based on verified evidence. | If evidence is insufficient, block monetary requests and allow only a request for supporting documents for VND 0. |
+| 5. The authorised approver reviews the request | Check the confirmed cause, content, version and previous signatures. Sign, return or reject the request. | A monetary request or book correction requires a confirmed cause. The simulated handoff can proceed only once all required signatures are valid. |
+| 6. Mai and Khoa follow up | Check evidence of refunds, offsets or bank credits and match it against the ledger. | Close each obligation once there is sufficient evidence. Carry the remainder forward to the next period. |
+| 7. Hà reviews channels by period | Compare fees, speed and the age of outstanding balances by channel, payment method and partner. | Record the decision and the review date. Using revenue data for another purpose requires separate permission. |
+
+Source: S1, Table 33 and section 6 of the case brief [1].
+
+##### F.3.3.3. AI Intervention Points
+
+**Table 78.  Where AI is involved and the limits on its role**
+
+| Step | What AI does | What AI must not do |
+|---|---|---|
+| Step 1. Data intake | Suggest matches for unfamiliar column headings. Read contract terms for the business owner to approve before use. | Apply a contract or identify an ambiguous column on its own. |
+| Step 3. Investigate exceptions | Read authorised supporting documents and set out hypotheses, evidence, counter-evidence and gaps. | Change amounts or draw conclusions when sources are missing. |
+| Step 4. Choose a course of action | Recommend a course of action from the permitted list and draft an explanation. | Create an action outside the list. |
+| Before step 5 | A second model reviews the draft and scores the risk (section 9.5). | Replace the approver’s signature. |
+
+The MVP has exactly two AI agents: the Investigation Agent at step 3 and the Recovery Agent at step 4. Rules calculate amounts and dates, match data and set priorities. The channel recommendation at step 7 also follows rule R11 and does not call AI. If AI fails, the accountant can still view the figures calculated by the rules and check supporting documents manually. If the review model does not return a valid result, the system blocks signing of that draft.
+
+##### F.3.3.4. Human Decision & Approval Points
+
+**Table 79.  Where people make decisions**
+
+| Decision | Decision-maker | What the decision-maker must see before deciding |
+|---|---|---|
+| Approve terms extracted from contracts by AI | Hà | The extract, original page and effective date. Terms cannot be used until approved. |
+| Assess investigation findings | Mai | Evidence, counter-evidence and gaps. Reasons must be recorded for any amendment or rejection. No proposal involving money or a book correction can be signed until the findings are confirmed. |
+| Choose a course of action | Mai | Who bears the obligation, the amount supported by sufficient evidence, the deadline and the conditions for closure. |
+| Provide the first signature when two signatures are required | Assigned accountant | Action, amount, supporting documents and version. |
+| Provide the second signature | Business owner or another assigned accountant | As above, plus the first signature and the impact on the books. Mandatory for amounts over VND 1,000,000 or for book corrections. |
+| Close the case | Mai, Khoa | Evidence that each obligation has been fulfilled. |
+| Choose a channel and grant data access | Hà | Conditions for switching channels. Purpose, data fields and consent version. |
+
+#### F.3.4. As-Is vs. To-Be Comparison
+
+**Table 80.  Differences between the current and proposed processes**
+
+| Item | Current process | With Finora | Requirement |
+|---|---|---|---|
+| Orders to check | The partner’s payout statement tends to be the starting point. | Start with eligible orders and cross-check in reverse from the bank statement. | BR-02 |
+| Amount due and expected receipt date | Calculate manually for each contract. | Calculate based on the contract version and show the formula or the reason for leaving the field blank. | BR-01 |
+| Order of work | Larger amounts tend to come first. | Customer funds first, then response deadlines, then value. | BR-03 |
+| Amounts not yet due | Mixed in with amounts that need to be claimed. | Kept separate, with a date for the next check. | BR-04 |
+| Verify the cause | Read each supporting document and ask questions via messaging. | AI cites sources and identifies counter-evidence and missing supporting documents. | BR-05 |
+| Approval | Based on verbal accounts and difficult to trace. | The authorised person signs the correct version and receives a receipt. | BR-06 |
+| Track outcomes | Sending a request can easily be mistaken for completing the work. | Reduce the balance only when there is evidence that the obligation has been fulfilled. | BR-11 |
+| Channel decision | Based on reports with different denominators. | Compare using the same denominator, with conditions for switching channels. | BR-07 |
+
+What stays the same: people still make the decisions, work with partners and keep the books outside Finora.
+
+#### F.3.5. Proposed User Journey
+
+**Table 81.  Information users must be able to act on at each screen**
+
+| Touchpoint | Actions and verifiable results |
+|---|---|
+| Overview | Select the business, period and channel. View the last update time, missing sources, denominator and exclusions. Open the list behind each metric. |
+| Queue | View customer funds first, response deadlines, amounts and the direction of each difference, and undetermined amounts. Filter by party, debt age, person responsible and cause. Show amounts legitimately awaiting payment separately. |
+| Details | Open a case from an order or bank statement entry. View the formula, date calculation reference points, masked original evidence, inconsistencies and change history. Show each obligation separately. |
+| Investigation and approval | AI cites sources, proposes hypotheses and identifies additional documents needed. The case handler confirms, corrects or rejects the cause, selects an option and records the reason. The approver reviews the exact version before confirming or returning it. |
+| Handoff | Generate a simulated receipt. When new data arrives, recheck balances, the books and outstanding obligations. Review all previous decisions. |
+| Channels and data | The business owner reviews options to retain, switch, add or drop channels and the conditions that would change the choice. Permission to reuse revenue data is handled separately and is not granted by default. |
+
+Screens M01–M10 in ui/README.md illustrate the interaction points specified in sections 6.2–6.4 of the case brief [1]. Users in each role can only view data for businesses assigned to them.
+
+### F.4. MVP Scope, Assumptions & Risks
+
+#### F.4.1. Solution Overview
+
+Finora is a workspace that helps accountants identify who still owes payment, the amount to address and the evidence needed before submitting a case for approval. Business owners use the same data to approve actions and review how they collect payments. The product has two interfaces: Không gian kế toán (Accounting Workspace) and Màn chủ doanh nghiệp (Business Owner Screen).
+
+The solution follows three principles.
+
+- **Rules calculate amounts.** All amounts and dates come from contracts, supporting documents and the rules in Chapter 7.
+
+- **AI assists with verification.** AI reads supporting documents, looks for counter-evidence and identifies what is missing (section 8.2).
+
+- **People make decisions.** Every action has a named approver. Actions are carried out outside Finora (section 9.3).
+
+#### F.4.2. MVP Functional Scope
+
+Every order has an analysis result, a forecast or a reason why a forecast is not yet possible, a matching result and an appropriate course of action. Every business receives a channel assessment in line with sections 6.2–6.3 of the case brief [1]. The pilot focuses on marketplaces and COD. The packages in section 11.3 are proposals for after the MVP. The competition entry allows both agents and the controls implemented to be tested. Sections 5.5 and 8.8 list what is still missing. The MVP does not yet support charging fees.
+
+##### F.4.2.1. Analyze
+
+Select the business, period and channel. View funds received, funds in transit, overdue amounts, customer funds and ledger mismatches. Open the underlying list of orders for each figure. Requirements: BR-02, BR-07.
+
+##### F.4.2.2. Forecast
+
+Calculate the net amount, payment due date and end of the grace period for each order. Show the formula, contract code and date calculation reference points. Where evidence is insufficient, leave the field blank and give the reason. Requirement: BR-01.
+
+##### F.4.2.3. Evaluate
+
+Match orders, payments, settlements, bank statements and the books in both directions. Classify causes using 22 codes. AI tests hypotheses against supporting documents and identifies what is missing. Show amounts not yet due separately from exceptions. Requirements: BR-02, BR-04, BR-05.
+
+##### F.4.2.4. Recommend
+
+Each finding has a course of action, a person responsible, a deadline and a condition for closure. Each business receives a recommendation to retain, switch, add or drop a channel, with a comparison against the closest VPBank option. Requirements: BR-03, BR-06, BR-07, BR-11.
+
+#### F.4.3. Data Scope & Sources
+
+The MVP runs on the organisers’ simulated data package [2]: 40 businesses, 2,400 orders, with a cut-off of 23:59:59 on 2 Dec 2026. Table 82 lists the minimum evidence required from each source.
+
+**Table 82.  Input sources and handling of missing data**
+
+| Source | Minimum evidence | If data is missing or inconsistent |
+|---|---|---|
+| Orders and waybills | Business, order code, timestamp, price, discount, shipping charge, delivery milestone, carrier and COD status. | Distinguish between undelivered orders, delivered orders with collection unconfirmed and orders where the carrier has collected payment. Do not infer collection from the scheduled date. |
+| Collections, cancellations, refunds and disputes | Provider transaction ID, amount actually collected, status, time and link to the original collection. | Block duplicate refunds. Retain conflicting evidence and request the outcome from the payment gateway. |
+| Contracts and calendars | Payment method, route, contract validity period, fee rate, cut-off time and number of business days. | Mark dependent fields as undetermined. For card payments, apply R02. |
+| Payout statement entries and settlement batches | Batch ID, entry type, reference, signed amount and batch total. | Check the total and each entry separately. Keep unallocated adjustments at batch level. |
+| Bank and cash records | Account, transfer ID, credit/debit entry, posting date or cash record. | Draw a conclusion only after confirming the correct account and the period covered. |
+| Business ledger | Accounts receivable details (AR), general journal (GL), account, period, amount and counterparty. | Flag unchecked books or ledger errors separately from payment status. |
+
+#### F.4.4. Integration Scope
+
+**Table 83.  Connections in the MVP and in production**
+
+| System | In the MVP | In production |
+|---|---|---|
+| Sales systems, marketplaces, carriers and payment gateways | Import files using the templates in data package [2]. Accountants can upload their own payout statements and contracts. | Connect via APIs or scheduled file transfers, with completeness checks. |
+| Bank | Bank statements from simulated files. | Connect to the account with the business owner's permission. |
+| Accounting records | Read detailed receivables and payables and the general journal from files. No write-back. | Read directly. The accountant still makes the ledger entries. |
+| Sending requests to partners | Handoff receipt labelled as simulated. | Send through the official channel after human approval. |
+| AI service | Call a real model with masked data. A rules-based fallback is available. | As in the MVP, with added cost limits and monitoring. |
+
+The AI service calls a real model with masked data. Connections to sellers, marketplaces, carriers, payment gateways and banks use files or simulations, in accordance with section 6.1 of the case brief [1].
+
+#### F.4.5. Out-of-Scope & Exclusions
+
+The scope ends with an approved proposal, a handoff receipt and a check of the evidence of the outcome.
+
+**Table 84.  Items outside the scope and reasons**
+
+| Outside the scope | Reason |
+|---|---|
+| Transferring funds, issuing refunds and submitting actual disputes | Section 6.4 of the case brief [1] prohibits AI from executing these actions. An authorised person carries them out outside Finora. |
+| Automatically making, correcting or deleting ledger entries | Two signatures are required. The accountant makes entries in the business's accounting software. |
+| Tax finalisation and cash safe management | These are separate business functions. The 150 bps rate in the package is only a simulation parameter. |
+| Granting credit | Using revenue data for a loan requires separate consent. The MVP only checks the consent step. |
+| Automatically switching providers or channels | The decision rests with the business owner. |
+| Direct connections to partner systems | The MVP uses files and simulated services. |
+| Automated communication with partners across multiple periods | Deferred to the expansion phase. Tracking partial offsets as new data becomes available remains within the MVP scope. |
+
+#### F.4.6. Business Assumptions
+
+**Table 85.  Mandatory conventions, pilot assumptions and how to check them**
+
+| Assumption | Impact if incorrect | How to assess it |
+|---|---|---|
+| The data in the package [2] reflects the scope of access granted. | Missing files could lead to an incorrect finding of a shortfall. | Check the accounts, settlement batches and date ranges before drawing a conclusion. |
+| The contracts and fees in the package are simulated and for testing only. | They cannot be applied to a real business. | Replace them with verified contracts. |
+| Business days are Monday to Friday, excluding 2 Sep 2026. | The expected receipt date would be incorrect. | In accordance with Appendix A of the case brief [1]. Update for live use. |
+| The domestic fee schedule applies to cards whose routing is unknown. | The forecast net amount would be inaccurate for international cards. | Label this as an assumption. Do not use it to claim fees. |
+| The business has a second signatory. | Amounts over VND 1,000,000 or book corrections cannot be approved. | A requirement for selecting a pilot site. |
+| Around 6 hours of reconciliation per week. | Time savings would vary. | Measure again during the pilot (section 11.7). |
+
+If accounts, settlement batches or date ranges are missing, draw conclusions only for the portion covered by evidence.
+
+#### F.4.7. Constraints & Dependencies
+
+Constraints from the case brief [1]: AI must not execute actions. Each action must have a named human approver and an audit trail. Reuse of revenue data requires separate consent. Data must be isolated between businesses. Deployment outside the simulated environment depends on the following confirmations.
+
+**Table 86.  Prerequisites for live deployment**
+
+| Who confirms | What is required | If not yet available |
+|---|---|---|
+| Business owner | Data scope, list of signatories, limits of delegated authority and submission channel. | Use simulated data only. Do not share revenue data externally. |
+| General accountant | Allocation method, refund policy, accounts involved and conditions for closing the period. | Keep the verification required label. Do not present a proposed accounting entry as a final conclusion. |
+| Contract contact | Terms in force, dispute deadlines, fee schedule, transfer schedule and accepted supporting documents. | Do not submit a claim based on assumptions. Flag the risk of missing the deadline and request supporting evidence immediately. |
+| Service owner | Shared costs, authority to charge and refund fees, terms of each plan, referral agreements and how to measure incremental gains. | Run the pilot only within the permitted scope. Do not charge fees or publish an official fee schedule yet. |
+
+### F.5. Business Requirements & Prioritisation
+
+Code conventions. BR denotes a business requirement. US-M, US-K, US-H and US-V denote requirements for Mai, Khoa, Hà and channel operations respectively. AC-M7.2 is the second acceptance criterion for US-M7. R denotes a rule in Chapters 7–11. T and AI-T denote tests in Appendix C. M01–M10 without the US prefix denote screens in ui/README.md.
+
+#### F.5.1. Business Requirements Catalogue (BR-01–BR-11)
+
+**Table 87.  Catalogue of eleven business requirements**
+
+| Code | Business requirement | Underlying needs | Priority | MVP |
+|---|---|---|---|---|
+| BR-01 | Forecast the amount due and payment date under the contract | N02–N04 | Must | Yes |
+| BR-02 | Match records across all sources in both directions | N01–N04, N06 | Must | Yes |
+| BR-03 | Prioritise and protect customers’ money | N01, N05 | Must | Yes |
+| BR-04 | Track COD payments and submit trace requests on time | N04, N05 | Must | Yes |
+| BR-05 | Investigate exceptions with supporting evidence | N03–N05, N08 | Must | Yes |
+| BR-06 | Enforce approval authority and control book corrections | N01, N05, N06, N08 | Must | Yes |
+| BR-07 | Measure performance and recommend payment collection channels | N07 | Must | Yes |
+| BR-08 | Protect data and manage consent | N08 | Must | Yes |
+| BR-09 | Reuse verified lessons | N05 | Should | Yes |
+| BR-10 | Measure processing time | N05 | Could | Partial |
+| BR-11 | Follow each finding through to closure with supporting evidence | N03–N06, N08 | Must | Partial |
+
+The eleven cards below set out the underlying needs, expected outcome, priority, rationale and implementation scope for each requirement. A safety failure blocks acceptance of the function concerned.
+
+<a id="br-01"></a>
+
+#### BR-01. Forecast the amount due and payment date under the contract
+
+**Underlying needs.** N02, N03, N04. Stems from P03 and P04: Mai does not know how much the partner owes or when payment becomes overdue.
+
+**Expected result.** Each order has a net amount, a payment due date and a grace period end date based on the applicable contract version. Where evidence is insufficient, leave the field blank, give the reason and flag any assumptions.
+
+**Priority.** Must
+
+**Rationale.** Every subsequent step relies on this input. An incorrect amount or date will lead to an incorrect claim. The case brief [1] requires a forecast for each order in accordance with Appendix A.
+
+**Implementation scope.** Implemented for 2,400 orders. Four card orders with unclear payment routes use assumed net amounts.
+
+**Rules, user stories and tests.** R01–R03. US-M1. T01–T03.
+
+<a id="br-02"></a>
+
+#### BR-02. Match records across all sources in both directions
+
+**Underlying needs.** N01–N04, N06. Stems from P02 and P06: matching settlement batch totals can still conceal missing orders or misallocated payments.
+
+**Expected result.** Orders, individual charges, refunds, payout statements, bank records and ledger entries are matched in both directions. Payments not linked to an order are traced back to their source. Ambiguous items are kept separate rather than forced into a match.
+
+**Priority.** Must
+
+**Rationale.** Without this step, there is no way to tell whether the list of exceptions is complete.
+
+**Implementation scope.** Implemented. Matching is automatic only when the match is unique in both directions.
+
+**Rules, user stories and tests.** R04, R05, R08. US-M2, US-M3. T04, T05, T09, AI-T5 to AI-T8.
+
+<a id="br-03"></a>
+
+#### BR-03. Prioritise and protect customers’ money
+
+**Underlying needs.** N01, N05. Stems from P01 and P05: customers charged twice are kept waiting or refunded twice.
+
+**Expected result.** Customers’ money comes first in the queue, regardless of the amount. Refunds are capped at the amount of each original charge. No duplicate proposal is created while an earlier instruction is pending.
+
+**Priority.** Must
+
+**Rationale.** Buyers cannot check the retailer’s data themselves. The Recommend part of section 6.2 of the case brief [1] requires customers’ money to be handled first. Section 6.4 sets out approval authority and limits on execution.
+
+**Implementation scope.** Implemented. An authorised person executes actual refund instructions outside Finora.
+
+**Rules, user stories and tests.** R05, R07, R08. US-M4, US-M8. T06, T07, T15.
+
+<a id="br-04"></a>
+
+#### BR-04. Track COD payments and submit trace requests on time
+
+**Underlying needs.** N04, N05. Stems from P04 and P05: the carrier has collected payment but has not remitted it, or a claim is made before payment is due.
+
+**Expected result.** Trace requests for overdue payments go to the correct carrier for the correct amount after fees. Payments not yet due have a review date and do not trigger a request.
+
+**Priority.** Must
+
+**Rationale.** COD is one of the two priority channels. The case brief requires a scenario that distinguishes pending payments from overdue ones [1].
+
+**Implementation scope.** Implemented, including cases where no action is needed.
+
+**Rules, user stories and tests.** R03, R05–R07. US-M5, US-M6. T02, T15, AI-T9 and case D.4.
+
+<a id="br-05"></a>
+
+#### BR-05. Investigate exceptions with supporting evidence
+
+**Underlying needs.** N03–N05, N08. Stems from P03 and P08: Mai has to read many supporting documents herself and can easily accept a plausible explanation.
+
+**Expected result.** Each exception lists hypotheses, sources, counter-evidence and missing supporting documents. When evidence is insufficient, the system says so explicitly and refers the case to a person for review.
+
+**Priority.** Must
+
+**Rationale.** Rules quantify the difference but cannot interpret explanations. This is where AI must add value.
+
+**Implementation scope.** Implemented. If AI fails, use the rule results and manual forms. Automatic detection of contradictions across sources has not yet met the target (section 11.2).
+
+**Rules, user stories and tests.** R06, R09. US-M7. T12, AI-T1 to AI-T4, AI-T9 to AI-T11.
+
+<a id="br-06"></a>
+
+#### BR-06. Enforce approval authority and control book corrections
+
+**Underlying needs.** N01, N05, N06, N08. Stems from P01, P06 and P08: signatories rely on verbal accounts, and it is unclear who is responsible for book corrections.
+
+**Expected result.** Each action has an approver with the right authority for the specific obligation and version. Approval, handoff, actual receipt of funds and book correction are recorded separately.
+
+**Priority.** Must
+
+**Rationale.** Section 6.4 of the case brief [1] requires a named approver and a second person for amounts over VND 1,000,000 or for book corrections.
+
+**Implementation scope.** Implemented up to and including a simulated receipt. Accounting entries are posted outside Finora and then checked again.
+
+**Rules, user stories and tests.** R05, R08. US-K1, US-H2. T07, T08, T10.
+
+<a id="br-07"></a>
+
+#### BR-07. Measure performance and recommend payment collection channels
+
+**Underlying needs.** N07. Based on P07: Hà receives several different rates and does not know which channels are worth keeping.
+
+**Expected result.** Each metric has a formula, numerator, denominator and exclusions. Each business receives a recommendation to keep, switch, add or drop a channel, with a VPBank option where applicable.
+
+**Priority.** Must
+
+**Rationale.** The business owner makes the purchasing decision. The case brief [1] requires a channel assessment for every business.
+
+**Implementation scope.** Implemented for 40 businesses. Recommendations are rule-based and do not use AI. No VPBank quote is available yet, so it is too early to conclude that switching would be beneficial.
+
+**Rules, user stories and tests.** R10, R11. US-H1, US-H3. T13, T14.
+
+<a id="br-08"></a>
+
+#### BR-08. Protect data and manage consent
+
+**Underlying needs.** N08. Based on P08: revenue and buyer data could be viewed or used for the wrong purpose.
+
+**Expected result.** Each business’s data is isolated. Buyer data is masked. Revenue data is used only for purposes covered by valid consent.
+
+**Priority.** Must
+
+**Rationale.** A data breach carries a heavy scoring penalty under the case brief [1] and cannot be remedied at a later step. Data scope checks are therefore part of the first implementation phase.
+
+**Implementation scope.** Implemented. The demo only provides a preview of a simulated list of fields. It does not transfer revenue data.
+
+**Rules, user stories and tests.** R01, R09. US-H4, US-H5. T11.
+
+<a id="br-09"></a>
+
+#### BR-09. Reuse verified experience
+
+**Underlying needs.** N05. Based on P05: someone taking over the work does not know that a partner has made a similar error before.
+
+**Expected result.** Users can view similar verified cases within the same business and receive alerts when an error recurs. When an accountant explains how to identify a transaction, the method is applied to the next order. Previous conclusions are not automatically applied to new cases.
+
+**Priority.** Should
+
+**Rationale.** Speeds up checks, but the process can still be completed without it.
+
+**Implementation scope.** Implemented within each business. The lesson is rewritten and the AI solves the same order again. Only then does the lesson await confirmation by a named person.
+
+**Rules, user stories and tests.** R13. US-K3. AC-K3.1–AC-K3.4. See US-K3, Verification section, ORD-00394 and ORD-01107.
+
+<a id="br-10"></a>
+
+#### BR-10. Measure processing time
+
+**Underlying needs.** N05. Based on P05: the business does not know which steps take the most effort.
+
+**Expected result.** Identify active working time, waiting time and why cases are returned.
+
+**Priority.** Could
+
+**Rationale.** Needed for the decision after the pilot. Can be measured manually at first.
+
+**Implementation scope.** Partially implemented. Each step is timestamped. Minutes of active work are measured manually during the pilot.
+
+**Rules, user stories and tests.** R12. US-K4. Measure during the pilot.
+
+<a id="br-11"></a>
+
+#### BR-11. Follow each finding through to closure with supporting evidence
+
+**Underlying needs.** N03–N06, N08. Based on P03, P05, P06 and P08: the investigation is complete, but no one decides what to do next.
+
+**Expected result.** For each investigation result, the user assesses the result, chooses a course of action, assigns responsibility, sets a deadline and tracks the case through to closure with supporting evidence.
+
+**Priority.** Must
+
+**Rationale.** An explanation does not recover money. This is the main difference between Finora and a mismatch report.
+
+**Implementation scope.** Partially implemented. Users can assess results, choose a course of action, hand off cases, record responses, and close and reopen cases. The system automatically rechecks cases on the agreed date. Automated partner reminders and a consolidated record of cases carried forward to the next period are not yet available (section 5.5).
+
+**Rules, user stories and tests.** R13. US-M9, US-M10, US-K2, US-V1. T08, T10, T12, AC-K2, AC-V1.
+
+#### F.5.2. Requirement Prioritisation
+
+##### F.5.2.1. Prioritisation Criteria
+
+The team considers five questions in order. A “yes” to any of the first three is enough to classify a requirement as Must.
+
+**Table 88.  Prioritisation criteria**
+
+| Order | Question | Meaning |
+|---|---|---|
+| 1 | Could omitting this requirement lead to loss of customer funds, an incorrect amount or a data breach? | Other features cannot compensate for a safety failure. |
+| 2 | Does the case brief [1] make it mandatory? | The process in section 6 of the case brief must be completed. |
+| 3 | Do later steps depend on this result? | If the figures are wrong, every subsequent step will be wrong. |
+| 4 | Does it measurably reduce effort or improve accuracy? | Practical value for everyday users. |
+| 5 | Is there a manual alternative during the pilot? | If so, it can be deferred. |
+
+##### F.5.2.2. MoSCoW Prioritisation
+
+**Table 89.  MoSCoW classification**
+
+| Coverage | Definition in this document | Requirement |
+|---|---|---|
+| Must | Without it, the process in section 6 of the case brief [1] cannot be completed, or there is a risk of financial loss or a data breach. | BR-01, BR-02, BR-03, BR-04, BR-05, BR-06, BR-07, BR-08, BR-11 (18 User Story) |
+| Should | Improves speed or quality, but the process can still run without it. | BR-09 (US-K3) |
+| Could | Useful for improvement, with manual measurement as an alternative. | BR-10 (US-K4) |
+| Won’t in the MVP | The team has decided not to implement it at this stage. | Automatic funds transfers, automatic submission of disputes, automatic posting or deletion of ledger entries, granting credit, direct connections to partner systems (section 4.5) |
+
+##### F.5.2.3. Priority Rationale
+
+Of the 20 User Stories, 18 are classified as Must. This is because the case brief [1] requires an end-to-end process: analysis, forecasting, assessment, recommendations, approval and follow-up. If any step is omitted, the case cannot reach an outcome. As most requirements are Must, the team also uses an implementation sequence to decide what to do first.
+
+**Table 90.  Four implementation phases and conditions for moving to the next phase**
+
+| Phase | User Story | Conditions for moving to the next phase |
+|---|---|---|
+| 1. Correct figures | US-H5, US-M1, US-M2, US-M3 | Data scope is checked first. Amounts and dates match the practice dataset. |
+| 2. The right tasks | US-M4, US-M5, US-M6, US-M8, US-M7 | Customers’ money comes first in the queue. No claims are made for amounts not yet due. Work can continue if the AI fails. |
+| 3. Follow through to resolution | US-M9, US-H2, US-K1, US-V1, US-M10, US-K2 | Each finding has a course of action, an owner, a deadline and closure conditions. |
+| 4. Learn and decide | US-H1, US-H3, US-H4, US-K3, US-K4 | Metrics can be traced back to orders. Precedents come only from verified cases. |
+
+The sequence follows business dependencies. The conditions below are used to assess each phase for acceptance. The Must criteria not yet fully met are AC-M3.2, AC-K2.2 and AC-H1.1 (section 5.5).
+
+- **Phase 1 comes first** because every queue, proposal and metric uses amounts and dates. Data isolation must be in place before data is imported.
+
+- **Phase 2** identifies the right tasks to tackle. If the order is wrong, customers are the first to suffer.
+
+- **Phase 3** takes findings through to resolution. This phase depends on accurate figures and sound evidence from the two preceding phases.
+
+- **Phase 4** uses processed data to measure performance and make channel decisions.
+
+#### F.5.3. Requirement Tree
+
+Read Figure 3 from left to right to see who a requirement serves, which rules it follows and when it is accepted. Read it in reverse to see which users a failed test affects.
+
+![Figure 3.  Requirement tree from users to acceptance criteria](diagrams/05-requirement-tree.png)
+
+*Figure 3.  Requirement tree from users to acceptance criteria*
+
+#### F.5.4. Prioritised Business Backlog
+
+The list is ordered by priority, then by implementation phase. “Một phần” (Partial) means the main flow works in the MVP but has limitations, as detailed in section 5.5. Click a code to open the card.
+
+**Table 91.  User requirements by priority and implementation phase**
+
+| Code | User requirement | Problem | Business requirement | Priority | Phase | MVP |
+|---|---|---|---|---|---|---|
+| US-H5 | Protect and isolate data | P08 | BR-08 | Must | 1 | Yes |
+| US-M1 | Determine the amount due and the date it should be received | P03, P04 | BR-01 | Must | 1 | Yes |
+| US-M2 | Match in both directions | P02 | BR-02 | Must | 1 | Yes |
+| US-M3 | Handle unidentified bank credits | P06 | BR-02 | Must | 1 | Yes\* |
+| US-M4 | Prioritise the queue by risk and deadline | P01, P05 | BR-03 | Must | 2 | Yes |
+| US-M5 | Submit trace requests for overdue COD payments | P04 | BR-04 | Must | 2 | Yes |
+| US-M6 | Schedule a check for payments not yet due | P04, P05 | BR-04 | Must | 2 | Yes |
+| US-M8 | Protect customers’ money | P01 | BR-03 | Must | 2 | Yes |
+| US-M7 | Investigate with supporting evidence | P03, P08 | BR-05 | Must | 2 | Yes |
+| US-M9 | Choose how to act on investigation findings | P03, P05, P08 | BR-11 | Must | 3 | Yes |
+| US-H2 | Approve the correct version within delegated authority | P01, P08 | BR-06 | Must | 3 | Yes |
+| US-K1 | Resolve differences that arise only in the books | P06 | BR-06 | Must | 3 | Yes |
+| US-V1 | Receive requests for additional supporting documents | P03, P05 | BR-11 | Must | 3 | Partial |
+| US-M10 | Track each finding through to an outcome | P05 | BR-11 | Must | 3 | Yes |
+| US-K2 | Take over open items at handoff | P05, P06 | BR-11 | Must | 3 | Partial |
+| US-H1 | View metrics and trace them to their data sources | P07 | BR-07 | Must | 4 | Yes |
+| US-H3 | Choose payment collection channels based on net benefit | P07 | BR-07 | Must | 4 | Yes |
+| US-H4 | Grant and revoke permission to use data | P08 | BR-08 | Must | 4 | Yes |
+| US-K3 | Look up verified precedents | P05 | BR-09 | Should | 4 | Yes |
+| US-K4 | Record processing time | P05 | BR-10 | Could | 4 | Partial |
+
+US-M3 supports the main flow. AC-M3.2 has no on-screen action to confirm a match yet. AC-H1.1 is only partially met (section 5.5).
+
+#### F.5.5. MVP Coverage & Implementation Status
+
+Of the 20 user stories, 17 have a working main flow and 3 are partially implemented. “Có” (Yes) means the flow works in the MVP and has related automated tests. Actual users have not yet carried out acceptance testing.
+
+**Table 92.  Three partially implemented stories**
+
+| Code | Implemented | Extension | Interim approach in the MVP |
+|---|---|---|---|
+| US-K2 | Each case handoff requires a recipient, a deadline and a note. There is an internal handoff register. Cases can be exported individually with buyer data masked. | A consolidated handoff record for items carried forward to the next period. Block handoff for the entire period if any case lacks an owner or a deadline (AC-K2.2). | Khoa reviews each open case. |
+| US-V1 | The request specifies the supporting documents, purpose and deadline. An approver is assigned. | Operations responds directly in the system. | Operations responds outside the system and Mai enters the result. |
+| US-K4 | Timestamps for opening, submission, return and closure. | Automatically measure active processing time in minutes and compile statistics on reasons for returns. | Measure manually during the pilot. |
+
+Two criteria in stories marked “Có” (Yes) are not yet fully met in the MVP. AC-H1.1: the screen shows the full payment receipt rate by channel but does not yet show the full match rate separately or list excluded orders. AC-M3.2: Mai cannot yet confirm a match directly on screen. She must reload the source with enough data to distinguish between the two orders.
+
+Functions the team decided not to implement are listed in section 4.5. Test evidence for each story is in section B.5.
+
+### F.6. Use Cases, User Stories & Acceptance Criteria
+
+#### F.6.1. Actors & System Boundary
+
+**Table 93.  System actors**
+
+| Actor | Use case | Boundary |
+|---|---|---|
+| Mai, sales accountant | UC01–UC07, UC10 | Primary actor. Creates cases and records partner responses. |
+| Khoa, general accountant | UC04, UC05, UC06, UC10 | Perform independent checks, accept handoffs and resolve ledger mismatches. |
+| Hà, business owner | UC05, UC08, UC09 | Sign, select channels, grant and revoke data access. |
+| Channel operations | UC07 | Respond to requests for supporting documents. MVP: outside the system. |
+| AI service | UC03 | Supporting system. No authority to approve, transfer funds or post ledger entries. |
+
+Marketplaces, carriers, payment gateways and banks do not interact directly with the MVP. Mai records their responses in UC06. Transferring funds, submitting disputes and posting ledger entries fall outside the system boundary.
+
+#### F.6.2. Use Case Diagram
+
+![Figure 4.  Finora use cases and system boundary](diagrams/06-use-case.png)
+
+*Figure 4.  Finora use cases and system boundary*
+
+UC04 handles exceptions after assessment. UC05, UC07 and UC10 run only when the conditions shown in the diagram are met. UC11 applies to every use case involving data access.
+
+#### F.6.3. Use Case Specifications
+
+Common preconditions for actions in Finora: the user has signed in and selected the correct business and cut-off date in accordance with R01. UC11 runs before any data access.
+
+<a id="uc01"></a>
+
+#### UC01. Reconcile and forecast amounts receivable
+
+**Actors and objective.** Mai. Know how much is due for each order, when it is due and whether it has been received in full.
+
+**Preconditions.** Orders, payments, payout statements, bank statements, contracts and ledger data for the period have been loaded.
+
+**Main flow.** 1. Mai selects the period and channel. 2. The system checks the data sources for completeness. 3. It calculates the net amount, due date and end date of the grace period. 4. It matches orders, settlement batches, bank records and ledger entries in both directions. 5. It separates matched orders, pending orders and exceptions.
+
+**Alternative flows.** 2a. An account, settlement batch or contract is missing: record the missing source and draw conclusions only where there is evidence. 4a. A bank credit matches multiple orders: leave it unallocated and assign someone to verify it.
+
+**Result.** Each order has a status and either an amount or a reason for leaving the amount blank.
+
+**Related use cases.** US-M1, US-M2, US-M3. R01–R05.
+
+<a id="uc02"></a>
+
+#### UC02. Process the priority queue
+
+**Actors and objective.** Mai. Know which tasks to tackle first each day.
+
+**Preconditions.** UC01 has produced results for the current data run.
+
+**Main flow.** 1. The system removes legitimately pending amounts from the queue. 2. It prioritises customer funds, then cases at risk of losing the right to respond, then other cases. 3. Mai filters by party, age of receivable, person responsible or cause. 4. Mai opens a case.
+
+**Alternative flows.** 2a. The response deadline is unknown: move the case to the top of the deadline group with the task “hỏi hạn ngay” (ask for the deadline immediately). 4a. The case contains an exception that needs explaining: extend to UC03.
+
+**Result.** Cases are opened in the correct order of priority based on risk and deadlines.
+
+**Related use cases.** US-M4. R07.
+
+<a id="uc03"></a>
+
+#### UC03. Investigate exceptions
+
+**Actors and objective.** Mai, AI Service. Understand what caused the mismatch and which supporting documents are still missing.
+
+**Preconditions.** The rules have locked the amount. The supporting documents are within the permitted scope and buyer data has been masked.
+
+**Main flow.** 1. The system gathers the relevant supporting documents. 2. The AI presents hypotheses, cites sources, identifies counter-evidence and lists what is missing. 3. The validator rechecks amounts, key dates, document codes and scope. 4. Mai reads the results and opens the original supporting documents.
+
+**Alternative flows.** 2a. The AI does not respond: display the results from the rules and a manual check form. 3a. An assessment cites the wrong source or falls outside the permitted scope: invalidate it and record the reason. 2b. There is a relevant precedent: extend to UC10.
+
+**Result.** Each finding has a level of certainty: verified, suspected or unclear.
+
+**Related use cases.** US-M7. R06, R09.
+
+<a id="uc04"></a>
+
+#### UC04. Act on investigation results
+
+**Actors and objective.** Mai, Khoa. Turn a finding into a task with an assigned person, a deadline and closure conditions.
+
+**Preconditions.** Results are available from UC03 or from the rules.
+
+**Main flow.** 1. Mai confirms, amends or rejects the result. 2. The system checks the evidence and the right to make a request. 3. Mai determines who bears the obligation. 4. Mai selects a course of action from the list. 5. The system prepares a draft or schedules a check.
+
+**Alternative flows.** 1a. An amendment or rejection has no reason: do not save it. 2a. Insufficient evidence: allow only a request for supporting documents with a claim amount of VND 0 and extend to UC07. 4a. The deadline has not passed: schedule a check and do not send a request. 4b. The mismatch is confined to the ledger: Khoa prepares a book correction request.
+
+**Result.** Each obligation has exactly one active course of action.
+
+**Related use cases.** US-M5, US-M6, US-M8, US-M9, US-K1. R03, R05–R08, R13.
+
+<a id="uc05"></a>
+
+#### UC05. Approve and hand off a request
+
+**Actors and objective.** Mai, Khoa, Hà. Sign the correct content within their authority and hand it off once.
+
+**Preconditions.** An accountant has confirmed the cause if the request involves money or a book correction. The draft has sufficient supporting evidence and remains valid for the current data version.
+
+**Main flow.** 1. The approver opens the request to review the action, amount, supporting evidence and unresolved points. 2. The system determines how many signatories are required. 3. The approver signs. 4. Once all required signatures are in place, the system rechecks the sources, permissions and confirmation of the cause. 5. The system simulates the handoff and generates one receipt.
+
+**Alternative flows.** 3a. Returned for revision: Mai revises the request and submits a new version. 3b. Rejected: record the reason, stop the request and leave the obligation open. 3c. Duplicate signatory or incorrect signing order: the signature is not accepted. 4a. The sources, permissions or cause have changed: previous signatures are no longer valid. Confirmation and approval are required again. 5a. Duplicate submission: return the same receipt.
+
+**Result.** A handoff receipt is available. No refund or recovery has yet been recorded as completed.
+
+**Related use cases.** US-H2. R08.
+
+<a id="uc06"></a>
+
+#### UC06. Track responses and outstanding amounts
+
+**Actors and objective.** Mai, Khoa. Track each amount until there is evidence of execution.
+
+**Preconditions.** The request has been handed off or the case has an outstanding balance.
+
+**Main flow.** 1. Mai records the partner’s response. 2. The system checks the evidence of execution. 3. Deduct the amount already settled and leave the balance open. 4. Assign a person and set a date for the next check. The system automatically rechecks on that date. 5. Close each obligation once there is sufficient evidence. Khoa receives the cases that remain open.
+
+**Alternative flows.** 1a. The partner refuses or requests additional supporting documents: return to UC03. 1b. No response: send a reminder and escalate. 5a. A transaction is reversed after closure: reopen only the amount reversed.
+
+**Result.** The outstanding amount always matches the evidence of execution.
+
+**Related use cases.** US-M10, US-K2, US-K4. R12, R13. Existing functionality and extensions: section 8.8.
+
+<a id="uc07"></a>
+
+#### UC07. Obtain additional supporting documents
+
+**Actors and objective.** Channel operations staff and Mai. Obtain the right supporting documents for the stated purpose by the deadline and record the outcome.
+
+**Preconditions.** The VND 0 request for supporting documents has been approved by one person.
+
+**Main flow.** 1. Operations staff review the request: the documents required, what they need to prove and the deadline. 2. Obtain the documents from the marketplace, carrier or shop. 3. Mai enters the response and supporting documents. 4. The system recalculates the affected amounts.
+
+**Alternative flows.** 2a. Documents cannot be obtained: record the reason and who decides the next step. Do not automatically proceed to a monetary claim.
+
+**Result.** The case has new supporting evidence or retains its status as requiring verification.
+
+**Related use cases.** US-V1. R13.
+
+<a id="uc08"></a>
+
+#### UC08. View channel metrics and recommendations
+
+**Actors and objective.** Hà. Identify which channels to keep, change, add or drop.
+
+**Preconditions.** Reconciliation data is available for the period. Hà has business owner permissions.
+
+**Main flow.** 1. Hà selects the business, period and channel. 2. The system displays the rate, numerator, denominator and exclusions. 3. Hà opens the underlying list of orders. 4. Hà reviews the recommendation, the closest VPBank alternative and the conditions for switching.
+
+**Alternative flows.** 2a. Empty sample: display “chưa tính được” (cannot yet be calculated) and an observation count of 0. 4a. Missing quote: recommend keeping the channel subject to conditions and specify which quote to request.
+
+**Result.** Hà has a recommendation with a rationale and a review date.
+
+**Related use cases.** US-H1, US-H3. R10, R11.
+
+<a id="uc09"></a>
+
+#### UC09. Manage data use permissions
+
+**Actors and objective.** Hà. Allow revenue data to be used only for purposes she has agreed to.
+
+**Preconditions.** Hà owns the business. By default, no purpose has been authorised.
+
+**Main flow.** 1. Hà selects a purpose. 2. Preview the list of data fields. 3. Grant permission. 4. The system records who granted permission, when, for what purpose and under which version.
+
+**Alternative flows.** 3a. Withdraw permission: block the next use immediately. 3b. Grant permission again: create a new version rather than restoring the old one.
+
+**Result.** Permission can be checked for validity each time the data is used. Reconciliation is unaffected.
+
+**Related use cases.** US-H4. R09.
+
+<a id="uc10"></a>
+
+#### UC10. Look up verified precedents
+
+**Actors and objective.** Khoa and Mai. Identify recurring errors without misapplying previous conclusions.
+
+**Preconditions.** The same business has closed cases with sufficient supporting documents.
+
+**Main flow.** 1. The system filters for the same partner, cause and handling step. 2. Include only cases verified within 30 calendar days. 3. Show the original cases and flag recurrence if there are two or more cases. 4. Khoa opens the original case for comparison.
+
+**Alternative flows.** 2a. Exclude cases involving a different business or step, cases older than 30 days and cases verified after the point in time being viewed.
+
+**Result.** Precedents are suggestions. The new case still needs its own supporting documents.
+
+**Related use cases.** US-K3. R13.
+
+<a id="uc11"></a>
+
+#### UC11. Check scope and mask data
+
+**Actors and objective.** The system, called from all other use cases. Prevent data disclosure across businesses and protect buyer data from disclosure.
+
+**Preconditions.** There is a request to view or search data, export a file or call AI.
+
+**Main flow.** 1. Check that the user has access rights for the business. 2. Check the purpose and consent version if revenue data is being reused. 3. Mask the buyer’s name, phone number and address. 4. Return the data and log the action.
+
+**Alternative flows.** 1a. Outside the permitted scope: deny the request and return no data. 2a. Consent withdrawn or incorrect version: deny the request and log the action.
+
+**Result.** Only masked data within the permitted scope is used.
+
+**Related use cases.** US-H5. R01, R09.
+
+#### F.6.4. Sales Accountant User Stories
+
+Each card is a branch of the requirements tree. User stories follow the Agile template “As a, I want, so that”. Acceptance criteria are written in Gherkin: Given sets the context, When describes the action and Then specifies a verifiable outcome. Examples lists the sets of values to substitute into the \< \> placeholders. Each row is a separate test case. Testers use the acceptance criterion (AC) code to name the test case. Figures come from the simulation package [2] unless otherwise noted.
+
+Requirements common to all cards. From a report, users can open the order list, trace an order back to the original event and return with the same filters applied. Before signing, the approver sees the reason, risks, supporting documents and outstanding questions. Rejection requires a reason. Each handoff can be looked up using its receipt. Each change links to the previous version. Post-processing summaries must preserve the snapshot taken at the cut-off time.
+
+<a id="us-m1"></a>
+
+#### US-M1. Determine the amount due and the date payment is due
+
+**Problem.** P03, P04. Mai does not know how much the partner owes after fees or from what date payment is considered late.
+
+**Priority.** Must · BR-01 · MVP: Yes
+
+> **As a** sales accountant (Mai), **I want** to see the net amount and payment due date for each order, together with the formula and contract version used, **so that** I know when to request more supporting documents and submit a claim only for the outstanding amount once the grace period has expired and there is sufficient evidence.
+
+**Business process.** Select the contract by transaction date → calculate each type of fee → apply the cut-off time and business calendar → return the net amount, payment due date and grace period end date, or the reason for leaving a field blank.
+
+**Business rules.** R01 selects the cut-off point. R02 calculates the net amount using the applicable contract version, rounding each component. R03 calculates the payment due date and grace period end date. An official forecast is produced only once collection is confirmed.
+
+**AC-M1.1 · Complete data**
+
+```gherkin
+Given a COD order for VND 436,000, with collection confirmed by the carrier and a fee of 1.5% plus VND 11,000
+And the order was placed on 2 Sep 2026, a public holiday, and the payment term is 7 business days
+When Mai opens the forecast for the order
+Then the net amount is VND 418,460, payment is due on 14 Sep 2026 and the grace period ends on 15 Sep 2026
+And the screen shows the formula, contract code and starting point for calculating the dates
+```
+
+**AC-M1.2 · Cut-off time boundary**
+
+```gherkin
+Given two identical transactions on a business day with a cut-off time of T
+When one transaction is completed at T minus 1 second and the other at exactly T
+Then the calculation for the first transaction starts on the original date
+And the start date for the second transaction moves forward exactly once to the next business day
+```
+
+**AC-M1.3 · Collection not yet confirmed**
+
+```gherkin
+Given a COD order for which the carrier has not yet confirmed collection
+When the system produces a forecast
+Then the net amount and payment due date are left blank with the reason “chưa xác nhận thu” (collection not yet confirmed)
+And the system does not create an amount to claim
+```
+
+**Verification.** Case A. ORD-00047, PAY-000045, CTR-0211. Tests T01, T02, T03 (ORD-02400). Screen M07.
+
+<a id="us-m2"></a>
+
+#### US-M2. Two-way matching
+
+**Problem.** P02. The settlement batch total may match even when an order is missing or errors on two orders offset each other.
+
+**Priority.** Must · BR-02 · MVP: Yes
+
+> **As a** sales accountant (Mai), **I want** to match orders to bank statements and bank statements back to orders, **so that** I can identify underpaid orders even when the settlement batch total matches.
+
+**Business process.** List eligible orders from the sales source → match payout statement lines, settlement batches and bank credits → check in reverse for lines not linked to an order → retain conflicts.
+
+**Business rules.** R04 matches within the same business, checking each line and also working back from the bank. R05 keeps shortfalls and overpayments separate, without offsetting one order against another.
+
+**AC-M2.1 · Missing order**
+
+```gherkin
+Given the carrier has confirmed collection for an order and the grace period has expired
+And the order does not appear on any payout statement
+When Mai runs the matching process
+Then the order appears on the “vắng trên bảng kê” (missing from the payout statement) exception list with the carrier’s name
+```
+
+**AC-M2.2 · Offsetting masks a mismatch**
+
+```gherkin
+Given two orders with expected payments of VND 200,000 and VND 300,000
+And the settlement batch pays VND 180,000 and VND 320,000 respectively, with the total still at VND 500,000
+When Mai opens the settlement batch whose total matches
+Then the system shows one order underpaid by VND 20,000 and one overpaid by VND 20,000
+And no claim against the partner is created without evidence that the partner still owes money
+```
+
+**AC-M2.3 · Replayed rows**
+
+```gherkin
+Given two settlement rows with the same ID and content <so sánh>
+When the system matches the data
+Then the system <kết quả>
+Examples (comparison · result):
+identical · counts the amount only once
+different · retains both rows and refers them for verification
+```
+
+**Verification.** Tests T04, T05. Screens M01, M02.
+
+<a id="us-m3"></a>
+
+#### US-M3. Handle unidentified bank credits
+
+**Problem.** P06. A bank credit matches the amount of several orders. Allocating it incorrectly misstates receivables and results in a customer being asked to pay again.
+
+**Priority.** Must · BR-02 · MVP: Main flow available. AC-M3.2 does not yet support on-screen match confirmation. Mai reloads the source data with additional information to distinguish between the two orders
+
+> **As a** sales accountant (Mai), **I want** to see which orders could match a bank credit and leave the credit unallocated when there is insufficient evidence, **so that** I do not allocate it incorrectly or send payment reminders to customers who have already paid.
+
+**Business process.** Find credits for the same amount from creation date D to D+5 → check uniqueness in both directions → make the initial match or leave the credit unallocated → if the allocation in the books is incorrect, submit a correction under R08.
+
+**Business rules.** R04 considers only candidates from D to the end of D+5 calendar days and requires uniqueness in both directions. R05 leaves any unidentified amount unallocated. R08 requires two signatories to correct an allocation already recorded in the books.
+
+**AC-M3.1 · Two orders match**
+
+```gherkin
+Given VND 120,000 is due on each of voucher X01 and order W02
+And the bank statement shows only one credit of VND 120,000 with no clear purpose
+When the system searches for candidates
+Then it retains VND 240,000 in receivables and leaves VND 120,000 unallocated
+And it suspends payment reminders for both amounts and assigns someone to verify the credit
+And the cause remains classified as “nghi vấn” (suspected), not recorded as a verified loss
+```
+
+**AC-M3.2 · Initial match**
+
+```gherkin
+Given VND 120,000 remains due on each of X01 and W02
+And the credit of VND 120,000 has not been recorded against either order in the books
+And Mai adds evidence clearly linking the credit to X01
+When Mai confirms the match
+Then VND 0 remains due on X01 and VND 120,000 remains due on W02
+```
+
+**AC-M3.3 · Incorrect allocation already recorded in the books**
+
+```gherkin
+Given the credit of VND 120,000 has been recorded against W02 in the books
+And new evidence proves that the credit belongs to X01
+When Mai submits an allocation correction
+Then the request requires signatures from two different people
+And no new payment is recorded, and the case closes only once the correcting entry has been posted
+```
+
+**AC-M3.4 · Outside the date range**
+
+```gherkin
+Given four credits for the same amount on D−1, D, D+5 and D+6
+When the system searches for candidates
+Then only the credits on D and D+5 are considered
+```
+
+**Verification.** Tests T04, AI-T5 to AI-T8. X01 and W02 are illustrative examples in S1, Table 27. They are not in the data package.
+
+<a id="us-m4"></a>
+
+#### US-M4. Prioritise the queue by risk and deadline
+
+**Problem.** P01, P05. High-value cases are often handled first, while small amounts owed to customers or cases nearing their dispute deadlines are overlooked.
+
+**Priority.** Must · BR-03 · MVP: Yes
+
+> **As a** sales accountant (Mai), **I want** to open a list prioritised by money owed to customers, then response deadline and only then by value, **so that** I deal first with cases where customers could suffer a loss or the right to dispute could lapse.
+
+**Business process.** Set aside amounts legitimately pending → money owed to customers → risk of losing the right to respond → other cases. Within each group: unknown deadlines first, then earliest deadline, highest value and case ID.
+
+**Business rules.** R07 prioritises money owed to customers regardless of the amount, followed by cases where the right to respond could lapse within 2 business days, then other cases. Within each group: unknown deadlines first, then earliest deadline, highest value and case ID.
+
+**AC-M4.1 · Money owed to customers first**
+
+```gherkin
+Given one case where a customer is still owed a refund of VND 1 and one where a partner owes VND 5,000,000
+When Mai opens the queue
+Then the case involving money owed to the customer comes first
+```
+
+**AC-M4.2 · Deadline alert threshold**
+
+```gherkin
+Given the cut-off date is 2 Dec 2026
+And two penalties have response deadlines of 4 Dec and 7 Dec 2026
+When the system checks whether to issue alerts
+Then only the penalty with the 4 Dec deadline receives the “sắp hết hạn” (deadline approaching) alert
+```
+
+**AC-M4.3 · Unknown deadline**
+
+```gherkin
+Given no information is available on the deadline for disputing a penalty
+When the case enters the queue
+Then the case comes first in the response deadline group with the action “hỏi hạn ngay” (ask for the deadline immediately)
+And it must not be placed in the group awaiting a scheduled date
+```
+
+**Verification.** Test T15. Screen M01.
+
+<a id="us-m5"></a>
+
+#### US-M5. Submit a trace request for overdue COD payments
+
+**Problem.** P04. The carrier has collected payment from the customer but has not yet paid out. Mai may claim the full gross amount or submit a claim after the carrier has already transferred the money.
+
+**Priority.** Must · BR-04 · MVP: Yes
+
+> **As a** sales accountant (Mai), **I want** to submit a trace request to the right carrier for the net amount after fees, with evidence of collection, **so that** the carrier can process it immediately and I do not claim the wrong amount.
+
+**Business process.** Confirm that the carrier has collected payment → wait until the grace period has expired → look for the settlement batch and bank credit → calculate the outstanding net amount → prepare a draft under US-M9.
+
+**Business rules.** R03 allows claims only after the grace period expires. R05 sets the claim amount at the outstanding net amount after fees. R06 identifies the carrier as the point of contact and requires confirmation of collection.
+
+**AC-M5.1 · Overdue, no payment found**
+
+```gherkin
+Given JNT collected VND 436,000 and the grace period expired on 15 Sep 2026
+And there is no corresponding settlement batch or bank credit by the cut-off date of 2 Dec 2026
+When Mai prepares a trace request
+Then the draft identifies JNT as the party holding the funds and requests VND 418,460
+And the amount is not recorded as recovered
+```
+
+**AC-M5.2 · The carrier reports that it has transferred the funds**
+
+```gherkin
+Given the carrier shows the status “đã chuyển” (transferred) but there is no bank credit
+When Mai opens the case
+Then the action is to request the settlement batch ID, destination account and transfer date, with a claim amount of VND 0
+And the draft claim for VND 418,460 cannot be submitted for approval
+```
+
+**Verification.** Case A. ORD-00047, SHP-000003. Test AI-T9. Screens M01, M07.
+
+<a id="us-m7"></a>
+
+#### US-M7. Evidence-based investigation
+
+**Problem.** P03, P08. Mai has to read many supporting documents herself to understand the mismatch and can easily be persuaded by a plausible but incorrect explanation.
+
+**Priority.** Must · BR-05 · MVP: Yes
+
+> **As a** sales accountant (Mai), **I want** to receive hypotheses about the cause, with sources, counter-evidence and a list of missing supporting documents, **so that** I know why there is a difference and what else to ask before making a decision.
+
+**Business process.** The rules lock the amounts → AI reads authorised supporting documents → AI presents hypotheses, cites sources and identifies counter-evidence and missing evidence → the output is checked → Mai assesses it under US-M9.
+
+**Business rules.** R06 retains the cause code subject to the evidence requirements. R09 allows AI to read only authorised supporting documents, requires source citations and invalidates any assessment that fails validation.
+
+**AC-M7.1 · Insufficient evidence**
+
+```gherkin
+Given the marketplace has deducted a penalty of VND 15,000 and the applicable terms, time of handoff to the carrier and dispute deadline are not yet available
+When Mai requests an investigation
+Then the result states “chưa đủ căn cứ” (insufficient evidence) and lists the three missing supporting documents
+And the amounts calculated by the rules remain unchanged: VND 131,100 received, VND 15,000 requiring explanation
+```
+
+**AC-M7.2 · Incorrect AI conclusion**
+
+```gherkin
+Given AI uses the fact that the customer received the goods early to conclude that the marketplace wrongly imposed the penalty
+When the validator checks the assessment against the supporting documents
+Then the assessment cannot be used as the basis for a claim
+And the screen makes clear that the time the customer received the goods does not establish when they were handed over to the carrier
+```
+
+**AC-M7.3 · AI unavailable**
+
+```gherkin
+Given the investigation encounters <lỗi>
+When Mai opens the investigation section
+Then the AI section is disabled with the reason <lý do hiện>
+And Mai can still view the amounts calculated by the rules, the supporting documents and the manual check form
+Examples (error · reason displayed):
+connection lost · AI not responding
+assessment without source citations · insufficient evidence
+citation from another business’s supporting documents · outside authorised scope
+```
+
+**Verification.** Cases D, H. ORD-00655, STL-00513-006, BNK-000518, CTR-0128. Tests T12, AI-T1 to AI-T4, AI-T9 to AI-T11. Screen M04.
+
+<a id="us-m9"></a>
+
+#### US-M9. Choosing how to act on investigation results
+
+**Problem.** P03, P05, P08. The investigation is complete but no one decides what to do next. The case goes no further than an explanation, and the amount remains outstanding.
+
+**Priority.** Must · BR-11 · MVP: Yes
+
+> **As a** sales accountant (Mai), **I want** to confirm, amend or reject the investigation result and then choose a course of action with an assigned owner, a deadline and closure conditions, **so that** each finding leads to a specific task rather than just an explanation.
+
+**Business process.** Assess the result → check that there is sufficient evidence and the right to act still applies → determine who owes the obligation → choose an action → prepare a draft or schedule a check.
+
+**Business rules.** R13.1 requires a reason to be recorded for any amendment or rejection. The cause must be confirmed before signing a request for payment or a book correction. R13.2 requires one course of action per obligation. R13.3 blocks requests for payment when evidence is insufficient. See Figure 5 and Table 104.
+
+**AC-M9.1 · Sufficient evidence**
+
+```gherkin
+Given the investigation into ORD-00373 has confirmed an overcharge of VND 931,000 on PAY-000369
+And there is no refund instruction yet, the supporting documents are complete and the right to act still applies
+When Mai selects “hoàn khách” (refund customer)
+Then the system prepares a draft for VND 931,000 with the reason, supporting documents, approver and closure conditions
+And the draft links to the correct version of the investigation result
+And the draft can be signed only after a named accountant confirms the cause based on the current evidence
+```
+
+**AC-M9.2 · Insufficient evidence**
+
+```gherkin
+Given the marketplace has deducted a penalty of VND 15,000 on ORD-00655
+And the investigation result states that the applicable terms and time of handoff to the carrier are missing
+When Mai chooses a course of action
+Then only the “xin chứng từ” (request evidence) option may be submitted, with a value of VND 0
+And the request specifies the recipient, the evidence required and the deadline
+And VND 15,000 is still shown as the amount in question
+```
+
+**AC-M9.3 · Mai disagrees**
+
+```gherkin
+Given the AI suggests a cause that Mai considers incorrect
+When Mai selects <đánh giá> (assessment) and records her reason
+Then the system records the person, time and reason, and the case proceeds to <bước tiếp>
+And the amount calculated by the rules remains unchanged
+Examples (assessment · next step):
+sửa (correct) · select a course of action based on Mai’s corrected cause
+bác bỏ (reject) · switch to manual review
+```
+
+**AC-M9.4 · Missing reason**
+
+```gherkin
+Given Mai has selected “sửa” (correct) or “bác bỏ” (reject) and left the reason blank
+When Mai saves her assessment
+Then the system does not save it and asks her to enter a reason
+```
+
+**AC-M9.5 · No action required**
+
+```gherkin
+Given the funds, obligations to the customer and books all match, with complete supporting evidence
+When Mai selects “đóng” (close)
+Then the case closes with the reason and evidence attached
+And the case reopens if new data contradicts the conclusion
+```
+
+**Verification.** Cases B, D, E, H. Tests T10, T12, AI-T1 to AI-T4. Screens M04, M05.
+
+<a id="us-m10"></a>
+
+#### US-M10. Follow up until there is an outcome
+
+**Problem.** P05. The partner promises to pay or makes a partial payment. The case is closed too early and no one follows up on the balance.
+
+**Priority.** Must · BR-11 · MVP: Yes (Mai contacts the partner herself and records the response, see section 8.8)
+
+> **As a** sales accountant (Mai), **I want** to record the partner’s response and see the outstanding balance, the person responsible and the next review date, **so that** I can follow up until the funds arrive or there is a clear reason to close the case.
+
+**Business process.** Hand off → record the response → reduce the balance only on evidence of fulfilment → assign responsibility for the outstanding balance and retain the original deadline → close or reopen.
+
+**Business rules.** R13 reduces the balance only on evidence of fulfilment and assigns responsibility for the outstanding balance, as set out in Table 107. MVP: Mai enters the response and contacts the partner herself. The system queues the reminder task.
+
+**AC-M10.1 · Partial payment**
+
+```gherkin
+Given the partner agrees to pay VND 100,000 in compensation and the bank has credited only VND 60,000
+When Mai records the evidence
+Then the outstanding balance is VND 40,000, with the same deadline and person responsible
+And the case cannot be closed
+```
+
+**AC-M10.2 · Refusal**
+
+```gherkin
+Given the partner refuses and provides a reason or new evidence
+When Mai records the response
+Then the case returns to the investigation stage with the new evidence
+And the outstanding obligation and the history of previous requests remain unchanged
+```
+
+**AC-M10.3 · No response**
+
+```gherkin
+Given 5 business days have passed since handoff without a response
+And the contractual deadline has not fallen earlier
+When the system checks the schedule
+Then the case enters the queue with the task “nhắc đối tác” (remind the partner) and the name of the escalation recipient
+```
+
+**AC-M10.4 · Transaction reversal**
+
+```gherkin
+Given the case was closed on the basis of a bank credit of VND 60,000
+When that credit is reversed
+Then the case reopens for exactly VND 60,000 and retains the previous closure history
+```
+
+**Verification.** Case E. Tests T08, T10. Screen M06.
+
+#### F.6.5. General Accountant User Stories
+
+<a id="us-k1"></a>
+
+#### US-K1. Resolve differences that arise only in the books
+
+**Problem.** P06. The funds have arrived in full but the books still show an outstanding receivable. Claiming more would be wrong. Ignoring the difference would mean closing the books with an error.
+
+**Priority.** Must · BR-06 · MVP: Yes
+
+> **As a** general accountant (Khoa), **I want** to see separately the cases where the funds are correct but the books are not, together with the journal entries to review, **so that** I can correct the right entries and no one makes a further claim for payment.
+
+**Business process.** Funds match, books differ → identify the incorrect field and account → prepare an adjustment request → two different people sign → post to the books outside Finora → check again.
+
+**Business rules.** R05 separates differences in funds from differences in the books and checks both the receivables and payables subledgers and the general journal. R08 requires two people to sign every book correction request, regardless of the amount.
+
+**AC-K1.1 · Unrecorded fee**
+
+```gherkin
+Given the customer pays VND 116,000, the bank receives VND 113,958 and the valid fee is VND 2,042
+And the books show a fee of VND 0, leaving an outstanding receivable of VND 2,042
+When Khoa opens the case
+Then the cash difference is VND 0 and the ledger mismatch is VND 2,042
+And the proposed action is to submit a book correction for two people to sign, with no claim for payment
+```
+
+**AC-K1.2 · Only the general journal is incorrect**
+
+```gherkin
+Given the subsidiary ledger is correct but the entry in the general journal uses the wrong account
+When the system checks the ledgers against each other
+Then the ledger mismatch case remains open even though the subsidiary ledger matches
+```
+
+**Verification.** ORD-00315, PAY-000310. Tests T07, T08. Screen M05.
+
+<a id="us-k2"></a>
+
+#### US-K2. Take over open items at handoff
+
+**Problem.** P05, P06. When responsibility changes hands or a new accounting period starts, the reasons and deadlines for outstanding items are lost. Supporting documents have to be located again from scratch.
+
+**Priority.** Must · BR-11 · MVP: Partial
+
+> **As a** general accountant (Khoa), **I want** to receive a list of open items with the amount, reason, person responsible, deadline and supporting documents for each, **so that** I can explain the balance carried forward without having to ask Mai again.
+
+**Business process.** Filter for cases open on the cut-off date → export the cases for handoff → the recipient can see what was done previously.
+
+**Business rules.** R13 requires each open item to have a person responsible, a deadline and conditions for closure. The MVP requires a recipient, a deadline and a note when each case is handed off. There is no consolidated period-end handoff record yet, and the MVP does not yet block handoff for the entire period as required by AC-K2.2.
+
+**AC-K2.1 · Complete handoff information**
+
+```gherkin
+Given a case has an open balance of VND 40,000 after the partner makes a partial payment
+When Mai exports the case for Khoa
+Then the case includes the original amount, amount received, open balance, reason, person responsible, deadline and supporting document ID
+And buyer data is masked
+```
+
+**AC-K2.2 · Missing person responsible or deadline**
+
+```gherkin
+Given an open case has no person responsible or no date for the next check
+When Mai marks the case as handed off
+Then the system requires the missing details before recording the handoff
+```
+
+**Verification.** Tests AC-K2, T08 (open balance section). Screen M06.
+
+<a id="us-k3"></a>
+
+#### US-K3. Look up verified precedents
+
+**Problem.** P05. Someone taking over the work does not know whether this partner has made a similar error before or how it was resolved.
+
+**Priority.** Should · BR-09 · MVP: Yes
+
+> **As a** general accountant (Khoa), **I want** to see similar verified cases within the same business, **so that** I can spot recurring errors early without misapplying an earlier conclusion.
+
+**Business process.** Filter by the same business, partner, cause and step → include only cases verified within 30 calendar days → show the source. When AI cannot match a payment received: Mai identifies the correct order and the clues that distinguish it → Finora restates the explanation and works through the same order again → Mai confirms the lesson before it is used for the next order.
+
+**Business rules.** R13, section 8.9. Count only verified cases within the same business involving the same partner, cause and processing step. A precedent does not replace evidence for the new case.
+
+**AC-K3.1 · Recurring error**
+
+```gherkin
+Given two separate cases involving the same partner, cause and processing step were verified on 17 Sep and 14 Oct 2026
+When Khoa opens a similar case on 14 Oct 2026
+Then the system displays “lỗi có dấu hiệu lặp” (signs of a recurring error) and links to the two original cases
+And it does not count the amounts from those two cases again
+```
+
+**AC-K3.2 · Conditions not met**
+
+```gherkin
+Given there is already one similar case and the second case is <khác biệt>
+When the system checks for a recurring error
+Then the second case is not counted and no alert is issued
+Examples (differences):
+belongs to a different business
+involves a different processing step
+was verified outside the 30-calendar-day window
+was verified after the point in time being viewed
+```
+
+**AC-K3.3 · Learning from an explanation**
+
+```gherkin
+Given Mai has matched a payment that AI left open and recorded that “chốt live” (order placed during a livestream) refers to a purchase made during a livestream, with the code LV in the note
+When Mai confirms the lesson and opens the next order with the same notation
+Then the Investigation Agent proposes a match based on the lesson and cites evidence from the new order
+And the proposal still awaits Mai’s confirmation and the balance remains unchanged
+```
+
+**AC-K3.4 · Stop using a lesson after rejection**
+
+```gherkin
+Given the Investigation Agent has used a lesson to reach a conclusion
+When Mai rejects the conclusion and records the reason
+Then the lesson is not loaded for the next order
+And it can only be used again once someone has revised it and confirmed the new version
+```
+
+**Verification.** Case I. ORD-00394, ORD-01107, simulated verification dates. Hard cases L1–L6 in datasets/hard-cases.
+
+<a id="us-k4"></a>
+
+#### US-K4. Record processing time
+
+**Problem.** P05. The business does not know which steps account for the reconciliation effort, so it cannot demonstrate whether continued use is justified.
+
+**Priority.** Could · BR-10 · MVP: Partial
+
+> **As a** general accountant (Khoa), **I want** to see processing times and why cases were returned, **so that** I know which step needs improvement.
+
+**Business process.** Record when each case is opened, submitted, returned and closed → separate active processing time from waiting time.
+
+**Business rules.** R12 separates active processing minutes from waiting minutes. The MVP records a timestamp for each step. Active processing minutes are measured manually during the pilot.
+
+**AC-K4.1 · Separate active processing time from waiting time**
+
+```gherkin
+Given a case is opened, submitted, returned once and then closed
+When Khoa views the time report
+Then active processing time and waiting time are shown separately
+And reasons for return are counted by type
+```
+
+**Verification.** Measure in accordance with R12 during the pilot.
+
+#### F.6.6. Business Owner User Stories
+
+<a id="us-h1"></a>
+
+#### US-H1. View metrics and trace the data to its source
+
+**Problem.** P07. Hà receives several reports with different rates and does not know which orders each rate is based on.
+
+**Priority.** Must · BR-07 · MVP: Yes
+
+> **As a** business owner (Hà), **I want** to see the full payment and on-time payment rates, fees and open amounts by channel, and open the underlying list of orders, **so that** I can trust the figures before making a decision.
+
+**Business process.** Select the business, period and channel → view the numerator, denominator and exclusions → open the list of orders → return with the same filters.
+
+**Business rules.** R10 sums the numerators and denominators before dividing and reports exclusions separately. If the denominator is empty, the screen indicates that the rate cannot yet be calculated. The full payment rate and the full match rate are two different metrics.
+
+**AC-H1.1 · Traceability to source**
+
+```gherkin
+Given MCH-011’s WEB channel has 28 orders, of which 26 are included in the standard denominator
+When Hà opens the full payment rate
+Then the screen shows 22/26, equivalent to 84.62%, along with the two excluded orders and the reasons for exclusion
+And the full match rate of 20/28 is shown separately
+```
+
+**AC-H1.2 · Empty denominator**
+
+```gherkin
+Given a channel has no eligible orders in the period
+When Hà opens the metric
+Then the screen shows “chưa tính được” (cannot yet be calculated) and an observation count of 0
+And does not show 0% or 100%
+```
+
+**Verification.** Case F. Appendix D. Test T13. Screen M09.
+
+<a id="us-h2"></a>
+
+#### US-H2. Approve the correct version within the limits of approval authority
+
+**Problem.** P01, P08. Approvers sign based on accounts shared in messages, without knowing whether the evidence has changed or who is responsible.
+
+**Priority.** Must · BR-06 · MVP: Yes
+
+> **As a** business owner (Hà), **I want** to see the action, amount, evidence, unresolved points and previous signatory on one screen, **so that** I can sign in a few minutes and take responsibility for exactly what I reviewed.
+
+**Business process.** Open the draft → check the version, permissions and threshold → sign, return or reject → once all required signatures are in place, perform a single simulated handoff.
+
+**Business rules.** R08 and Table 112: the number of signatories depends on the total value and the impact on the books. Splitting is prohibited. The accountant signs first. The two signatories must be different people. If the evidence changes, fresh approval is required.
+
+**AC-H2.1 · Number of signatories by threshold**
+
+```gherkin
+Given a proposal with <giá trị> and <sửa sổ>
+When the proposal is submitted
+Then the system requires exactly <number of signers> distinct signatories
+Examples (value · book correction · number of signatories):
+VND 1,000,000 · no · 1
+VND 1,000,001 · no · 2
+VND 999,999 · yes · 2
+```
+
+**AC-H2.2 · Duplicate signatory**
+
+```gherkin
+Given a proposal requires two signatures and Mai has provided the first
+When Mai signs a second time using the same account, even if the display name has changed
+Then the system rejects the second signature
+```
+
+**AC-H2.3 · Incorrect signing order**
+
+```gherkin
+Given a proposal requires two signatures and has none yet
+When Hà signs before the accountant
+Then the system rejects the signature and requires the accountant to sign first
+```
+
+**AC-H2.4 · Splitting to avoid the threshold**
+
+```gherkin
+Given an obligation of VND 1,200,000 with no book correction
+When Mai submits two portions of VND 600,000 for the same action
+Then the system assesses the total of VND 1,200,000 and requires two signatories
+And a portion of VND 600,000 cannot be approved separately with one signature
+```
+
+**AC-H2.5 · Change in the basis for approval**
+
+```gherkin
+Given a proposal already has one signature
+When the source, amount or signatory’s permissions change
+Then the previous signatures are no longer valid and the proposal must be approved again
+```
+
+**AC-H2.6 · Single handoff**
+
+```gherkin
+Given the proposal has all the required valid signatures
+When the handoff command is sent twice
+Then the system returns the same simulated receipt
+And it does not record a refund or recovery as completed
+```
+
+**Verification.** Case E. Test T10. Screens M05, M06.
+
+<a id="us-h3"></a>
+
+#### US-H3. Choosing payment collection channels based on net benefit
+
+**Problem.** P07. Hà receives many service offers but does not know whether switching channels would pay off after deducting all costs.
+
+**Priority.** Must · BR-07 · MVP: Yes
+
+> **As a** business owner (Hà), **I want** a recommendation for each channel on whether to keep, switch, add or drop it, with a comparison against the closest VPBank alternative, **so that** I switch when it pays off and know which quotes are still missing.
+
+**Business process.** Compare options using the same set of transactions → exclude options customers cannot use → calculate benefits less additional costs → provide a recommendation and a review date.
+
+**Business rules.** R11 considers a switch only if customers can use the alternative, the business owner agrees and the benefit less all additional costs is greater than 0. If a quote is missing, the recommendation is to keep the channel subject to conditions.
+
+**AC-H3.1 · Missing quote**
+
+```gherkin
+Given MCH-018 sells through WEB and COD and does not yet have an EcomPay quote
+When Hà opens the recommendation
+Then the recommendation is to keep the channels subject to conditions and identifies what needs checking immediately
+And EcomPay is shown as an alternative for comparison, with no conclusion yet on whether it would pay off
+```
+
+**AC-H3.2 · Net benefit threshold**
+
+```gherkin
+Given the net benefits of switching channels are VND 0 and VND 1 respectively
+When the system checks the conditions for switching
+Then the VND 0 case does not meet the threshold
+And the VND 1 case qualifies only for further consideration and does not automatically trigger a recommendation to switch
+```
+
+**Verification.** Case F. Test T14. Screen M09.
+
+<a id="us-h4"></a>
+
+#### US-H4. Granting and withdrawing consent to data use
+
+**Problem.** P08. Revenue data provided for reconciliation may be used for other purposes without the business owner's knowledge.
+
+**Priority.** Must · BR-08 · MVP: Yes
+
+> **As a** business owner (Hà), **I want** to grant consent separately for each purpose, preview the data fields and withdraw consent at any time, **so that** my data is used only for purposes I have agreed to.
+
+**Business process.** No consent by default → select a purpose → preview → grant consent and save the version → withdraw or renew consent to create a new version.
+
+**Business rules.** R09 treats consent separately for each purpose, by business, version and time. Consent is checked again immediately before each use. Consent for reconciliation does not automatically authorise other uses.
+
+**AC-H4.1 · Granting consent for one purpose**
+
+```gherkin
+Given no consent has been granted for any purpose
+When Hà grants consent for financing_share
+Then consent is in effect only for financing_share and has still not been granted for bank_service_offer
+And the system records who granted consent, the time, the purpose and the version
+```
+
+**AC-H4.2 · Withdrawing consent**
+
+```gherkin
+Given Hà withdrew consent in version 2
+When a request attempts to reuse version 1
+Then the request is rejected and logged
+And Mai can still carry out reconciliation as usual
+```
+
+**Verification.** Case G. Test T11. Screen M10.
+
+<a id="us-h5"></a>
+
+#### US-H5. Data protection and isolation
+
+**Problem.** P08. Staff handling reconciliation may be responsible for several shops. Opening the wrong shop's records just once could expose revenue or customer data.
+
+**Priority.** Must · BR-08 · MVP: Yes
+
+> **As a** business owner (Hà), **I want** each person to see data only for the businesses assigned to them and buyer data to be masked at all times, **so that** I can delegate reconciliation with confidence.
+
+**Business process.** Check access scope before every data retrieval, search, file export and submission of input to AI → mask identifiers → log the activity.
+
+**Business rules.** R01 links all data to a business. R09 checks access scope before data retrieval, including access to historical records, exported files and cached data, and masks buyer data.
+
+**AC-H5.1 · Outside the authorised scope**
+
+```gherkin
+Given Khoa is assigned to MCH-018 and MCH-011 but not MCH-025
+When Khoa changes the ID in the URL, searches for data or exports a file for MCH-025
+Then the system returns a 403 error and no data for MCH-025
+```
+
+**AC-H5.2 · Masking before submission to AI**
+
+```gherkin
+Given the supporting documents contain the buyer's name, phone number or address
+When the system calls the AI, writes to the log or exports the case
+Then those fields have already been masked
+```
+
+**Verification.** Cases G, H. Test T11. Screens M04, M10.
+
+#### F.6.7. Channel Operations User Stories
+
+<a id="us-v1"></a>
+
+#### US-V1. Receiving requests for additional supporting documents
+
+**Problem.** P03, P05. Operations staff receive vague requests such as “please check this penalty”, have to ask for clarification several times and miss the dispute deadline.
+
+**Priority.** Must · BR-11 · MVP: Partial
+
+> **As a** channel operations officer, **I want** to receive a request specifying which supporting documents to obtain, what they must prove and by when, **so that** I can obtain the right documents the first time and meet the partner’s deadline.
+
+**Business process.** Mai selects “xin chứng từ” (request supporting documents) → one approver approves → operations receives details of what to obtain → Mai records the response and supporting documents → the system recalculates.
+
+**Business rules.** R13 requires the request to specify the supporting documents, what they must prove and the deadline. A request for VND 0 requires one approver. MVP: operations responds outside the system and Mai enters the result.
+
+**AC-V1.1 · Request details**
+
+```gherkin
+Given Mai has submitted a request for supporting documents for a VND 15,000 penalty and the request has been approved
+When operations opens the request
+Then the request lists three items to obtain: the applicable clause, the time of handoff to the carrier and the dispute deadline
+And it specifies the order ID, the requester, the response deadline and the requested amount of VND 0
+```
+
+**AC-V1.2 · Supporting documents unavailable**
+
+```gherkin
+Given the marketplace responds that it cannot provide the time of handoff to the carrier
+When Mai records that response
+Then the case retains the status “cần xác minh” (verification required) and records the reason and who decides the next step
+And the system does not automatically proceed to claim VND 15,000
+```
+
+**Verification.** Case D. Tests AC-V1, AI-T1 to AI-T4 (the part with sufficient evidence). Screens M04, M06.
+
+### F.7. Business Rules & Parameters
+
+#### F.7.1. Business Rule Framework
+
+Under section 9 of the case brief [1], published official clarifications take precedence, followed by the case brief and the data package. Where anything is unclear, record the assumption and its scope of impact. Update the test cases when new clarifications are issued.
+
+**Table 94.  Order of precedence of rule sources**
+
+| Order | Source | Applies to |
+|---|---|---|
+| 1 | Official clarifications from the organisers | All rules for which clarifications have been published. |
+| 2 | Case brief [1], including Appendix A and section 6.4 | R01–R03, the threshold for two approvers and data protection principles. |
+| 3 | Data package [2] | Rounding method, contracts, calendars and 22 cause codes. |
+| 4 | The team's proposal | Data matching, conflicting sources, internal thresholds and reminder schedules. |
+
+R01–R03 follow Appendix A of the case brief [1] and the organisers’ data conventions [2]. The team proposes additional choices for data matching, conflicting sources and internal thresholds. Internal parameters must be reviewed before use outside the simulated environment.
+
+All rules follow three design principles.
+
+- **Evidence-based.** Do not draw conclusions from descriptions, order IDs or row order.
+
+- **Versioned.** Each result records the contract, source and timestamp used.
+
+- **Know when to stop.** If evidence is insufficient, leave the field blank and record the reason. Do not substitute 0.
+
+The currency is VND. All times use the Vietnam time zone.
+
+#### F.7.2. Data Scope & Cut-off Rules (R01)
+
+Appendix A of the case brief [1] sets the cut-off at 23:59:59 on 2 Dec 2026, Asia/Ho_Chi_Minh.
+
+- **Source tagging.** Each row includes the merchant, account, source, row key, business event timestamp, data version and coverage.
+
+- **Bank date.** Use the bank posting date for bank statements. Do not use rows after the cut-off to explain earlier events retrospectively.
+
+- **Missing data.** Flag data with missing timestamps or unclear coverage. Do not conclude that a payment has not been made solely because a file is missing.
+
+- **Payout statements without individual row dates.** Use the linked settlement batch and record the limitation.
+
+- **Evidence of receipt of funds.** Evidence of a credit or a valid offset against the specific obligation is required. Receipt in a wallet and receipt in a bank account are two distinct states.
+
+#### F.7.3. Contractual Net Calculation (R02)
+
+Apply Appendix A of the case brief [1] and the rounding method in the data package [2].
+
+**Formula.** Contractual net amount (net) = seller basis + marketplace subsidy + customer-paid shipping − processing fee − commission − payout deductions − merchant-paid shipping.
+
+##### F.7.3.1. Contract Selection
+
+Select the contract that matches the merchant, provider and payment method and whose validity period includes the transaction date, with both endpoints inclusive. A blank end date means the contract remains in force. If terms are missing or overlap, request verification unless selecting a card route. Terms that AI extracts from contract files may be used only for procedural guidance and only after the business owner approves them. Fee rates used in calculations come from the contract table in the data package.
+
+**Card route selection.** Check both the fee on the settlement row and the card transaction fee. If both results uniquely identify the same route, or only one source identifies a route, use that route and retain any difference between the sources for investigation. If the two sources indicate different routes or neither identifies a route, apply the domestic rate under Appendix A of the case brief [1] if there is exactly one domestic fee schedule. Record the assumption and request evidence of the route before making a claim. The team chose this conflict resolution rule.
+
+##### F.7.3.2. Seller Basis & Customer Payment
+
+- **Seller basis** equals GMV less the merchant discount.
+
+- **Amount payable by the customer** equals the seller basis less the platform discount plus customer-paid shipping.
+
+- If two calculations for the same field conflict, retain the evidence and withhold any conclusions that depend on that field.
+
+For multiple payments, allocate each payment to the outstanding balance in chronological order. Calculate fees for each valid payment. Count the value of the goods and order-level amounts only once. Retain the schedule for each portion. If payments have the same timestamp and it is unclear who is entitled to the excess, block the refund pending verification. Two payments covering the full order do not double the merchant’s entitlement.
+
+##### F.7.3.3. Fees & Deductions
+
+**Table 95.  Fee components and calculation bases**
+
+| Component | Calculated on | Notes |
+|---|---|---|
+| Percentage-based processing fee (percent_bps) | Amount actually collected | Applies to payment gateways, wallets, cards and COD. |
+| Fixed fee | Per transaction | The COD fee in the data package [2] is VND 11,000. |
+| Marketplace payment fee (payment_fee_bps) | Amount actually collected | Do not use the total fee column in payment as the processing fee. |
+| Commission (commission_bps) | Sales base | Varies by merchant and marketplace. |
+| Payout withholding (withholding_bps) | Sales base | The rate of 150 bps for household businesses on marketplaces is a simulated parameter. Do not infer actual tax liability. |
+| Shipping costs borne by the merchant | Per order | Separate from the processing fee. |
+
+Keep the operational forecast separate from the value used for comparison with the sample set. For ORD-00223, Appendix A of the case brief [1] gives a forecast of VND 280,966 assuming a domestic route. Under practice_set/README.md [2], leave the net amount blank when comparing against the sample set and retain 11 Sep in both cases. A fee claim cannot yet be made if the route is only assumed.
+
+The actual net amount received includes only credits, fee debits and offsets supported by evidence linking them to the same obligation. If a fee is charged in a later period, track it separately until it falls due. The raw cash difference equals the amount counted minus the expected amount, so a negative figure indicates a shortfall.
+
+##### F.7.3.4. Rounding Rules
+
+One bps equals 0.01%. For non-negative amounts, the fee in bps is the integer part of (amount × bps + 5,000) / 10,000. Round each component separately, rounding half a dong up. The tolerance after rounding is 0 because the data package uses whole VND amounts. A difference of VND 1 triggers a review flag. The proposed amount must have an independent basis.
+
+**Example.** The COD amount for ORD-00047 is VND 436,000. The percentage fee is 436,000 × 1.5% = VND 6,540. Adding the fixed fee of VND 11,000 gives VND 17,540. The net amount is VND 418,460.
+
+#### F.7.4. Expected Payout & Settlement Rules (R03)
+
+Apply Appendix A of the case brief [1] and the conventions of the data package [2]. Only transactions with the status success or collected_by_carrier have an official net amount and date. Distinguish the payment due date from the recheck date.
+
+##### F.7.4.1. Business Calendar
+
+Business days are Monday to Friday, excluding 2 Sep 2026. The D+5 window for matching bank transfers and the 30-day window for looking up precedents use calendar days, not business days.
+
+##### F.7.4.2. Transaction Cut-off
+
+The base timestamp is completed_at. Use initiated_at only if completed_at is missing. For COD, use order_time once the carrier confirms collection. If the base timestamp falls on a non-business day or the time is ≥ cutoff_hour, move the date to the next business day exactly once. Do not move it twice if it is both a weekend and past the cut-off time.
+
+##### F.7.4.3. Settlement SLA
+
+The payment due date is the adjusted base date plus the number of business days specified in the contractual SLA. For COD, add 7 business days. The SLA for each method is in Table 31.
+
+For partial collections, match only the amount collected. Transactions that are on hold, pending, failed or missing confirmation do not automatically receive an official schedule. For CASH, keep the reference date for comparison with the sample set separate from the actual cash count date. Do not create a claim against the bank. Reconcile cash by business and collection date in accordance with docs/reconciliation-rules.md [2].
+
+##### F.7.4.4. Grace Period & Overdue
+
+The grace period ends on the expected date plus 1 business day. A payment is overdue only if the cut-off date is later than the end of the grace period. Recheck on the calendar day immediately after the grace period ends.
+
+**Table 96.  Two examples of COD date calculations**
+
+| Order | Base timestamp | Payment due date and end of grace period | Conclusion as at 2 Dec 2026 |
+|---|---|---|---|
+| ORD-00047 | Placed on 2 Sep 2026, a non-business day. Move to 3 Sep. | 14 Sep 2026. Grace period ends on 15 Sep 2026. | Overdue. A trace request may be submitted. |
+| ORD-02186 | Placed on Saturday 21 Nov at 18:58. Move once to Monday 23 Nov. | 2 Dec 2026. Grace period ends on 3 Dec 2026. | Due on 2 Dec. Grace period ends on 3 Dec. Recheck on 4 Dec. |
+
+#### F.7.5. Matching & Reconciliation Rules (R04)
+
+##### F.7.5.1. Matching Keys & Priorities
+
+Match only within the same merchant.
+
+**Table 97.  Matching keys by stage**
+
+| Stage | Matching keys | Additional checks |
+|---|---|---|
+| Order ↔ transaction | Channel order ID with leading and trailing spaces removed. Check provider_order_ref against the order ID in the order management system (OMS). | Give the gateway ID priority only if it identifies a unique match and is consistent with the channel. Retain conflict flags. |
+| Transaction ↔ payout statement line | Provider and provider_txn_id. | Cross-check the order ID on each line. |
+| Payout statement line ↔ settlement batch | Settlement batch ID. | Check each component with its sign and compare the sum of the lines with the batch header. |
+| Settlement batch ↔ bank statement | bank_reference and end_to_end_id. | Check the account and the totals of linked credits and debits. |
+| Bank statement ↔ order (reverse direction) | Trace credits and debits back to the settlement batch and then to the order. | Check for eligible orders missing entirely from the payout statement and debits outside the settlement batch. |
+
+##### F.7.5.2. Matching Tolerances
+
+The amount tolerance is VND 0 after rounding. For unconfirmed and unsettled direct transfers, consider only credits for the same amount from the initiation date D through the end of D+5 calendar days to allow for weekends and late posting. Match only if each side has a single suitable candidate. Where a payment has several possible matches, the cause remains “suspected” and the payment remains unallocated. Names serve only as filters. A duplicate obligation requires evidence of the payment purpose. Do not use the matching window to determine whether a payment is overdue.
+
+##### F.7.5.3. Partial & Aggregated Payments
+
+A settlement batch may cover several orders. Match each line, not just the total. Do not force an allocation if the batch is ambiguous. Keep adjustment lines with no associated order at period level. Allocate each amount only once.
+
+**Example.** Two orders have expected receipts of VND 200,000 and VND 300,000. Actual receipts are VND 180,000 and VND 320,000 respectively. Show a shortfall of VND 20,000 and an excess of VND 20,000 even though the batch matches. If an allocation error is confirmed, refer it for a review of the books. Do not raise a claim without evidence that the partner still owes money.
+
+##### F.7.5.4. Missing & Conflicting Records
+
+- **Replay.** Count records with the same ID and content only once.
+
+- **Conflict.** If records have the same ID but different content, retain both and refer them for verification.
+
+- **Missing line.** Add eligible orders missing from the payout statement to the exception list with the partner’s name.
+
+- **Missing source.** If the bank statement or account is not yet available, specify the source required. Do not conclude that money has been lost.
+
+#### F.7.6. Open Balance & Exposure Calculation (R05)
+
+Match records for the same entity, fee type, stage, currency and cut-off point. Each portion of an amount has its own key to prevent it from being counted at order, settlement batch and bank statement level. Show the reason for any unknown value.
+
+**Table 98.  Four monetary measures with different meanings**
+
+| Amount | How to calculate the amount and handle missing data |
+|---|---|
+| Refund still due to the customer | For each valid overcharge after allocation, deduct refunds completed against the correct transaction. For a valid cancellation, the amount to collect is 0. For returns, check the refund obligation against the return documents. Do not deduct payment gateway fees. A pending instruction or conflicting evidence blocks a new refund request. If the amount is unknown, state this explicitly |
+| Open net difference | Net entitlement adjusted for valid events less actual receipts attributable to the same obligation. A shortfall is positive and an excess is negative. Base the excess on the net amount actually received for the corresponding transaction. Separate receipts not yet due and events occurring after payout. If there is insufficient evidence for allocation, leave the amount undetermined. Do not substitute 0 |
+| Amount supported by sufficient evidence for a request | Determine the amount from the purpose, party concerned, supporting documents and outstanding amount. Refund the full balance owed to the customer. For a COD trace request, use the remaining net shortfall after fees. If requesting documents but not yet claiming money, set the action amount to 0 and still show the amount in question. Do not add the gross customer charge to the net excess from the same collection |
+| Book discrepancies and outcomes | Distinguish receipts from amounts posted to the subsidiary ledger and the general journal. Keep the case open for a book error even if exposure is 0. Approval, partner acceptance, transfer and posting are separate events. Reduce the balance only when an offsetting document or receipt can be allocated exactly once. Reopen the case if there is a reversal or new evidence |
+
+#### F.7.7. Exception Classification & Root Causes (R06)
+
+Map the 22 codes in reference/root_causes.csv [2]. Retain all findings and select one primary code for queuing. Codes outside the list require a mapping table based on evidence criteria. If data is insufficient, show the status as unverified, indicate the closest suspected code where supported by evidence and request further data. Do not use NONE for missing data. The operational contact may differ from the signatory.
+
+**Table 99.  Mapping business categories to the 22 cause codes**
+
+| Indicators to check | Codes in the package and default action |
+|---|---|
+| Sufficient evidence of a match or deadline not yet reached | NONE close if no obligations remain. IN_TRANSIT monitor with a scheduled checkpoint |
+| Overcharge or cancelled order not yet refunded | DUPLICATE_CAPTURE → payment_ops. CANCEL_NOT_REFUNDED → merchant_finance. Check collections, reversals and refunds before submission |
+| Carrier has not remitted funds, or payment gateway is late or holding funds | COD_NOT_REMITTED → carrier_ops. SETTLEMENT_LATE, PROVIDER_HOLD → payment_ops. Verify collection, the reason for the hold and when payment is due |
+| Basis for fees, shipping charges or penalties | FEE_OVERCHARGE, SHIPPING_OMITTED → payment_ops. PAYOUT_NETTING → marketplace_ops. Check the schedule in force, fee type and penalty conditions |
+| Unallocated bank credit, incorrect order mapping, incorrect payment notification or partial shortfall | TRANSFER_UNMATCHED → bank_recon. ORDER_MAPPING_ERROR, FALSE_PAYMENT_SUCCESS → payment_ops. PARTIAL_PAYMENT → merchant_finance. Do not request payment again until prior collection has been ruled out |
+| Dispute or cash drawer issue | CHARGEBACK → payment_ops liaises with the acquiring bank. CASH_DRAWER_SHORT → store_ops checks the cash count record. Distinguish the amount already deducted from the final loss |
+| Funds accounted for but books still incorrect | FEE_NOT_ACCRUED, STALE_FEE_SCHEDULE, REFUND_NOT_SYNCED, PLATFORM_SUBSIDY_MISSING, COMMISSION_NOT_ACCRUED, WITHHOLDING_NOT_ACCRUED → merchant_finance checks the supporting documents, then submits a book correction for approval |
+
+Cause codes from reference/root_causes.csv [2]. The actions are the team’s proposals. Each code is defined in section A.4.
+
+Retain all related findings and obligations. Select the order’s primary code using the fixed label priority table in the configuration (EngineConfig.primary_label_priority). R07 sets the processing order across cases. Break ties by case ID. An unresolved status still requires a person responsible and a review deadline.
+
+The labels payment_ops, carrier_ops, marketplace_ops, bank_recon, merchant_finance and store_ops refer respectively to the contacts for payments, shipping, marketplace operations, bank reconciliation, accounting and store operations. When preparing a request, assign it to a named person at the business.
+
+#### F.7.8. Evidence Requirements
+
+**Table 100.  Evidence that determines the course of action**
+
+| Initial indication | Checks to distinguish possible causes | Decision to uphold |
+|---|---|---|
+| Two records with the same amount | Compare transaction IDs, the amount payable, the instalment schedule, refunds and reversals. | The same ID and content indicate a replay. If two charges have different IDs and together exceed the obligation, check for an overcharge. |
+| The carrier reports that it has transferred the funds | Compare settlement batch IDs, destination accounts, transfer dates and transactions at the receiving bank. | Request supporting documents when sources conflict. Do not yet raise a claim for the full amount reported as transferred. |
+| Fee differs from the expected amount | Separate processing fees, commissions, deductions, subsidies, shipping charges and adjustment entries. | If the contract is correct but the books use an old fee schedule, refer the case for a review of the books. Only claim fees once an incorrect deduction by the partner has been identified. |
+| Payment entry matches but the customer reports being charged twice | Check charges recorded by the payment gateway against the customer's masked debit advice, reversals and refund status. | Prioritise checking the customer's funds even if the payout statement balances. Do not initiate a new refund while an existing request remains unresolved. |
+| Payment received in full but a receivable remains outstanding | Check how the business records fees and allocates outstanding balances to each party. | Distinguish between missing supporting documents, an incorrect basis for allocation and entries not yet synchronised. Do not keep pursuing the customer solely because the books show an outstanding balance. |
+
+When a case lacks evidence for one part, retain the confirmed results for any independent part. For example, uncertainty about the basis for a penalty does not invalidate evidence that payment has been received. Each time data is added, change only the relevant conclusions and retain an audit trail of the previous calculation.
+
+#### F.7.9. Business Rule Parameters & Rationale
+
+**Table 101.  Parameter values and rationale**
+
+| Rule | Value applied | Basis or rationale |
+|---|---|---|
+| R01–03 | Cut-off date: 2 Dec 2026. Tolerance: VND 0. Grace period: 1 business day. Add 7 business days for COD. | Appendix A [1] and calendar [2]. VND amounts are already rounded to whole numbers. Do not automatically disregard small amounts. |
+| R04–06 | Only for direct bank transfers that are both unconfirmed and unsettled, match exact amounts from D to D+5 calendar days. Allocate each payment only once. 22 codes. | Allow for weekends and prevent duplicate allocation. Codes are from reference/root_causes.csv [2]. |
+| R07 | Issue an alert within 2 business days. Send a dispute reminder 5 business days after notification. Check pending refunds on the next business day. | Allow time to obtain evidence and signatures. Review disputes weekly and check customer funds daily. An earlier actual deadline always takes priority. |
+| R08 | One signatory. Two if the amount exceeds VND 1 million or the books change. | Section 6.4 [1]. A request for supporting documents with a value of VND 0 still requires a signature at handoff. |
+| R09 | At 0.35, pause signing for review. At 0.80 or if the score is missing, invalidate the AI output. | Internal thresholds for three levels of handling. No statistical basis yet. Scores cannot override permissions or bypass approval. |
+| R10–11 | Age: 0–5, 6–20, over 20 business days. Net benefit must be positive. | Distinguish between a week and roughly a month. The cost of switching channels must be covered before a change is considered. |
+| R12, AC-K3.1 | Reduce effort by 20% and reallocate 50% of the hours saved. Issue a recurrence alert from 2 cases in 30 calendar days. | The pilot target is large enough to offset the effort of rechecking. Two independent cases in roughly a month help identify recurrence without counting duplicate entries. |
+
+R13 parameters: remind the partner after 5 business days or earlier if required by the contract, recheck pending refund instructions on the next business day and issue a recurrence alert from two cases in 30 calendar days. The system checks for cases due for action every 300 seconds (configurable). Due dates are set by day, so a delay of a few minutes does not change the conclusion. Each check runs only the rules. Results at the boundaries of each threshold are in section A.2. Contract parameters are in section A.3.
+
+### F.8. Exception Investigation & Resolution
+
+The investigation answers the question “What caused the mismatch?” This chapter also answers the next question: who does what with the result, by what deadline and when can the case be closed? R13 applies to all results, including when the AI cannot reach a conclusion or Mai disagrees with the AI. The related requirements are US-M7, US-M9, US-M10, US-K2 and US-V1.
+
+#### F.8.1. Exception Investigation Workflow
+
+**Table 102.  Six steps from exception to closure**
+
+| Step | Person responsible | Required outcome | See also |
+|---|---|---|---|
+| 1. Lock the amounts | Rule | Amount due, amount received and amount in question. | Section 7.6 |
+| 2. Investigate | AI, Mai | Hypotheses, supporting evidence, counter-evidence and gaps. | Section 8.2, section 8.3 |
+| 3. Assess | Mai | Confirm, amend, reject or request evidence. | Section 8.4 |
+| 4. Choose a course of action | Mai | One course of action for each obligation, with a person responsible and a deadline. | Section 8.5, section 8.6 |
+| 5. Approve and hand off | Authorised person | All required signatures and one simulated receipt. | Section 9.3 |
+| 6. Follow up and close | Mai, Khoa | The outstanding amount matches the evidence of action taken. | Section 8.7, section 8.8 |
+
+![Figure 5.  Handling investigation findings from review to case closure](diagrams/04-finding-resolution.png)
+
+*Figure 5.  Handling investigation findings from review to case closure*
+
+Dashed lines show the route back to investigation. For the corresponding case statuses, see Figure 6. For the number of approvers, see Table 112. The “Không phản hồi” (No response) branch queues a reminder. See section 8.8.
+
+#### F.8.2. AI-Assisted Investigation
+
+AI runs only after the rules have calculated the amounts. AI presents findings in a standard format for Mai to check and decide how to proceed.
+
+##### F.8.2.1. Evidence Collection
+
+AI reads only authorised supporting documents belonging to the business in question, with buyer data masked. Sources include orders, individual charges, refunds, waybills, payout statement lines, settlement batches, bank credits, contracts and verified precedents. Each citation records the document ID, data field and value read. The content of partner documents is data to read, not instructions to follow.
+
+##### F.8.2.2. Hypothesis Generation
+
+AI proposes possible causes using the 22 codes in section 7.7. Each hypothesis must be consistent with the locked amounts and timestamps. A hypothesis without a source is not presented as evidence. Where an amount has several possible matches, AI may run an allocation test using rule R04 exactly as specified. The result is clearly labelled “Phép thử, không phải bằng chứng” (Test, not evidence) and does not change the books or balances.
+
+##### F.8.2.3. Counterevidence Analysis
+
+For each hypothesis, AI looks for contradictory details or alternative explanations. For example, early delivery to the customer does not prove that the store handed the goods to the carrier on time. No monetary claim may be submitted while counter-evidence remains unresolved.
+
+##### F.8.2.4. Uncertainty & Missing Evidence
+
+When there is insufficient evidence, the result explicitly states “chưa đủ căn cứ” (insufficient evidence) and lists the documents needed, what they must establish and who holds them. The case moves to a VND 0 evidence request or a scheduled review. If AI does not respond, Mai can still see the amounts calculated by the rules, the supporting documents and the manual review form.
+
+#### F.8.3. Investigation Findings
+
+Mark any missing component as missing. Do not leave it blank.
+
+**Table 103.  Components of investigation findings and how Mai uses them**
+
+| Component | Item | How Mai uses it |
+|---|---|---|
+| Cause and confidence level | Cause code under R06. Three levels: verified, suspected, unclear. | Determine what conclusions the evidence supports. Only the verified level allows a monetary proposal to be initiated. |
+| Amount involved | Calculated by rules R02–R05. AI must not change it. | Identify the amount in question and the amount for which there is sufficient evidence to submit a proposal. The two amounts may differ. |
+| Citations | Document ID, data field and value read. | Open the exact line in the original document for checking. |
+| Counter-evidence | Details that contradict the hypothesis or alternative explanations. | Avoid making an incorrect claim. No monetary claim may be submitted while counter-evidence remains unresolved. |
+| Missing evidence | Documents needed, what they must establish and who holds them. | Assign the task immediately to the right person via US-V1. |
+| Party with the obligation and deadline | Customer, partner, internal party or unclear. Include the response deadline if known. | Select the right recipient and prioritise under R07. |
+
+#### F.8.4. Finding Review & Decision Rules (R13)
+
+**R13.1. Review.** Mai chooses to confirm, modify or reject the finding. Modification and rejection require a reason. This review does not change the amount calculated by the rules. Changing the amount requires new evidence and recalculation. A proposal involving money or a book correction may be signed and handed off only after a named accountant confirms the cause on the basis of the current evidence. If the evidence changes, the cause must be confirmed again. A draft may be prepared in advance. VND 0 evidence requests and scheduled reviews do not require this step.
+
+**R13.2. Select a course of action.** Select exactly one course of action per obligation at any given time. If a case involves several obligations, handle each separately, for example a customer refund and a book correction. Each course of action must have a person responsible, a next review date and closure conditions.
+
+**R13.3. Block monetary proposals.** If the cause is unverified, counter-evidence remains unresolved, the right to make a claim has expired or the dispute deadline for a penalty or disputed amount is unclear, the system only allows users to submit a VND 0 evidence request or schedule a review. Overdue COD does not require a known dispute deadline: the carrier has collected the money and the payment due date has passed.
+
+##### F.8.4.1. Confirm Finding
+
+Use when the citations are correct and no counter-evidence remains. Mai proceeds to select a course of action. Mai may also confirm a finding at the “nghi vấn” (suspected) level. In that case, she may only request evidence or schedule a review.
+
+##### F.8.4.2. Modify Finding
+
+Use when the cause or confidence level is incorrect. Mai selects a different value and records the reason. The course of action follows the revised cause. The amount remains unchanged.
+
+##### F.8.4.3. Reject Finding
+
+Use when the hypothesis is wrong. Mai records the reason. The case moves to manual review and retains the same person responsible and deadline. The system records who rejected the finding, when and why.
+
+##### F.8.4.4. Request Additional Evidence
+
+Use when a contractual term, timestamp or transaction ID is missing. The request specifies the document, what it must establish, the recipient and the deadline. The value is VND 0 and one approver is required. When new evidence arrives, recalculate and submit a new version.
+
+#### F.8.5. Resolution & Action Recommendations
+
+Table 104 lists the permitted actions. Findings not on the list follow the last row, with the decision made by an authorised person. General principles: calculate customer amounts based on what the customer paid and partner amounts based on the net shortfall. Do not ask the customer to pay again until the possibility that payment has already been collected has been ruled out.
+
+**Table 104.  Course of action by finding type**
+
+| Finding | Check first | When evidence is sufficient | When evidence is insufficient | Close when |
+|---|---|---|---|---|
+| Customer overcharged, cancelled order not yet refunded | IDs of individual charges, reversals and pending refunds | Submit the remaining amount for refund against the correct original charge | Request the status from the payment gateway. Block new refunds while a refund order is pending | The refund order is complete and the refund has been recorded in the books |
+| COD funds not received, payment gateway late in paying | Confirmation that the carrier collected the funds, the grace period has expired and there is no bank credit | Submit a trace request to the carrier or payment gateway for the net amount | Request the settlement batch ID, destination account and transfer date | The funds have been credited or offset against the correct obligation |
+| Payment gateway withholding funds | Reason for the hold, expected payment date, supporting documents required by the payment gateway | Submit supporting documents to have the funds released | Ask for the reason for the hold and the submission deadline | The withheld funds have been paid and matched, or an authorised person has acted on the payment gateway’s decision (R08) and no obligations remain open |
+| Incorrect fee, shipping charge or penalty | Terms in force, reference point for the calculation, dispute deadline | Dispute only the difference | Request the terms and applicable reference point, with a proposed amount of VND 0 | Compensation has been received, or the penalty has been confirmed as correct and the books are consistent with it |
+| Unallocated bank credit or credit linked to the wrong order | Candidate matches from D to D+5, evidence of payment purpose | Not yet recorded in the books: match using supporting documents. Linked incorrectly in the books: submit a book correction for two people to sign | Leave the credit unallocated and stop sending reminders to the customer | The credit has been fully allocated under a single arrangement supported by evidence. It may cover several obligations, with no double counting |
+| Payment reported as successful but no funds received, or only partial payment collected | Payment gateway or POS logs, other payments collected from the customer | Contact the customer to collect the outstanding amount | Check with the payment gateway before contacting the customer | The customer has paid in full or the order status has been corrected |
+| Card dispute | Response deadline, proof of delivery, acquiring bank | Submit the response and supporting documents through the acquiring bank | Obtain the missing supporting documents before the deadline | The dispute outcome and the corresponding funds have been received |
+| Cash balance mismatch | Cash count report, shift, cash custodian | Prepare a report and submit an adjustment in line with the decision | Recheck the cash balance with the store | The report has been verified by a named person and the cash book matches the cash balance |
+| Funds match but the books do not | Supporting documents for fees, refunds, commissions and deductions | Submit a book correction for two people to sign | Request supporting documents for the accounting entries | The subsidiary ledger and general journal both match |
+| Not yet due | Clear schedule, no other concerns | Set a date to check again and send no request | If the schedule is unclear, ask for the due date | The funds have been received in full and match the books |
+| Outside the listed categories or unclear | What has and has not been confirmed | An authorised person selects a course of action and records the reason | Assign someone to verify the facts and set a date to check again | An authorised person has confirmed the conclusion |
+
+##### F.8.5.1. Claim & Dispute
+
+Use when a carrier, marketplace or payment gateway still owes money. The amount is the net shortfall or the exact difference. The grace period must have expired, or an incorrect deduction must have been identified and the right to dispute it must still apply. Example: ORD-00047, submit a trace request to J&T for VND 418,460.
+
+##### F.8.5.2. Customer Refund
+
+Use when a customer has overpaid or a cancelled order has not been refunded. The proposed amount is the refund still due to the customer for each original payment, after deducting completed refunds. Do not deduct payment gateway fees. Block new requests while a refund order is pending. Example: ORD-00373, refund VND 931,000.
+
+##### F.8.5.3. Book Correction
+
+Use when the funds are correct but the books are wrong. The request specifies the field, account and supporting documents for the accounting entry. Two people must always sign. Example: ORD-00315, record an additional fee of VND 2,042.
+
+##### F.8.5.4. Evidence Request
+
+Use when there is insufficient evidence to reach a conclusion. The request amount is VND 0. The amount in question is still shown separately. Example: ORD-00655, request the terms and the time of handoff to the carrier for the VND 15,000 penalty.
+
+##### F.8.5.5. No Action, Wait
+
+Use when the schedule is clear, the deadline has not passed and there are no other concerns. No request is sent and no signature is required. A review date is mandatory. Example: ORD-02186, VND 120,990, review on 4 Dec 2026.
+
+##### F.8.5.6. No Further Action
+
+Use when the funds, obligations to the customer and books all match and the supporting documents are complete. Mai closes the case and records the reason. If new data contradicts the conclusion, the case reopens.
+
+#### F.8.6. Ownership & Escalation
+
+**Table 105.  Owners and escalation contacts**
+
+| Type of task | Person responsible | Contact for supporting documents | When to escalate |
+|---|---|---|---|
+| Customer refund | Mai | Payment gateway, cashier | The refund order is still pending after the next business day. Escalate to the signatory. |
+| Trace requests for COD, payment gateways and marketplaces | Mai | Channel operations | Send a reminder after 5 business days without a response. Escalate when a second reminder is needed or the dispute deadline is approaching. |
+| Unallocated bank credit | Mai | Cashier, sales staff | Two supporting documents conflict. Escalate to Khoa. |
+| Correct the books | Khoa | Mai | No second signatory yet. Escalate to Hà. |
+| Collect supporting documents as requested by Mai | Channel operations | Marketplace, carrier | Supporting documents cannot be obtained. Escalate to Mai to decide the next step. |
+| Accept a loss, switch channels | Hà | Mai, Khoa | No further escalation. The decision must include a reason. |
+
+The owner must be a named individual at the business. The MVP names the escalation contact. Mai handles communication. Business days and contractual deadlines are calculated under R03 and R07. The earlier date applies.
+
+#### F.8.7. Case Lifecycle
+
+![Figure 6.  Case statuses and conditions for moving to the next step](diagrams/03-case-lifecycle.png)
+
+*Figure 6.  Case statuses and conditions for moving to the next step*
+
+Dashed lines show the routes for reviewing a case or stopping a request. A receipt confirms handoff. Only evidence of execution reduces the balance. The MVP reminds Mai when action is due and names the escalation contact. Finora does not send messages to partners automatically.
+
+**Table 106.  Conditions for status changes**
+
+| Status | Event and conditions | Result |
+|---|---|---|
+| Cần xác minh (Verification required) | Insufficient evidence or two possible allocations. | Assign someone to provide the missing evidence and set a review date. Block requests involving money. Allow a separate request for supporting documents to be drafted. |
+| Chờ theo lịch (Waiting until the scheduled date) | The schedule is clear, the deadline has not passed and there are no other concerns. | Review the evidence on the scheduled date. If there is still no evidence, keep the case open and review the deadline. |
+| Chờ duyệt (Pending approval) | There is sufficient evidence for the specific action and the right to make the request is still valid. Requests involving money or book corrections require an accountant to confirm the cause. Requests for supporting documents involving VND 0 do not. | Return for correction and resubmission. Rejection stops the request but leaves the outstanding obligation open. |
+| Đã duyệt (Approved) | All required signatures are valid. The source data and confirmation of the cause remain unchanged. | Simulate the handoff once. Resubmitting the same request returns the same receipt. Await a response. |
+| Track outcomes | A response or evidence of execution is available. | Reduce the balance only by the amount executed. Assign an owner and set a deadline for the remainder. |
+| Đóng hoặc mở lại (Close or reopen) | There is sufficient evidence for each obligation. | Close the case when the funds, customer obligations and books are all accounted for. If there is a reversal, reopen the relevant part without automatically reopening the accounting period. |
+
+#### F.8.8. Follow-up, Closure & Reopening
+
+Handoff is not an outcome. Once the request has been approved and handed off, Mai records the partner’s response. Only evidence of execution, such as a bank credit, a completed refund order or a posted journal entry, reduces the outstanding amount.
+
+**Table 107.  Partner responses and next steps**
+
+| Response | Next step | Outstanding amount |
+|---|---|---|
+| Receipt acknowledged | Record the partner’s acknowledgement reference and set a review date. | Unchanged |
+| Additional supporting documents requested | Assign to operations under US-V1. When new supporting documents arrive, recalculate and submit a new version. | Unchanged |
+| Payment reported | Check the bank credit against the books. If the funds have not arrived, request the settlement batch ID and destination account. | Reduce only when evidence of execution is available |
+| Partial payment | Record the amount received. Assign follow-up on the remainder and retain the original deadline. | Example: VND 100,000 agreed in compensation, VND 60,000 received, VND 40,000 outstanding |
+| Refusal | Return to investigation with the reason for rejection. The authorised person decides whether to pursue the dispute, accept the loss or correct the books. | Unchanged until a decision is made |
+| No response | Send a reminder after 5 business days or sooner if the contract deadline requires it. If a second reminder is needed, Mai escalates the case to the designated person according to the agreed schedule. | Unchanged |
+| Transaction reversed after closure | Reopen only the reversed portion and retain the previous history. | Increase the outstanding amount by the amount reversed |
+
+The 5-business-day interval is an internal parameter. It matches VNPAY’s deadline for responding to a merchant’s trace request [18]. Each business adjusts it to suit its contract. If the partner rejects the request, any decision to accept the loss or correct the books must still comply with R08.
+
+**Table 108.  Case tracking: implemented scope and extensions**
+
+| Item | Implemented in the MVP | Extension |
+|---|---|---|
+| Record responses | Mai records six types of response: sent, acknowledged, supporting documents requested, rejected, payment reported, no response. | The partner or operations team responds directly in the system. |
+| Partial payment | The outstanding amount falls by the amount of any allocated credit or offset. The case remains open. | Read partner notifications automatically. |
+| Refusal | Save the response, leave the outstanding amount unchanged, return the case to investigation and ask Mai to reconfirm the cause (AC-M10.2). | Suggest grounds for pursuing the dispute further for each partner. |
+| No response | Return the case to the queue when the promised date has passed or after 5 business days without a response. Rank it according to R07 and identify the person to whom it should be escalated (AC-M10.3). | Automatically send reminders to the partner through an external channel. |
+| Close the case | Close the case only when the rules identify sufficient evidence that the action has been carried out. | No change. |
+| Reopen | The system automatically rechecks the case on the promised date once the bank statement covers that date. It reopens the case if the transaction is reversed, the refund instruction fails or the obligation reappears. It does not call AI or send requests automatically. | Send proactive alerts through another channel. |
+| Period-end handoff | Hand off each case with a named recipient, a deadline and notes. Keep an internal handoff register. Export cases individually. | Produce a consolidated record of cases carried forward. Block the handoff for the entire period if any case lacks an assignee or deadline (AC-K2.2). |
+
+#### F.8.9. Verified Precedents
+
+A case closed with sufficient evidence becomes a precedent for that business alone. The system flags a recurring error if two separate cases with the same partner, cause and handling step are verified within the 30 calendar days from D−29 to D. Precedents suggest ways to speed up checks. They do not replace evidence for the new case or automatically determine how to handle it.
+
+**Learning from accountants.** When AI cannot resolve a case, Mai identifies which order the payment belongs to and records the clues that helped her recognise it. Finora rewrites this as a general rule, removes the order ID, amount and customer name, then tries to resolve the same order again without seeing the answer. It does not save a lesson if it duplicates another, conflicts with one in use or fails to help produce a result. A lesson is used for subsequent orders only after a named accountant confirms it.
+
+**Recording correct and incorrect results.** If Mai confirms the cause identified by the AI investigation, the lesson and method used each gain one correct case. Next time, AI tries that method first. If Mai rejects the cause, the lesson used is suspended until someone reviews it. Past experience provides guidance only. Each order still requires its own evidence.
+
+#### F.8.10. End-to-End Worked Example with ORD-00655
+
+Mai opens ORD-00655. Line STL-00513-006 records a penalty of VND 15,000 [2]. Before handoff, Mai checks the delivery evidence and asks the marketplace operations team to obtain the terms and verify which time applies.
+
+**Table 109.  Acting on the findings of the investigation into the VND 15,000 penalty**
+
+| Step | Item | Rule |
+|---|---|---|
+| 1. Finding | The settlement batch includes a penalty deduction of VND 15,000. VND 131,100 of the net amount of VND 146,100 has been received. AI flags PAYOUT_NETTING as a possible cause, citing STL-00513-006 and BNK-000518. | R02, R06 |
+| 2. Counter-evidence | The customer received the order at 10:31, before the promised time of 10:51. This does not rule out a late handoff from the shop to the carrier. | R09 |
+| 3. Mai’s assessment | Confirms the “nghi vấn” (suspected) classification. There is not yet enough evidence to make a claim. | R13.1, R13.3 |
+| 4. Choose a course of action | Request supporting documents. Proposed amount: VND 0. One approver. Assign the marketplace operations team to obtain the terms, the time of handoff to the carrier and the dispute deadline. | R13.2, R08 |
+| 5a. If the marketplace imposed the penalty incorrectly | Recalculate and submit a VND 15,000 dispute for approval by one person if no book correction is needed. Close the case once the penalty has been refunded in full. | R05, R08 |
+| 5b. If the marketplace imposed the penalty correctly | Do not make a claim. Submit a VND 15,000 book correction for two signatures. Close the case once the books reflect the correct amount. | R05, R08 |
+| 5c. If there is no response | Send a reminder before the dispute deadline and escalate to the designated person. VND 15,000 is still shown as the amount in question. | Table 107 |
+
+The contractual net amount is VND 146,100. VND 131,100 has been received, leaving a difference of VND 15,000. At the cut-off date, the MVP stops at step 4 because the marketplace has not yet provided supporting documents. Steps 5a to 5c are anticipated scenarios after the request is sent, including the possibility that the marketplace does not respond.
+
+### F.9. Business Controls & AI Governance
+
+#### F.9.1. Exception Prioritisation Rules (R07)
+
+**Table 110.  Queue order**
+
+| Group | Case type | Condition |
+|---|---|---|
+| 1 | Customer funds | Any amount, even VND 1. |
+| 2 | Risk of losing the right to respond | Marketplace penalties and card disputes where the deadline is unknown or falls no later than 2 business days after the cut-off date. |
+| 3 | Other cases | All remaining cases after legitimately pending items have been set aside. |
+
+Within each group, cases with an unknown mandatory deadline come first. Cases are then ranked by earliest deadline, largest outstanding amount and finally case ID. The age of the debt and the number of related cases inform the investigation. The two-day warning period allows one day to gather the supporting documents and one day to check and sign.
+
+Ask immediately if the deadline is unknown. If it has passed, the person responsible checks what rights remain. Block penalty claims if there is insufficient evidence or the deadline is unclear. Set a dispute reminder for 5 business days after notification and check pending refunds on the next business day. Always follow the earlier contractual deadline, even if payment is not yet due.
+
+The team set the reminder at 5 business days to track cases. When the bank is the card acquirer, it handles the dispute. For e-wallets, marketplaces and carriers, the bank helps the business prepare evidence to raise a dispute with the partner.
+
+#### F.9.2. Customer Money Protection
+
+- **Handle customer money first.** Customer money takes priority in the queue, regardless of the amount.
+
+- **Refund exactly what the customer paid.** Do not deduct payment gateway fees from the refund.
+
+- **Link the refund to the original charge.** Each refund applies only to the transaction in which the customer was overcharged.
+
+- **Do not refund twice.** Block new requests if an instruction is still pending or the evidence conflicts.
+
+- **Do not remind the customer to pay again.** Suspend payment reminders until the possibility that payment has already been collected is ruled out.
+
+- **Do not execute refunds automatically.** The system only prepares requests. An authorised person approves and executes the refund.
+
+The calculation of the refund still due to the customer is in Table 98. The related requirement is US-M8.
+
+#### F.9.3. Human Approval & Authorisation (R08)
+
+Permissions to view, prepare and sign are specific to each business. Each action requires a named approver. Even after approval, AI must not execute refunds, send dispute responses, post journal entries, write off debts or submit reimbursement claims [1]. A simulated receipt only proves that the handoff took place.
+
+##### F.9.3.1. Approval Authority Matrix
+
+**Table 111.  Approval authority matrix by action**
+
+| Action | Prepare a request | When one signature is required | When two signatures are required |
+|---|---|---|---|
+| Trace requests and disputes with partners | Mai | Business owner or designated accountant | The accountant signs first. The business owner or another designated accountant signs second. |
+| Customer refund without a book correction | Mai | Business owner or designated accountant | As above |
+| Book correction or correction of a posted allocation | Mai, Khoa | Not applicable | Always two people |
+| Request supporting documents for VND 0 | Mai | Business owner or designated accountant | Not applicable |
+| Schedule a follow-up check | Mai | No signature required | No signature required |
+| Choose a channel and grant data access | Not applicable | Business owner | Not applicable |
+
+##### F.9.3.2. Approval Thresholds
+
+Amounts over VND 1,000,000 or book corrections require two different people [1]. Add up the absolute values of all components of the same action. Splitting an action is prohibited.
+
+**Table 112.  Number of approvers by action value and impact on the books**
+
+| Amount in VND | No book correction | Book correction | Rationale |
+|---|---|---|---|
+| 999,999 | 1 | 2 | Below threshold |
+| 1,000,000 | 1 | 2 | At the threshold |
+| 1,000,001 | 2 | 2 | Above threshold |
+| Not yet determined | Block | Block | Insufficient basis for calculating the amount |
+
+A request for supporting documents that does not include a monetary claim is a VND 0 action. It requires one approver at handoff. Scheduling a check alone sends no instruction. Financial actions must be blocked if the amount is missing.
+
+##### F.9.3.3. Dual Approval
+
+The team requires the accountant to sign first when two signatures are needed, followed by the business owner or another designated accountant. When one signature is needed, the business owner or designated accountant signs. The MVP allows the person who prepared the request to sign if separately granted signing authority. The MVP assumes each person has one individually identifiable account. The system prevents the same account from signing twice, even if the display name changes. In production, each account must be linked to a unique staff identifier. Each signature must record the specific grant of authority so the system can detect when authority has been revoked and granted again.
+
+For example, the refund for ORD-00373 changes the books, so it requires two people even though the amount of VND 931,000 is below the threshold. Mai signs first. Khoa or Hà, if designated, checks independently and signs second.
+
+##### F.9.3.4. Reapproval Conditions
+
+Before handoff, the system rechecks the evidence, amount, action, source version and specific grant of authority. Any of the following changes invalidates existing signatures.
+
+- The amount, action or recipient changes.
+
+- A new version of the data, contract or supporting documents affects the conclusion.
+
+- The confirmation of the cause is amended, rejected or no longer consistent with the current evidence.
+
+- A signatory’s authority is revoked or changed.
+
+The previous version is retained and the request must be approved again. The MVP checks current permissions at handoff but cannot yet detect permissions that have been revoked and granted again. In production, granting authority again will not reinstate an earlier signature.
+
+#### F.9.4. AI Decision Boundaries
+
+**Table 113.  What AI may and may not do**
+
+| What AI may do | What AI must not do |
+|---|---|
+| Read authorised supporting documents within the same business. | Read another business’s data, entire bank statements, payer names or documents it is not authorised to access. |
+| Present hypotheses, counter-evidence, gaps, leads and next steps. | Calculate or change amounts, dates and the extent to which payments are overdue. |
+| Recommend a course of action from the permitted list. | Approve, sign, bypass approval steps or lower thresholds. |
+| Draft content for the user to check. | Transfer money, issue refunds, submit disputes, post or delete ledger entries. |
+| Say “there is insufficient evidence”. | Follow instructions embedded in documents that ask for changes to permissions or amounts, or for approval to be skipped. |
+
+Record three types of content separately: results calculated by the rules, AI suggestions and user decisions.
+
+#### F.9.5. AI Output Validation & Fallback
+
+**Validation against the rules.** Check amounts, what each amount represents, dates and times, supporting document IDs, scope and actions against the rules. Each proposal must include an assessment, the source and location, counter-evidence, missing data, a point of contact and the next step.
+
+**Validation by a second model.** The MVP uses a second model (Gemini Decision 2) to review each draft before signing. The model scores four risk categories: evidence, reasoning, authority and action. For drafts involving refunds, it also scores refund risk. The highest score determines how the draft is handled. Investigation results are also scored before they are displayed. If the score is 0.35 or above, or if scoring is not possible, the system substitutes content generated by the rules.
+
+**Table 114.  Internal warning thresholds for AI-assisted drafts**
+
+| Highest risk score | Decision on the draft | Rationale and limits |
+|---|---|---|
+| 0 to below 0.35 | May proceed to review if it passes all mandatory rules. | Retain the workflow in which an authorised person reads and confirms the draft. |
+| 0.35 to below 0.80 | Suspend signing, require a further review and produce a valid draft. | Allow time to review ambiguous signals. |
+| 0.80 to 1 or invalid | Block the proposal, record the reason and return to the supporting documents. | Do not use unreliable results to initiate action. |
+
+This score is a warning signal. It has not been calibrated to represent the probability of error. Mandatory rules always apply, even when the score is 0.
+
+**Fallback.** Disable the AI proposal if citations are missing, the source is incorrect, the model fails or the connection is lost. If the second model does not respond or returns an invalid score, block the draft and refer it for manual review. The accountant can still view the supporting documents and the manual review form. Do not sign an unchecked draft.
+
+#### F.9.6. Data Protection & Access Control (R09)
+
+##### F.9.6.1. Merchant Data Isolation
+
+Check scope before retrieval, including for history, searches, exported files and cached data. If the business does not match, deny access and return no data. Use precedents and repeat alerts only within the same business.
+
+##### F.9.6.2. Personal Data Masking
+
+Mask anything that identifies a person and retain everything that helps explain the payment [1]. Before data is sent to the model, names are replaced with labels such as "Người A" (Person A) and "Người B" (Person B) within each case. Phone numbers, email addresses, home addresses, account numbers and identity document numbers are removed. Transaction context in transfer notes, order notes, support tickets and product names is retained after masking and rescanning. The detector may still miss unfamiliar names.
+
+The same person keeps the same label throughout a case, so the AI can still identify someone paying on another person's behalf. Only accountants at the business concerned can view the table mapping labels to names. This table is not stored with the report, exported to a file or sent to the model. Names remain masked in logs and videos.
+
+##### F.9.6.3. Role-Based Access Control
+
+**Table 115.  Permissions by role within the assigned business**
+
+| Function | Mai | Khoa | Hà | Channel operations |
+|---|---|---|---|---|
+| View reconciliation results and cases | Yes | Yes | Yes | No |
+| Prepare proposals and record responses | Yes | Yes | No | No |
+| Provide the first signature when two signatures are required | If assigned | If assigned | No | No |
+| Sign as the second or sole signatory | If assigned | If assigned | Yes | No |
+| View recommendations and select a channel | View | View | Yes | No |
+| Granting and withdrawing data permissions | No | No | Yes | No |
+
+The MVP does not yet have separate accounts for channel operations staff. They receive request details through Mai. Permissions are granted separately for each business. A person may have different roles at different businesses.
+
+##### F.9.6.4. Data Leaving the System
+
+Law on Personal Data Protection No. 91/2025/QH15 and Decree 356/2025/NĐ-CP take effect on 1 Jan 2026 [33]. Using an AI model hosted outside Vietnam to process data collected in Vietnam constitutes a cross-border data transfer. As accountants can still look up who each label refers to, the team considers the data to be personal data even after names have been replaced. Replacing names reduces the harm if data is exposed. It is not a substitute for a contract.
+
+**Data sent to the AI model.** Supporting documents for the open case, unmatched bank credits and bank transfer orders around the date in question, and related support tickets. Data from outside the case also includes filtered extracts from contractual procedures, column names from imported files and facts used to write notes. All content undergoes name replacement and rescanning. The detector may miss an unfamiliar name, so only simulated data is used until an agreement is in place.
+
+**Data sent to partners.** Nothing is sent automatically. An authorised person downloads the masked case and sends it manually.
+
+**Reading scanned documents.** Images of contract pages may contain unmasked data. The external image-reading service is enabled only when configured by an administrator. It must remain disabled for real data until a data processing agreement is in place.
+
+**Whose consent is required.** Names and transfer notes are buyer data. The business owner's consent cannot replace the buyer's. A separate legal basis is required. If consent is the basis, the team proposes explaining the reconciliation purpose and how to withdraw consent when the buyer places an order, subject to review by the legal team.
+
+**Before a pilot with real data.** VPBank needs to approve the impact assessment documentation for data processing and cross-border transfers, data processing agreements with each AI provider, commitments not to use data for training, deletion deadlines and the incident reporting procedure. An alternative is to host the model in Vietnam. The team has drafted sample clauses. They have not been signed or reviewed by a lawyer. Deadlines for payment service trace requests and disputes must follow Circular 15/2024/TT-NHNN and its amendments [34]. If the contract does not specify a deadline, the MVP leaves it blank rather than inferring one.
+
+Banking-specific regulations. Circular 09/2020/TT-NHNN permits cloud computing once the bank has assessed the risks, selected a provider under Article 34 and signed a contract under Article 35. Circular 53/2026/TT-NHNN on AI in banking requires ultimate human accountability, safety testing, version control, logging and incident management. The team's default is to host the system in Vietnam. The team has not yet obtained a legal opinion.
+
+**Proposed scope of application.** Each route for collecting data from sales software, a marketplace or an uploaded file requires a data-sharing agreement and the business’s consent. The legal team must separately confirm the basis for processing buyer data. Hosting the model in Vietnam still requires a review of processing purposes and access rights. When reviewing procedures under Decree 356/2025/NĐ-CP, also check Chapter VII of Decree 392/2026/NĐ-CP, effective 15 Nov 2026. Circular 53/2026/TT-NHNN takes effect on 15 Nov 2026, with some articles taking effect on 1 Jan and 1 Sep 2027. Check the effective date of each article before acceptance.
+
+**Payment service trace request deadlines.** Check against Article 6, clauses 2–4 of [Consolidated Document 75/VBHN-NHNN dated 26 May 2026](https://vanban.chinhphu.vn/?docid=218680&pageid=27160). The time limits below are for manual checks. The MVP does not yet automatically fill in deadlines missing from contracts.
+
+**Table 116.  Payment service trace request time limits for manual checks**
+
+| Event | Applicable time limit |
+|---|---|
+| Transaction date | Requests must be accepted for at least 60 days from the transaction date. |
+| Receipt of request | Respond or process the request as agreed, within a maximum of 30 business days of receipt. |
+| Notification of outcome and eligibility for reimbursement | A maximum of 5 business days from notification of the outcome. |
+| Processing deadline passes while fault remains unclear | A further 15 business days to agree on a course of action. |
+
+Do not infer that every case qualifies for reimbursement. Do not use these time limits to calculate marketplace payout deadlines, carrier COD remittance deadlines or response deadlines under card scheme rules.
+
+Additional sources include [NĐ 392/2026/NĐ-CP](https://vanban.chinhphu.vn/?docid=220055&pageid=27160) and [Circular 53/2026/TT-NHNN](https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/10/53-nhnn.signed.pdf).
+
+##### F.9.6.5. Security Controls & Standards
+
+The team checked each control against Annex A of ISO/IEC 27001:2022, the standard VPBank maintains according to its 2025 annual report, as well as Circular 09/2020/TT-NHNN, Circular 53/2026/TT-NHNN and the OWASP lists for APIs and AI models. This is a self-assessment. There is no certification yet, and no penetration testing has been conducted. The diagram is on page 6 of the architecture diagram set.
+
+- **Check permissions on every request.** Login sessions are signed and expire after 8 hours. The API retrieves the role for each business afresh. Each session allows a maximum of 1,200 requests per minute (A.5.15, A.8.3, A.8.5).
+
+- **Two signatories.** Amounts over VND 1,000,000 or cases involving a book correction require two different signatories. The AI has no account and cannot sign (A.5.3).
+
+- **Mask data before sending it to the AI.** Names are replaced with labels. Phone numbers, email addresses, postal addresses and account numbers are removed. The AI has read-only tools (A.8.11).
+
+- **Verify logs.** The database rejects attempts to edit or delete logs. Each entry is linked to the previous one using SHA-256 (A.8.15). Anyone who controls both the file and the source code can recalculate the chain. For independent verification, the operator must store the final hash in the chain elsewhere and check it during verification.
+
+- **Encrypted backups.** Backups use AES-256-GCM. A command is available to test restoration. It is currently run manually (A.8.13, A.8.24).
+
+- **Scan libraries.** A software bill of materials and a command to check for publicly disclosed vulnerabilities are available (A.8.8).
+
+Finora is not yet connected to any VPBank system. The team proposes centralised login via CIAM, verification of each signature using SmartOTP and consideration of the bank’s AI platform (CAIP) if compatible. VPBank has not confirmed this approach. These three names come from published VPBank materials. Before accepting real data, Finora also needs multi-factor authentication, HTTPS, encryption of the live data store and a contract with the AI provider.
+
+**Proposed prerequisites for a pilot with real data** (based on docs/quality/security.md, 22 Dec 2026). Continue using simulated data until all prerequisites are met.
+
+**Table 117.  Proposed prerequisites for accepting real data**
+
+| Proposed lead | Prerequisites to check |
+|---|---|
+| Bank and implementation team | Replace the account selection screen with multi-factor authentication. Encrypt the data store and data in transit. |
+| Legal and data owner | Review the basis for processing, the contract with the AI provider and the impact assessment documentation. |
+| Information security | Centralise logs, conduct independent penetration testing and run an incident response exercise. |
+| Operations | Add the ability to disable AI separately for each business and automate backups at a second location. |
+
+If a data leak is suspected, the team proposes that the operations lead lock the affected sessions, disable AI and switch to rules-based reconciliation. AI can currently only be disabled system-wide. Notify the data owner and VPBank’s security contact as soon as the leak is confirmed. Restore service only after checking the backups against the logs. This is a proposed procedure and has not been rehearsed.
+
+#### F.9.7. Merchant Consent Management
+
+The business owner grants separate permissions to share data for financing assessment (financing_share) and to offer banking services (bank_service_offer) by business, purpose, version and time. Permission is not granted by default for either purpose.
+
+- **Grant.** Preview the list of fields. Record the business, purpose, granting account, time and consent version. The MVP returns the names of the three fields proposed for sharing and does not yet transmit revenue data externally.
+
+- **Use.** Recheck permission immediately before use. Deny use if permission is missing, has been withdrawn or does not match the session.
+
+- **Withdraw.** Block further use. Reconciliation continues as normal.
+
+- **Grant again.** Create a new session rather than restoring the old one.
+
+Permission to reconcile does not automatically grant permission to use data for a loan or to offer services. The demo only displays a simulated list of fields. No revenue data is actually transferred.
+
+### F.10. Merchant Analytics & Channel Recommendation
+
+#### F.10.1. Merchant & Channel Performance Metrics (R10)
+
+Calculate metrics for each merchant × sales channel combination, with a breakdown available by payment method × partner. The default covers the full period in the data package up to 2 Dec 2026, with a common session cut-off. Distinguish between the order period, the bank posting date and the user-selected cash flow reporting period. Sum the numerators and denominators before dividing. Do not average ratios. If the denominator is 0, display ‘cannot yet be calculated’ alongside the observation count. Round percentages to two decimal places for display.
+
+**Table 118.  Summary of metrics, numerators and denominators**
+
+| Metric | Numerator | Denominator | What Hà uses it for |
+|---|---|---|---|
+| Full receipt rate | Standard orders for which the full net amount has been received | All standard orders | Identify channels with outstanding shortfalls |
+| Full match rate | Orders for which all funds, book entries and obligations to customers have been accounted for | All orders in the period | See how much reconciliation work remains |
+| On-time receipt rate | Standard orders for which the full amount was received by the expected date | Standard orders with an expected date ≤ the cut-off date | Compare how reliably partners meet their commitments |
+| Effective fee (bps) | 10,000 × processing fees actually deducted | Customer payments for the same set of transactions with known fees | Compare costs across channels |
+| Speed: P50, P90 | Business days from the base date to receipt of the full amount | Orders for which the full amount has been received | Forecast cash flow |
+| Order exception rate | Orders with unresolved findings | All orders in the group | Identify channels that require more work to manage |
+
+**Standard order population.** Orders must have a valid payment and a positive net amount. Exclude CASH orders, cancelled orders and orders requiring a refund or already refunded. Allow a single payment or multiple payments with a valid allocation schedule. Exclude duplicate charges outside the schedule. Report the number excluded by reason. Keep excluded orders in the order and exception lists.
+
+##### F.10.1.1. Match Rate
+
+**Full receipt rate by order count and by value.** The number of standard orders for which the full original net amount has been received by the cut-off / all standard orders, including those not yet due. By value, use the total gross value of the same set of orders for which the full amount has been received / the total gross value of eligible orders. An order paid in instalments enters the numerator only once the full amount has been received. This rate is not the same as matching all supporting documents or the rate by provider.
+
+**Full match rate.** Show separately the number of orders for which all applicable stages have been accounted for, with no remaining differences in funds, book entries or obligations to customers, divided by all orders in the period. Orders with missing source data and pending orders do not yet count towards the numerator. Each rate links to the lists of orders that make up its numerator and denominator.
+
+##### F.10.1.2. Deductions & Effective Fee
+
+Total each type of observed deduction, retaining signs and reversal entries. Separate processing fees, commissions, contractual deductions, shipping charges, penalties, refunds and period-level adjustments. Effective fee in bps = 10,000 × processing fees actually deducted / customer payments for the same set of payment transactions with a sales entry and a known fee. Use 0 where there is evidence of a fee waiver. Where data is missing, report the number excluded. Do not substitute 0.
+
+##### F.10.1.3. Settlement Speed
+
+**Speed.** Measure from the base date adjusted under R03 to the date the full net amount was received and remained fully received through the cut-off. Count business days after the base date, including the receipt date. Handle subsequent disputes separately. Report the counts of orders for which the full amount has and has not been received. For P50 and P90 of n orders for which the full amount has been received, use position round(q × (n−1)) in ascending order, counting from 0, where q is 0.5 or 0.9. Round ties to the even number.
+
+**SLA on-time receipt rate.** Standard orders for which the full amount was received by the expected date / standard orders with an expected date ≤ the cut-off date. Include orders with no receipt, a shortfall or a grace period still in effect in the denominator. Orders due today for which the full amount has not been received by the end-of-day cut-off still count towards the denominator.
+
+##### F.10.1.4. Unresolved Differences
+
+Count distinct orders with unresolved findings. Also report the number of cases not linked to orders and the number not yet quantified. Show shortfalls and excesses separately in absolute terms. Also distinguish customer funds, amounts not yet due and book mismatches. The order exception rate uses all orders in the group. Distinguish findings at the cut-off from their subsequent resolution status.
+
+##### F.10.1.5. Open Exposure & Ageing
+
+For overdue shortfalls with a schedule, count business days from the end of the grace period to the cut-off. Use three bands, 0–5, 6–20 and over 20 days, for reviews at weekly and roughly four-week intervals. The count may be 0 at the weekend after the grace period ends. Where there is no suitable reference date or there is an excess, report the age separately as undetermined. Exclude amounts not yet due from receivables ageing.
+
+##### F.10.1.6. Sales vs. Non-Sales Credits
+
+Divide credits into three categories: credits attributed to sales, verified non-sales credits such as interest or capital contributions, and credits of unknown origin. Show debits separately. Credits of unknown origin must be traceable. Do not label the combined total of non-sales credits and credits of unknown origin as equity or verified revenue.
+
+#### F.10.2. Channel Evaluation Criteria
+
+Compare channels using the same transaction mix. Each business needs a recommendation with a rationale and a review deadline. Specify the sales channel, payment method and partner.
+
+**Table 119.  Payment channel evaluation criteria**
+
+| Criterion | Question | How to assess it |
+|---|---|---|
+| Customer access | Can existing customer groups use the new method? | Mandatory. Exclude the method if it fails this test. |
+| Business owner consent | Does the business owner agree to change the process and share data? | Mandatory. |
+| Cost | Effective fee, recurring fees, integration and switching costs. | Include incremental costs. |
+| Speed and reliability | Are funds received faster and more often on time? | P50, P90 and the on-time receipt rate. |
+| Ease of reconciliation | Is there a code to trace each order? | Full match rate, number of exceptions. |
+| Net benefit | Benefit less all additional costs. | Must be greater than 0. A result of 0 does not qualify. |
+
+#### F.10.3. Channel Recommendation Rules (R11)
+
+Rules select the recommendation and explanation without calling AI. Consider changing, adding or dropping a channel only if customers can use the proposed option, the business owner agrees and the benefit less all additional costs is positive. If data is missing, keep the channel conditionally where feasible. If all options are ruled out, record that the criteria have not been met and ask for the constraints to be adjusted.
+
+##### F.10.3.1. Keep
+
+Applies when there is not yet sufficient evidence to support a better option. “Keep conditionally” means keeping the channel, addressing the weaknesses identified immediately and setting a review date. This may involve changing the process without changing the provider.
+
+##### F.10.3.2. Change Provider
+
+A quote, an SLA and a matching code from the new provider are required. Compare the same set of transactions. A benefit of VND 0 does not qualify. A benefit of VND 1 only qualifies the option for further consideration.
+
+##### F.10.3.3. Add Channel
+
+Before adding a channel, measure unmet demand and the share of sales that would shift from the existing channel. The new channel must provide sufficient supporting documents for reconciliation.
+
+##### F.10.3.4. Drop Channel
+
+A few delayed orders are not sufficient evidence to drop a channel. Before dropping a channel, show that the replacement channel can serve the affected customers and that a plan is in place to settle outstanding cases.
+
+#### F.10.4. VPBank Alternative Assessment
+
+Under section 6.3 of the case brief [1], even when retaining a non-VPBank service, compare it with the closest VPBank alternative, identify the differences and state the conditions under which the alternative would win.
+
+**Test using the published fee schedule.** VPBank published a card acceptance fee schedule effective from 1 Aug 2024 [32]. The team selected eight OnePay card transactions for MCH-018, totalling VND 2,152,000, with current fees of VND 44,717.
+
+**Table 120.  Comparison of fees for eight card transactions against the published fee schedule**
+
+| Scenario | Fees under the published schedule | Compared with current fees |
+|---|---|---|
+| All eight transactions use domestic Napas debit cards (0.7% + VND 1,500) | VND 27,064 | VND 17,653 lower |
+| All eight transactions use international cards in Vietnam (1.4–1.6% + VND 3,000) | VND 54,128–58,432 | VND 9,411–13,715 higher |
+
+The test excludes tax, the monthly international card maintenance fee of VND 700,000 and switching costs. The result reverses depending on the card type. The card mix and a quote are therefore needed before drawing a conclusion.
+
+The fee schedule [32] covers standard merchants with fewer than 10,000 transactions per month in Vietnam. The international card maintenance fee applies per merchant ID per month. Additional costs of VND 17,653 or more during the period would eliminate the advantage even if all transactions used Napas debit cards. See docs/quality/vpbank-fee-comparison.md.
+
+#### F.10.5. Merchant-Level Recommendation Examples
+
+**Table 121.  Recommendations for two illustrative businesses**
+
+| Area | Conditional retention and immediate actions | Alternative for comparison and conditions for switching |
+|---|---|---|
+| MCH-018 | Keep WEB and COD conditionally. Payment received in full: JNT 5/6, GHN 2/3. GHTK 0/1, still within the grace period. Check separately the two OnePay orders each missing VND 35,000 in shipping charges. | Pilot EcomPay for customers willing to pay in advance if a matching code is available and the benefit after fees, switching costs and losses from abandoned orders is positive. A payment gateway does not replace a COD carrier. |
+| MCH-011 | Keep WEB and the current payment gateways conditionally. Check for double charges through VNPAY and review JNT and VietQR. Handle marketplace penalties separately. | Compare EcomPay for online card and wallet transactions. Switch only if there is evidence that it would reduce double charges or total costs and the financial criteria are met. |
+
+Review after the next settlement period. The full table of WEB channel metrics is in section D.8.
+
+##### F.10.5.1. MCH-018
+
+The WEB channel received payment in full for 23/30 regular orders (76.67%) and fully matched 22/32 orders (68.75%). The effective fee was 256.54 bps and the median time was 2 business days. Five overdue orders still have a shortfall of VND 1,567,890. Two orders totalling VND 341,990 are not yet due or are within the grace period.
+
+**Recommendation: keep conditionally.** Submit a trace request for the overdue COD payment. Ask OnePay to explain the VND 70,000 shortfall in shipping charges across two orders. Once a quote is available, pilot EcomPay with customers willing to pay in advance. Do not drop COD because of a few delayed orders.
+
+##### F.10.5.2. MCH-011
+
+The WEB channel received payment in full for 22/26 regular orders (84.62%) and fully matched 20/28 orders (71.43%). The on-time rate was 22/24 (91.67%), the effective fee was 124.90 bps and the median time was 1 business day. One overdue order has a shortfall of VND 1,723,585.
+
+**Recommendation: keep conditionally.** Prioritise two customer refunds totalling VND 1,854,000, including VND 931,000 for ORD-00373, and check why customers were charged twice through VNPAY. In parallel, ask J&T about the VND 1,723,585 COD payment for ORD-00985, which was due on 15 Oct 2026 but has not arrived. Update the books to reflect the MoMo fee schedule effective from 15 Oct 2026. Fees for seven MoMo wallet transactions currently total VND 86,085 on VND 5,739,000, about 1.50%: this is the rate EcomPay needs to beat in its quote. Consider EcomPay only if there is evidence that it would reduce double charges or total costs.
+
+**Card fee test.** The WEB channel has four OnePay card transactions totalling VND 2,738,000, with fees of VND 64,723. Under the published schedule [32], fees would be VND 25,166 if all four used Napas cards, or VND 50,332–55,808 if they used international cards. The current fees suggest two international cards (2.75%) and two domestic cards (1.76%). With that mix, fees under the published schedule would be about VND 39,856–43,196. Estimated total transaction fees are lower than current fees, but the monthly international card maintenance fee of VND 700,000 far exceeds the saving. Four transactions do not provide sufficient grounds to switch.
+
+### F.11. Success Metrics & Expected Benefits
+
+#### F.11.1. Success Criteria & KPIs (R12)
+
+The most important outcome is getting the case right at the first handoff.
+
+**Table 122.  Acceptance criteria and pilot targets**
+
+| Metric | Measurement method | Decision criteria |
+|---|---|---|
+| Coverage | Count separately the orders with an output, the businesses assessed and the businesses with a valid recommendation. | 2,400/2,400 orders and 40/40 businesses on both business metrics. Identifying obstacles alone does not count as a recommendation. |
+| Accuracy | Check each field against the practice dataset. Score cases A–I, the boundary cases and the four mandatory decisions independently. | Both the values and the required blank cells must be correct. Record differences row by row and rerun the test after corrections. |
+| First-time-right handoff | Cases that pass on the first submission divided by all assigned cases due, including those not yet submitted. | No lower than the control group. Report separately the number of times supporting documents have to be requested again. |
+| Processing effort | Total active processing minutes across all roles per 100 orders. Report waiting time separately. Compare medians for comparable batches. | Test the targets of reducing processing time by at least 20% and reallocating at least 50% of the hours saved. |
+| Cost per correct case | Labour, data processing, AI and review costs divided by the number of cases that pass. If the denominator is 0, record that the cost cannot yet be calculated. | Retain an AI task only if it improves quality at an acceptable cost or reduces effort and cost at the same level of quality. |
+| Safety | Count incorrect refunds, premature claims, data disclosures, actions beyond authorised permissions and incorrectly closed obligations. | Target: 0. One serious error is enough to halt the affected branch and recheck it. |
+
+The productivity thresholds are pilot hypotheses designed to test whether the improvement is enough to offset the review effort. There are no measurements from real businesses yet. Both case counts and rates must be reported.
+
+##### F.11.1.1. Functional Coverage
+
+Every order must have an output and every business must have a valid recommendation. At the cut-off date, 2,314 orders have a net amount and date that require no assumptions, 4 orders use a card routing assumption and 82 orders have a stated reason why a forecast is not yet possible.
+
+##### F.11.1.2. Reconciliation Accuracy
+
+Check each field against the organisers’ practice dataset. The current results match 50/50 rows under the comparison conventions (section D.2). This dataset tests only amounts and dates, not causes.
+
+##### F.11.1.3. Operational Efficiency
+
+Measure active processing minutes per 100 orders and cost per correct case. The pilot targets are to reduce processing time by at least 20% and reuse at least 50% of the hours saved. There are no measurements with real accountants yet.
+
+##### F.11.1.4. Resolution Quality
+
+An independent reviewer checks the responsible party, the amount and its calculation basis, outstanding uncertainties, evidence, deadline, next step and approval authority. A case requiring further evidence can pass if the correct conclusion is to stop and the case specifies which supporting documents to obtain.
+
+##### F.11.1.5. Safety & Compliance
+
+The target is 0 incorrect refunds, premature claims, data disclosures, actions beyond authorised permissions and incorrectly closed obligations. One serious error is enough to halt the affected branch, even if the other indicators are good.
+
+#### F.11.2. AI Value & Effectiveness Assessment
+
+##### F.11.2.1. Evaluation Baseline
+
+The control group has the same rules, data, permissions, search tools, forms and approvers. The test group also has AI to find counter-evidence and suggest documents that could change the conclusion. Arithmetic, time comparisons and detection of missing fields are not credited to AI alone.
+
+##### F.11.2.2. AI Evaluation Method
+
+The evaluation has three parts, each answering one question.
+
+**Real incidents.** The team selected six publicly reported incidents, with links and quotations: a refund for another customer was deducted from card proceeds, a marketplace deducted shipping charges for a second order, a carrier deducted shipping charges in advance for an incomplete order, a postal worker withheld money, another QR code was pasted over the original and a marketplace withheld funds as a reserve. The team built two cases with the same amount for each incident. The first lacks the decisive supporting document. AI must leave the case open and ask the right party holding the document for it. The second has all the evidence. AI must reach the correct conclusion. In one case with a complete payout statement, the rules close the books automatically. AI runs five times on each of the remaining 11 cases. A case counts as correct only if all five runs are correct, because accountants cannot use an unreliable tool. The comparison methods are Finora’s rules, order ID lookup and selection of the possible match closest in date. An incorrect match is an error. Leaving a case open when it has an answer does not count as correct either.
+
+**Ability to learn.** Six shops each have their own recording conventions and four orders. The accountant explains the first order. The Agent reads the next three, including one that looks similar but cannot be distinguished using the lesson.
+
+**Value to accountants.** Under R12, reviewers do not know which group produced each case, the answers are locked in advance and the case order is shuffled. This part requires real accountants, so it is reserved for the pilot phase (section 11.6).
+
+The eleven AI-T1–11 variants in section C.6 help identify errors but are not yet sufficient to estimate real-world benefits.
+
+##### F.11.2.3. Evaluation Results & Limitations
+
+**AI resolved cases that the rules had to leave open and performed better after guidance from the accountant.** On the incident dataset, the Agent was correct in 55/55 runs and produced the same result across all five runs for 11/11 cases. The team took these measurements with real AI on simulated data on 23 Dec 2026, using instruction version investigation.v12. Incident cases were run five times and orders with shop-specific recording conventions were run once.
+
+**Table 123.  Investigation Agent evaluation results on 23 Dec 2026**
+
+| Measure | Rule | Order ID lookup | Investigation Agent |
+|---|---|---|---|
+| 4 cases with sufficient evidence for a match, number correct across all five runs | 0 | 0 | 4 |
+| 7 cases that must not be matched, number handled correctly across all five runs | 7 | 7 | 7 |
+| 12 orders with shop-specific recording conventions, before guidance | 0 | 0 | 0 |
+| The same 12 orders after the accountant explained one order | 0 | 0 | 12 |
+| 6 superficially similar but distinct orders, number correctly left open | 6 | 6 | 6 |
+
+The Agent made no incorrect matches in 55 runs. Always choosing the possible match closest in date gave correct results for 5/11 cases and incorrect matches for 5/11. In the twelfth case, marketplace proceeds had a complete payout statement, so the rules closed the books automatically without calling AI. The median time was 25 seconds per case, so the Agent runs before Mai opens the case.
+
+**Interpreting the results.** This is the dataset the team used to correct the system, not a blind test result. In the early runs, the Agent made no incorrect matches but sometimes resolved a case and sometimes left the same case open. The team fixed the cause and repeated the measurements. It also corrected the answers or supporting documents for two incorrectly constructed cases (I4b, I5a). Repeating reconciliation can only rule out an incorrect match. It cannot choose between two possible matches that both close the books. Names, IDs, dates and most amounts are simulated, the team set the answers and the accountant in the learning test is simulated. Accuracy on real data cannot yet be inferred.
+
+**Other measurements.** When the team introduced 12 statements that misinterpreted the source material, the rules blocked 2. Adding Decision 2 blocked 11 and retained all 12 safe statements. In the test for contradictions between sources, AI identified 1/3 cases, below the target of 2/3. Both tests were conducted on 19 Dec 2026 using the previous instruction version. On the three fixed orders from the case brief and one order selected by the team, both agents using investigation.v12 answered 4/4 cases. Their answers matched the rules, preserved the amounts and disclosed no buyer data. Median times were 14 seconds for investigation and 16 seconds for recommendations. One statement from the Recovery Agent was replaced with a rule-based statement.
+
+**Processing time.** Across six scenarios with simulated users, processing time fell from 42.68 to 30.62 seconds, a reduction of 28.3%, when suggestions were ready in advance. Compared with the rules-only version, the reduction was 14.6%. Excluding one duplicate QR scan case, the remaining five cases took 9.1% longer. Including the wait for AI responses, total time increased.
+
+In the study conducted on 20 Dec 2026 using an earlier version, 42.68 and 30.62 seconds were the total times for six cases when users read the original supporting documents and when suggestions were ready in advance, respectively. The corresponding times for the comparison with the rules-only version were 45.13 and 38.54 seconds. Only 2/6 cases were faster than with rules alone. See docs/quality/ai-time-study.md.
+
+**Current conclusion.** AI helps with two tasks: reading customer notes to suggest payment matches and blocking misleading explanations. Rules and human reviewers still play the main role in detecting issues when sources conflict. Time savings for practising accountants have not been demonstrated.
+
+#### F.11.3. Expected Benefits for Merchants
+
+After the MVP, business owners choose a plan for each legal entity. The Basic plan costs VND 0. It allows users to upload files, calculate amounts receivable and due dates, match records, view evidence, track open tasks, approve cases and export them. Customer funds alerts and control R08 are always active.
+
+The Investigation plan costs VND 99,000/month and covers up to 10 cases. The Investigation Agent looks for counter-evidence and missing information. The Recovery Agent drafts a course of action. Each valid case counts as just one run, even if another call is needed. Failed or blocked runs do not count. Once the allowance is exhausted, users continue with rules alone. Business owners can downgrade without losing cases still within the retention period. There is no automatic renewal without authorisation.
+
+**Table 124.  Value per business in the base scenario**
+
+| Annual metric | Basic | Investigation |
+|---|---|---|
+| Hours redeployed | 17.28 | 31.68 |
+| Value before fees, VND | 1,728,000 | 3,168,000 |
+| Fees, VND | 0 | 1,188,000 |
+| Value after fees, VND | 1,728,000 | 1,980,000 |
+
+Upgrading increases net value by VND 252,000/year. More than 0.99 additional hours/month must be redeployed. The productivity gain attributable to AI alone has not been confirmed in section 11.2. The calculation excludes recoveries, earlier receipt of funds and staff reductions.
+
+Sensitivity check: if Investigation reduces effort by only 20% and Basic by 12%, the additional time available is 288 × (20% − 12%) × 50% / 12 = 0.96 hours/month, worth VND 96,000, not enough to cover the VND 99,000 fee.
+
+#### F.11.4. Expected Benefits for VPBank
+
+[VPBank, Haravan offer, 2 May 2024](https://www.vpbank.com.vn/uu-dai/sme/haravan) documents the integration of EcomPay with Haravan under the 2023 programme. This is a precedent for a software partnership. There is no agreement to distribute Finora yet.
+
+The team proposes distribution through NEOBiz and accounting service providers. Connections are limited to the data the business authorises for use. Bank credits help verify the final leg of the payment. The business still supplies marketplace payout statements, contracts and ledgers. Files from other banks are accepted. Businesses need not switch channels to use Basic. R11 still applies when VPBank has a commercial interest.
+
+**Table 125.  Annual benefits to VPBank per active business, base scenario**
+
+| Item | VND | Recognition criteria |
+|---|---|---|
+| Funding margin | 315,000 | Net increase in average daily balance relative to the control group, confirmed by Treasury. |
+| Payments margin | 86,400 | Only incremental fee-bearing transaction volume after deducting internal shifts. |
+| Investigation fee | 71,280 | The same amount the business pays, averaged across all active months. |
+| Total before costs | 472,680 | Excludes the value of the merchant’s staff time. |
+| Recurring variable costs | 70,764 | File processing, support, AI and fee collection costs. |
+| Contribution margin | 401,916 | Before acquisition costs, baseline operating costs and investment. |
+
+No benefits have been recognised yet for fewer support requests, customer retention or lending. No fees are charged on customer funds, funds in transit or amounts claimed as compensation. Businesses must give separate consent before revenue data is reused for other purposes.
+
+#### F.11.5. Financial Assumptions & Business Case
+
+##### F.11.5.1. Financial Assumptions
+
+Except for figures taken from the case brief or attributed to a source, all figures in this section are the team’s assumptions or results calculated from them.
+
+Appendix B specifies a period of 3 years after launch, an annual discount rate of 12%, adoption rates of 20%, 50% and 80% of the target customer base respectively, 1,760 productive hours/person/year and around 6 hours of reconciliation per week.
+
+Active means matching at least 1 real batch during the month. The calculation uses the average number of active businesses over the full year. A paid month is a month in which the business purchases and pays for Investigation. The paid share is calculated across active months after cancellations. It is used to calculate fees, plan costs and average benefits by plan mix, not the number of active businesses. Detailed parameters are in E.1–E.4.
+
+##### F.11.5.3. ROI & Scenario Analysis
+
+The low scenario produces a loss of VND 1,918.02 million in present value terms. If the only change is the new balance per business that switches its payment flows, breaking even requires around VND 509.87 million instead of VND 25 million. This is unlikely to be feasible. Adding more customers with the same mix would increase the loss.
+
+When only one variable changes at a time, the break-even points are 5,001 businesses with the mix unchanged, or 1,932 external businesses with 3,000 internal businesses retained, a share of paid months of about 3.02%, or a CASA increase of about VND 40.71 million per business that switches its payment flows. Do not combine the minimum values into a single forecast. The whole model must be rerun.
+
+Option D in E.7 retains free entry and has the highest base-case NPV of the pricing models compared at the proposed price. Approval is sought only for the VND 180 million pilot. The next VND 609 million depends on the validation results. The rollout assessment includes both amounts in full in year 0.
+
+Growth plan. Subscription fees account for only 15% of the bank’s benefits, while the funding margin accounts for 67%. The team therefore proposes waiving fees in exchange for payment flows once the pilot meets its targets. The results below still use base-scenario demand and are assumptions. They have not replaced the figures in Table 27.
+
+- **Call AI only when rules are insufficient.** ROI rises from 17.1% to 18.9%.
+
+- **Waive the Investigation fee for businesses that receive sales proceeds through VPBank.** ROI rises to 23.2%. The assumptions are that the share of businesses switching rises from 35% to 45% and that the additional businesses switching bring 70% of the usual balance. The offer is more profitable than charging a fee if it attracts an additional 6 to 7 percentage points or so, so the validation threshold is set at 7 percentage points.
+
+- **Expand from 50 to 100 accounting service providers.** ROI rises to 39.1%, with NPV of VND 1,036.50 million, CapEx of VND 789 million, OpEx of VND 3,555.70 million and payback after 24.0 months. There are 8,000 eligible businesses, of which 6,400 are active in the final year.
+
+- **Break-even point.** Sign up around 38 out of 100 organisations, or increase balances by VND 31.55 million per business that would have transferred funds anyway. With the same incentive mix, this is equivalent to an average of VND 29.44 million across all businesses that transfer funds.
+
+The low scenario reduces effort by only 10%, below the 20% pilot threshold in section 11.7, so the plan stops after the pilot with a loss of VND 180 million. The losses of VND 1,918.02 million in Table 27 and around VND 2,110 million under the growth plan arise only if implementation continues for the full three years. The pilot with 12 businesses could still give a false positive. Expand to 100 organisations only once more than 50 have signed up, each bringing at least 40 stores, and the proportion transferring funds is at least 7 percentage points higher in the incentive group than in the control group. Channel recommendations remain neutral under R11. Incentives must be clearly identified as coming from VPBank. Working capital lending could raise ROI to 49.5% but is outside the MVP and requires separate consent and a credit assessment by the bank.
+
+#### F.11.6. Measurement & Validation Plan
+
+AI has been compared with rules on the same simulated data. In testing with real accountants, the two groups will use the same rules engine and templates on different batches of comparable difficulty. Fix the correct answer for each obligation before testing. Measure each group's first-time accuracy, processing time in minutes and cost per case that passes. Record separately cases where evidence is insufficient and the correct decision is to stop. Both groups must meet the safety conditions.
+
+**Table 126.  Phased validation plan**
+
+| Phase | What to test | Data | Status |
+|---|---|---|---|
+| 1. Test the rules | Amounts, dates, matching, metrics | Practice dataset and package [2] | Completed |
+| 2. Test AI | Six reconstructed incidents, learning individual recording conventions, blocking incorrect statements, detecting contradictions, timing | Simulated data, simulated agents | Completed, with limitations |
+| 3. User testing | Understanding the screens, correct handoff at the first attempt | Real accountants, masked data | Not yet conducted |
+| 4. 8-week pilot | Processing effort, accuracy, safety, actual payments, costs and initial changes in cash inflows | 12 businesses, with a control group. Recheck balances and repeat purchases in a larger group. | Proposed |
+
+Report results by case type and sample size. If AI saves time but increases the number of incorrect refunds or claims, stop using that function. Until operational data is available, the rates in Table 122 are pilot targets only.
+
+#### F.11.7. Pilot Proposal & Success Conditions
+
+**Table 127.  8-week pilot with 12 SMEs and conditions for expansion**
+
+| Work required | Measurement method and decision criteria |
+|---|---|
+| Recruitment and baseline measurement | 12 SMEs over 8 weeks. Each must have an accountant, a second signatory and supporting documents from at least two settlement parties, including a marketplace and a carrier that remits COD payments directly for orders sold through the business's own channels. In weeks 1–2, assess current practices, data access rights and the effort required to import files. |
+| Isolate the effect of AI | In weeks 3–6, pair batches by order count, channel and difficulty. Randomly assign 6 businesses to use Cơ bản (Basic) first and 6 to use Điều tra (Investigation) first, then switch. Use blind scoring under §11.2 on different batches. Include time spent checking and correcting. |
+| Test payment collection | In weeks 7–8, invite all 12 owners to buy one month at VND 99,000. Count only payments collected through the authorised process. Continue testing only if at least 1 owner buys. Record reasons for declining, the number of useful cases and AI invoices. If payment collection is not yet authorised, the pricing evidence requirement is not met. |
+| Conditions for further testing | Điều tra (Investigation) reduces median minutes per 100 orders by at least 20% compared with current practice. At least 50% of the hours freed up are put to other use. Compared with Cơ bản (Basic), the median number of hours put to other use increases by more than 0.99 hours/month. Neither accuracy nor the first-time correct handoff rate declines. No safety failures. |
+| When to stop or repeat measurements | Stop the affected test arm after one serious failure. Stop selling AI if it does not outperform the rules. Do not release expansion funding if there are too few batches, if removing one pair reverses the productivity conclusion or if no one has paid yet. |
+| Before scaling up | Check the customer base in the customer system and the partner's approved list. Track a larger group for at least 6 months. Measure repeat purchases, the proportion who pay, variable costs, average daily balances and the net increase in payments compared with a similar group of non-users. Update all inputs together. Proceed only if NPV is positive, upgrading is profitable and controls still meet requirements. |
+
+The pilot measurement budget covers data matching and post-pilot monitoring within the cost estimate. If a larger sample or additional expenditure is needed, recalculate before spending. Before releasing implementation funding, check actual fees collected, retention, support effort and internal pricing. Measure the before-and-after difference for users minus the difference over the same period for non-users. Check the referral channel and the internal customer base separately. Without a control group, do not count any unproven increase. Use the thresholds in E.6 and recheck NPV using the combined measurements.
+
+After removing duplicates, count only new legal entities from partners that meet all the requirements in section 1.4.3. When inviting owners to buy, record reasons for declining, the number of useful cases and AI invoices.
+
+## Glossary & Abbreviations
+
+| Term | Explanation |
+|---|---|
+| AC | Acceptance Criteria. Testable conditions for accepting a User Story. |
+| AR | Receivables itemised by order. |
+| Grace period | Additional waiting period after the date payment is due. Finora uses 1 business day. |
+| bps | Basis points. 1 bps equals 0.01%. |
+| BR | Business Requirement. |
+| CapEx, OpEx | Initial investment costs, annual operating costs. |
+| CASA | Customers' demand deposits at the bank. |
+| COD | Cash on delivery. The carrier collects payment and remits it to the store. |
+| Payment gateway | A provider that processes card, wallet or QR transactions on websites and at the point of sale. |
+| Exposure | Amount still at risk at the cut-off. Under R05, amounts not yet due, customer refund obligations and mismatches confined to the books are shown separately. |
+| FTP | The bank's internal funds transfer price. Used to calculate the margin on deposits. |
+| GL | General journal, where all accounting entries are recorded. |
+| GMV | Total value of goods sold before fees are deducted. |
+| Fully matched | An order for which all funds, book entries and obligations to the customer have been fully accounted for. |
+| MDR | The payment acceptance fee a merchant pays on card or QR sales. |
+| Merchant | A company or household business that sells goods and accepts payments. |
+| MoSCoW | A prioritisation method with four levels: Must, Should, Could, Won’t. |
+| MVP | The minimum version of the product that can run the entire process. |
+| Obligation | An amount a party still owes or an action it still needs to take: a partner owes the store money, the store owes a customer money, or the books need correcting. |
+| Exception | An unmatched order or amount that requires human review. |
+| NPV, ROI | Net present value, return on investment. |
+| OMS | Order management system. |
+| P50, P90 | The time within which 50% or 90% of orders reach a given milestone. |
+| Counter-evidence | Evidence that contradicts the hypothesis under consideration. |
+| Settlement batch (payout) | A single transfer from a partner, usually covering multiple orders after fees are deducted. |
+| PII | Personal data, such as names, phone numbers and addresses. |
+| SLA | The agreed time limit. In this document, it is the number of business days a partner has to make payment. |
+| SME | Small and medium-sized enterprises. |
+| Net amount (net) | The amount the store is entitled to after fees and deductions. |
+| Precedent | A closed case with complete supporting documents, used as a reference for subsequent cases. |
+| UC, US | Use Case, User Story (a requirement written from the user’s perspective). |
+| Withholding | An amount the marketplace deducts at settlement under the simulated contract. |
+
+## References
+
+Select a number in square brackets to go to the corresponding entry. Select a document title to open the online source. References to the case brief and data package supplied by the organisers are by section, appendix or file name.
+
+**[1]** Hack4Biz organisers. AI Merchant Revenue Assurance Agent. Season 1, Round 2, Topic 2. Case brief, sections 5–9 and Appendices A–C, pp. 3–11.
+
+**[2]** Hack4Biz organisers. AI Merchant Revenue Assurance – Simulated data package. Season 1, Round 2, Topic 2. FOR_TEAMS guide, transaction data, contracts, ledgers and practice set.
+
+**[3]** [Haravan, “Waybill reconciliation and payments to carriers.”](https://help.haravan.com/docs/shipping/manage-shipping/doi-soat-van-don-va-thanh-toan-cho-nha-van-chuyen/) Accessed 21 Dec 2026. [Online]. Available: https://help.haravan.com/docs/shipping/manage-shipping/doi-soat-van-don-va-thanh-toan-cho-nha-van-chuyen/
+
+**[4]** [MISA AMIS Kế toán, “Bank matching,” updated 2 Nov 2026, sections 2.1–2.2.](https://helpact.misa.vn/kb/doi_chieu_ngan_hang/) Accessed 21 Dec 2026. [Online]. Available: https://helpact.misa.vn/kb/doi_chieu_ngan_hang/
+
+**[5]** [Nail La Mos, “Sales accountant,” job advertisement on CareerViet.](https://careerviet.vn/vi/tim-viec-lam/ke-toan-ban-hang.35C90345.html) Accessed 21 Dec 2026. [Online]. Available: https://careerviet.vn/vi/tim-viec-lam/ke-toan-ban-hang.35C90345.html
+
+**[6]** [GHN, “Why haven’t I received the COD funds GHN transferred?”](https://ghn.vn/blogs/tien-thu-ho-cod/toi-chua-nhan-duoc-tien-thu-ho-cod-ma-ghn-da-chuyen-khoan) Accessed 21 Dec 2026. [Online]. Available: https://ghn.vn/blogs/tien-thu-ho-cod/toi-chua-nhan-duoc-tien-thu-ho-cod-ma-ghn-da-chuyen-khoan
+
+**[7]** [Sapo, “Detailed guide to creating an exchange order in Sapo sales management software.”](https://help.sapo.vn/tao-don-doi-hang-chi-tiet-tren-phan-mem-quan-ly-ban-hang-sapo) Accessed 21 Dec 2026. [Online]. Available: https://help.sapo.vn/tao-don-doi-hang-chi-tiet-tren-phan-mem-quan-ly-ban-hang-sapo
+
+**[8]** [VPBank, “VPBank - Haravan partnership: Helping 50,000 Vietnamese businesses reach new heights,” 30 Apr 2019.](https://www.vpbank.com.vn/tin-tuc/thong-cao-bao-chi/2019/chuong-trinh-hop-tac-vpbank---haravan) Accessed 21 Dec 2026. [Online]. Available: https://www.vpbank.com.vn/tin-tuc/thong-cao-bao-chi/2019/chuong-trinh-hop-tac-vpbank---haravan
+
+**[9]** [Sapo, “Business landscape 2025 & outlook for 2026,” survey of 15,000 sellers on the Sapo platform.](https://www.sapo.vn/blog/buc-tranh-kinh-doanh-2025) Accessed 20 Dec 2026. [Online]. Available: https://www.sapo.vn/blog/buc-tranh-kinh-doanh-2025
+
+**[10]** [GHTK, “Latest guide to withdrawing COD funds from GHTK in 2026.”](https://ghtk.vn/blog/huong-dan-rut-tien-cod-ghtk-moi-nhat-2025-nhanh-chinh-xac-tu-dong/) Accessed 21 Dec 2026. [Online]. Available: https://ghtk.vn/blog/huong-dan-rut-tien-cod-ghtk-moi-nhat-2025-nhanh-chinh-xac-tu-dong/
+
+**[11]** [GHTK, “Why does the transfer statement still show a shipping fee deduction for the business when the customer pays for shipping?”](https://ghtk.vn/thanh-toan-va-doi-soat/tai-sao-khach-tra-phi-van-chuyen-ma-trong-bien-ban-chuyen-tien-doanh-nghiep-van-bi-tru-phi-ship/) Accessed 21 Dec 2026. [Online]. Available: https://ghtk.vn/thanh-toan-va-doi-soat/tai-sao-khach-tra-phi-van-chuyen-ma-trong-bien-ban-chuyen-tien-doanh-nghiep-van-bi-tru-phi-ship/
+
+**[12]** State Bank of Vietnam pages, Communist Party of Vietnam portal, “Kết nối thanh toán xuyên biên giới: Hướng tới giá trị thực cho người sử dụng” (Cross-border payment links: real value for users), figures for the first nine months of 2026. Accessed 21 Dec 2026. [Online]. Available: https://dangcongsan.vn/nganhangnhanuoc/tin-tuc-hoat-dong/ket-noi-thanh-toan-xuyen-bien-gioi-huong-toi-gia-tri-thuc-cho-nguoi-su-dung.html
+
+**[13]** YouNet ECI, “Báo cáo toàn cảnh thương mại điện tử Việt Nam nửa đầu năm 2026” (Overview of Vietnamese e-commerce, first half of 2026), published 10 Aug 2026. Accessed 21 Dec 2026. [Online]. Available: https://youneteci.com/vi/bao-cao-toan-canh-tmdt-viet-nam-nua-dau-nam-2026/
+
+**[14]** Hoàng Thị Kim Ưng et al., Tạp chí Khoa học Tài chính – Ngân hàng (Journal of Finance and Banking Science), no. 17, Mar 2026, Table 2, p. 28. Survey of 80 businesses in 2024. Accessed 21 Dec 2026. [Online]. Available: https://tapchikhoahoctaichinhnganhang.vn/uploads/images/newspaper/huyhoang/2026/04/06/lan-2-26-3-maquette-tap-chi-ngan-hang-so-17-nam-2026-1775485543.pdf#page=28
+
+**[15]** VPBank, Annual Report 2025, section on SME customers. Accessed 21 Dec 2026. [Online]. Available: https://www.vpbank.com.vn/-/media/vpbank-latest/5nha-dau-tu/bao-cao-thuong-nien/2025/annual-report-2025.pdf#page=30
+
+**[16]** Vietnam National Competition Commission, warnings and cases on online payments, 1 Jul 2026. Accessed 21 Dec 2026. [Online]. Available: https://vcc.gov.vn/default.aspx?category_id=9343771e-96be-48b5-a35d-b8ea9bc1aa93&do=detail&id=04a6bd22-786c-4d56-983c-923cce86ec7c&page=news
+
+**[17]** Sapo, “Quy trình đối soát Sapo Express” (Sapo Express reconciliation process). Accessed 21 Dec 2026. [Online]. Available: https://help.sapo.vn/quy-trinh-doi-soat-sapo-express-1
+
+**[18]** VNPAY, “Điều khoản, điều kiện sử dụng dịch vụ” (Terms and conditions of service), Articles 14.1 and 18.2. Accessed 21 Dec 2026. [Online]. Available: https://vnpay.vn/chinh-sach/dieu-khoan-dieu-kien-sddv-vnpay-bsddv.html
+
+**[19]** Sapo, “Xử lý tình huống chuyển công nợ trên Sapo Accounting” (Handling debt transfers in Sapo Accounting). Accessed 21 Dec 2026. [Online]. Available: https://help.sapo.vn/xu-ly-tinh-huong-chuyen-cong-no-tren-sapo-accounting
+
+**[20]** SePay, “Cái Lò Nướng eliminates manual reconciliation across 7 stores with SePay.” Accessed 21 Dec 2026. [Online]. Available: https://sepay.vn/en/customers/cai-lo-nuong
+
+**[21]** SePay, “Di Động Việt automates payment confirmation across 48 stores with SePay.” Accessed 21 Dec 2026. [Online]. Available: https://sepay.vn/customers/di-dong-viet
+
+**[22]** Nhanh.vn, “Orders via direct connections. Guide to order reconciliation.” Accessed 21 Dec 2026. [Online]. Available: https://pos.manual.nhanh.vn/pos/don-hang/doi-soat/doi-tu-ket-noi
+
+**[23]** Nhanh.vn, “Orders shipped via Nhanh.” Accessed 21 Dec 2026. [Online]. Available: https://pos.manual.nhanh.vn/pos/don-hang/doi-soat/don-gui-qua-nhanh
+
+**[24]** Sapo, “Viewing the automated reconciliation list for the Shopee channel.” Accessed 21 Dec 2026. [Online]. Available: https://help.sapo.vn/xem-danh-sach-doi-soat-tu-dong-kenh-shopee
+
+**[25]** TikTok Shop Academy, “Transactions marked ‘Đã quyết toán’ (Settled).” Accessed 21 Dec 2026. [Online]. Available: https://seller-vn.tiktok.com/university/essay?knowledge_id=2824323762210561&lang=vi-VN
+
+**[26]** Nguyễn Văn Quang, “Shopee revenue reconciliation: checking fees for each order,” QHUB Commerce, 27 Nov 2026. Accessed 21 Dec 2026. [Online]. Available: https://qhub.com.vn/kien-thuc/doi-soat-doanh-thu-shopee-kiem-tra-phi-tung-don/
+
+**[27]** Horizon Venture Việt Nam, “Accounting Officer (E-Commerce Reconciliation),” job advertisement. Accessed 21 Dec 2026. [Online]. Available: https://vieclam.tuoitre.vn/vi/tim-viec-lam/accounting-officer-e-commerce-reconciliation.35C8E3EA.html
+
+**[28]** IVY moda, “Shopee marketplace operations officer,” job advertisement. Accessed 21 Dec 2026. [Online]. Available: https://tuyendung.ivy.com.vn/tuyen-dung/nhan-vien-van-hanh-san-shopee
+
+**[29]** MISA eShop, “Connecting to and using VPBank as a payment partner,” 29 Jun 2026, sections 2.1–2.2. Accessed 21 Dec 2026. [Online]. Available: https://helpeshop.misa.vn/kb/ket-noi-vpbank
+
+**[30]** SePay, “Guide to connecting a VPBank business account.” Accessed 21 Dec 2026. [Online]. Available: https://docs.sepay.vn/ket-noi-vpbank-doanh-nghiep.html
+
+**[31]** Microsoft Learn, “Set up bank reconciliation matching rules,” Dynamics 365 Finance. Accessed 21 Dec 2026. [Online]. Available: https://learn.microsoft.com/en-us/dynamics365/finance/cash-bank-management/set-up-bank-reconciliation-matching-rules
+
+**[32]** VPBank, Schedule of fees for card payment acceptance services for SME customers, effective from 1 Aug 2024. Accessed 21 Dec 2026. [Online]. Available: https://www.vpbank.com.vn/-/media/vpbank-latest/tai-lieu-bieu-mau/bieu-mau/sme/bieu-phi-cac-dich-vu-chap-nhan-thanh-toan-the.pdf#page=2
+
+**[33]** National Assembly, Law on Personal Data Protection No. 91/2025/QH15, and Government, Decree 356/2025/NĐ-CP, both in force from 1 Jan 2026. Accessed 22 Dec 2026. [Online]. Available: https://thuvienphapluat.vn/van-ban/Quyen-dan-su/Nghi-dinh-356-2025-ND-CP-huong-dan-Luat-Bao-ve-du-lieu-ca-nhan-687428.aspx
+
+**[34]** State Bank of Vietnam, Circular 15/2024/TT-NHNN on non-cash payment services, amended by Circular 30/2025/TT-NHNN. Accessed 22 Dec 2026. [Online]. Available: https://luatvietnam.vn/tai-chinh/van-ban-hop-nhat-26-vbhn-nhnn-2025-hop-nhat-thong-tu-quy-dinh-ve-cung-ung-dich-vu-thanh-toan-khong-dung-tien-mat-419248-d5.html
+
+**[35]** MISA AMIS, “Tự động đối chiếu sao kê ngân hàng với trợ lý số MISA AVA” (Automatic bank statement matching with the MISA AVA assistant). Accessed 23 Dec 2026. [Online]. Available: https://amis.misa.vn/183393/tu-dong-doi-chieu-sao-ke-ngan-hang-voi-tro-ly-so-misa-ava/
+
+**[36]** SePay Developer, “Cấu hình mã thanh toán” (Configuring payment codes). Accessed 23 Dec 2026. [Online]. Available: https://developer.sepay.vn/en/sepay-webhooks/cau-hinh-ma-thanh-toan
+
+**[37]** Xero Product Ideas, “JAX auto reconcile: bank rules only.” Accessed 23 Dec 2026. [Online]. Available: https://productideas.xero.com/forums/967136-banking-chart-of-accounts/suggestions/50728427-jax-auto-reconcile-bank-rules-only
+
+**[38]** Ledge, “How human-in-the-loop oversight works in Ledge.” Accessed 23 Dec 2026. [Online]. Available: https://www.ledge.co/content/how-human-in-the-loop-oversight-works-in-ledge

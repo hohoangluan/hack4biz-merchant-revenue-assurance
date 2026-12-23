@@ -398,6 +398,8 @@ def dossier(store, ctx, release, key, principal):
     if report and report.release_id == release.release_id:
         refs.update(dict.fromkeys(ref for group in report.trace.get('proposed_links', ()) for item in group['links']
                                   for ref in (item['source'], item['target'], item['order'])))
+        refs.update(dict.fromkeys(ref for way in (report.trace.get('settling') or {}).get('ways', ())
+                                  for ref in (*(item for pair in way['pairs'] for item in pair), *way['orders'])))
         refs.update(dict.fromkeys(pair[side] for trial in report.trace.get('simulations', {}).values()
                                   for pair in trial['pairs'] for side in ('source', 'target')
                                   if pair[side] in book.records))

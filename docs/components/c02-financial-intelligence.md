@@ -1,77 +1,82 @@
 # C02 · Financial Intelligence
 
-## Mục đích
+## Purpose
 
-Trả lời ba câu hỏi của kế toán: "Mỗi đơn phải nhận bao nhiêu, ngày nào? Đã nhận bao nhiêu? Lệch vì đâu?". Đây là lõi tính tiền của Finora. Toàn bộ là code, không gọi mô hình AI. Cùng dữ liệu vào luôn cho cùng kết quả.
+Answers three questions for accountants: "How much should we receive for each order, and on what date? How much have we received? What caused the difference?" This is Finora's core financial calculation engine. It runs entirely in code and does not call an AI model. The same input always produces the same result.
 
-Mã nguồn: [`src/backend/financial_intelligence/`](../../src/backend/financial_intelligence/), hàm chính ở [`engine.py`](../../src/backend/financial_intelligence/engine.py).
+Source code: [`src/backend/financial_intelligence/`](../../src/backend/financial_intelligence/). The main function is in [`engine.py`](../../src/backend/financial_intelligence/engine.py).
 
-## Quyết định gì, không quyết định gì
+## What it decides and what it does not decide
 
-| Quyết định | Không quyết định |
+| Decides | Does not decide |
 |---|---|
-| Số ròng, ngày phải nhận, ân hạn, quá hạn | Hành động nào nên làm (C05) |
-| Ghép giao dịch, dòng kê, phiên và sao kê | Ai duyệt (C11) |
-| Phát hiện, nghĩa vụ và nguyên nhân có đủ chứng từ | Kịch bản giả định (C08) |
-| Chỉ số theo kênh | Khuyến nghị kênh (C07) |
+| Net amount, due date, grace period, overdue status | What action to take (C05) |
+| Matching transactions, payout statement lines, settlement batches and bank statements | Who approves (C11) |
+| Findings, obligations and causes with sufficient evidence | Hypothetical scenarios (C08) |
+| Metrics by channel | Channel recommendations (C07) |
 
-## Đầu vào và đầu ra
+## Inputs and outputs
 
-`evaluate(ctx: EvaluationContext) -> FinancialStateRelease`. `EvaluationContext` gồm snapshot của C01, `PolicySnapshot` của C12 và ngày chốt. Hàm không đọc đồng hồ hay mạng.
+`evaluate(ctx: EvaluationContext) -> FinancialStateRelease`. `EvaluationContext` includes the C01 snapshot, the C12 `PolicySnapshot` and the cut-off date. The function does not read the clock or access the network.
 
-`FinancialStateRelease` chứa:
+`FinancialStateRelease` contains:
 
-- `OrderState`: số phải nhận, đã nhận, còn mở và trạng thái tiền của từng đơn.
-- `Finding`: phát hiện, mã nguyên nhân, dẫn chứng.
-- `Obligation`: ai nợ ai bao nhiêu.
-- `ImpactItem`: số tiền theo từng loại, ví dụ thiếu của cửa hàng, tiền phải hoàn khách, tiền đang về, lệch sổ. Các loại không được cộng vào nhau.
-- `Allocation`: khoản tiền nào đã gắn với đơn nào.
-- `VerificationTask`, `metrics`, mức bao phủ và kết quả tự kiểm.
+- `OrderState`: the amount due, the amount received, the amount still open and the payment status for each order.
+- `Finding`: a finding, its cause code and supporting evidence.
+- `Obligation`: who owes whom and how much.
+- `ImpactItem`: amounts by category, such as store shortfalls, refunds due to customers, funds in transit and ledger mismatches. Amounts from different categories must not be added together.
+- `Allocation`: which amounts have been assigned to which orders.
+- `VerificationTask`, `metrics`, coverage and self-check results.
 
-Chỉ lần chạy `current` được làm bản đang dùng. `replay` và `restatement` chỉ để xem lại.
+Only a `current` run can become the active release. `replay` and `restatement` are for review only.
 
-## Quy tắc
+## Rules
 
-Yêu cầu [BR-01](../brd/brd.md#br-01), [BR-02](../brd/brd.md#br-02), [BR-03](../brd/brd.md#br-03), [BR-04](../brd/brd.md#br-04).
+Requirements: [BR-01](../brd/brd.md#br-01), [BR-02](../brd/brd.md#br-02), [BR-03](../brd/brd.md#br-03), [BR-04](../brd/brd.md#br-04).
 
-| Mã | Cách tính trong code |
+| Code | How the code calculates it |
 |---|---|
-| R02 | Số ròng = cơ sở bán + vận chuyển khách trả + trợ giá sàn − phí xử lý − hoa hồng − khấu trừ − vận chuyển cửa hàng chịu. Phí theo bps làm tròn nửa đồng lên: `(số tiền × bps + 5000) // 10000`, riêng từng thành phần. |
-| R03 | Ngày làm việc là thứ Hai đến thứ Sáu, trừ 02/09/2026. Giao dịch từ giờ chốt trở đi dời một lần sang ngày làm việc kế tiếp. COD tính từ giờ đặt đơn, cộng 7 ngày làm việc. Ân hạn 1 ngày làm việc. Chỉ quá hạn khi ngày chốt sau ngày hết ân hạn. Kiểm lại vào ngày lịch liền sau. |
-| R04 | Dung sai 0 đồng. Chuyển khoản trực tiếp chỉ xét ngày ngân hàng từ D đến D+5 và phải duy nhất hai chiều. Tên người trả chỉ giúp thu hẹp. Nhiều khả năng cùng khớp thì tạo việc xác minh. Mỗi dòng tiền chỉ phân bổ một lần. Một khoản chuyển mà nhiều đơn chờ tiền cùng có thể nhận thì mở hồ sơ `ENG_AMBIGUOUS_MATCH` cho từng đơn, trạng thái nghi vấn, không gán cho đơn nào. |
-| R05 (sổ) | Đối chiếu sổ phụ phải thu với sổ cái (`BK-GL-01`). Sổ phụ đúng mà bút toán sai số tiền hoặc sai tài khoản thì mở hồ sơ `ENG_BOOKS_MISMATCH` để sửa sổ, không đòi thêm tiền (AC-K1.2). Bỏ qua khi sổ phụ được cập nhật sau bút toán cuối. |
-| R05 | Số còn được hoàn = đã thu thừa − đã hoàn − đang chờ hoàn. Còn lệnh chờ hoặc chứng từ mâu thuẫn thì số được đề nghị mới bằng 0. |
-| R06 | 22 mã của `reference/root_causes.csv` và các mã `ENG_*` cho trường hợp thiếu nguồn hay chưa giải thích được. Mức chắc chắn: `verified`, `suspected`, `unknown`. |
-| R10 | Tỷ lệ khớp, phí hiệu dụng, tốc độ P50 và P90, đúng hạn, tuổi khoản mở 0–5, 6–20, trên 20 ngày làm việc sau ân hạn. Tốc độ đếm từ ngày gốc đã dời theo R03. |
+| R02 | Net amount = sales base + shipping paid by the customer + marketplace subsidy − processing fee − commission − deductions − shipping paid by the store. Fees in bps are rounded up at half a dong for each component separately: `(amount × bps + 5000) // 10000`. |
+| R03 | Business days are Monday to Friday, except 2 Sep 2026. Transactions at or after the cut-off time are moved once to the next business day. For COD, add 7 business days from the time the order was placed. The grace period is 1 business day. A payment is overdue only if the cut-off date is after the grace period ends. Recheck on the next calendar day. |
+| R04 | Tolerance is VND 0. Direct bank transfers are considered only if the bank date falls between D and D+5 and the match is unique in both directions. The payer's name only narrows down the candidates. If several possible matches fit, create a verification task. Each payment line is allocated only once. If a transfer could match several orders awaiting payment, open an `ENG_AMBIGUOUS_MATCH` case for each order, mark it as suspected and allocate the transfer to none of them. |
+| R05 (books) | Check the receivables subledger against the general ledger (`BK-GL-01`). If the subledger is correct but the entry has the wrong amount or account, open an `ENG_BOOKS_MISMATCH` case for a book correction. Do not claim more money (AC-K1.2). Skip the check if the subledger was updated after the last entry. |
+| R05 | The amount still due to the customer = the excess amount collected − completed refunds, calculated separately for each charge. A pending refund instruction does not reduce this obligation. If a refund instruction is still pending or the evidence conflicts, the new proposed refund amount is 0. |
+| R06 | 22 codes from `reference/root_causes.csv` and `ENG_*` codes for missing sources or cases that cannot yet be explained. Certainty levels: `verified`, `suspected`, `unknown`. |
+| R10 | Match rate, effective fee, P50 and P90 payment speed, on-time performance, and ageing of open amounts in bands of 0–5, 6–20 and over 20 business days after the grace period. Payment speed is measured from the starting date after adjustment under R03. |
 
-**Ví dụ kiểm được bằng tay** (quan sát từ dữ liệu BTC):
+**Examples that can be checked by hand** (observed in the organisers' data):
 
-- ORD-00047: hãng thu 436.000, phí 6.540 + 11.000 = 17.540, còn 418.460 đồng. Phải nhận 14/09, hết ân hạn 15/09. Quá hạn.
-- ORD-02186: 134.000 − 13.010 = 120.990 đồng. Phải nhận 02/12, hết ân hạn 03/12. Còn trong hạn, kiểm lại 04/12.
-- ORD-00373: thu hai lần, phải hoàn khách 931.000 đồng, không trừ phí cổng.
+- ORD-00047: The carrier collected VND 436,000. Fees were VND 6,540 + VND 11,000 = VND 17,540, leaving VND 418,460. Due on 14 Sep, with the grace period ending on 15 Sep. Overdue.
+- ORD-02186: VND 134,000 − VND 13,010 = VND 120,990. Due on 2 Dec, with the grace period ending on 3 Dec. Not yet overdue. Recheck on 4 Dec.
+- ORD-00373: The customer was charged twice and is due a refund of VND 931,000, with no deduction for the payment gateway fee.
 
-**Hồ sơ.** `case_refs` gom phát hiện thành hồ sơ. Khóa là mã đơn, `BOOKS-<mã>` cho nhóm lệch sổ hoặc `BATCH-<phiên>` cho phiên quyết toán.
+**Cases.** `case_refs` groups findings into cases. The key is the order ID, `BOOKS-<mã>` for a group of ledger mismatches, or `BATCH-<phiên>` for a settlement batch.
 
-**Thẻ chưa rõ nội địa hay quốc tế.** Code thử khớp phí để nhận ra tuyến. Không khớp thì dùng biểu nội địa theo Phụ lục A của đề và ghi rõ là giả định.
+**Cards not yet identified as domestic or international.** The code tries to identify the payment route by matching the fee. If there is no match, it uses the domestic fee schedule in Appendix A of the case brief and explicitly records this as an assumption.
 
-## Lỗi và dự phòng
+**Trial reconciliation.** The Investigation Agent proposes a possible payment match. C02 reruns reconciliation on a copy using the `assumed` parameter of [`matching.build_index`](../../src/backend/financial_intelligence/matching.py). Releases never use this parameter, so trial results do not enter the books or change the baseline. See [C03](c03-ai-verification.md) for how to use it.
 
-- Thiếu nguồn hoặc nguồn chưa đủ kỳ cho kết quả "chưa biết" (`null`), không thay bằng 0.
-- `check_integrity` kiểm phân bổ trùng, cộng dồn sai và số tiền không có nguồn. Sai thì ném `IntegrityFailure`, bản mới không được phát hành, bản cũ vẫn dùng.
-- Hai nguồn mâu thuẫn thì giữ cả hai dẫn chứng và hạ mức chắc chắn xuống `suspected`.
+## Errors and fallback
 
-## Kiểm thử
+- If a source is missing or does not cover the full period, the result is "unknown" (`null`), not 0.
+- `check_integrity` checks for duplicate allocations, incorrect totals and amounts with no source. If a check fails, it raises `IntegrityFailure`. The new release is not published, and the previous release remains active.
+- If two sources conflict, retain evidence from both and lower the certainty level to `suspected`.
 
-- [`tests/backend/financial_intelligence/`](../../tests/backend/financial_intelligence/): `test_demo_situations.py`, `test_forecast_practice.py` (bộ luyện tập của BTC), `test_full_dataset_invariants.py`, `test_metamorphic.py`, `test_refund_matrix.py`, `test_rail_evidence.py`, `test_degradation.py`, `test_customer_and_settlement.py`, `test_run_modes.py`, `test_contract_metrics.py`, `test_general_ledger.py`, `test_review_analytics.py` và `worked_examples/`.
-- [`test_cases.py`](../../tests/backend/contracts/test_cases.py): gom hồ sơ và mức chắc chắn.
+## Testing
 
-## Giới hạn
+- [`tests/backend/financial_intelligence/`](../../tests/backend/financial_intelligence/): `test_demo_situations.py`, `test_forecast_practice.py` (the organisers' practice set), `test_full_dataset_invariants.py`, `test_metamorphic.py`, `test_refund_matrix.py`, `test_rail_evidence.py`, `test_degradation.py`, `test_customer_and_settlement.py`, `test_run_modes.py`, `test_contract_metrics.py`, `test_general_ledger.py`, `test_review_analytics.py` and `worked_examples/`.
+- [`test_recheck.py`](../../tests/backend/investigation/test_recheck.py): tests when the books close and when they stay open in a trial reconciliation, and checks that the release does not change.
+- [`test_cases.py`](../../tests/backend/contracts/test_cases.py): case grouping and certainty levels.
 
-- Lịch nghỉ chỉ có ngày 02/09/2026 theo đề. Dùng thật cần lịch đầy đủ.
-- Mã chính của hồ sơ chọn theo một thứ tự cố định trong `EngineConfig`, không xếp lại theo hạn và số tiền.
+## Limitations
 
-## Lịch sử thay đổi
+- The holiday calendar contains only 2 Sep 2026, as specified in the case brief. Production use requires a full calendar.
+- The primary case code is selected in a fixed order in `EngineConfig`, with no reordering by deadline or amount.
 
-- 22/12/2026, engine `c02-core-0.5.0`: thêm DX-TRF-03, mở hồ sơ khi đơn đã giao còn chờ chuyển khoản mà có khoản báo có chưa phân bổ gần đó. Khoản duy nhất khớp số tiền nhưng ghi tên người khác thì không tự ghép.
-- 22/12/2026, engine `c02-core-0.4.0`: thêm đối chiếu sổ cái, hồ sơ cho khoản chuyển có nhiều đơn cùng nhận, tốc độ quyết toán đếm từ ngày gốc theo R03.
-- 22/12/2026: viết lại theo mã đang chạy, gộp tài liệu L3 và kế hoạch kiểm chứng.
+## Change history
+
+- 23 Dec 2026: Added the `assumed` parameter for C03 trial reconciliation. The release data contract is unchanged.
+- 22 Dec 2026: Corrected the R05 description to match `customer_balance.py`. A pending refund instruction blocks a new proposal but does not reduce the amount still due to the customer. The data contract is unchanged.
+- 22 Dec 2026, engine `c02-core-0.5.0`: added DX-TRF-03. Opens a case when a delivered order is still awaiting a bank transfer and there is a nearby unallocated bank credit. If only one credit matches the amount but it names someone else, the engine does not match it automatically.
+- 22 Dec 2026, engine `c02-core-0.4.0`: added checks against the ledger and cases for transfers received against multiple orders. Settlement speed is measured from the original date under R03.
+- 22 Dec 2026: rewrote the document to reflect the code currently running and merged the L3 documentation with the verification plan.

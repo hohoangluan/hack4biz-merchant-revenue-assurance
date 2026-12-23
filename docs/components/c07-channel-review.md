@@ -1,79 +1,79 @@
 # C07 · Channel Review
 
-## Mục đích
+## Purpose
 
-Trả lời câu hỏi của chủ cửa hàng: "Kênh thu tiền này nên giữ, đổi, thêm hay bỏ? Phương án VPBank gần nhất khác ở đâu?". C07 tính hoàn toàn bằng quy tắc, không gọi mô hình AI. Cùng dữ liệu và cùng câu trả lời của chủ luôn cho cùng khuyến nghị.
+Answers the business owner's question: "Should I keep, switch, add or drop this payment channel? How does the closest VPBank option differ?" C07 uses only rules and does not call an AI model. The same data and the same answers from the owner always produce the same recommendation.
 
-Mã nguồn: [`src/backend/channel_review/`](../../src/backend/channel_review/), quy tắc chọn ở [`rules.py`](../../src/backend/channel_review/rules.py), phép tính lợi ích ở [`economics.py`](../../src/backend/channel_review/economics.py).
+Source code: [`src/backend/channel_review/`](../../src/backend/channel_review/), selection rules in [`rules.py`](../../src/backend/channel_review/rules.py), benefit calculations in [`economics.py`](../../src/backend/channel_review/economics.py).
 
-## Quyết định gì, không quyết định gì
+## What it decides and what it does not decide
 
-| Quyết định | Không quyết định |
+| Decides | Does not decide |
 |---|---|
-| Khuyến nghị cho từng kênh kèm lý do và điểm cần sửa | Việc đổi kênh thật. Chủ là người chọn |
-| Phương án VPBank gần nhất theo phương thức | Phí hoặc SLA VPBank khi chưa có báo giá |
-| Lỗi nào lặp lại đủ để đề nghị sửa quy trình | Nguyên nhân và số tiền của từng đơn (C02) |
+| A recommendation for each channel, with reasons and an issue to address | Actually changing the channel. The owner decides |
+| The closest VPBank option by payment method | VPBank fees or SLAs when no quote is available |
+| Which errors recur often enough to warrant a process change | The cause and amount for each order (C02) |
 
-## Đầu vào và đầu ra
+## Inputs and outputs
 
-- `recommend(store, ctx, release, dataset=...) -> list[dict]`: một dòng cho mỗi kênh. Chỉ chạy trên bản chốt đang dùng và đã qua tự kiểm.
-- Đọc `channel_baseline` của C02, câu trả lời của chủ, hợp đồng của cửa hàng và hồ sơ dịch vụ VPBank trong gói BTC.
-- Mỗi dòng có `decision`, `rationale`, `plan` hoặc `keep_review`, `vpbank_alternative`, `related_issues` và câu hỏi cho chủ.
-- Lưu ở Z7a. Phiên bản chỉ tăng khi nội dung đổi. Kết quả đo sau thay đổi lưu ở Z7b.
+- `recommend(store, ctx, release, dataset=...) -> list[dict]`: one row per channel. Runs only on the current finalised version, after it has passed its self-checks.
+- Reads C02's `channel_baseline`, the owner's answers, the store's contracts and the VPBank service documents in the organisers' package.
+- Each row contains `decision`, `rationale`, `plan` or `keep_review`, `vpbank_alternative`, `related_issues` and a question for the owner.
+- Results are stored in Z7a. The version number increases only when the content changes. Measurements taken after the change are stored in Z7b.
 - API: `GET .../channels`, `GET .../recommendations`, `POST .../recommendations/suggest`, `POST .../recommendations/assign`.
 
-## Quy tắc
+## Rules
 
-Yêu cầu [BR-07](../brd/brd.md#br-07), [US-H3](../brd/brd.md#us-h3), quy tắc R11.
+Requirements [BR-07](../brd/brd.md#br-07) and [US-H3](../brd/brd.md#us-h3), rule R11.
 
-**Năm kết luận.** Giữ, đổi nhà cung cấp, thêm, bỏ, và giữ nhưng sửa quy trình.
+**Five outcomes.** Keep, switch provider, add, drop, or keep but change the process.
 
-| Phương án | Điều kiện để được xét |
+| Option | Eligibility criteria |
 |---|---|
-| Giữ | Luôn được xét, trừ khi chủ đã loại |
-| Đổi nhà cung cấp | Tính lại cùng nhóm đơn theo hợp đồng khác của chính cửa hàng, ít nhất 2 đơn, không đơn nào về muộn hơn. Chủ cho phép, dịch vụ tương đương, có chi phí chuyển đổi |
-| Thêm | Chủ cho phép, đã xác nhận nhu cầu chưa phục vụ, có lãi gộp tăng thêm và chi phí thêm |
-| Bỏ | Chủ cho phép, không còn khoản mở, đã có kênh thay thế, đã rõ việc chấm dứt |
-| Sửa quy trình | Cùng nguyên nhân lặp ở từ 2 sự kiện độc lập và chủ cho phép đổi quy trình |
+| Keep | Always considered unless the owner has ruled it out |
+| Switch provider | Recalculate for the same group of orders using another of the store's own contracts. At least 2 orders, with payment arriving no later for any order. The owner allows the switch, the service is equivalent and switching costs are available |
+| Add | The owner allows it, unmet demand has been confirmed, and incremental gross profit and additional costs are available |
+| Drop | The owner allows it, no items remain open, a replacement channel is already in place and the termination arrangements are clear |
+| Change the process | The same cause recurs in at least 2 independent events and the owner allows a process change |
 
-1. **Lợi ích ròng phải lớn hơn 0.** Bằng 0 là chưa đạt (AC-H3.2). Lợi ích ròng = lợi ích − chi phí tăng thêm.
-2. **Chọn phương án.** Lấy lợi ích ròng cao nhất. Bằng nhau thì chọn chi phí thấp hơn, rồi phương án dễ quay lại hơn.
-3. **Thiếu số thì giữ có điều kiện.** Khuyến nghị nêu một điểm yếu cần sửa, việc cần làm, điều kiện giữ và ngày xem lại (AC-H3.1).
-4. **Điểm yếu ưu tiên tiền thừa có thể là của khách**, rồi tiền thiếu, tiền về trễ, lỗi lặp, ngoại lệ khác. Khi tiền thừa đứng đầu, khuyến nghị vẫn nêu khoản thiếu lớn nhất của kênh và việc cần làm.
-5. **Loại hết phương án.** Kênh ở trạng thái `blocked`, không có khuyến nghị. Màn hình đề nghị chủ nới một giới hạn.
-6. **Câu trả lời của chủ gắn với bản chốt.** Số nhập cho bản cũ không dùng để tính bản mới.
+1. **Net benefit must be greater than 0.** A value of 0 does not qualify (AC-H3.2). Net benefit = benefit − additional cost.
+2. **Select an option.** Choose the highest net benefit. In a tie, choose the lower-cost option, then the option that is easier to reverse.
+3. **If figures are missing, recommend keeping the channel subject to conditions.** The recommendation specifies one issue to address, the action to take, the condition for keeping the channel and a review date (AC-H3.1).
+4. **Give first priority to excess funds that may belong to customers**, followed by shortfalls, late payments, recurring errors and other exceptions. When excess funds take priority, the recommendation still states the channel's largest shortfall and what to do about it.
+5. **If all options are ruled out.** The channel has the status `blocked`, with no recommendation. The screen asks the owner to relax one constraint.
+6. **The owner's answers are tied to the finalised version.** Figures entered for an older version are not used to calculate results for a new one.
 
-**So với VPBank (BRD mục 10.4).**
+**Comparison with VPBank (BRD section 10.4).**
 
-| Cách thu hiện tại | Phương án gần nhất | Ghi chú |
+| Current payment method | Closest option | Notes |
 |---|---|---|
-| VietQR, chuyển khoản | MerchantQR | So trực tiếp |
-| Thẻ tại quầy | POS/SmartPOS | So trực tiếp |
-| Thẻ, ví, QR cổng trên web | EcomPay | So trực tiếp |
-| COD | EcomPay (web) hoặc MerchantQR | Chỉ cho khách chịu trả trước, không thay thu hộ |
-| Thu qua sàn | Không có phương án thay thế trực tiếp | Cổng web không thay việc sàn giữ tiền |
-| Tiền mặt | Không áp dụng | |
+| VietQR, bank transfer | MerchantQR | Direct comparison |
+| In-store card payments | POS/SmartPOS | Direct comparison |
+| Online gateway payments by card, wallet or QR | EcomPay | Direct comparison |
+| COD | EcomPay (web) or MerchantQR | Only for customers willing to pay upfront. Does not replace cash on delivery |
+| Marketplace payments | No direct replacement | A web payment gateway does not replace the marketplace's role in holding funds |
+| Cash | Not applicable | |
 
-Phí và SLA của VPBank để trống khi chưa có báo giá. Biểu phí công khai chỉ hiện như ví dụ có ngày và nguồn. Finora tính mức phí hòa vốn từ hợp đồng hiện tại để chủ mang đi hỏi giá.
+VPBank fees and SLAs are left blank until a quote is available. Published fee schedules are shown only as examples, with a date and source. Finora calculates the break-even fee from the current contract so the owner can use it when requesting a quote.
 
-## Lỗi và dự phòng
+## Errors and fallback
 
-- Thiếu tài liệu VPBank: ghi rõ "chưa xác minh", vẫn trả khuyến nghị.
-- Hồ sơ đang bị kế toán phản đối không được tính vào lỗi lặp.
-- Bản chốt đã đổi: từ chối lưu và yêu cầu tải lại.
+- If VPBank documentation is missing, explicitly mark it as "not verified" and still return a recommendation.
+- Cases currently disputed by an accountant do not count towards recurring errors.
+- If the finalised version has changed, reject the save and ask the user to reload.
 
-## Kiểm thử
+## Testing
 
-- [`tests/backend/channel_review/`](../../tests/backend/channel_review/): `test_rules.py`, `test_channel_economics.py`, `test_review.py`, `test_templates.py`, `test_signal_evidence.py`, `test_channel_baseline.py`, `test_vpbank_public_terms.py`. `test_review.py` kiểm rằng không bước nào chạm tới mô hình.
-- [`test_boundaries.py`](../../tests/backend/architecture/test_boundaries.py): cấm package này nhập mã gọi mô hình.
+- [`tests/backend/channel_review/`](../../tests/backend/channel_review/): `test_rules.py`, `test_channel_economics.py`, `test_review.py`, `test_templates.py`, `test_signal_evidence.py`, `test_channel_baseline.py`, `test_vpbank_public_terms.py`. `test_review.py` checks that no step reaches the model.
+- [`test_boundaries.py`](../../tests/backend/architecture/test_boundaries.py): prevents this package from importing code that calls the model.
 - [`test_owner_channels.py`](../../tests/backend/presentation/test_owner_channels.py), [`test_improvement_suggestions.py`](../../tests/backend/api/test_improvement_suggestions.py).
 
-## Giới hạn
+## Limitations
 
-- Kết quả phụ thuộc số do chủ nhập về chi phí chuyển đổi, nhu cầu và lãi gộp. Hệ thống ghi đây là ước tính.
-- Chưa tính tỷ lệ khách bỏ thanh toán, thuế và phí duy trì khi so với biểu phí công khai.
-- Quy tắc chỉ yêu cầu lợi ích ròng lớn hơn 0. Một phương án lợi rất ít vẫn có thể được khuyến nghị nếu đủ mọi điều kiện. Màn hình nêu số tiền ước tính để chủ tự cân nhắc có đáng đổi hay không.
+- Results depend on the figures the owner enters for switching costs, demand and gross profit. The system labels the results as estimates.
+- Comparisons with published fee schedules do not yet account for the rate at which customers abandon payment, taxes or ongoing fees.
+- The rules only require a net benefit greater than 0. An option with a very small benefit can still be recommended if it meets all the conditions. The screen shows the estimated amount so the owner can decide whether the change is worthwhile.
 
-## Lịch sử thay đổi
+## Change history
 
-- 22/12/2026: viết lại theo bộ quy tắc `channel-review.v1`, rồi lên `v2`: khoản thiếu lớn nhất luôn được nêu cạnh tiền thừa của khách.
+- 22 Dec 2026: rewritten using the `channel-review.v1` rules engine, then upgraded to `v2`: the largest shortfall is always shown alongside excess customer funds.

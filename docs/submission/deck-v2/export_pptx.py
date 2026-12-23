@@ -1,7 +1,7 @@
 """Turn the built deck into a PowerPoint file: one sharp picture per slide, the spoken script as notes.
 Parts arrive with the timing of the HTML deck and slides fade into each other. On the architecture slide each click fades to the next cluster. The full diagram lies on top, so a printed or still copy is complete.
 
-python docs/submission/deck-v2/export_pptx.py OUT.pptx
+python docs/submission/deck-v2/export_pptx.py OUT.pptx [vi]    English deck, or the Vietnamese one with vi
 Needs python-pptx, Pillow, Playwright and Microsoft Edge. Never writes over an existing file.
 """
 from io import BytesIO
@@ -16,15 +16,20 @@ from pptx.oxml import parse_xml
 from pptx.oxml.ns import nsdecls
 from pptx.util import Emu, Pt
 
+from build import SCRIPT
+
 HERE = Path(__file__).parent
 EASE = [float(v) for v in re.search(r'--e:cubic-bezier\(([^)]*)\)', (HERE / 'deck.src.html').read_text(encoding='utf-8'))[1].split(',')]
 FILL = 'fill="hold"'
 SLOWING = 'decel="100000" ' + FILL
 out = Path(sys.argv[1])
+vietnamese = sys.argv[2:] == ['vi']
+source = HERE / f"finora-deck-v2{'-vi' if vietnamese else ''}.html"
 if out.exists():
     sys.exit(f'{out} already exists')
-script = (HERE / 'script.md').read_text(encoding='utf-8')
-script = script[script.index('## Lời nói từng slide'):script.index('## Câu hỏi giám khảo')]
+name, start, end = SCRIPT['vi' if vietnamese else 'en']
+script = (HERE / name).read_text(encoding='utf-8')
+script = script[script.index(start):script.index(end)]
 notes = ['\n'.join(line[1:].strip() for line in part.splitlines() if line.startswith('>'))
          for part in script.split('### Slide ')[1:]]
 
@@ -133,7 +138,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch(channel='msedge')
     page = browser.new_page(viewport={'width': 1280, 'height': 720}, device_scale_factor=2, reduced_motion='reduce')
     for number, note in enumerate(notes, 1):
-        page.goto((HERE / 'finora-deck-v2.html').resolve().as_uri() + f'#{number}')
+        page.goto(source.resolve().as_uri() + f'#{number}')
         page.reload()
         page.wait_for_timeout(3000)   # entrance animations end
         section = page.locator('section.slide.active')
@@ -178,6 +183,6 @@ with sync_playwright() as p:
     browser.close()
 assert len(deck.slides) == 10
 deck.core_properties.author = deck.core_properties.last_modified_by = 'Finora'
-deck.core_properties.title = 'Finora · Project Overview'
+deck.core_properties.title = 'Finora, Tổng quan dự án' if vietnamese else 'Finora, Project Overview'
 deck.save(out)
 print(out, f'{out.stat().st_size / 1e6:.1f} MB')

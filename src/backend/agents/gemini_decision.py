@@ -16,6 +16,8 @@ _PATH = '/v1beta/decisions'
 _CONFIG = ('GEMINI_DECISION_MODEL', 'GEMINI_API_KEY', 'GEMINI_API_KEY_BACKUP')
 _MAX_RESPONSE = 256 * 1024
 _RETRY_DELAY = 0.2
+_BUSY_DELAYS = (1.0, 2.0, 3.0)  # The service limits calls per second. Wait inside the same time budget.
+_REPLY_TIMEOUT = 4.0  # An ordinary reply takes well under a second. A silent connection is dropped and tried once more.
 _CONNECT_TIMEOUT = 2.0  # Per address: the host has many, and an unreachable one must not use up the whole budget.
 
 
@@ -112,7 +114,7 @@ def _exchange(body: bytes, key: str, remaining: float) -> tuple[int, bytes, bool
     conn = HTTPSConnection(_HOST, timeout=min(remaining, _CONNECT_TIMEOUT))
     try:
         conn.connect()
-        conn.sock.settimeout(max(0.001, deadline - monotonic()))
+        conn.sock.settimeout(max(0.001, min(_REPLY_TIMEOUT, deadline - monotonic())))
         conn.request('POST', _PATH, body, {'Content-Type': 'application/json', 'x-goog-api-key': key})
         with conn.getresponse() as response:
             raw = response.read(_MAX_RESPONSE + 1)
@@ -125,7 +127,7 @@ def _exchange(body: bytes, key: str, remaining: float) -> tuple[int, bytes, bool
 
 def _request(body: bytes, keys: tuple[str, ...], ids: tuple[str, ...], deadline: float) -> dict[str, float]:
     # One retry across all credentials for this read-only check. Never retry a verdict.
-    retried = False
+    retried, busy = False, iter(_BUSY_DELAYS)
     for key in keys:
         while True:
             remaining = deadline - monotonic()
@@ -135,12 +137,17 @@ def _request(body: bytes, keys: tuple[str, ...], ids: tuple[str, ...], deadline:
                 status, raw, backoff = _exchange(body, key, remaining)
             except (ConnectionResetError, ConnectionAbortedError):
                 failure = 'transport'
+            except TimeoutError:
+                failure = 'timeout'
             else:
                 if status == 200:
                     return _scores(raw, ids)
                 if _bad_key(status, raw):
                     break
                 failure = f'http_{status}'
+                if status == 429 and (wait := next(busy, None)) and deadline - monotonic() > wait:
+                    sleep(wait)
+                    continue
                 if backoff or status not in (502, 503, 504):
                     raise DecisionError(failure)
             if retried or deadline - monotonic() <= _RETRY_DELAY:

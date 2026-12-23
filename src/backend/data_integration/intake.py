@@ -74,7 +74,7 @@ def parse_csv(data: bytes, spec: CollectionSpec, artifact: SourceArtifact, encod
         return None, issues
     except csv.Error:
         return None, [_unreadable_csv(spec)]
-    missing = [c for c in spec.column_names if c not in header]
+    missing = [f.name for f in spec.fields if f.name not in header and not f.optional]
     if missing:
         issues.append(intake_issue("SCHEMA_MISSING_COLUMN", Severity.BLOCKING, Retryability.FIX_SOURCE,
                              f"missing columns: {', '.join(missing)}",

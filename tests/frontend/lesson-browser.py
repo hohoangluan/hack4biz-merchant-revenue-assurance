@@ -11,14 +11,14 @@ from runpy import run_path
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2] / 'datasets/hard-cases'
-WAIT = 150_000
+WAIT = 300_000
 
 
 def run():
     service = run_path(str(Path(__file__).with_name('receipts-browser.py')))['local_service']
     with (ROOT / 'answers.csv').open(encoding='utf-8-sig', newline='') as f:
         rows = {row['case_id']: row for row in csv.DictReader(f)}
-    first, later = rows['L5a'], rows['L5b']
+    first, later = rows['L3a'], rows['L3b']
     credit, payment = first['answer'].split('>')
     with ExitStack() as stack:
         api, url = service(stack, as_of='2026-12-02T23:59:59+07:00', dataset=ROOT / 'package',
@@ -66,12 +66,17 @@ def run():
         print('vague note ->', dialog.locator('.ac-feedback').inner_text())
 
         dialog.locator('[name=note]').fill(
-            'gói vàng tức là giao nhanh trong ngày, gói xanh là giao thường, nhìn ghi chú đơn là biết')
+            'chốt live là khách mua lúc mình livestream, đơn đó ghi chú mã LV, còn IB là nhắn tin đặt')
         dialog.locator('[type=submit]').click()
         keep = page.locator('dialog.ac-dialog').filter(has_text='Ghi nhớ này đúng chưa?')
         expect(keep).to_be_visible(timeout=WAIT)
         print('lesson ->', keep.locator('.ac-sign-step').inner_text(), '|', keep.locator('p').first.inner_text())
-        shot('3-confirm')
+        expect(keep).to_contain_text('AI tìm ra cùng kết quả với bạn')
+        for width in (1366, 390):
+            page.set_viewport_size({'width': width, 'height': 900})
+            assert keep.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), width
+            shot(f'3-confirm-{width}')
+        page.set_viewport_size({'width': 1366, 'height': 900})
         keep.locator('[type=submit]').click()
         expect(keep).to_have_count(0, timeout=20000)
 
@@ -80,6 +85,7 @@ def run():
         block = page.locator('.ac-match')
         expect(block).to_be_visible(timeout=WAIT)
         block.scroll_into_view_if_needed()
+        expect(block).to_contain_text('Đối soát lại')
         shot('4-next-order')
         report = api.workflow.store.get('Z4a', 'InvestigationReport', later['merchant_id'], later['order_id'])
         found = {(row['source'].split(':')[1], row['target'].split(':')[1])

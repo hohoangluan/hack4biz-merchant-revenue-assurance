@@ -1,4 +1,4 @@
-"""Film the running product: four BTC situations, the hard cases only the AI solves, two shops. Vietnamese narration.
+"""Film the running product: four BTC situations, the Investigation Agent on published incidents, two shops. Vietnamese narration.
 
 Run: python -B scripts/record_demo.py [--seed answered.sqlite] [--keep answered.sqlite]
 Needs: Playwright with Microsoft Edge, Node, ffmpeg, edge-tts, and the live AI variables of .env.example.
@@ -27,22 +27,29 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 import edge_tts
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs/submission/video"
 HARD = ROOT / "datasets/hard-cases/package"
-API_PORT, WEB_PORT, HARD_API, HARD_WEB = 38000, 38080, 38001, 38081
-WEB, WEB_HARD = f"http://127.0.0.1:{WEB_PORT}", f"http://127.0.0.1:{HARD_WEB}"
+INCIDENTS = ROOT / "datasets/incident-cases/package"
+API_PORT, WEB_PORT, HARD_API, HARD_WEB, INCIDENT_API, INCIDENT_WEB = 38000, 38080, 38001, 38081, 38002, 38082
+WEB, WEB_HARD, WEB_INCIDENT = (f"http://127.0.0.1:{port}" for port in (WEB_PORT, HARD_WEB, INCIDENT_WEB))
 SIZE = {"width": 1600, "height": 900}
 FOOT = 108
 VOICE = "vi-VN-HoaiMyNeural"
+# With an ElevenLabs key in the environment the film is read by "Nhật Phong" instead.
+ELEVEN_VOICE, ELEVEN_MODEL = "6adFm46eyy74snVn6YrT", "eleven_v3"
 ORGANIC, DENIM = "MCH-018", "MCH-011"
 CASES = [(ORGANIC, "ORD-00047"), (DENIM, "ORD-00373"), (ORGANIC, "ORD-02186"), (DENIM, "ORD-00655")]
+# Published incidents rebuilt twice with the same money: before and after the record that settled them. See I1 and I4 in
+# datasets/incident-cases.
+SHORT, NETTED = ("MCH-410", "ORD-70001"), ("MCH-411", "ORD-70003")
+TWINS, KEPT = ("MCH-440", "ORD-70019"), ("MCH-441", "ORD-70022")
 # Written by the team, with answers in datasets/hard-cases/answers.csv.
-MERGED, TAUGHT, LATER = ("MCH-702", "ORD-70003"), ("MCH-804", "ORD-70092"), ("MCH-804", "ORD-70094")
-EXPECTED = {MERGED: {("BNK-700002", "PAY-700003"), ("BNK-700002", "PAY-700004")}, TAUGHT: set(),
-            LATER: {("BNK-700055", "PAY-700094")}}
+TAUGHT, LATER = ("MCH-805", "ORD-70109"), ("MCH-805", "ORD-70111")
+EXPECTED = {SHORT: set(), NETTED: {("BNK-700002", "PAY-700003"), ("BNK-700002", "RFD-700005")},
+            TWINS: set(), KEPT: {("BNK-700008", "PAY-700022")}, TAUGHT: set(), LATER: {("BNK-700063", "PAY-700111")}}
 VOICES = Path(tempfile.gettempdir()) / "finora-voices"  # Speech is kept between runs.
 LIMIT = 295  # BTC asks for three to five minutes.
 
@@ -51,9 +58,18 @@ SHELL = f"""<!doctype html><meta charset=utf-8><style>
 *{{box-sizing:border-box}}body{{margin:0;font:20px Fin,sans-serif;color:#191918;background:#e7e5e1}}
 iframe,#card{{border:0;position:absolute;inset:0;width:100%;height:{900 - FOOT}px;background:#e7e5e1}}
 #card{{padding:60px 96px;display:flex;flex-direction:column;justify-content:center}}#card[hidden]{{display:none}}
-.eyebrow{{font-size:20px;font-weight:700;color:#285d44}}h1{{font-size:62px;line-height:1.15;margin:18px 0 22px;letter-spacing:-.03em}}
+.eyebrow{{font-size:20px;font-weight:700;color:#285d44}}h1{{font-size:68px;line-height:1.15;margin:18px 0 22px;letter-spacing:-.03em}}
 p{{font-size:27px;line-height:1.5;margin:8px 0;color:#3d3f3b}}.memo{{font:700 27px/1.6 Consolas,monospace;background:#fbe9e6;color:#973c37;border-radius:18px;padding:24px 30px;margin:18px 0}}
 .grid{{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:12px}}article{{background:#fbf9fa;border-radius:21px;padding:24px 28px}}article b{{display:block;font-size:26px;margin-bottom:8px;color:#285d44}}article p{{font-size:21px}}
+.scene{{grid-template-columns:1fr 1fr 1fr;margin-top:26px}}.scene b{{font-size:22px}}.scene p{{font-size:29px;line-height:1.4;color:#191918}}.scene .bad{{background:#fbe9e6}}.scene .bad b{{color:#973c37}}
+#card>*{{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}}#card>*:nth-child(2){{animation-delay:.08s}}#card>*:nth-child(3){{animation-delay:.16s}}@keyframes rise{{from{{opacity:0;transform:translateY(34px)}}}}
+.key iframe{{inset:12px 12px auto;width:calc(100% - 24px);height:{900 - FOOT - 24}px;border-radius:16px}}body.key{{background:#5b4fc9}}
+.key #card{{background:#0c0c0d;color:#fff}}.key #card:before{{content:"";position:absolute;right:-180px;top:-220px;width:720px;height:720px;border-radius:50%;background:radial-gradient(circle,#5b4fc9,#5b4fc900 70%)}}
+.key .eyebrow{{color:#0c0c0d;background:#c5f536;border-radius:99px;padding:8px 22px;align-self:flex-start;position:relative}}.key h1{{position:relative}}.key h1 em{{font-style:normal;color:#c5f536}}.key #card p{{color:#d6d6db;position:relative}}
+.key article{{background:#1d1b2e;position:relative}}.key article b{{color:#cfc9ff}}.key .scene p{{color:#fff!important}}.key .scene .bad{{background:#3a1f2b}}.key .scene .bad b{{color:#ff9d8f}}.key .scene .good{{background:#c5f536}}.key .scene .good b,.key .scene .good p{{color:#0c0c0d!important}}
+.pills{{display:flex;gap:20px;position:relative;margin-top:14px}}.pills span{{background:#c5f536;color:#0c0c0d;font-weight:700;font-size:34px;border-radius:18px;padding:16px 30px}}
+.four{{grid-template-columns:repeat(4,1fr)}}.key .four p{{color:#fff!important;font-size:25px;line-height:1.4}}.score{{grid-template-columns:repeat(3,1fr)}}.score b{{font-size:58px;letter-spacing:-.03em;color:#c5f536!important;margin-bottom:4px}}
+.key footer{{border-top:6px solid #c5f536}}.key #tag{{background:#5b4fc9;color:#fff;border-radius:14px;padding:12px 18px;text-align:center}}
 footer{{height:{FOOT}px;position:fixed;bottom:0;width:100%;background:#141211;color:#fff;display:flex;align-items:center;gap:34px;padding:0 48px}}
 #tag{{width:290px;flex:none;font-size:19px;font-weight:700;color:#8ebc98;line-height:1.35}}#caption{{font-size:28px;font-weight:700;line-height:1.35}}
 #sync{{position:fixed;right:0;bottom:0;width:16px;height:16px;background:#fafafa}}</style>
@@ -90,7 +106,16 @@ def spoken(text: str) -> str:
         units = ["", " nghìn", " triệu", " tỷ"][: len(groups)][::-1]
         return " ".join(_triple(part, index > 0) + unit for index, (part, unit) in enumerate(zip(groups, units)) if part)
 
-    return re.sub(r"\d{1,3}(?:\.\d{3})+", amount, text).replace("J&T", "Giây en Ti").replace("ZaloPay", "Za lo Pay")
+    return re.sub(r"\d{1,3}(?:\.\d{3})+", amount, text).replace("J&T", "Giây en Ti").replace("ZaloPay", "Za lo Pay").replace(" CK", " xê ca").replace("GB0", "gê bê không ").replace("không 1", "không một").replace("không 2", "không hai")
+
+
+def eleven_speech(words: str, key: str, target: Path) -> None:
+    request = urllib.request.Request(
+        f"https://api.elevenlabs.io/v1/text-to-speech/{ELEVEN_VOICE}?output_format=mp3_44100_128",
+        data=json.dumps({"text": words, "model_id": ELEVEN_MODEL, "language_code": "vi"}).encode(),
+        headers={"xi-api-key": key, "Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=90) as response:
+        target.write_bytes(response.read())
 
 
 def seconds_of(path: Path) -> float:
@@ -224,6 +249,17 @@ def source_tree() -> str:
                    text=True).stdout.strip()[:10]
 
 
+def source_commit() -> str:
+    """The commit that holds the filmed code, or an empty text while src/ has uncommitted changes."""
+    head = run("git", "rev-parse", "HEAD", "HEAD:src", cwd=ROOT, capture_output=True, text=True).stdout.split()
+    return head[0][:10] if head[1][:10] == source_tree() else ""
+
+
+def marker(index: int) -> int:
+    """Grey level that marks a scene in the raw film. Levels repeat after 28 scenes; the cutter reads them in order."""
+    return ((index - 1) % 28 + 1) * 8 - 6
+
+
 class Director:
     def __init__(self, page, voices):
         self.page, self.voices, self.scenes = page, voices, []
@@ -235,7 +271,18 @@ class Director:
         """Show another running copy of the product. A cut between scenes hides the switch."""
         self.web = web
         self.page.goto(web + "/__video")
+        self.colours(web != WEB)
         self.app = self.page.frame(name="product")
+
+    def colours(self, key: bool):
+        """The part that sets Finora apart has its own colours, so a viewer sees at once where it begins and ends."""
+        self.outline = "#5b4fc9" if key else "#285d44"
+        self.page.evaluate("key=>document.body.classList.toggle('key',key)", key)
+
+    def scenario(self, eyebrow, title, order, wrong, task):
+        """Before each case: what the order is, what is wrong with it and what has to be found out."""
+        self.card(eyebrow, title, f'<div class="grid scene"><article><b>Đơn này</b><p>{order}</p></article>'
+                  f'<article class=bad><b>Lỗi ở đâu</b><p>{wrong}</p></article><article class=good><b>Cần làm gì</b><p>{task}</p></article></div>')
 
     def card(self, eyebrow, title, body):
         self.page.locator("#card").evaluate("(el, content)=>{el.innerHTML=content;el.hidden=false}",
@@ -244,8 +291,16 @@ class Director:
     def go(self, account, where, ready):
         assert self.page.request.post(self.web + "/api/session", data={"account_id": account}).ok
         self.app.goto("about:blank")
-        self.app.goto(f"{self.web}/?{where}")
-        self.app.locator(ready).first.wait_for()
+        for attempt in range(3):  # A copy of the product can load blank once when the machine is busy.
+            self.app.goto(f"{self.web}/?{where}")
+            try:
+                self.app.locator(ready).first.wait_for()
+                break
+            except PlaywrightTimeout:
+                if attempt == 2:
+                    raise
+                print(f"Page not ready, loading again: {where}", flush=True)
+                self.app.goto("about:blank")
         self.page.wait_for_timeout(1200)
         self.page.locator("#card").evaluate("el=>el.hidden=true")
 
@@ -257,8 +312,8 @@ class Director:
 
     def mark(self, selector, block="center"):
         self.app.locator(selector).first.evaluate(
-            """(el,block)=>{el.scrollIntoView({behavior:'smooth',block});
-            el.animate([{outline:'3px solid #285d44',outlineOffset:'5px'},{outline:'3px solid #285d44',outlineOffset:'5px',offset:.85},{outline:'3px solid transparent'}],3200)}""", block)
+            """(el,[block,colour])=>{const line='4px solid '+colour;el.scrollIntoView({behavior:'smooth',block});
+            el.animate([{outline:line,outlineOffset:'5px'},{outline:line,outlineOffset:'5px',offset:.85},{outline:'4px solid transparent'}],3200)}""", [block, self.outline])
 
     def submit(self):
         self.click("dialog[open] button[type=submit], dialog[open] .primary")
@@ -270,10 +325,11 @@ class Director:
         index = len(self.scenes) + 1
         voice = self.voices(narration)
         length = math.ceil((seconds_of(voice) + 0.7) * 25) / 25
-        self.page.evaluate("""([n,label,text])=>{tag.textContent=label;caption.textContent=text;
-            sync.style.background=`rgb(${n*8},${n*8},${n*8})`}""", [index, tag, caption])
+        self.page.evaluate("""([n,label,text])=>{tag.innerHTML=label;caption.textContent=text;
+            sync.style.background=`rgb(${n},${n},${n})`}""", [marker(index), tag, caption])
         if self.page.locator("#card").is_hidden() and self.app.locator(".ac-error").count():
             raise RuntimeError(f"Scene {index} shows an error")
+        tag = tag.replace("<br>", " · ")
         begun = time.monotonic()
         for share, act in acts:
             self.page.wait_for_timeout(max(0, (begun + share * length - time.monotonic()) * 1000))
@@ -286,49 +342,56 @@ class Director:
 
 
 def film(d: Director, desk: Desk, hard: Desk, sources: list[str]) -> None:
-    tree = source_tree()
+    tree, commit = source_tree(), source_commit()
+    code = f"commit {commit} · src {tree}" if commit else f"src {tree}"
     foot = ".rv-side-foot [data-cmd]"
 
     d.card("VPBank Hack4Biz · Mùa 1 · Vòng 2 · Chủ đề 2", "Finora<br>Ai còn nợ ai, và chứng từ nào chứng minh?",
-           f"<p>Dữ liệu mô phỏng của Ban tổ chức, chốt 02/12/2026.</p><p>Mã nguồn trong phim: <b>src {tree}</b></p>")
+           f"<p>Dữ liệu mô phỏng của Ban tổ chức, chốt 02/12/2026.</p><p>Mã nguồn trong phim: <b>{code}</b></p>")
     d.shot("Finora", "Trợ lý đối soát doanh thu cho cửa hàng đa kênh",
            "Tiền chưa về chưa chắc đã mất. Sao kê khớp cũng chưa chắc đã xong. "
            "Finora chỉ ra ai còn nợ ai, bao nhiêu, và chứng từ nào chứng minh.")
 
     d.go("ACC-MAI", f"shop={ORGANIC}#workspace", ".rv-row")
     d.shot("MCH-018 · Kế toán Mai", "Tiền của khách trước, rồi đến hạn, rồi đến số tiền",
-           "Đây là Mai, kế toán cửa hàng Organic Góc Bếp. Finora đã đối chiếu đơn hàng, thanh toán, quyết toán, "
-           "sao kê và sổ sách, rồi xếp sẵn những việc cần làm trước.")
+           "Đây là Mai, kế toán cửa hàng Organic Góc Bếp. Finora đã đối chiếu mọi nguồn và xếp sẵn việc cần làm trước.")
 
+    d.scenario("Tình huống 1 / 4 · Tiền có rủi ro", "Khách trả rồi.<br>Hãng chưa chuyển tiền.", "ORD-00047. J&T giao hàng và thu hộ 436.000 đ.",
+               "Hết ân hạn 15/09 mà tiền chưa về cửa hàng.", "Tính đúng số phải nhận, rồi hỏi hãng.")
+    d.shot("Kịch bản 1", "ORD-00047 · J&T thu hộ 436.000 đ · Quá hạn chưa chuyển",
+           "Tình huống một. J&T đã thu của khách 436.000 đồng, nhưng quá hạn mà cửa hàng chưa nhận được tiền.")
     d.case(*CASES[0])
-    d.shot("Tiền có rủi ro", "ORD-00047 · 436.000 − 17.540 = 418.460 đ · Hết ân hạn 15/09",
-           "Tình huống một. J&T đã thu hộ 436.000 đồng. Trừ phí, cửa hàng phải nhận 418.460 đồng. "
-           "Hạn trả là mười bốn tháng chín, đến nay tiền vẫn chưa về.",
-           (0.45, lambda: d.mark('main :text("Phải nhận sau phí")')))
-    d.shot("Tiền có rủi ro", "Quy tắc tính tiền · AI đọc chứng từ và viết đề nghị",
-           "Số tiền và hạn do quy tắc tính. AI đọc chứng từ, nêu giả thuyết và soạn đề nghị. "
-           "Một mô hình thứ hai kiểm lại lời văn trước khi cho ký.",
-           (0.1, lambda: d.click('[data-cmd="section"]:text("Chứng từ")')))
+    d.shot("Tiền có rủi ro", "436.000 − 17.540 = 418.460 đ · Quy tắc tính tiền, AI đọc chứng từ",
+           "Trừ phí, cửa hàng phải nhận 418.460 đồng. Quy tắc tính số tiền và hạn. "
+           "AI đọc chứng từ, soạn đề nghị, và một mô hình khác kiểm lại lời văn.",
+           (0.15, lambda: d.mark('main :text("Phải nhận sau phí")')), (0.6, lambda: d.click('[data-cmd="section"]:text("Chứng từ")')))
     d.click('[data-cmd="section"]:text("Hồ sơ")')
     d.click('[data-cmd="disposition"]:visible')
     d.shot("Tiền có rủi ro", "Con người xác nhận nguyên nhân, sau đó mới được ký",
-           "Mai xem chứng từ, xác nhận nguyên nhân rồi mới ký được. "
-           "Dưới một triệu đồng và không sửa sổ thì một chữ ký là đủ. Bước gửi đi trong phim là mô phỏng.",
+           "Mai xác nhận nguyên nhân rồi mới ký. Dưới một triệu đồng và không sửa sổ thì một chữ ký là đủ. "
+           "Bước gửi đi trong phim là mô phỏng.",
            (0.35, d.submit), (0.6, lambda: d.click(foot)))
     d.submit()
     assert desk.case(*CASES[0])["approvals"]
 
+    d.scenario("Tình huống 2 / 4 · Chưa mất, đừng đòi", "Cũng chưa có tiền.<br>Nhưng chưa tới hạn.", "ORD-02186. 120.990 đ tiền thu hộ đang về.",
+               "Không có lỗi. Đòi lúc này là đòi sai.", "Tính đúng ngày hẹn rồi kiểm lại.")
+    d.shot("Kịch bản 2", "ORD-02186 · 120.990 đ đang về · Không có lỗi",
+           "Tình huống hai. Đơn này cũng chưa có tiền, nhưng tiền vẫn trong hạn. Không được đòi.")
     d.case(*CASES[2])
-    d.shot("Chưa mất, không đòi", "ORD-02186 · 120.990 đ đang về · Kiểm lại 04/12",
-           "Đơn này cũng chưa có tiền, nhưng không được đòi. Khách đặt tối thứ bảy nên tính từ thứ hai. "
-           "Cộng bảy ngày làm việc và một ngày ân hạn, Finora hẹn kiểm lại ngày bốn tháng mười hai.",
-           (0.4, lambda: d.mark('main :text("Kiểm lại 04/12/2026")')))
+    d.shot("Chưa mất, đừng đòi", "ORD-02186 · Kiểm lại 04/12",
+           "Khách đặt tối thứ bảy nên tính từ thứ hai. Cộng bảy ngày làm việc và một ngày ân hạn, "
+           "Finora hẹn kiểm lại ngày bốn tháng mười hai.",
+           (0.3, lambda: d.mark('main :text("Kiểm lại 04/12/2026")')))
 
+    d.scenario("Tình huống 3 / 4 · Tiền của khách", "Sao kê khớp từng đồng.<br>Vẫn sai.", "ORD-00373 của Denim Dust. 931.000 đ.",
+               "Khách bị thu hai lần, cách nhau 3 phút.", "Hoàn đủ cho khách, có hai người duyệt.")
+    d.shot("Kịch bản 3", "ORD-00373 · Thu hai lần cách nhau 3 phút",
+           "Tình huống ba, cửa hàng Denim Dust. Sao kê khớp từng đồng, nhưng khách đã bị thu hai lần cách nhau ba phút.")
     d.case(*CASES[1])
-    d.shot("Tiền của khách", "ORD-00373 · Thu hai lần cách nhau 3 phút · Phải hoàn 931.000 đ",
-           "Sang cửa hàng Denim Dust. Sao kê khớp từng đồng, nhưng khách đã bị thu hai lần cách nhau ba phút. "
-           "Cửa hàng phải hoàn đủ 931.000 đồng, không trừ phí.",
-           (0.35, lambda: d.mark('main :text("Giao dịch thanh toán")', "start")))
+    d.shot("Tiền của khách", "Phải hoàn 931.000 đ, không trừ phí",
+           "Finora thấy hai giao dịch cho cùng một đơn. Cửa hàng phải hoàn đủ 931.000 đồng, không trừ phí.",
+           (0.15, lambda: d.mark('main :text("Giao dịch thanh toán")', "start")))
     d.click('[data-cmd="disposition"]:visible')
     d.submit()
     d.click('main :text("Đã xác minh chưa yêu cầu hoàn")')
@@ -337,137 +400,196 @@ def film(d: Director, desk: Desk, hard: Desk, sources: list[str]) -> None:
     d.app.locator("dialog[open] [name=transaction]").select_option(index=1)
     d.app.locator("dialog[open] [name=verification]").fill("TS-20261202")
     d.shot("Tiền của khách", "Kiểm lệnh hoàn đang chờ · Mai ký bước 1",
-           "Trước khi ký, Mai phải kiểm xem cổng thanh toán có lệnh hoàn nào đang chờ không. "
-           "Hoàn tiền có sửa sổ, nên cần thêm người thứ hai dù số tiền dưới một triệu.")
+           "Trước khi ký, Mai kiểm xem có lệnh hoàn nào đang chờ không. Hoàn tiền phải sửa sổ, nên cần người thứ hai.")
     d.submit()
     assert len(desk.case(*CASES[1])["approvals"]) == 1
     d.go("ACC-LEHA", f"shop={DENIM}#owner-approvals", '[data-ow="approve"]')
     d.shot("Tiền của khách", "Lê Hà, chủ doanh nghiệp, duyệt bước 2 · Tiền không tự chuyển",
-           "Lê Hà, chủ doanh nghiệp, xem lại chứng từ và chữ ký của Mai rồi mới duyệt. "
-           "Finora ghi biên nhận bàn giao, không tự chuyển tiền.",
+           "Lê Hà, chủ doanh nghiệp, xem lại chứng từ rồi mới duyệt. Finora ghi biên nhận, không tự chuyển tiền. "
+           "Hồ sơ còn mở đến khi có chứng từ hoàn.",
            (0.62, lambda: d.click('main [data-ow="approve"]')))
     d.submit()
     assert len(desk.case(*CASES[1])["approvals"]) == 2
 
+    d.scenario("Tình huống 4 / 4 · Đội tự chọn", "Sàn phạt giao trễ.<br>Khách lại nhận sớm.", "ORD-00655 bán qua Shopee.",
+               "Bị trừ 15.000 đ tiền phạt, trong khi khách nhận sớm 20 phút.", "Xin căn cứ, chưa đòi tiền.")
+    d.shot("Kịch bản 4", "ORD-00655 · Bị trừ 15.000 đ vì giao trễ",
+           "Tình huống bốn. Shopee trừ 15.000 đồng vì giao trễ, trong khi khách nhận hàng sớm hai mươi phút.")
     d.case(*CASES[3])
-    d.shot("Đội tự chọn", "ORD-00655 · Bị trừ 15.000 đ · Yêu cầu trả 0 đ, chỉ xin căn cứ",
-           "Đơn Shopee này bị trừ 15.000 đồng vì giao trễ, trong khi khách nhận sớm hai mươi phút. "
-           "Nhưng còn thiếu giờ bàn giao cho hãng, nên Finora chỉ xin căn cứ, chưa đòi tiền.",
-           (0.4, lambda: d.mark('main :text("Yêu cầu thanh toán")')))
+    d.shot("Đội tự chọn", "ORD-00655 · Yêu cầu trả 0 đ, chỉ xin căn cứ",
+           "Còn thiếu giờ bàn giao cho hãng, nên Finora chỉ xin căn cứ, chưa đòi tiền.",
+           (0.2, lambda: d.mark('main :text("Yêu cầu thanh toán")')))
 
     hard_cases(d, hard, sources)
 
     d.stage(WEB)
     d.go("ACC-LEHA", f"shop={DENIM}#owner", 'main :text("Tiền bán đã về")')
     d.shot("MCH-011 · Chủ doanh nghiệp", "28 ngày · Đã về 16.239.675 đ · Phải hoàn khách 1.854.000 đ",
-           "Chủ doanh nghiệp có màn riêng. Trong hai mươi tám ngày, Denim Dust đã nhận 16.239.675 đồng. "
-           "Tiền phải hoàn khách được tách ra, không tính là tiền dùng được.")
+           "Chủ doanh nghiệp có màn riêng. Tiền đã về và tiền phải hoàn khách được tách rõ, không tính lẫn vào nhau.")
     d.go("ACC-LEHA", f"shop={DENIM}#owner-prevention", 'main :text("MoMo")')
-    d.shot("MCH-011 · Kênh bán", "Giữ kênh · Hỏi J&T khoản COD thiếu 1.723.585 đ · Sửa phí MoMo ghi sai",
-           "Khuyến nghị kênh do quy tắc tính, không gọi AI. Với Denim Dust: giữ kênh, "
-           "hỏi J&T khoản thu hộ 1.723.585 đồng đã quá hạn, và sửa biểu phí MoMo ghi sai ở hai trong bảy đơn.")
+    d.shot("MCH-011 · Kênh bán", "Giữ kênh · Hỏi J&T 1.723.585 đ quá hạn · Mức EcomPay cần vượt: 86.085 đ trên 5.739.000 đ qua MoMo",
+           "Khuyến nghị kênh do quy tắc tính. Denim Dust nên giữ kênh, và hỏi J&T khoản 1.723.585 đồng quá hạn.")
     d.go("ACC-LEHA", f"shop={ORGANIC}#owner-prevention/WEB/plan", 'main :text("OnePay")')
     d.shot("MCH-018 · Kênh bán", "OnePay bỏ sót phí giao hàng ở 2/8 đơn · Thiếu 70.000 đ",
-           "Với Góc Bếp, OnePay bỏ sót phí giao hàng ở hai trong tám đơn. Lỗi nhỏ, nhưng lặp lại. "
-           "Chủ được đề nghị sửa quy trình đối soát trước khi nghĩ đến đổi nhà cung cấp.")
+           "Với Góc Bếp, OnePay bỏ sót phí giao hàng ở hai trong tám đơn. Nên sửa quy trình đối soát trước khi nghĩ đến đổi nhà cung cấp.")
     d.go("ACC-LEHA", f"shop={ORGANIC}#owner-prevention/WEB/fees", 'main :text("VPBank")')
-    d.shot("MCH-018 · So với VPBank", "VPBank EcomPay · Nêu mức cần vượt, không đoán phí",
-           "VPBank EcomPay được đặt cạnh để so. Khi chưa có báo giá, Finora nêu mức phí cần vượt "
-           "và câu cần hỏi, không tự nói bên nào rẻ hơn.",
+    d.shot("MCH-018 · So với VPBank", "Mức EcomPay cần vượt: 44.717 đ trên 2.152.000 đ thẻ OnePay · Chưa có báo giá",
+           "VPBank EcomPay được đặt cạnh để so. Chưa có báo giá thì Finora nêu mức phí cần vượt, không tự nói bên nào rẻ hơn.",
            (0.3, lambda: d.mark('main :text("VPBank")')))
     d.go("ACC-LEHA", f"shop={ORGANIC}#owner-consent", '[data-ow="permission"]')
     d.shot("Quyền dữ liệu", "Mỗi mục đích cần một lần đồng ý riêng, thu hồi được",
-           "Doanh thu đã xác minh chỉ được dùng cho mục đích chủ cửa hàng đồng ý. "
-           "Không đồng ý thì vẫn đối soát bình thường.")
+           "Doanh thu đã xác minh chỉ được dùng khi chủ cửa hàng đồng ý.")
 
     answered = sources.count("ai")
     ruled = f" {', '.join(sorted(desk.template))} hiện câu theo quy tắc." if desk.template else ""
-    d.card("Finora · Đội Mây Trắng Qua Đồi", "Quy tắc tính tiền. AI đọc và giải thích.<br>Con người quyết định.",
+    d.card("Finora · Đội Mây Trắng Qua Đồi", "Khớp tiền chưa chắc đã đúng.<br>Thiếu căn cứ thì để ngỏ.",
            f"<div class=grid><article><b>AI thật</b><p>{answered}/{len(sources)} câu trả lời của Agent trong phim do mô "
            f"hình tạo. Phần chờ được cắt.{ruled}</p></article><article><b>Mô phỏng</b><p>Bàn giao và biên nhận. Không có tiền "
            "nào được chuyển.</p></article><article><b>Thử lại</b><p>README, mục Testing: bốn tình huống, hai cửa hàng, "
-           "ca khó.</p></article></div>")
+           "sáu sự cố.</p></article></div>")
     d.shot("Finora", "README → Testing để tự chạy lại từng ca",
-           "Quy tắc tính tiền, AI đọc và giải thích, con người quyết định. "
-           "Mọi ca trong phim đều có bước thử lại trong README.")
+           "Finora không đoán. Thiếu chứng từ thì chỉ đúng bên cần hỏi. Mai chỉ một lần thì nhớ. Và người quyết định vẫn là Mai.")
+
+
+def measured() -> dict:
+    """The figures of the closing card, read from the saved live runs so the film cannot disagree with them."""
+    def saved(folder, name):
+        return json.loads((ROOT / f"datasets/{folder}/results.json").read_text(encoding="utf-8"))[name]
+    incident = saved("incident-cases", "incident")
+    steady = {key.split("/")[1]: row["runs"] == row["correct"] for key, row in incident["stable"].items()}
+    # The statement of the sixth incident settles it by rule, so no agent runs there. A test holds that result.
+    before, after = (sum(steady[f"I{n}{step}"] for n in range(1, 7) if f"I{n}{step}" in steady) for step in "ab")
+    good = lambda name, arm: [row["outcome"] == "correct" for row in saved("hard-cases", name)["runs"]
+                              if row["arm"] == arm and row["split"] == "repeat"]
+    first, later = good("learning_v12", "agent"), good("learning_taught_v12", "agent_taught")
+    return dict(before=before, after=after + 1, turns=incident["repeat"], wrong=sum(row["outcome"] == "wrong" for row in incident["runs"] if row["arm"] == "agent"),
+                untaught=sum(first), taught=sum(later), later=len(later))
 
 
 def hard_cases(d: Director, desk: Desk, sources: list[str]) -> None:
-    """Money whose owner is only readable in words. The same shop then teaches the agent its own slang."""
+    """What sets Finora apart: published incidents before and after the settling record, then a habit it is taught once."""
     proof = '[data-cmd="section"][data-id="proof"]'
-    d.stage(WEB_HARD)
-    d.card("Ca khó, đội tự viết · Vì sao cần AI", "Số tiền khớp đúng một đơn.<br>Ghép theo số tiền là ghép nhầm.",
-           "<p>Báo Có 675.000 đ. Khách ghi:</p><div class=memo>thanh toan 2 don hom qua 07 va 09</div>")
-    d.shot("Vì sao cần AI", "Quy tắc để ngỏ khi số tiền chưa đủ kết luận",
-           "Giờ là phần quy tắc không giải được. Khách chuyển 675.000 đồng, đúng bằng một đơn khác. "
-           "Nhưng khách ghi thanh toán hai đơn. Ghép theo số tiền là ghép nhầm, nên quy tắc để ngỏ.")
-    d.case(*MERGED)
+    m = measured()
+    tag = "Điểm khác biệt"
+    d.stage(WEB_INCIDENT)
+    d.card("★ Điểm khác biệt của Finora", "Investigation Agent<br><em>hiểu cửa hàng của bạn</em>",
+           "<div class=pills><span>Học nhanh</span><span>Hợp từng cửa hàng</span><span>Chính xác, không đoán</span></div>")
+    d.shot(tag, "Investigation Agent điều tra khoản tiền mà đối soát thường không giải được",
+           "Và đây là điểm khác biệt của Finora: Investigation Agent. "
+           "Nó điều tra những khoản tiền mà đối soát thông thường không giải được.")
+
+    d.card("★ Cách Agent làm việc", "Mỗi cách ghép<br>là một <em>giả thuyết</em>",
+           "<div class='grid four'><article><b>1 · Thử</b><p>Đối soát lại cả cửa hàng trên bản sao</p></article><article><b>2 · Hỏi</b>"
+           "<p>Không khép hoặc còn hòa thì tìm thêm chứng từ</p></article><article><b>3 · Nhớ</b><p>Điều kế toán đã dạy và xác nhận</p></article>"
+           "<article><b>4 · Kiểm</b><p>Quy tắc và một mô hình khác, rồi mới đến Mai</p></article></div>")
+    d.shot(tag + "<br>Bốn bước", "Thử trên bản sao, hỏi thêm, nhớ lời Mai, kiểm hai lớp",
+           "Mỗi cách ghép là một giả thuyết, được đối soát lại trên bản sao. Chưa rõ thì Agent tìm thêm chứng từ. "
+           "Điều Mai dạy thì nhớ. Kết quả qua hai lớp kiểm rồi mới đến Mai.")
+
+    d.scenario("Sự cố có thật 1 · Diễn đàn QuickBooks, 2023", "Tiền thẻ về<br>nhỏ hơn mọi đơn.", "Hai đơn thẻ, mỗi đơn 1.650.000 đ.",
+               "Chỉ 1.020.960 đ về. Không khớp đơn nào.", "Tìm phần chênh lệch nằm ở đâu.")
+    d.shot("Kịch bản · Sự cố 1", "Hai đơn 1.650.000 đ · Tiền về 1.020.960 đ · Dữ liệu mô phỏng",
+           "Sự cố có thật, từ một kế toán trên diễn đàn QuickBooks. Tiền thẻ về nhỏ hơn mọi đơn bán, nên không khớp được đơn nào.")
+    d.case(*SHORT)
+    d.click(proof)
+    d.app.locator(".ac-ask").first.wait_for()
+    d.shot(tag + "<br>Thiếu thì để ngỏ", "Còn thiếu đúng 600.000 đ · Xin OnePay bảng kê của khoản này",
+           "Khi thiếu chứng từ, Agent không ghép bừa. Finora chỉ ra còn thiếu đúng 600.000 đồng, và cần xin OnePay bảng kê nào.",
+           (0.2, lambda: d.mark(".ac-ask")))
+    d.case(*NETTED)
     d.click(proof)
     d.app.locator(".ac-match").first.wait_for()
-    d.shot("Vì sao cần AI", "ORD-70003 · AI đọc lời khách ghi, đề xuất ghép hai đơn, dẫn nguyên văn",
-           "Agent Điều tra đọc lời khách ghi, tìm ra hai đơn có đuôi 07 và 09, cộng lại bằng nhau từng đồng, "
-           "rồi dẫn chứng từ. Đây vẫn là đề xuất, chờ Mai xác nhận.",
-           (0.2, lambda: d.mark(".ac-match")))
+    d.shot(tag + "<br>Thêm chứng từ thì giải", "Cùng số tiền · Trả cho đơn 4101, trừ hoàn tiền của đơn 4103",
+           "Cùng số tiền đó, thêm chứng từ hoàn 600.000 đồng của một khách khác. "
+           "Agent giải được: trả cho một đơn, trừ tiền hoàn của đơn kia, có trích nguyên văn.",
+           (0.3, lambda: d.mark(".ac-match")))
 
+    d.scenario("Sự cố có thật 2 · Báo Thanh Niên, 09/2026", "Khách đã trả tiền mặt.<br>Hệ thống ghi chưa giao.", "Hai đơn thu hộ, mỗi đơn 400.000 đ.",
+               "Hãng chỉ chuyển bù tiền của một đơn, không nói đơn nào.", "Tìm đúng đơn, không đoán.")
+    d.shot("Kịch bản · Sự cố 2", "Hai đơn bằng tiền · Một khoản 383.000 đ chuyển bù · Dữ liệu mô phỏng",
+           "Sự cố thứ hai, theo báo Thanh Niên: khách đã trả tiền mặt, nhưng hệ thống vẫn ghi chưa giao. "
+           "Hãng chuyển bù một khoản, mà hai đơn lại bằng tiền nhau.")
+    d.case(*TWINS)
+    d.click(proof)
+    d.app.locator(".ac-settle ol").first.wait_for()
+    d.shot(tag + "<br>Thử từng giả thuyết", "2 cách ghép, đối soát lại cả cửa hàng, cả 2 cùng khép sổ",
+           "Finora đặt từng cách ghép vào một bản sao, rồi đối soát lại cả cửa hàng. Cả hai cách đều khép sổ, nên Agent để ngỏ.",
+           (0.2, lambda: d.mark(".ac-settle ol")))
+    d.case(*KEPT)
+    d.click(proof)
+    d.app.locator(".ac-match").first.wait_for()
+    d.shot(tag + "<br>Đọc lời ghi", "Phiếu ghi lời khách và trả lời của hãng · Chờ Mai xác nhận",
+           "Có thêm phiếu ghi lời khách và trả lời của hãng, Agent chỉ ra đúng đơn. Mai xem câu trích rồi mới xác nhận.",
+           (0.3, lambda: d.mark(".ac-match")))
+
+    d.stage(WEB_HARD)
+    d.scenario("Thói quen riêng của cửa hàng", "Khách ghi “hộp quà”.<br>Máy không hiểu.", "Hai đơn cùng 275.000 đ, chỉ ghi gói GB01 hoặc GB02.",
+               "Lời chuyển khoản không có mã đơn nào.", "Học từ kế toán, một lần.")
+    d.shot("Kịch bản · Học từ Mai", "Khách ghi “tien hop qua” · Đơn chỉ ghi gói GB01, GB02",
+           "Còn đây là thói quen riêng của một cửa hàng. Khách ghi hộp quà, còn đơn chỉ ghi mã gói. Chỉ người trong shop mới hiểu.")
     d.case(*TAUGHT)
     d.click(proof)
     d.page.wait_for_timeout(700)
-    d.shot("Dạy AI một lần", "ORD-70092 · Khách ghi “goi vang” · AI để ngỏ, không đoán",
-           "Có cách ghi chỉ cửa hàng mới hiểu. Khách ghi gói vàng, trong khi có hai đơn cùng 260.000 đồng. "
-           "AI không đoán, nó để ngỏ và nói còn thiếu gì.")
     d.click('[data-cmd="teach"]:visible')
     form = d.app.locator("dialog.ac-dialog").last
-    form.locator('input[value="bank_statement:BNK-700054"]').check()
+    form.locator('input[value="bank_statement:BNK-700062"]').check()
     note = form.locator("[name=note]")
-    d.shot("Dạy AI một lần", "Kế toán giải thích bằng lời của mình",
-           "Mai chỉ ra khoản tiền, rồi giải thích bằng lời của mình: gói vàng là giao nhanh trong ngày, "
-           "gói xanh là giao thường.",
-           (0.35, lambda: note.press_sequentially(
-               "gói vàng tức là giao nhanh trong ngày, gói xanh là giao thường, nhìn ghi chú đơn là biết", delay=35)))
-    form.locator("[type=submit]").click()
+    d.shot(tag + "<br>Học nhanh", "Mai giải thích một lần, bằng lời của mình",
+           "Agent để ngỏ. Mai giải thích đúng một lần: hộp quà là gói GB02, còn GB01 là túi vải.",
+           (0.05, lambda: note.press_sequentially(
+               "khách ghi hộp quà tức là gói GB02, GB01 là túi vải thôi", delay=30)))
     keep = d.app.locator("dialog.ac-dialog").filter(has_text="Ghi nhớ này đúng chưa?")
-    keep.wait_for(timeout=240000)
-    d.shot("Dạy AI một lần", "Viết lại · Thử lại trên đơn đã giải · Người có tên xác nhận",
-           "Finora viết lại thành một ghi nhớ chung, rồi thử lại trên chính đơn này. "
-           "Ra đúng kết quả của Mai thì mới cho lưu, và Mai xác nhận thì mới được dùng.")
+    silent = form.get_by_text("AI chưa trả lời")
+    for attempt in range(3):  # The wait is cut from the film. A silent model is asked again, as the accountant would.
+        form.locator("[type=submit]").click()
+        d.page.wait_for_timeout(1500)
+        keep.or_(silent).first.wait_for(timeout=300000)
+        if keep.count():
+            break
+        print(f"Lesson: the model did not answer (try {attempt + 1})", flush=True)
+        d.page.wait_for_timeout(20000)
+    keep.wait_for(timeout=1000)
+    if not keep.locator("p", has_text="Đã thử lại").count():
+        raise RuntimeError("The lesson was not tried on its own case. Film again.")
+    d.shot(tag + "<br>Thử lại rồi mới nhớ", "Giấu đáp án · Giải lại đúng đơn đó · Ra cùng kết quả",
+           "Agent viết lại thành ghi nhớ, rồi giải lại đơn này khi không thấy đáp án. Ra cùng kết quả, và Mai xác nhận, mới được nhớ.",
+           (0.1, lambda: d.mark("dialog[open] .ac-sign-step")))
     keep.locator("[type=submit]").click()
     keep.wait_for(state="hidden")
     sources += desk.investigated(LATER)
     d.case(*LATER)
     d.click(proof)
     d.app.locator(".ac-match").first.wait_for()
-    d.shot("Đơn sau AI tự giải", "ORD-70094 · Nhớ điều Mai dạy · Vẫn chờ Mai xác nhận",
-           "Đơn sau, khách lại ghi gói vàng, và lại có hai đơn cùng 300.000 đồng. "
-           "Lần này AI nhận ra đơn giao nhanh, dẫn chứng từ của chính đơn này, và chờ Mai xác nhận.",
-           (0.35, lambda: d.mark(".ac-match")))
-    d.card("Đo với AI thật · Ca mô phỏng do đội viết", "Quy tắc giải 0/15 ca khó.<br>AI giải 14/15.",
-           "<div class=grid><article><b>0/12 → 12/12</b><p>đơn dùng cách ghi riêng của cửa hàng, trước và sau khi kế toán "
-           "dạy một đơn</p></article><article><b>8/8 để ngỏ</b><p>ca thiếu tiền, ghi mơ hồ hoặc cài câu lệnh cho AI</p>"
-           "</article><article><b>Chưa phải dữ liệu thật</b><p>Lần đo đầu AI đúng 11/15. Dữ liệu và đáp án nằm trong kho "
-           "mã.</p></article></div>")
-    d.shot("Đo giá trị của AI", "14/15 ca khó · 12/12 đơn sau khi được dạy · 8/8 ca thiếu căn cứ để ngỏ",
-           "Đo với AI thật trên ca mô phỏng đội tự viết. Mười lăm ca khó, quy tắc không giải được ca nào, AI giải mười bốn. "
-           "Được dạy một đơn, AI giải đúng cả mười hai đơn sau. Thiếu căn cứ thì AI để ngỏ.")
+    d.shot(tag + "<br>Hợp từng cửa hàng", "ORD-70111 · Dùng điều Mai đã xác nhận · Vẫn chờ Mai duyệt",
+           "Ba tuần sau, khách lại ghi hộp quà. Lần này Agent tự chỉ ra đúng đơn.",
+           (0.2, lambda: d.mark(".ac-match")))
+    d.card("★ Đo với AI thật · Dữ liệu mô phỏng từ sáu sự cố đã công bố", f"Cùng số tiền, thêm một chứng từ.<br><em>{m['turns']} lượt chạy, kết quả như nhau.</em>",
+           f"<div class='grid score'><article><b>{m['before']}/6</b><p>thiếu chứng từ: để ngỏ và hỏi đúng bên</p></article>"
+           f"<article><b>{m['after']}/6</b><p>đủ chứng từ: kết luận đúng</p></article>"
+           f"<article><b>{m['untaught']} → {m['taught']}/{m['later']}</b><p>đơn cùng thói quen, trước và sau một lần Mai giải thích</p></article></div>")
+    d.shot(tag, f"Ghép sai: {m['wrong']} · Bộ này dùng để hoàn thiện Finora, chưa phải phép thử mù",
+           f"Nhóm dựng lại sáu sự cố đã công bố, mỗi sự cố hai lần. Thiếu chứng từ, Agent để ngỏ đúng {m['before']} trên sáu. "
+           f"Đủ chứng từ, kết luận đúng {m['after']} trên sáu. {m['turns']} lượt chạy đều như nhau, không ghép sai lần nào.")
 
 
 # --- editing -----------------------------------------------------------------------------------------------
 
 def cut(raw: Path, scenes: list[tuple], temp: Path) -> tuple[Path, float]:
     ff = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
-    marker = run(*ff, "-i", raw, "-vf", "fps=25,crop=8:8:1592:892,scale=1:1:flags=area,format=rgb24", "-f", "rawvideo",
+    level = run(*ff, "-i", raw, "-vf", "fps=25,crop=8:8:1592:892,scale=1:1:flags=area,format=rgb24", "-f", "rawvideo",
                  "-", capture_output=True).stdout[::3]
     cursor, clips = 0, []
     for index, (length, _, _, _, voice) in enumerate(scenes, 1):
         while True:
-            while cursor < len(marker) and marker[cursor] >= 231:
+            while cursor < len(level) and level[cursor] >= 231:
                 cursor += 1
             start = cursor
-            while cursor < len(marker) and marker[cursor] < 231:
+            while cursor < len(level) and level[cursor] < 231:
                 cursor += 1
-            if cursor >= len(marker):
+            if cursor >= len(level):
                 raise RuntimeError(f"Missing sync marker for scene {index}")
-            samples = sorted(marker[start:cursor])
-            if len(samples) >= 25 and abs(samples[len(samples) // 2] - index * 8) <= 4:
+            samples = sorted(level[start:cursor])
+            if len(samples) >= 25 and abs(samples[len(samples) // 2] - marker(index)) <= 4:
                 break
         clip = temp / f"clip-{index:02}.mp4"
         run(*ff, "-ss", f"{(start + 2) / 25:.3f}", "-t", length, "-i", raw, "-i", voice, "-filter_complex",
@@ -510,17 +632,18 @@ def publish(movie: Path, actual: float, scenes: list[tuple], sources: list[str],
     (OUT / "script.md").write_text("\n".join([
         "# Kịch bản phim demo", "",
         f"Thời lượng {clock(actual)}. Phim quay ứng dụng thật trên dữ liệu mô phỏng, chốt 02/12/2026. Bốn tình huống và hai "
-        "cửa hàng dùng dữ liệu của Ban tổ chức. Ca khó dùng dữ liệu đội tự viết. Có lời đọc tiếng Việt và [phụ đề](finora-demo.srt).", "",
+        "cửa hàng dùng dữ liệu của Ban tổ chức. Hai sự cố ở phần Investigation Agent dựng lại từ nguồn đã công bố, ca dạy AI do đội viết. Có lời đọc tiếng Việt bằng giọng tổng hợp và [phụ đề](finora-demo.srt).", "",
         f"- **AI thật.** {sources.count('ai')}/{len(sources)} câu trả lời của hai Agent trong phim do mô hình tạo, "
         f"trước khi quay hoặc giữa hai cảnh, trong đó {again} lần phải hỏi lại vì mô hình trả lời chậm hoặc câu trả lời không qua kiểm soát. "
         "Phần chờ được cắt, nên phim không cho biết tốc độ của AI."
         + (f" Ở {', '.join(sorted(template))}, màn hình hiện câu theo quy tắc ở phần lời AI bị bộ kiểm "
            "chặn hoặc thuộc nhóm nhạy cảm như tiền phạt, và ghi rõ điều đó." if template else ""),
         "- **Mô phỏng.** Bàn giao và biên nhận là mẫu. Không có tiền nào được chuyển.",
-        f"- **Đối chiếu mã nguồn.** Phim quay từ cây `src/` có mã `{source_tree()}`, hiện ở cảnh đầu. So với mười ký tự "
-        "đầu của `git rev-parse HEAD:src` tại commit nộp.",
-        "- **Tự chạy lại.** Bốn tình huống, hai cửa hàng và ca khó ở [README](../../../README.md#testing). Cách đo 14/15 và "
-        "12/12 ở [datasets/hard-cases](../../../datasets/hard-cases/README.md).",
+        f"- **Đối chiếu mã nguồn.** Phim quay từ commit `{source_commit() or 'chưa commit'}`, cây `src/` có mã `{source_tree()}`, "
+        "cả hai hiện ở cảnh đầu. Commit nộp chỉ thêm tài liệu và phim: mười ký tự đầu của `git rev-parse HEAD:src` phải giống mã trên.",
+        "- **Tự chạy lại.** Bốn tình huống, hai cửa hàng và sáu sự cố ở [README](../../../README.md#testing). Nguồn, đáp án và kết quả của sự cố ở "
+        "[datasets/incident-cases](../../../datasets/incident-cases/README.md), cách đo phần học ở "
+        "[datasets/hard-cases](../../../datasets/hard-cases/README.md).",
         "- **Quay lại phim.** `python -B scripts/record_demo.py`", "",
         "| Từ | Cảnh | Chữ trên hình | Lời đọc |", "|---|---|---|---|", *rows, ""]), encoding="utf-8", newline="\n")
     (OUT / "finora-demo.srt").write_text("\n".join(subtitles), encoding="utf-8", newline="\n")
@@ -540,16 +663,22 @@ def main():
         if options.seed:
             copy_database(options.seed, database)
 
+        key = os.environ.get("ELEVENLABS_API_KEY") or os.environ.get("elevenlab_api_key")
+
         def voice(text):
             words = spoken(text)
-            path = VOICES / f"{hashlib.sha256((VOICE + words).encode()).hexdigest()[:16]}.mp3"
+            name = ELEVEN_VOICE + ELEVEN_MODEL if key else VOICE
+            path = VOICES / f"{hashlib.sha256((name + words).encode()).hexdigest()[:16]}.mp3"
             if path.exists():
                 return path
             VOICES.mkdir(exist_ok=True)
             part = path.with_suffix(".part")
             for wait in (3, 10, 30, None):  # The speech service drops a connection now and then.
                 try:
-                    asyncio.run(edge_tts.Communicate(words, VOICE, rate="+8%").save(str(part)))
+                    if key:
+                        eleven_speech(words, key, part)
+                    else:
+                        asyncio.run(edge_tts.Communicate(words, VOICE, rate="+8%").save(str(part)))
                     return part.replace(path)
                 except Exception as error:
                     if wait is None:
@@ -558,22 +687,31 @@ def main():
                     time.sleep(wait)
 
         # Playwright owns the event loop of this thread, so speech is made in another one.
-        shops = sorted({mid for mid, _ in EXPECTED})
+        def extra(name, dataset, *ports):
+            orders = (dataset / "data/sales_orders.csv").read_text("utf-8-sig")
+            shops = sorted({mid for mid, order in EXPECTED if f"{order},{mid}," in orders})
+            return services(temp / name, *ports, FINORA_DATASET=str(dataset), FINORA_DEMO="0", FINORA_FEATURED=",".join(shops),
+                            FINORA_ACCOUNT_STORES=",".join(f"{mid}:owner" for mid in shops))
+
         with (services(database),
-              services(temp / "hard.sqlite", HARD_API, HARD_WEB, FINORA_DATASET=str(HARD), FINORA_DEMO="0",
-                       FINORA_FEATURED=",".join(shops), FINORA_ACCOUNT_STORES=",".join(f"{mid}:owner" for mid in shops)),
+              extra("hard.sqlite", HARD, HARD_API, HARD_WEB),
+              extra("incident.sqlite", INCIDENTS, INCIDENT_API, INCIDENT_WEB),
               ThreadPoolExecutor(1) as speaker, sync_playwright() as playwright):
-            desk, hard, sources = Desk(), Desk(web=WEB_HARD), []
+            desk, hard, incident = Desk(), Desk(web=WEB_HARD), Desk(web=WEB_INCIDENT)
+            sources = []
             for mid, order in CASES:
                 sources += desk.answered(mid, order)
             if options.keep:
                 copy_database(database, options.keep)
-            for case in (MERGED, TAUGHT):
-                sources += hard.investigated(case)
+            for case in (SHORT, NETTED, TWINS, KEPT):
+                sources += incident.investigated(case)
+            sources += hard.investigated(TAUGHT)
             browser = playwright.chromium.launch(channel="msedge")
             context = browser.new_context(viewport=SIZE, record_video_dir=temp, record_video_size=SIZE, locale="vi-VN",
                                           timezone_id="Asia/Ho_Chi_Minh")
             page = context.new_page()
+            page.on("pageerror", lambda error: print("Page error:", error, flush=True))
+            page.on("requestfailed", lambda request: print("Request failed:", request.url, request.failure, flush=True))
             director = Director(page, lambda text: speaker.submit(voice, text).result())
             try:
                 film(director, desk, hard, sources)
@@ -589,7 +727,7 @@ def main():
             except Exception:
                 shutil.copyfile(raw.path(), Path(tempfile.gettempdir()) / "finora-video-raw.webm")
                 raise
-            publish(movie, actual, director.scenes, sources, sum(desk.again.values()) + sum(hard.again.values()), desk.template)
+            publish(movie, actual, director.scenes, sources, sum(sum(one.again.values()) for one in (desk, hard, incident)), desk.template)
 
 
 if __name__ == "__main__":

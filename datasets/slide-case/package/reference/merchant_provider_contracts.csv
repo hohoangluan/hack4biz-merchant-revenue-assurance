@@ -1,0 +1,3 @@
+﻿contract_id,merchant_id,rail_code,provider_code,method_code,effective_from,effective_to,percent_bps,fixed_fee_vnd,commission_bps,payment_fee_bps,withholding_bps,sla_business_days,cutoff_hour,notes
+HARD-801,MCH-801,TRANSFER,BANK_TRANSFER,TRANSFER,2026-01-01,,0,0,0,0,0,0,15,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
+HARD-802,MCH-802,TRANSFER,BANK_TRANSFER,TRANSFER,2026-01-01,,0,0,0,0,0,0,15,"Biểu phí giả lập cho hackathon, không phải biểu phí chính thức."
