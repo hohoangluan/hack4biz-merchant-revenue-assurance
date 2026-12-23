@@ -2,7 +2,7 @@
 
 The ZIP follows sections 6.1 and 9.2 of the Round 2 booklet: one file per deliverable at the root, named after the team,
 and everything else in "Supporting files".
-Requires markdown-it-py (3 or 4), pypdf and Playwright with Microsoft Edge. Video verification additionally needs ffprobe.
+Requires markdown-it-py (3 or 4), pypdf, python-docx and Playwright with Microsoft Edge. Video verification additionally needs ffprobe.
 Example: python -B scripts/package_submission.py --commit <sha> --video film.mp4 --subtitles film.srt
 """
 from __future__ import annotations
@@ -138,7 +138,7 @@ code,pre{font:14px/1.55 Consolas,monospace;background:#f3efe8}pre,blockquote{pad
 blockquote{border-left:3px solid #bf5a29;background:#f9f4ee}img{max-width:100%}
 .scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:15px}
 td,th{padding:10px 12px;vertical-align:top;text-align:left;border-bottom:1px solid #e4dbcf;min-width:115px}
-th{background:#23483d;color:white}tr:nth-child(even){background:#f7f4ee}
+th{background:#23483d;color:white}th code{background:none;color:inherit}tr:nth-child(even){background:#f7f4ee}
 details{background:#f4efe7;padding:12px 20px}summary{cursor:pointer;font-weight:bold}
 pre span:target{display:inline-block;width:100%}pre span a{display:inline-block;min-width:4ch;margin-right:16px}
 @media print{nav,summary{display:none}table{font-size:10pt}tr{break-inside:avoid}.scroll{overflow:visible}}
@@ -292,10 +292,39 @@ def inspect_media(video, subtitles, sha):
     return {FILM: video.read_bytes(), CUES: sub}
 
 
-PRINT = """@page{size:A4 landscape;margin:12mm}body{max-width:none;padding:0;font-size:10.5pt}h1{font-size:22pt}
-h2{font-size:15pt;margin-top:22px}h1,h2,h3,h4{break-after:avoid}table{font-size:9pt}td,th{min-width:0;padding:6px 8px}
-pre{white-space:pre-wrap}code,pre{font-size:8.5pt}img{display:block;margin:auto;max-height:165mm}.sheet{break-before:page}
+PRINT = """@page{size:A4 landscape;margin:12mm}@page tall{size:A4 portrait;margin:12mm}body{max-width:none;padding:0;font-size:10.5pt}h1{font-size:22pt}
+h2{font-size:15pt;margin-top:22px}h1,h2,h3,h4{break-after:avoid}table{font-size:9pt}td,th{min-width:0;padding:6px 8px;overflow-wrap:break-word}th{overflow-wrap:normal}
+pre{white-space:pre-wrap}code,pre{font-size:8.5pt}img{display:block;margin:auto;max-height:125mm}p:has(+p>img){break-after:avoid}p:has(>img){break-inside:avoid}
+.sheet h2{border:0;margin:0;padding:0 0 8px}.sheet img{max-height:145mm}.sheet~.sheet{break-before:page;page:tall}.sheet~.sheet img{max-height:245mm}
 .box{background:#e7f1eb;padding:10px 18px}"""
+
+
+def use_cases(brd):
+    """Chapter 6 and Appendix F.6 of the BRD as a Word file of their own. The text, tables and styles are the BRD's."""
+    from docx import Document
+    document = Document(BytesIO(brd))
+    names = {s.style_id: s.name for s in document.styles}
+    kept, found = False, []
+    for node in list(document.element.body):
+        style = node.find("{*}pPr/{*}pStyle")
+        name = names.get(next(iter(style.attrib.values()))) if style is not None else ""
+        text = "".join(t.text or "" for t in node.iter("{*}t")) if name in ("Heading 1", "Heading 2") else ""
+        if name == "Heading 1" or (name == "Heading 2" and re.match(r"F\.\d", text)):
+            kept = text.startswith(("6. ", "F.6. "))
+            found += [text] * kept
+        if not kept and not node.tag.endswith("}sectPr"):
+            node.getparent().remove(node)
+    require(len(found) == 2, f"Use case chapters: {found}")
+    used = set(re.findall(r'(?:embed|link|id)="(rId\d+)"', document.element.xml))
+    for rid, rel in list(document.part.rels.items()):
+        if rel.reltype.endswith("/image") and rid not in used:
+            del document.part.rels[rid]
+    document.paragraphs[0].insert_paragraph_before("Chapter 6 and Appendix F.6 of the Finora BRD. References to other sections, "
+                                                   "figures and tables point to the BRD.", style="Normal")
+    document.core_properties.title = "Finora | Use Cases & User Stories"
+    out = BytesIO()
+    document.save(out)
+    return out.getvalue()
 
 
 def documents(files, sha):
@@ -334,11 +363,11 @@ def documents(files, sha):
         "API Specification": body(SUB + "api-spec.md"),
         "Source Code & README": links + body("README.md"),
         "Sequence Diagram": "<h1>Finora · Sequence diagrams</h1><p>Slide 8 of the Project Overview shows the whole case on one page. "
-                            "These three diagrams go down to the API calls.</p>" + '<div class="sheet"></div>'.join((
-                                figure("sequence-investigation", "1. Investigation"),
-                                figure("sequence-recovery", "2. Approval and handoff"),
-                                figure("sequence-owner", "3. Business owner and data rights")))}
-    out = {}
+                            "These three diagrams go down to the API calls.</p>" + "".join(f'<div class="sheet">{figure(name, title)}</div>' for name, title in (
+                                ("sequence-investigation", "1. Investigation"),
+                                ("sequence-recovery", "2. Approval and handoff"),
+                                ("sequence-owner", "3. Business owner and data rights")))}
+    out = {f"../{TEAM}_Use Cases & User Stories.docx": use_cases(files[SUB + "finora-brd.docx"])}
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge")
         page = browser.new_page()
@@ -359,6 +388,7 @@ def documents(files, sha):
         out[f"../{TEAM}_Business Flow.png"] = page.screenshot(full_page=True)
         browser.close()
     for name, data in out.items():
+        # Compressed PDF and Word streams are checked in their sources, in validate().
         require(not SECRET.search(data), f"Check sensitive material: {name}")
     return out
 

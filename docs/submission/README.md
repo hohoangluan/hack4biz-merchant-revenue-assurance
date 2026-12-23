@@ -12,7 +12,7 @@ The package is `Mây Trắng Qua Đồi_Round 2_Deliverables.zip`. It holds one 
 | 01 | Project Overview | `Project Overview.pptx`, 10 slides. The same deck in Vietnamese: `Project Overview (Vietnamese).pptx`. Calculations: `Financial Model.xlsx` |
 | 02 | Business Requirements Document | `BRD.docx` |
 | 03 | Business Flow Diagram | `Business Flow.png`, As-Is and To-Be |
-| 04 | Use Cases & User Stories | In `BRD.docx`, Chapter 6 and Appendix F.6 |
+| 04 | Use Cases & User Stories | `Use Cases & User Stories.docx`, the same text as Chapter 6 and Appendix F.6 of `BRD.docx` |
 | 05 | Wireframe / UI Mockup | `UI Mockup.pdf`, screens of the running product |
 | 06 | Sequence Diagram | `Sequence Diagram.pdf`, and slide 8 of the Project Overview |
 | 07 | API Specification | `API Specification.pdf`, `API Specification.yaml` in OpenAPI 3.1 |
