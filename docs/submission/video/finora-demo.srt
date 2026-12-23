@@ -11,281 +11,281 @@ Sao kê khớp cũng chưa chắc đã xong.
 Finora chỉ ra ai còn nợ ai, bao nhiêu, và chứng từ nào chứng minh.
 
 4
-00:00:10,090 --> 00:00:12,906
+00:00:10,090 --> 00:00:12,944
 Đây là Mai, kế toán cửa hàng Organic Góc Bếp.
 
 5
-00:00:12,906 --> 00:00:19,790
-Finora đã đối chiếu đơn hàng, thanh toán, quyết toán, sao kê và sổ sách, rồi xếp sẵn những việc cần làm trước.
+00:00:12,944 --> 00:00:16,750
+Finora đã đối chiếu mọi nguồn và xếp sẵn việc cần làm trước.
 
 6
-00:00:20,490 --> 00:00:21,709
+00:00:17,450 --> 00:00:18,441
 Tình huống một.
 
 7
-00:00:21,709 --> 00:00:23,904
-J&T đã thu hộ 436.000 đồng.
+00:00:18,441 --> 00:00:23,790
+J&T đã thu của khách 436.000 đồng, nhưng quá hạn mà cửa hàng chưa nhận được tiền.
 
 8
-00:00:23,904 --> 00:00:27,237
+00:00:24,490 --> 00:00:27,608
 Trừ phí, cửa hàng phải nhận 418.460 đồng.
 
 9
-00:00:27,237 --> 00:00:31,870
-Hạn trả là mười bốn tháng chín, đến nay tiền vẫn chưa về.
+00:00:27,608 --> 00:00:29,738
+Quy tắc tính số tiền và hạn.
 
 10
-00:00:32,570 --> 00:00:34,607
-Số tiền và hạn do quy tắc tính.
+00:00:29,738 --> 00:00:34,910
+AI đọc chứng từ, soạn đề nghị, và một mô hình khác kiểm lại lời văn.
 
 11
-00:00:34,607 --> 00:00:37,761
-AI đọc chứng từ, nêu giả thuyết và soạn đề nghị.
+00:00:35,610 --> 00:00:37,911
+Mai xác nhận nguyên nhân rồi mới ký.
 
 12
-00:00:37,761 --> 00:00:41,310
-Một mô hình thứ hai kiểm lại lời văn trước khi cho ký.
-
-13
-00:00:42,010 --> 00:00:45,460
-Mai xem chứng từ, xác nhận nguyên nhân rồi mới ký được.
-
-14
-00:00:45,460 --> 00:00:49,035
+00:00:37,911 --> 00:00:41,553
 Dưới một triệu đồng và không sửa sổ thì một chữ ký là đủ.
 
-15
-00:00:49,035 --> 00:00:51,230
+13
+00:00:41,553 --> 00:00:43,790
 Bước gửi đi trong phim là mô phỏng.
 
+14
+00:00:44,490 --> 00:00:45,342
+Tình huống hai.
+
+15
+00:00:45,342 --> 00:00:48,298
+Đơn này cũng chưa có tiền, nhưng tiền vẫn trong hạn.
+
 16
-00:00:51,930 --> 00:00:54,734
-Đơn này cũng chưa có tiền, nhưng không được đòi.
+00:00:48,298 --> 00:00:49,150
+Không được đòi.
 
 17
-00:00:54,734 --> 00:00:57,188
+00:00:49,850 --> 00:00:52,253
 Khách đặt tối thứ bảy nên tính từ thứ hai.
 
 18
-00:00:57,188 --> 00:01:02,270
+00:00:52,253 --> 00:00:57,230
 Cộng bảy ngày làm việc và một ngày ân hạn, Finora hẹn kiểm lại ngày bốn tháng mười hai.
 
 19
-00:01:02,970 --> 00:01:04,645
-Sang cửa hàng Denim Dust.
+00:00:57,930 --> 00:01:00,103
+Tình huống ba, cửa hàng Denim Dust.
 
 20
-00:01:04,645 --> 00:01:09,401
+00:01:00,103 --> 00:01:04,510
 Sao kê khớp từng đồng, nhưng khách đã bị thu hai lần cách nhau ba phút.
 
 21
-00:01:09,401 --> 00:01:12,750
-Cửa hàng phải hoàn đủ 931.000 đồng, không trừ phí.
+00:01:05,210 --> 00:01:07,845
+Finora thấy hai giao dịch cho cùng một đơn.
 
 22
-00:01:13,450 --> 00:01:18,489
-Trước khi ký, Mai phải kiểm xem cổng thanh toán có lệnh hoàn nào đang chờ không.
+00:01:07,845 --> 00:01:10,910
+Cửa hàng phải hoàn đủ 931.000 đồng, không trừ phí.
 
 23
-00:01:18,489 --> 00:01:23,150
-Hoàn tiền có sửa sổ, nên cần thêm người thứ hai dù số tiền dưới một triệu.
+00:01:11,610 --> 00:01:15,298
+Trước khi ký, Mai kiểm xem có lệnh hoàn nào đang chờ không.
 
 24
-00:01:23,850 --> 00:01:28,419
-Lê Hà, chủ doanh nghiệp, xem lại chứng từ và chữ ký của Mai rồi mới duyệt.
+00:01:15,298 --> 00:01:18,110
+Hoàn tiền phải sửa sổ, nên cần người thứ hai.
 
 25
-00:01:28,419 --> 00:01:31,630
-Finora ghi biên nhận bàn giao, không tự chuyển tiền.
+00:01:18,810 --> 00:01:22,513
+Lê Hà, chủ doanh nghiệp, xem lại chứng từ rồi mới duyệt.
 
 26
-00:01:32,330 --> 00:01:33,230
-Đủ hai chữ ký.
+00:01:22,513 --> 00:01:25,357
+Finora ghi biên nhận, không tự chuyển tiền.
 
 27
-00:01:33,230 --> 00:01:36,830
-Hồ sơ vẫn mở đến khi có chứng từ đã hoàn tiền cho khách.
+00:01:25,357 --> 00:01:27,870
+Hồ sơ còn mở đến khi có chứng từ hoàn.
 
 28
-00:01:37,530 --> 00:01:42,029
-Shopee ghi phạt giao trễ 15.000 đồng, nhưng khách nhận sớm hai mươi phút.
+00:01:28,570 --> 00:01:29,394
+Tình huống bốn.
 
 29
-00:01:42,029 --> 00:01:46,590
-Còn thiếu giờ bàn giao cho hãng, nên Finora chỉ xin căn cứ, chưa đòi tiền.
+00:01:29,394 --> 00:01:33,790
+Shopee trừ 15.000 đồng vì giao trễ, trong khi khách nhận hàng sớm hai mươi phút.
 
 30
-00:01:47,290 --> 00:01:50,418
-Giờ đến phần chúng tôi dồn sức nhất: ca mơ hồ.
+00:01:34,490 --> 00:01:39,230
+Còn thiếu giờ bàn giao cho hãng, nên Finora chỉ xin căn cứ, chưa đòi tiền.
 
 31
-00:01:50,418 --> 00:01:53,954
-Hãng gộp nhiều đơn, trừ phí, trừ luôn cước hàng trả.
+00:01:39,930 --> 00:01:43,242
+Và đây là điểm khác biệt của Finora: Investigation Agent.
 
 32
-00:01:53,954 --> 00:01:55,790
-Tiền về không bằng đơn nào.
+00:01:43,242 --> 00:01:47,310
+Nó điều tra những khoản tiền mà đối soát thông thường không giải được.
 
 33
-00:01:56,490 --> 00:01:58,592
-Mỗi cách ghép chỉ là giả thuyết.
+00:01:48,010 --> 00:01:52,158
+Mỗi cách ghép là một giả thuyết, được đối soát lại trên bản sao.
 
 34
-00:01:58,592 --> 00:02:04,111
-Finora đặt từng cách vào một bản sao, đối soát lại cả cửa hàng, không ghi gì vào sổ.
+00:01:52,158 --> 00:01:54,491
+Chưa rõ thì Agent tìm thêm chứng từ.
 
 35
-00:02:04,111 --> 00:02:05,950
-Ở đây cả bốn cách cùng khép.
+00:01:54,491 --> 00:01:55,853
+Điều Mai dạy thì nhớ.
 
 36
-00:02:06,650 --> 00:02:08,408
-Vì vậy Agent không đoán.
+00:01:55,853 --> 00:01:58,510
+Kết quả qua hai lớp kiểm rồi mới đến Mai.
 
 37
-00:02:08,408 --> 00:02:12,510
-Mai thấy đủ bốn cách, và biết đúng một chứng từ cần xin.
+00:01:59,210 --> 00:02:02,861
+Sự cố có thật, từ một kế toán trên diễn đàn QuickBooks.
 
 38
-00:02:13,210 --> 00:02:16,966
-Vẫn số tiền đó, nhưng nội dung chuyển khoản nhắc hai mã đơn.
+00:02:02,861 --> 00:02:06,910
+Tiền thẻ về nhỏ hơn mọi đơn bán, nên không khớp được đơn nào.
 
 39
-00:02:16,966 --> 00:02:20,910
-Agent đọc ra đơn được trả và đơn bị trừ cước, trích nguyên văn.
+00:02:07,610 --> 00:02:10,293
+Khi thiếu chứng từ, Agent không ghép bừa.
 
 40
-00:02:21,610 --> 00:02:25,538
-Tại quầy, hai bill cùng 85.000 đồng, khách chỉ ghi chữ CK.
+00:02:10,293 --> 00:02:15,070
+Finora chỉ ra còn thiếu đúng 600.000 đồng, và cần xin OnePay bảng kê nào.
 
 41
-00:02:25,538 --> 00:02:28,044
-Agent so giờ in bill với giờ tiền về.
+00:02:15,770 --> 00:02:19,832
+Cùng số tiền đó, thêm chứng từ hoàn 600.000 đồng của một khách khác.
 
 42
-00:02:28,044 --> 00:02:29,467
-Bill này chờ ba phút.
+00:02:19,832 --> 00:02:24,670
+Agent giải được: trả cho một đơn, trừ tiền hoàn của đơn kia, có trích nguyên văn.
 
 43
-00:02:29,467 --> 00:02:35,630
-Bill kia đã chờ bốn mươi bảy phút, trong khi hai mươi bốn lần trước, lâu nhất là chín phút.
+00:02:25,370 --> 00:02:30,853
+Sự cố thứ hai, theo báo Thanh Niên: khách đã trả tiền mặt, nhưng hệ thống vẫn ghi chưa giao.
 
 44
-00:02:36,330 --> 00:02:37,824
-Cách còn lại vẫn nằm đó.
+00:02:30,853 --> 00:02:34,190
+Hãng chuyển bù một khoản, mà hai đơn lại bằng tiền nhau.
 
 45
-00:02:37,824 --> 00:02:39,630
-Thấy sai, Mai chọn cách khác.
+00:02:34,890 --> 00:02:39,551
+Finora đặt từng cách ghép vào một bản sao, rồi đối soát lại cả cửa hàng.
 
 46
-00:02:40,330 --> 00:02:43,381
-Có điều chỉ người trong cửa hàng mới biết.
+00:02:39,551 --> 00:02:42,270
+Cả hai cách đều khép sổ, nên Agent để ngỏ.
 
 47
-00:02:43,381 --> 00:02:47,086
-Khách ghi chốt live, còn đơn chỉ ghi mã LV hoặc IB.
+00:02:42,970 --> 00:02:47,324
+Có thêm phiếu ghi lời khách và trả lời của hãng, Agent chỉ ra đúng đơn.
 
 48
-00:02:47,086 --> 00:02:48,030
-Agent để ngỏ.
+00:02:47,324 --> 00:02:49,470
+Mai xem câu trích rồi mới xác nhận.
 
 49
-00:02:48,730 --> 00:02:55,230
-Mai chỉ ra khoản tiền, rồi giải thích một lần: chốt live là đơn mua lúc livestream, mã LV.
+00:02:50,170 --> 00:02:52,757
+Còn đây là thói quen riêng của một cửa hàng.
 
 50
-00:02:55,930 --> 00:03:00,778
-Agent viết lại thành một ghi nhớ, rồi giải lại đơn này khi không thấy đáp án.
+00:02:52,757 --> 00:02:55,226
+Khách ghi hộp quà, còn đơn chỉ ghi mã gói.
 
 51
-00:03:00,778 --> 00:03:04,430
-Ra cùng kết quả, và Mai xác nhận, ghi nhớ mới có hiệu lực.
+00:02:55,226 --> 00:02:56,990
+Chỉ người trong shop mới hiểu.
 
 52
-00:03:05,130 --> 00:03:10,159
-Ba tuần sau, khách lại ghi chốt live, và lại có hai đơn cùng 270.000 đồng.
+00:02:57,690 --> 00:02:58,821
+Agent để ngỏ.
 
 53
-00:03:10,159 --> 00:03:13,150
-Lần này Agent chỉ ra đúng đơn, kèm chứng từ.
+00:02:58,821 --> 00:03:04,910
+Mai giải thích đúng một lần: hộp quà là gói GB02, còn GB01 là túi vải.
 
 54
-00:03:13,850 --> 00:03:17,953
-Trên 80 ca mơ hồ mô phỏng, Agent ghép sai 0 ca.
+00:03:05,610 --> 00:03:10,100
+Agent viết lại thành ghi nhớ, rồi giải lại đơn này khi không thấy đáp án.
 
 55
-00:03:17,953 --> 00:03:24,326
-Cứ chọn cách gần ngày nhất thì sai 23 ca. 38 ca đủ căn cứ, Agent giải 35.
+00:03:10,100 --> 00:03:12,990
+Ra cùng kết quả, và Mai xác nhận, mới được nhớ.
 
 56
-00:03:24,326 --> 00:03:29,390
-Đơn cùng kiểu, từ 0 lên 12 trên 12 sau một lần giải thích.
+00:03:13,690 --> 00:03:16,130
+Ba tuần sau, khách lại ghi hộp quà.
 
 57
-00:03:30,090 --> 00:03:32,245
-Chủ doanh nghiệp có màn riêng.
+00:03:16,130 --> 00:03:18,430
+Lần này Agent tự chỉ ra đúng đơn.
 
 58
-00:03:32,245 --> 00:03:36,554
-Trong hai mươi tám ngày, Denim Dust đã nhận 16.239.675 đồng.
+00:03:19,130 --> 00:03:22,971
+Nhóm dựng lại sáu sự cố đã công bố, mỗi sự cố hai lần.
 
 59
-00:03:36,554 --> 00:03:41,150
-Tiền phải hoàn khách được tách ra, không tính là tiền dùng được.
+00:03:22,971 --> 00:03:26,171
+Thiếu chứng từ, Agent để ngỏ đúng 6 trên sáu.
 
 60
-00:03:41,850 --> 00:03:44,616
-Khuyến nghị kênh do quy tắc tính.
+00:03:26,171 --> 00:03:32,430
+Đủ chứng từ, kết luận đúng 6 trên sáu. 5 lượt chạy đều như nhau, không ghép sai lần nào.
 
 61
-00:03:44,616 --> 00:03:50,064
-Denim Dust nên giữ kênh, và hỏi J&T khoản 1.723.585 đồng quá hạn.
+00:03:33,130 --> 00:03:35,070
+Chủ doanh nghiệp có màn riêng.
 
 62
-00:03:50,064 --> 00:03:56,350
-Chỉ xét EcomPay của VPBank khi tổng phí thấp hơn và tiền về không chậm hơn.
+00:03:35,070 --> 00:03:39,790
+Tiền đã về và tiền phải hoàn khách được tách rõ, không tính lẫn vào nhau.
 
 63
-00:03:57,050 --> 00:04:01,230
-Góc Bếp cũng có màn này: doanh thu ba triệu ba, đã về một triệu tám.
+00:03:40,490 --> 00:03:43,568
+Khuyến nghị kênh do quy tắc tính.
 
 64
-00:04:01,930 --> 00:04:05,476
-Với Góc Bếp, OnePay bỏ sót phí giao hàng ở hai trong tám đơn.
+00:03:43,568 --> 00:03:49,630
+Denim Dust nên giữ kênh, và hỏi J&T khoản 1.723.585 đồng quá hạn.
 
 65
-00:04:05,476 --> 00:04:06,812
-Lỗi nhỏ, nhưng lặp lại.
+00:03:50,330 --> 00:03:53,921
+Với Góc Bếp, OnePay bỏ sót phí giao hàng ở hai trong tám đơn.
 
 66
-00:04:06,812 --> 00:04:11,230
-Chủ được đề nghị sửa quy trình đối soát trước khi nghĩ đến đổi nhà cung cấp.
+00:03:53,921 --> 00:03:57,630
+Nên sửa quy trình đối soát trước khi nghĩ đến đổi nhà cung cấp.
 
 67
-00:04:11,930 --> 00:04:14,429
+00:03:58,330 --> 00:04:00,661
 VPBank EcomPay được đặt cạnh để so.
 
 68
-00:04:14,429 --> 00:04:21,070
-Khi chưa có báo giá, Finora nêu mức phí cần vượt và câu cần hỏi, không tự nói bên nào rẻ hơn.
+00:04:00,661 --> 00:04:05,790
+Chưa có báo giá thì Finora nêu mức phí cần vượt, không tự nói bên nào rẻ hơn.
 
 69
-00:04:21,770 --> 00:04:25,358
+00:04:06,490 --> 00:04:09,870
 Doanh thu đã xác minh chỉ được dùng khi chủ cửa hàng đồng ý.
 
 70
-00:04:25,358 --> 00:04:27,870
-Không đồng ý thì vẫn đối soát bình thường.
+00:04:10,570 --> 00:04:11,720
+Finora không đoán.
 
 71
-00:04:28,570 --> 00:04:31,629
-Bốn cách cùng khớp tiền, Finora không đoán.
+00:04:11,720 --> 00:04:14,276
+Thiếu chứng từ thì chỉ đúng bên cần hỏi.
 
 72
-00:04:31,629 --> 00:04:34,758
-Mai chỉ một lần, Finora thử lại rồi mới nhớ.
+00:04:14,276 --> 00:04:15,809
+Mai chỉ một lần thì nhớ.
 
 73
-00:04:34,758 --> 00:04:36,750
-Người quyết định vẫn là Mai.
+00:04:15,809 --> 00:04:17,790
+Và người quyết định vẫn là Mai.
