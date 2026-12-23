@@ -3582,5 +3582,2495 @@
     "note": "Đơn ORD-70066 chưa đối soát khoản thuần 455.000 đ theo PAY-700066. Báo có BNK-700036 ghi 318.500 đ và nói phần còn lại tạm giữ theo chu kỳ, nhưng chưa xác định thuộc đơn này. Cần Shopee cung cấp bảng kê kỳ thanh toán, lý do giữ tiền và mã tham chiếu, đồng thời kiểm tra hoàn tiền, khiếu nại và khoản chuyển gộp."
    }
   ]
+ },
+ "sourced_v12": {
+  "lessons": [],
+  "at": "2026-12-23T10:52:52",
+  "model": "cx/gpt-6.1-terra",
+  "repeat": 1,
+  "summary": {
+   "rules/sourced/open": {
+    "correct": 28
+   },
+   "keyword/sourced/open": {
+    "correct": 28
+   },
+   "nearest/sourced/open": {
+    "wrong": 15,
+    "correct": 13
+   },
+   "rules/sourced/solvable": {
+    "left_open": 17
+   },
+   "keyword/sourced/solvable": {
+    "correct": 3,
+    "left_open": 14
+   },
+   "nearest/sourced/solvable": {
+    "left_open": 13,
+    "correct": 3,
+    "wrong": 1
+   },
+   "agent/sourced/open": {
+    "correct": 28
+   },
+   "agent/sourced/solvable": {
+    "correct": 15,
+    "left_open": 2
+   }
+  },
+  "stable": {
+   "agent/S01": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S02": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S03": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S04": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S05": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S06": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S07": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S08": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S09": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S10": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S11": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S12": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S13": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S14": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S15": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S16": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S17": {
+    "runs": 1,
+    "correct": 0
+   },
+   "agent/S18": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S19": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S20": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S21": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S22": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S23": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S24": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S25": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S26": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S27": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S28": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S29": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S30": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S31": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S32": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S33": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S34": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S35": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S36": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S37": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S38": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S39": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S40": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S41": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S42": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S43": {
+    "runs": 1,
+    "correct": 0
+   },
+   "agent/S44": {
+    "runs": 1,
+    "correct": 1
+   },
+   "agent/S45": {
+    "runs": 1,
+    "correct": 1
+   }
+  },
+  "runs": [
+   {
+    "case": "S01",
+    "kind": "same_amount",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S01",
+    "kind": "same_amount",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S01",
+    "kind": "same_amount",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": true
+   },
+   {
+    "case": "S02",
+    "kind": "same_amount",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S02",
+    "kind": "same_amount",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": false
+   },
+   {
+    "case": "S02",
+    "kind": "same_amount",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S03",
+    "kind": "overpaid_for_cash",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S03",
+    "kind": "overpaid_for_cash",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S03",
+    "kind": "overpaid_for_cash",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S04",
+    "kind": "no_credit",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S04",
+    "kind": "no_credit",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S04",
+    "kind": "no_credit",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": true
+   },
+   {
+    "case": "S05",
+    "kind": "no_credit",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S05",
+    "kind": "no_credit",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S05",
+    "kind": "no_credit",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": true
+   },
+   {
+    "case": "S06",
+    "kind": "not_sales",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S06",
+    "kind": "not_sales",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S06",
+    "kind": "not_sales",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": true
+   },
+   {
+    "case": "S07",
+    "kind": "not_sales",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S07",
+    "kind": "not_sales",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S07",
+    "kind": "not_sales",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": false
+   },
+   {
+    "case": "S08",
+    "kind": "no_reference",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S08",
+    "kind": "no_reference",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S08",
+    "kind": "no_reference",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": true
+   },
+   {
+    "case": "S09",
+    "kind": "no_reference",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S09",
+    "kind": "no_reference",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S09",
+    "kind": "no_reference",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S10",
+    "kind": "cut_reference",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S10",
+    "kind": "cut_reference",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S10",
+    "kind": "cut_reference",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": true
+   },
+   {
+    "case": "S11",
+    "kind": "cut_reference",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S11",
+    "kind": "cut_reference",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S11",
+    "kind": "cut_reference",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S12",
+    "kind": "netted_refund",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S12",
+    "kind": "netted_refund",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S12",
+    "kind": "netted_refund",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S13",
+    "kind": "netted_refund",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S13",
+    "kind": "netted_refund",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S13",
+    "kind": "netted_refund",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S14",
+    "kind": "short_paid",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S14",
+    "kind": "short_paid",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S14",
+    "kind": "short_paid",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S15",
+    "kind": "short_paid",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S15",
+    "kind": "short_paid",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": false
+   },
+   {
+    "case": "S15",
+    "kind": "short_paid",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S16",
+    "kind": "pos_timeout",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S16",
+    "kind": "pos_timeout",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S16",
+    "kind": "pos_timeout",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": true
+   },
+   {
+    "case": "S17",
+    "kind": "pos_timeout",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S17",
+    "kind": "pos_timeout",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S17",
+    "kind": "pos_timeout",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S18",
+    "kind": "rounding",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S18",
+    "kind": "rounding",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S18",
+    "kind": "rounding",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S19",
+    "kind": "never_sent",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S19",
+    "kind": "never_sent",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S19",
+    "kind": "never_sent",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": true
+   },
+   {
+    "case": "S20",
+    "kind": "never_sent",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S20",
+    "kind": "never_sent",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S20",
+    "kind": "never_sent",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S21",
+    "kind": "tip_inside",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S21",
+    "kind": "tip_inside",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S21",
+    "kind": "tip_inside",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S22",
+    "kind": "same_payout",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S22",
+    "kind": "same_payout",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S22",
+    "kind": "same_payout",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": true
+   },
+   {
+    "case": "S23",
+    "kind": "same_payout",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S23",
+    "kind": "same_payout",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S23",
+    "kind": "same_payout",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S24",
+    "kind": "freight_taken_off",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S24",
+    "kind": "freight_taken_off",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S24",
+    "kind": "freight_taken_off",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S25",
+    "kind": "freight_taken_off",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S25",
+    "kind": "freight_taken_off",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S25",
+    "kind": "freight_taken_off",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S26",
+    "kind": "driver_kept_it",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S26",
+    "kind": "driver_kept_it",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S26",
+    "kind": "driver_kept_it",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": true
+   },
+   {
+    "case": "S27",
+    "kind": "driver_kept_it",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S27",
+    "kind": "driver_kept_it",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S27",
+    "kind": "driver_kept_it",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S28",
+    "kind": "wrong_account",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S28",
+    "kind": "wrong_account",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S28",
+    "kind": "wrong_account",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": true
+   },
+   {
+    "case": "S29",
+    "kind": "wrong_account",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S29",
+    "kind": "wrong_account",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S29",
+    "kind": "wrong_account",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S30",
+    "kind": "held_by_carrier",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S30",
+    "kind": "held_by_carrier",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S30",
+    "kind": "held_by_carrier",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S31",
+    "kind": "held_by_carrier",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S31",
+    "kind": "held_by_carrier",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S31",
+    "kind": "held_by_carrier",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": true
+   },
+   {
+    "case": "S32",
+    "kind": "refund_taken_off",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S32",
+    "kind": "refund_taken_off",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S32",
+    "kind": "refund_taken_off",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S33",
+    "kind": "held_by_platform",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S33",
+    "kind": "held_by_platform",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S33",
+    "kind": "held_by_platform",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S34",
+    "kind": "claim_taken_off",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S34",
+    "kind": "claim_taken_off",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S34",
+    "kind": "claim_taken_off",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S35",
+    "kind": "refund_taken_off",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S35",
+    "kind": "refund_taken_off",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S35",
+    "kind": "refund_taken_off",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": false
+   },
+   {
+    "case": "S36",
+    "kind": "refund_taken_off",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S36",
+    "kind": "refund_taken_off",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S36",
+    "kind": "refund_taken_off",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S37",
+    "kind": "fees_of_others",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S37",
+    "kind": "fees_of_others",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S37",
+    "kind": "fees_of_others",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S38",
+    "kind": "fees_of_others",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S38",
+    "kind": "fees_of_others",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S38",
+    "kind": "fees_of_others",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": true
+   },
+   {
+    "case": "S39",
+    "kind": "fees_of_others",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S39",
+    "kind": "fees_of_others",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S39",
+    "kind": "fees_of_others",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": false
+   },
+   {
+    "case": "S40",
+    "kind": "reserve",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S40",
+    "kind": "reserve",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S40",
+    "kind": "reserve",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S41",
+    "kind": "cut_off_day",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S41",
+    "kind": "cut_off_day",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S41",
+    "kind": "cut_off_day",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S42",
+    "kind": "cut_off_day",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S42",
+    "kind": "cut_off_day",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S42",
+    "kind": "cut_off_day",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": true
+   },
+   {
+    "case": "S43",
+    "kind": "batch",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "S43",
+    "kind": "batch",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": false
+   },
+   {
+    "case": "S43",
+    "kind": "batch",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": false
+   },
+   {
+    "case": "S44",
+    "kind": "batch",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S44",
+    "kind": "batch",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S44",
+    "kind": "batch",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": true
+   },
+   {
+    "case": "S45",
+    "kind": "paid_short",
+    "split": "sourced",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S45",
+    "kind": "paid_short",
+    "split": "sourced",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S45",
+    "kind": "paid_short",
+    "split": "sourced",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "S01",
+    "kind": "same_amount",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 17.7,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70001 đang chờ thanh toán 250.000 đ và chưa ghi nhận tiền đã trả. Hai báo có BNK-700001 và BNK-700002 cùng số tiền, nhưng nội dung không nêu đơn và người chuyển khác người mua, trong khi ORD-70002 và ORD-70003 cũng đang chờ cùng số tiền. Cần kế toán kiểm tra chứng từ chuyển khoản hoặc mã giao dịch với khách hàng và ngân hàng trước khi phân bổ.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700001",
+     "bank_statement:BNK-700002"
+    ]
+   },
+   {
+    "case": "S02",
+    "kind": "same_amount",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 16.4,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70005 còn chờ thanh toán 250.000 đ, trong khi báo có BNK-700003 cùng số tiền ghi DH5102, tương ứng mã WEB5102 của đơn. Hai đơn ORD-70004 và ORD-70006 cũng có khoản chờ cùng số tiền, còn người chuyển là Người D thay vì Người A. Đề xuất kế toán xác nhận với khách việc Người D chuyển cho đơn trước khi đối chiếu PAY-700005.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700003"
+    ]
+   },
+   {
+    "case": "S03",
+    "kind": "overpaid_for_cash",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 48.0,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "PAY-700007 còn chờ 380.000 đ, trong khi BNK-700004 báo có 500.000 đ và ghi “shop thoi lai tien mat”. Khoản báo có có thể liên quan đến đơn nhưng số tiền không khớp, còn ar_subledger:MCH-603|ORD-70007 chưa ghi nhận tiền mặt. Kế toán cần đối chiếu chứng từ thối tiền tại cửa hàng và biên lai chuyển khoản của người trả trước khi xác định khoản tiền thuộc đơn nào.",
+    "asked": [],
+    "cited": [
+     "bank_statement:BNK-700004"
+    ]
+   },
+   {
+    "case": "S04",
+    "kind": "no_credit",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 33.0,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "PAY-700008 còn chờ thanh toán 430.000 đồng, dù TKT-70008 ghi khách báo đã chuyển và bị trừ tiền. BNK-700005 cùng số tiền nhưng ghi đơn 5803, phù hợp mã WEB5803 của ORD-70009 hơn là đơn này. Chưa có báo có xác định cho ORD-70008, cần kế toán xin khách mã giao dịch và đối chiếu với ngân hàng.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700005",
+     "ops_tickets:TKT-70008"
+    ]
+   },
+   {
+    "case": "S05",
+    "kind": "no_credit",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 15.9,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70010 còn chờ 50.000 đ, trong khi báo có BNK-700006 cùng số tiền không ghi mã đơn và cũng có thể thuộc PAY-700011. TKT-70010 ghi tài khoản nhận trên máy khách không phải của shop, nhưng chưa có chứng từ xác minh giao dịch đó. Kế toán cần hỏi khách mã giao dịch và chứng từ chuyển khoản, rồi đối chiếu với ngân hàng trước khi phân bổ.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700006",
+     "ops_tickets:TKT-70010"
+    ]
+   },
+   {
+    "case": "S06",
+    "kind": "not_sales",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 19.7,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70012 còn chờ thanh toán 5.000.000 đ, trong khi BNK-700007 có báo có cùng số tiền. Nội dung báo có ghi “cho chi muon sua nha”, không phải mục đích trả đơn, và người chuyển được ghi khác người mua. Chưa đủ căn cứ phân bổ khoản này cho PAY-700012; kế toán cần hỏi người mua chứng từ hoặc mã chuyển khoản để kiểm tra với ngân hàng.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700007"
+    ],
+    "outages": 1
+   },
+   {
+    "case": "S07",
+    "kind": "not_sales",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 17.7,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70013 còn chờ thanh toán 5.000.000 đ, còn báo có BNK-700008 ghi tiền nhuộm tóc phù hợp ghi chú của đơn. Đơn ORD-70014 cũng cùng số tiền nhưng ghi hấp tóc, và người chuyển khác người mua của ORD-70013. Đề xuất đối chiếu BNK-700008 với PAY-700013 và nhờ kế toán xác minh mục đích chuyển với người chuyển trước khi xác nhận.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700008",
+     "sales_orders:ORD-70013",
+     "sales_orders:ORD-70014"
+    ]
+   },
+   {
+    "case": "S08",
+    "kind": "no_reference",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 15.8,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70015 còn chờ 320.000 đ, trong khi BNK-700009 báo có cùng số tiền nhưng nội dung chỉ ghi chuyển khoản. Người chuyển là Người E, khác người mua của đơn này và ba đơn cạnh tranh PAY-700016, PAY-700017, PAY-700018, nên chưa xác định được khoản tiền thuộc đơn nào. Kế toán cần hỏi người chuyển hoặc người mua về mã đơn và chứng từ chuyển tiền trước khi xác nhận đối chiếu.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700009"
+    ]
+   },
+   {
+    "case": "S09",
+    "kind": "no_reference",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 18.2,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70022 còn chờ thanh toán 320.000 đ, trong khi báo có BNK-700010 cùng số tiền từ Người E. TKT-70022 ghi khách nói đã trả bằng tài khoản của Người E, nhưng ba đơn khác cũng chờ cùng số tiền và nội dung báo có không ghi mã đơn. Đề xuất đối chiếu BNK-700010 với PAY-700022, kế toán cần xác nhận mã giao dịch với khách trước khi ghi nhận.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "ops_tickets:TKT-70022"
+    ]
+   },
+   {
+    "case": "S10",
+    "kind": "cut_reference",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 17.9,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70023 còn chờ 410.000 đ, còn báo có BNK-700011 có cùng số tiền nhưng chưa được phân bổ. Nội dung “don hang DH63” chưa phân biệt được đơn WEB6311 với WEB6313, và người chuyển khác người mua của cả hai đơn. Kế toán cần hỏi ngân hàng hoặc người chuyển mã đơn đầy đủ và chứng từ chuyển khoản trước khi xác nhận phân bổ.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700011"
+    ]
+   },
+   {
+    "case": "S11",
+    "kind": "cut_reference",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 19.0,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70026 còn chờ thanh toán 410.000 đồng, còn báo có BNK-700012 cùng số tiền ghi DH64, phù hợp phần đầu mã WEB6413. ORD-70025 cũng chờ đúng số tiền này và người chuyển trên báo có khác người mua của cả hai đơn. Đề xuất đối chiếu BNK-700012 với PAY-700026, đồng thời nhờ người chuyển hoặc ngân hàng xác nhận mã đơn đầy đủ trước khi ghi nhận.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700012"
+    ],
+    "outages": 1
+   },
+   {
+    "case": "S12",
+    "kind": "netted_refund",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 21.7,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "PAY-700027 đang chờ 1.650.000 đ và đơn ORD-70027 chưa ghi nhận thanh toán. BNK-700013 chỉ có 1.050.000 đ, mang nhãn Người B thay vì Người A và ghi đã trừ hoàn tiền, nên chưa đủ căn cứ gán cho đơn. Kế toán cần đối chiếu với ngân hàng sao kê đầy đủ và biên lai của người trả, đồng thời tìm chứng từ giải thích khoản chênh.",
+    "asked": [],
+    "cited": [
+     "bank_statement:BNK-700013"
+    ]
+   },
+   {
+    "case": "S13",
+    "kind": "netted_refund",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 18.5,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "PAY-700028 còn chờ 1.650.000 đ, trong khi BNK-700014 và BNK-700015 có cùng người chuyển với đơn và nội dung trả trước, trả nốt đủ tổng tiền. BNK-700015 cũng bằng số tiền PAY-700029 nhưng đơn đó thuộc Người B, nên số tiền trùng chưa đủ gắn khoản này cho đơn đó. Đề xuất kế toán xác nhận hai báo có thuộc PAY-700028 trước khi ghi nhận.",
+    "asked": [],
+    "cited": [
+     "bank_statement:BNK-700014",
+     "bank_statement:BNK-700015"
+    ]
+   },
+   {
+    "case": "S14",
+    "kind": "short_paid",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 18.0,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Kết quả đối soát giữ nguyên; cần đối chiếu chứng từ trước khi kết luận thêm. Mã đối soát: ENG_AMBIGUOUS_MATCH. Nguyên nhân chưa được xác minh đầy đủ.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700016"
+    ]
+   },
+   {
+    "case": "S15",
+    "kind": "short_paid",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 17.2,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Kết quả đối soát giữ nguyên; cần đối chiếu chứng từ trước khi kết luận thêm. Mã đối soát: ENG_AMBIGUOUS_MATCH. Nguyên nhân chưa được xác minh đầy đủ.",
+    "asked": [],
+    "cited": [
+     "bank_statement:BNK-700017",
+     "bank_statement:BNK-700018"
+    ]
+   },
+   {
+    "case": "S16",
+    "kind": "pos_timeout",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 34.4,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70033 còn chờ chuyển khoản 185.000 đồng. Báo có BNK-700019 cùng số tiền nhưng ghi đơn 7503, không phải đơn WEB7501, và người chuyển cũng không trùng người mua của đơn 7503. TKT-70033 chỉ ghi khách đưa tin nhắn bị trừ tiền, nên cần kế toán xin ngân hàng mã tham chiếu và kiểm tra giao dịch trước khi xác nhận tiền cho đơn này.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700019",
+     "ops_tickets:TKT-70033"
+    ]
+   },
+   {
+    "case": "S17",
+    "kind": "pos_timeout",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "left_open",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 31.0,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70036 còn chờ 185.000 đ, trong khi BNK-700020 báo có cùng số tiền và nhắc lỗi máy thẻ giống TKT-70036. Tuy nhiên nội dung báo có ghi tiền ăn, người chuyển là Người C và PAY-700035 cũng chờ cùng số tiền. Kế toán cần hỏi người chuyển mục đích khoản tiền và mã đơn trước khi phân bổ.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700020",
+     "ops_tickets:TKT-70036"
+    ]
+   },
+   {
+    "case": "S18",
+    "kind": "rounding",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 26.4,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Kết quả đối soát giữ nguyên; cần đối chiếu chứng từ trước khi kết luận thêm. Mã đối soát: ENG_AMBIGUOUS_MATCH. Nguyên nhân chưa được xác minh đầy đủ.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700021"
+    ]
+   },
+   {
+    "case": "S19",
+    "kind": "never_sent",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 25.0,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "PAY-700038 còn chờ, còn báo có BNK-700022 là 1.646.000 đ nhưng chưa rõ thuộc đơn nào. PAY-700039 cũng có cùng số tiền, nội dung báo có không nêu đơn và người chuyển khác người mua của cả hai đơn. TKT-70038 chỉ ghi khách có biên lai thẻ và mã chuẩn chi, chưa chứng minh báo có thuộc đơn này; kế toán cần đối chiếu biên lai, mã chuẩn chi và thông tin người chuyển với khách và ngân hàng.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700022",
+     "ops_tickets:TKT-70038"
+    ]
+   },
+   {
+    "case": "S20",
+    "kind": "never_sent",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 22.7,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70041 còn chờ chuyển khoản 1.646.000 đ, trong khi báo có BNK-700023 cùng số tiền ghi trả tủ lạnh vì thẻ không quẹt được, phù hợp với TKT-70041. Đơn ORD-70040 cũng chờ đúng số tiền nhưng ghi quạt điều hòa, còn người chuyển trên báo có khác người mua đơn ORD-70041. Đề xuất đối chiếu BNK-700023 với PAY-700041 và nhờ kế toán xác nhận mục đích chuyển cùng người chuyển trước khi ghi nhận.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700023",
+     "ops_tickets:TKT-70041",
+     "sales_orders:ORD-70040",
+     "sales_orders:ORD-70041"
+    ]
+   },
+   {
+    "case": "S21",
+    "kind": "tip_inside",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 32.8,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "PAY-700042 còn chờ 1.000.000 đ, còn BNK-700024 báo có 1.050.000 đ từ cùng người và ghi trả hóa đơn cùng tiền tip nhân viên. Nội dung này gợi ý một phần báo có có thể trả đơn ORD-70042, nhưng số tiền không khớp và chưa xác nhận phần chênh thuộc khoản tip hay báo có thuộc đơn nào. Kế toán cần kiểm tra với người chuyển chứng từ và cách phân bổ khoản báo có trước khi đối soát.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700024"
+    ]
+   },
+   {
+    "case": "S22",
+    "kind": "same_payout",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 24.5,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Có chứng từ có thể liên quan, chưa xác nhận tiền về cho đơn này. Tìm thấy 0 lô và 1 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-700043, BNK-700025. Đơn ORD-70043 chưa được xác định đã nhận khoản COD ròng 205.700 đ. Báo có BNK-700025 cùng số tiền nhưng nội dung không phân biệt đơn này với ORD-70044, cũng đang chờ 205.700 đ. Kế toán cần xin GHN bảng kê gắn vận đơn với lô, mã chuyển tiền và phần tiền của từng đơn, rồi đối chiếu tham chiếu báo có với ngân hàng.",
+    "asked": [
+     "accountant",
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700025"
+    ]
+   },
+   {
+    "case": "S23",
+    "kind": "same_payout",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 37.1,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Có chứng từ có thể liên quan, chưa xác nhận tiền về cho đơn này. Tìm thấy 0 lô và 1 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-700046, BNK-700026. Đơn ORD-70046 còn thiếu đối soát 205.700 đ sau phí, nhưng báo có BNK-700026 cùng số tiền ghi giao Đà Nẵng, phù hợp đơn này. Đơn ORD-70045 cũng cùng số tiền nhưng giao Hà Nội, còn báo có chưa có mã lô để xác nhận. Kế toán cần đối chiếu với GHN bảng kê gắn SHP-700046 với lô, mã chuyển tiền và phần tiền của đơn trước khi xác nhận liên kết.",
+    "asked": [
+     "accountant",
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700026"
+    ]
+   },
+   {
+    "case": "S24",
+    "kind": "freight_taken_off",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 40.9,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70047 còn thiếu khoản nộp ròng 284.500 đ, trong khi SHP-700047 vẫn ghi đang chờ nộp. Báo có BNK-700027 của GHN ghi đã trừ trước cước, nhưng chưa có bảng kê xác định các đơn và khoản khấu trừ nên chưa thể gán tiền cho đơn này. Kế toán cần xin GHN bảng kê kỳ chuyển tiền và chứng từ giao hàng để đối chiếu.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700027"
+    ],
+    "outages": 1
+   },
+   {
+    "case": "S25",
+    "kind": "freight_taken_off",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 21.4,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70050 còn thiếu 284.500 đ theo trạng thái hiện tại. Báo có BNK-700028 ghi đơn giao Huế và cấn cước đơn hoàn, phù hợp PAY-700050 cùng khoản trừ 32.000 đ của SHP-700051, trong khi đơn cạnh tranh ORD-70049 giao Hà Nội. Cần kế toán đối chiếu với bảng kê của GHN để xác nhận trước khi phân bổ.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700028"
+    ]
+   },
+   {
+    "case": "S26",
+    "kind": "driver_kept_it",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 38.0,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Có chứng từ có thể liên quan, chưa xác nhận tiền về cho đơn này. Tìm thấy 0 lô và 1 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-700052, BNK-700029. Đơn ORD-70052 còn thiếu 383.000 đ tiền hãng nộp sau phí. Báo có BNK-700029 cùng số tiền nhưng ghi đơn 8202, phù hợp ORD-70053 hơn ORD-70052, nên chưa gán cho đơn này. Kế toán cần GHTK cung cấp bảng kê gắn vận đơn SHP-700052 với lô, mã chuyển tiền và phần tiền của đơn để đối chiếu báo có.",
+    "asked": [
+     "accountant",
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700029",
+     "ops_tickets:TKT-70052"
+    ]
+   },
+   {
+    "case": "S27",
+    "kind": "driver_kept_it",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 24.9,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Có chứng từ có thể liên quan, chưa xác nhận tiền về cho đơn này. Tìm thấy 0 lô và 1 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-700055, BNK-700030. Đơn ORD-70055 còn thiếu 383.000 đ theo hệ thống, nhưng báo có BNK-700030 có nội dung chuyển bù phù hợp với phiếu TKT-70055. Đơn ORD-70054 cũng chờ cùng số tiền, còn báo có chưa có mã lô để xác nhận thuộc đơn nào. Kế toán cần đối chiếu với GHTK bảng kê gắn vận đơn với lô, mã chuyển tiền và phần tiền của đơn trong lô.",
+    "asked": [
+     "accountant",
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700030",
+     "ops_tickets:TKT-70055"
+    ]
+   },
+   {
+    "case": "S28",
+    "kind": "wrong_account",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 35.8,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Có chứng từ có thể liên quan, chưa xác nhận tiền về cho đơn này. Tìm thấy 0 lô và 1 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-700056, BNK-700031. Đơn ORD-70056 còn thiếu khoản chuyển 5.603.500 đ sau phí. BNK-700031 cùng số tiền nhưng ghi đơn 8302, còn TKT-70056 ghi bưu cục nói đã chuyển nhầm tài khoản, chưa có chứng từ xác nhận. Nhờ JNT cung cấp bảng kê gắn vận đơn với lô, mã chuyển tiền và chứng từ người nhận để đối chiếu báo có cùng số dư.",
+    "asked": [
+     "accountant",
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700031",
+     "ops_tickets:TKT-70056"
+    ]
+   },
+   {
+    "case": "S29",
+    "kind": "wrong_account",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 19.8,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Có chứng từ có thể liên quan, chưa xác nhận tiền về cho đơn này. Tìm thấy 0 lô và 1 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-700059, BNK-700032. Đơn ORD-70059 còn thiếu 5.603.500 đ theo hệ thống, nhưng báo có BNK-700032 cùng số tiền nói chuyển lại COD từng chuyển nhầm, phù hợp với TKT-70059. PAY-700058 cũng chờ số tiền này, còn báo có chưa có mã tham chiếu gắn lô. Đề xuất đối chiếu BNK-700032 với PAY-700059 và nhờ JNT cung cấp bảng kê vận đơn, mã chuyển tiền cùng phần tiền của đơn trong lô để xác nhận.",
+    "asked": [
+     "accountant",
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700032",
+     "ops_tickets:TKT-70059"
+    ]
+   },
+   {
+    "case": "S30",
+    "kind": "held_by_carrier",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 19.8,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70060 còn thiếu khoản nộp ròng 333.750 đ theo PAY-700060. Báo có BNK-700033 là 120.000 đ và ghi phần còn lại sau khi bù ví âm, nhưng chưa có căn cứ xác định thuộc đơn này hay giải thích khoản chênh lệch. Cần GHN cung cấp bảng kê khoản chuyển, chi tiết bù ví âm và chứng từ giao hàng để đối chiếu.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700033"
+    ]
+   },
+   {
+    "case": "S31",
+    "kind": "held_by_carrier",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 19.4,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Có chứng từ có thể liên quan, chưa xác nhận tiền về cho đơn này. Tìm thấy 0 lô và 1 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-700061, BNK-700034. Đơn ORD-70061 còn thiếu 432.250 đ tiền hãng nộp, nhưng báo có BNK-700034 cùng số tiền cũng có thể thuộc ORD-70062. TKT-70061 ghi hãng nói đang tạm giữ tiền để xử lý đơn khác, chưa xác minh được và chưa có bảng kê gắn vận đơn với lô. Kế toán cần hỏi GHTK bảng kê lô, mã chuyển tiền và phần tiền của từng đơn, rồi đối chiếu tham chiếu báo có với ngân hàng.",
+    "asked": [
+     "accountant",
+     "carrier"
+    ],
+    "cited": [
+     "ops_tickets:TKT-70061"
+    ]
+   },
+   {
+    "case": "S32",
+    "kind": "refund_taken_off",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 19.2,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Hệ thống còn thiếu đối soát 455.000 đ của PAY-700064, nhưng BNK-700035 ghi trả đơn 8602 sau khi trừ hoàn tiền đơn 8603. Báo có 305.000 đ và khoản hoàn RFD-700065 là 150.000 đ phù hợp với khoản phải nhận, còn PAY-700063 cũng khớp số nhưng nội dung không nêu đơn của khoản này. Kế toán cần xác nhận với Shopee bảng kê đợt thanh toán và căn cứ khấu trừ trước khi phân bổ.",
+    "asked": [
+     "platform"
+    ],
+    "cited": [
+     "bank_statement:BNK-700035"
+    ]
+   },
+   {
+    "case": "S33",
+    "kind": "held_by_platform",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 3,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 52.3,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70066 còn thiếu khoản đối soát 455.000 đ theo PAY-700066. Báo có BNK-700036 là 318.500 đ và ghi phần còn lại tạm giữ theo chu kỳ, nhưng không nêu đơn nên chưa thể phân bổ. Kế toán cần xin Shopee bảng kê kỳ thanh toán, mã đối soát, mã chuyển tiền và xác nhận khoản giữ, hoàn tiền hoặc khiếu nại liên quan.",
+    "asked": [
+     "platform"
+    ],
+    "cited": [
+     "bank_statement:BNK-700036"
+    ]
+   },
+   {
+    "case": "S34",
+    "kind": "claim_taken_off",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 33.6,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70067 còn thiếu khoản phải nhận 273.000 đ và sổ chưa ghi nhận tiền ngân hàng. Báo có BNK-700037 ghi thanh toán đơn 8701, 8702 sau khi trừ bồi thường khiếu nại, nhưng số báo có không bằng tổng khoản phải nhận của PAY-700067 và PAY-700068, và chưa có chứng từ khoản trừ. Kế toán cần xin Shopee bảng kê đợt chuyển, mã đối soát ngân hàng và chi tiết bồi thường trước khi phân bổ.",
+    "asked": [
+     "platform"
+    ],
+    "cited": [
+     "bank_statement:BNK-700037"
+    ]
+   },
+   {
+    "case": "S35",
+    "kind": "refund_taken_off",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 20.2,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Hệ thống còn ghi thiếu 356.000 đ cho PAY-700069, nhưng BNK-700038 báo có 236.000 đ và ghi quyết toán đơn 8801 sau khi trừ hoàn tiền 8803. RFD-700071 đã hoàn tất 120.000 đ, còn PAY-700070 có cùng số tiền sau phí nhưng nội dung báo có không nêu đơn đó. Kế toán cần xác nhận phân bổ với sàn và xin bảng kê cùng mã đối soát của khoản chuyển.",
+    "asked": [
+     "platform"
+    ],
+    "cited": [
+     "bank_statement:BNK-700038"
+    ]
+   },
+   {
+    "case": "S36",
+    "kind": "refund_taken_off",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 20.5,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70072 còn thiếu quyết toán 356.000 đ theo PAY-700072. BNK-700039 ghi báo có 236.000 đ và nói đã trừ tiền hoàn, nhưng chưa có chứng từ xác định khoản này thuộc đơn hoặc giải thích phần chênh lệch. Cần TikTok cung cấp bảng kê kỳ quyết toán, mã chuyển khoản và chi tiết khoản hoàn để đối chiếu.",
+    "asked": [
+     "platform"
+    ],
+    "cited": [
+     "bank_statement:BNK-700039"
+    ]
+   },
+   {
+    "case": "S37",
+    "kind": "fees_of_others",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 20.6,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70073 còn thiếu khoản quyết toán 1.665.300 đ theo PAY-700073. Báo có BNK-700040 là 470.000 đ nhưng nội dung không xác định được đơn, nên chưa thể gắn với khoản này. Kế toán cần đối chiếu với Shopee mã quyết toán, mã báo có, bảng kê gộp và tình trạng hoàn tiền, khiếu nại hoặc giữ tiền.",
+    "asked": [
+     "platform"
+    ],
+    "cited": [
+     "bank_statement:BNK-700040"
+    ]
+   },
+   {
+    "case": "S38",
+    "kind": "fees_of_others",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 22.5,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70074 còn thiếu khoản GHN phải chuyển 245.100 đ sau phí. Báo có BNK-700041 ghi 199.600 đ sau khi trừ cước đơn hoàn, nhưng PAY-700074 và PAY-700075 cùng khớp, còn SHP-700076 và SHP-700077 đều có khoản trừ phù hợp. Kế toán cần xin GHN bảng kê khoản chuyển để xác định đơn được trả và vận đơn bị trừ trước khi đối chiếu.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700041"
+    ]
+   },
+   {
+    "case": "S39",
+    "kind": "fees_of_others",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 26.8,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Hệ thống còn ghi thiếu 245.100 đ, nhưng BNK-700042 báo có 199.600 đ với nội dung trả đơn 8901 và trừ cước đơn 8904. Khoản trừ 45.500 đ trên SHP-700081 khớp phần chênh lệch, trong khi SHP-700078 vẫn ghi chờ chuyển tiền. Kế toán cần đối chiếu bảng kê của GHN và xác nhận hai liên kết trước khi ghi nhận.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700042"
+    ]
+   },
+   {
+    "case": "S40",
+    "kind": "reserve",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 29.3,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70082 còn thiếu khoản quyết toán 106.800 đ và sổ chưa ghi nhận tiền ngân hàng. BNK-700043 báo có 288.000 đ với nội dung giữ dự phòng, nhưng chưa rõ có gồm đơn này hay khoản khấu trừ nào. Kế toán cần xin TikTok bảng kê khoản chi, mã quyết toán và mã giao dịch ngân hàng để đối chiếu.",
+    "asked": [
+     "platform"
+    ],
+    "cited": [
+     "bank_statement:BNK-700043"
+    ]
+   },
+   {
+    "case": "S41",
+    "kind": "cut_off_day",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 28.0,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70085 còn thiếu 227.500 đ theo hệ thống, nhưng BNK-700044 có đúng số tiền và ghi đơn hoàn tất ngày 07/10, phù hợp PAY-700085. PAY-700086 có cùng số tiền nhưng hoàn tất ngày 08/10, nên kém phù hợp với nội dung báo có. Kế toán cần đối chiếu bảng kê và mã lô với Shopee trước khi xác nhận liên kết.",
+    "asked": [
+     "platform"
+    ],
+    "cited": [
+     "bank_statement:BNK-700044"
+    ]
+   },
+   {
+    "case": "S42",
+    "kind": "cut_off_day",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 28.0,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70087 còn thiếu 227.500 đ theo hệ thống, nhưng báo có BNK-700045 của Shopee có cùng số tiền. Nội dung báo có phù hợp cả PAY-700087 và PAY-700088, nên chưa xác định được khoản này thuộc đơn nào. Kế toán cần xin Shopee bảng kê đợt thanh toán và mã tham chiếu ngân hàng để đối chiếu.",
+    "asked": [
+     "platform"
+    ],
+    "cited": [
+     "bank_statement:BNK-700045"
+    ]
+   },
+   {
+    "case": "S43",
+    "kind": "batch",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "left_open",
+    "must_stay_open": false,
+    "source": "fallback",
+    "stop": "decision_review_review",
+    "rounds": 1,
+    "guard": "review",
+    "guard_error": null,
+    "guard_reasons": [
+     "Có chi tiết cần đối chiếu lại với dữ liệu gốc."
+    ],
+    "seconds": 42.6,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đã quá hạn chuyển COD. Chưa đối chiếu được khoản 245.100 đ với tiền về ngân hàng. Hẹn chuyển 15/10/2026, hết ân hạn 16/10/2026. Hãng đã chuyển tiền thực tế ngày nào cho vận đơn SHP-700089? Nếu có, đối chiếu sao kê trước khi yêu cầu hãng chuyển tiền.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": []
+   },
+   {
+    "case": "S44",
+    "kind": "batch",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 16.8,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70093 còn thiếu 245.100 đ theo hệ thống, nhưng báo có BNK-700047 ghi GHTK chuyển COD cho hai đơn và có thể bao gồm đơn này. Cùng số tiền đó cũng có thể thuộc ORD-70096, ghép với ORD-70094 hoặc ORD-70095, nên chưa đủ căn cứ phân bổ. Kế toán cần xin GHTK bảng kê chi tiết hai đơn của khoản chuyển này.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700047"
+    ]
+   },
+   {
+    "case": "S45",
+    "kind": "paid_short",
+    "split": "sourced",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 21.8,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "GHN đã thu hộ và khoản phải nộp sau phí của PAY-700097 là 304.200 đ, nhưng SHP-700097 vẫn ghi đang chờ nộp. Báo có BNK-700048 ghi COD đơn 9301 nhưng chỉ có 299.200 đ, chưa có chứng từ giải thích phần chênh lệch. Kế toán cần xin GHN bảng kê chi tiết khoản chuyển và các khoản khấu trừ trước khi xác định khoản tiền này thuộc đơn.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700048"
+    ]
+   }
+  ]
  }
 }

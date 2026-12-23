@@ -32,7 +32,7 @@ def main():
     orders, bank, tickets = table('sales_orders'), table('bank_statement'), table('ops_tickets')
     answers = {row['case_id']: row for row in read_csv(SOURCED / 'answers.csv')[1]}
     saved = json.loads((SOURCED / 'results.json').read_text(encoding='utf-8'))
-    runs = {row['case']: row for row in saved['sourced']['runs'] if row['arm'] == 'agent'}
+    runs = {row['case']: row for row in saved['sourced_v12']['runs'] if row['arm'] == 'agent'}
     payments = {row['order_id']: row for rows in table('payments').values() for row in rows}
     parcels = {row['order_id']: row for rows in table('cod_shipments').values() for row in rows}
     refunds = {row['order_id']: row for rows in table('refunds').values() for row in rows}
@@ -59,7 +59,7 @@ def main():
     out = ['# 45 ca mơ hồ và nguồn của từng ca', '',
            'Tình huống lấy từ trang nguồn. Đơn, tên và sao kê là giả lập. Trang này do `python -B -m scripts.hard_cases.pages` tạo '
            'từ [provenance.csv](provenance.csv), [answers.csv](answers.csv), [package](package/data) và [results.json](results.json). '
-           'Cột cuối là lần chạy ngày 23/12/2026 với `investigation.v11`. Lần chạy đầu tiên ở khóa `sourced_first_run`.', '',
+           'Cột cuối là lần chạy ngày 23/12/2026 với `investigation.v12`. Lần chạy đầu tiên ở khóa `sourced_first_run`.', '',
            '| Ca | Tình huống trong nguồn | Nguồn | Đáp án | Agent |', '|---|---|---|---|---|']
     rows = read_csv(SOURCED / 'provenance.csv')[1]
     for row in rows:

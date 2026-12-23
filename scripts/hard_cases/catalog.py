@@ -48,6 +48,9 @@ class Case:
     lesson: str = ''
     group: str = ''
     history: tuple[int, ...] = ()   # minutes from bill to money in earlier sales of the shop, all booked
+    asks: str = ''                  # who holds the record that would settle an open case
+    cites: str = ''                 # 'ticket' when the answer has to rest on the ticket of the order
+    statement: tuple[tuple[str, int], ...] = ()   # the partner's statement of this credit: its lines beside the sales
 
 
 O, C = Order, Credit

@@ -2,6 +2,7 @@
 from decimal import Decimal
 from hashlib import sha256
 import html
+import json
 from pathlib import Path
 import re
 from runpy import run_path
@@ -53,13 +54,27 @@ def deck_text(source):
 
 
 def check_deck(source, rates, npv):
-    """The deck quotes one survey rate, three bank NPVs, the pilot size and the measured AI result from the BRD."""
+    """The deck quotes one survey rate and three bank NPVs from the BRD, and the AI result from the saved live runs."""
     source, text = deck_text(source)
     assert len(re.findall(r'<section\b', source)) == 10, 'Expected 10 slides'
     assert f"{int(rates['Khó đối chiếu doanh thu hai sàn'])}%" in text, 'Survey rate'
     text = text.replace('.', ',').replace('-', '−')  # English and Vietnamese swap the two separators
-    for figure in (*(value.replace('.', ',') for value in npv), '35/38', '42/42', '12/12'):
+    for figure in (*(value.replace('.', ',') for value in npv), *live_figures()):
         assert figure in text, figure
+
+
+def live_figures():
+    """What slides 6 and 7 may say, read from the saved runs: every incident right in every run, and the lesson reused."""
+    data = DOCS.parent / 'datasets'
+    saved = json.loads((data / 'incident-cases/results.json').read_text(encoding='utf-8'))['incident']
+    runs = [run for run in saved['runs'] if run['arm'] == 'agent']
+    assert {(case['runs'], case['correct']) for case in saved['stable'].values()} == {(saved['repeat'],) * 2}, 'Unstable incident'
+    right, wrong = (sum(run['outcome'] == name for run in runs) for name in ('correct', 'wrong'))
+    learned = json.loads((data / 'hard-cases/results.json').read_text(encoding='utf-8'))
+    before = learned['learning_v12']['summary']['agent/repeat/solvable']
+    after = learned['learning_taught_v12']['summary']['agent_taught/repeat/solvable']
+    return (f'{right} of {len(runs)} live AI runs right, {wrong} wrong matches', f'{right} of {len(runs)} runs right',
+            f"{before.get('correct', 0)} to {after['correct']} of {sum(after.values())} later orders")
 
 
 def decision(gate, reduction, reuse, accuracy_change, *, safe=True, adequate=True):
@@ -82,7 +97,7 @@ def check_prompts():
     finally:
         sys.path.pop(0)
     text = (SUB / 'prompt-engineering.md').read_text(encoding='utf-8')
-    versions = [('investigation', 11), ('lesson', 3), ('memory', 1), ('recovery', 6), ('note', 2)]
+    versions = [('investigation', 12), ('lesson', 3), ('memory', 1), ('recovery', 6), ('note', 2)]
     for agent, version in versions:
         prompt = load_prompt(agent, version)
         if agent == 'recovery':

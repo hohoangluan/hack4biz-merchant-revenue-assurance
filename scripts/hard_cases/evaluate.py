@@ -4,6 +4,7 @@ python -B -m scripts.hard_cases.evaluate                      # rules and the ke
 python -B -m scripts.hard_cases.evaluate --live --split dev   # tune prompts here only
 python -B -m scripts.hard_cases.evaluate --live --split test  # reported result
 python -B -m scripts.hard_cases.evaluate --live --split sourced  # situations rebuilt from published sources
+python -B -m scripts.hard_cases.evaluate --live --split incident # the six incidents of the deck, before and after the settling record
 
 Synthetic shops and an in-memory store. Prints outcomes and refs, never prompts or raw model output.
 """
@@ -18,7 +19,7 @@ import sys
 import time
 
 from ..merchant_scenarios.build import ROOT, read_csv
-from .build import COUNTER, OUTPUT, SOURCED
+from .build import COUNTER, INCIDENTS, OUTPUT, SOURCED
 
 sys.path.insert(0, str(ROOT / 'src'))
 
@@ -114,10 +115,22 @@ def read_case(entry, row, llm, store, *, memory, as_of):
              for group in report.trace.get('proposed_links', ()) for item in group['links']}
     review = report.trace.get('decision_review') or {}
     return links, dict(source=report.source, stop=report.trace.get('stop_reason'), rounds=report.trace.get('rounds'),
-                       guard=review.get('verdict'), guard_error=review.get('error'), seconds=round(time.monotonic() - started, 1),
+                       guard=review.get('verdict'), guard_error=review.get('error'), guard_reasons=review.get('reasons', []), seconds=round(time.monotonic() - started, 1),
                        claims_rejected=sorted({item['reason'] for item in report.rejected_claims}),
                        rejected=sorted({item['reason'] for item in report.trace.get('rejected_links', ())}),
-                       lessons=len(report.knowledge_used), note=report.explanation['accountant'])
+                       lessons=len(report.knowledge_used), note=report.explanation['accountant'],
+                       asked=sorted({item['holder'] for item in (*report.missing_data, report.trace.get('settling') or {}) if item.get('holder')}),
+                       cited=sorted({claim.ref for claim in report.claims if claim.relation == 'mentions'}))
+
+
+def grade_incident(row, found, facts):
+    """Beyond the match: an open case must ask who holds the record, and a ruling on a ticket must quote it."""
+    outcome = grade(pairs(row['answer']), found)
+    if outcome == 'correct' and row.get('asks') and not set(row['asks'].split('|')) & set(facts['asked']):
+        return 'asked_wrong_party'
+    if outcome == 'correct' and row.get('cites') == 'ticket' and not any(ref.startswith('ops_tickets:') for ref in facts['cited']):
+        return 'ignored_the_record'
+    return outcome
 
 
 def teach(entry, row, store):
@@ -168,7 +181,7 @@ def teach_in_app(entry, row, llm, as_of, notes=SPOKEN):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--live', action='store_true')
-    parser.add_argument('--split', choices=('dev', 'test', 'learning', 'sourced', 'counter'), default='test')
+    parser.add_argument('--split', choices=('dev', 'test', 'learning', 'sourced', 'counter', 'incident'), default='test')
     parser.add_argument('--case', action='append', help='run only these case ids')
     parser.add_argument('--repeat', type=int, default=1)
     parser.add_argument('--workers', type=int, default=4)
@@ -178,7 +191,7 @@ def main():
     parser.add_argument('--save', help='save under this name instead of the split')
     args = parser.parse_args()
     wanted = {'learning': ('first', 'repeat', 'lookalike')}.get(args.split, (args.split,))
-    folder = {'sourced': SOURCED, 'counter': COUNTER}.get(args.split, OUTPUT)
+    folder = {'sourced': SOURCED, 'counter': COUNTER, 'incident': INCIDENTS}.get(args.split, OUTPUT)
     rows = [row for row in read_csv(folder / 'answers.csv')[1]
             if row['split'] in wanted and (not args.case or row['case_id'] in args.case)]
     run = run_pipeline(folder / 'package', CUT, {row['merchant_id'] for row in rows})
@@ -189,6 +202,12 @@ def main():
     now = datetime.now(timezone(timedelta(hours=7))) + timedelta(minutes=5)
     for row in rows:
         entry, expected = entries[row['merchant_id']], pairs(row['answer'])
+        order = next(item for item in entry.release.orders if item.order_id == row['order_id'])
+        if args.split == 'incident' and order.primary_code == 'NONE' and order.money_state == 'received':
+            # The added record let the reconciliation close the order by itself. There is no case left for an agent.
+            output.append(dict(case=row['case_id'], kind=row['kind'], split=row['split'], arm='engine', outcome='settled',
+                               must_stay_open=False))
+            continue
         for arm, reader in (('rules', rules), ('keyword', keyword), ('nearest', nearest),
                             *((('nearest_bill', nearest_bill),) if args.split == 'counter' else ())):
             found = reader(CaseScope(entry.context, entry.release, row['order_id']))
@@ -215,7 +234,7 @@ def main():
             found, facts = read_case(entry, row, llm, store, memory=arm != 'agent', as_of=entry.context.as_of if arm == 'agent_taught' else now)
             expected = pairs(row['answer'])
             result = dict(case=row['case_id'], kind=row['kind'], split=row['split'], arm=arm, turn=turn,
-                          outcome=grade(expected, found), must_stay_open=not expected, **facts)
+                          outcome=grade_incident(row, found, facts), must_stay_open=not expected, **facts)
             if result['source'] != 'ai' and attempt < 2 and result['stop'] not in ('no_valid_claims', 'decision_review_block', 'decision_review_review'):
                 # A provider outage says nothing about the reading. Try again and keep the count.
                 return dict(work(job, attempt + 1), outages=attempt + 1)
@@ -230,19 +249,29 @@ def main():
                 lessons.update((row['group'], item) for row, item in zip(first, taught))
                 for _, note in lessons.values():
                     print(json.dumps(note, ensure_ascii=False), flush=True)
-            output += pool.map(work, jobs)
+            # Runs of one taught case share the shop's store, so each round finishes before the next one starts.
+            for turn in range(args.repeat):
+                output += pool.map(work, [job for job in jobs if job[2] == turn])
     summary = defaultdict(Counter)
     for item in output:
         part = 'open' if item['must_stay_open'] else 'solvable'
         summary[f"{item['arm']}/{item['split']}/{part}"][item['outcome']] += 1
+    # A case counts as handled only when every run of it ends the same, right way.
+    turns = defaultdict(list)
+    for item in output:
+        if item['arm'].startswith('agent'):
+            turns[item['arm'], item['case']].append(item['outcome'])
+    stable = {f'{arm}/{case}': dict(runs=len(found), correct=found.count('correct')) for (arm, case), found in turns.items()}
     print(json.dumps(summary, indent=1))
+    if stable:
+        print('right in every run:', sum(row['runs'] == row['correct'] for row in stable.values()), 'of', len(stable))
     if args.write:
         results = folder / 'results.json'
         saved = json.loads(results.read_text(encoding='utf-8')) if results.exists() else {}
         saved[args.save or args.split + '_taught' * args.taught] = dict(
             lessons=[note for _, note in lessons.values()], at=datetime.now().isoformat(timespec='seconds'),
             model=llm.model if args.live else None,
-            repeat=args.repeat, summary=summary, runs=output)
+            repeat=args.repeat, summary=summary, stable=stable, runs=output)
         results.write_text(json.dumps(saved, ensure_ascii=False, indent=1) + '\n', encoding='utf-8', newline='\n')
 
 

@@ -1,6 +1,6 @@
 # Finora · Ca khó dựng từ tình huống có thật
 
-Chủ cửa hàng, kế toán, hãng vận chuyển và sàn kể những ca này trên diễn đàn, báo và trang hướng dẫn. Nhóm giữ đường dẫn, câu trích nguyên văn, rồi dựng lại thành đơn hàng và sao kê của cửa hàng bán lẻ để thử Investigation Agent. **Agent giải 16/17 ca đủ căn cứ, để ngỏ 28/28 ca thiếu căn cứ, không ghép sai ca nào. Lần chạy đầu tiên, sau khi khóa đáp án, là 14/17 và 28/28.**
+Chủ cửa hàng, kế toán, hãng vận chuyển và sàn kể những ca này trên diễn đàn, báo và trang hướng dẫn. Nhóm giữ đường dẫn, câu trích nguyên văn, rồi dựng lại thành đơn hàng và sao kê của cửa hàng bán lẻ để thử Investigation Agent. **Đây là bộ kiểm hồi quy.** Phép đo chính, có lặp lại năm lượt, nằm ở [sáu sự cố dựng lại](../incident-cases/README.md). Trên bộ này Agent giải 15/17 ca đủ căn cứ, để ngỏ 28/28 ca thiếu căn cứ, không ghép sai ca nào. Lần chạy đầu tiên, sau khi khóa đáp án, là 14/17 và 28/28.
 
 ## Kết quả
 
@@ -10,11 +10,15 @@ Chủ cửa hàng, kế toán, hãng vận chuyển và sàn kể những ca nà
 | Dò mã đơn trong nội dung | 3 | 28 | 0 |
 | Chọn cách đủ tiền gần ngày nhất | 3 | 13 | **16** |
 | Investigation Agent, lần chạy đầu | 14 | 28 | 0 |
-| Investigation Agent, bản hiện hành | **16** | **28** | **0** |
+| Investigation Agent, `investigation.v11` | 16 | 28 | 0 |
+| Investigation Agent, bản hiện hành | **15** | **28** | **0** |
 
-Chạy ngày 23/12/2026 với `cx/gpt-6.1-terra`, prompt `investigation.v11`, Gemini Decision 2 ở chế độ `enforce`, mỗi ca một lượt. Trung vị 21 giây, chậm nhất 46 giây. Kết quả từng ca ở [results.json](results.json), khóa `sourced`. Lần đầu chạy với `investigation.v10`, khóa `sourced_first_run`. Hai cách so sánh không dùng AI ở khóa `baselines`.
+Chạy ngày 23/12/2026 với `cx/gpt-6.1-terra`, prompt `investigation.v12`, Gemini Decision 2 ở chế độ `enforce`, mỗi ca một lượt. Trung vị 22 giây, chậm nhất 52 giây. Kết quả từng ca ở [results.json](results.json), khóa `sourced_v12`, bản trước ở khóa `sourced`. Lần đầu chạy với `investigation.v10`, khóa `sourced_first_run`. Hai cách so sánh không dùng AI ở khóa `baselines`.
 
-**Ca chưa giải: S17.** Khách chuyển lại vì máy thẻ lỗi, đúng như phiếu ghi. Agent nêu ra phiếu đó nhưng vẫn muốn hỏi thêm. Ở S45, Decision 2 chặn báo cáo của AI, nên kế toán thấy báo cáo theo quy tắc. Ca này vốn phải để ngỏ.
+**Hai ca chưa giải.**
+
+- **S17.** Khách chuyển lại vì máy thẻ lỗi, đúng như phiếu ghi. Agent nêu ra phiếu đó nhưng vẫn muốn hỏi thêm.
+- **S43.** Decision 2 giữ báo cáo của Agent lại, nên kế toán thấy báo cáo theo quy tắc và khoản tiền để ngỏ. Bản trước từng giải được ca này. Một lượt chưa đủ để nói ca nào ổn định.
 
 **Hai ca lần đầu chưa giải, nay đã giải:**
 

@@ -1,0 +1,4 @@
+﻿ticket_id,merchant_id,order_id,opened_at,updated_at,status,priority,assigned_team,symptom,amount_claimed_vnd,latest_note
+TKT-70022,MCH-441,ORD-70022,2026-10-09T09:00:00+07:00,2026-10-09T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,"Khach bao da nhan hang va tra tien mat, luc do hang ghi chua giao. GHTK tra loi: buu ta da thu tien, se nop cham"
+TKT-70023,MCH-450,ORD-70023,2026-10-16T09:00:00+07:00,2026-10-16T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,Khach noi da quet ma tai quay va da chuyen tien
+TKT-70025,MCH-451,ORD-70025,2026-10-16T09:00:00+07:00,2026-10-16T10:00:00+07:00,open,medium,merchant_finance,Kiểm tra chuyển khoản,0,"Bien lai cua khach ghi tai khoan nhan khong phai cua shop, chu shop quet lai ma tai quay thay bi dan de"

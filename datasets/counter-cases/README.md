@@ -31,11 +31,11 @@ Mỗi cặp có một ca giải được và một ca gần giống phải để
 | Quy tắc ghép số tiền và tên | 0 | 6 | 0 |
 | Chọn cách đủ tiền gần ngày nhất | 2 | 3 | **3** |
 | Luôn chọn hóa đơn in gần giờ tiền về nhất | 5 | 2 | **4** |
-| Investigation Agent | **5** | **6** | **0** |
+| Investigation Agent | **6** | **6** | **0** |
 
-Chạy ngày 23/12/2026 với `cx/gpt-6.1-terra`, prompt `investigation.v11`, Gemini Decision 2 ở chế độ `enforce`, mỗi ca một lượt. Kết quả từng ca ở [results.json](results.json).
+Chạy ngày 23/12/2026 với `cx/gpt-6.1-terra`, prompt `investigation.v12`, Gemini Decision 2 ở chế độ `enforce`, mỗi ca một lượt. Kết quả từng ca ở [results.json](results.json), khóa `counter_v12`.
 
-**Ca chưa giải là T09.** Decision 2 giữ báo cáo của Agent lại nên hồ sơ để ngỏ. Lượt thử ngay trước đó T09 qua được. Bảng giữ số của lượt chính thức.
+**T09 từng xê dịch.** Với `investigation.v11`, có lượt Decision 2 giữ báo cáo của ca này lại nên hồ sơ để ngỏ. Bản hiện hành giải được, nhưng mới chạy một lượt.
 
 ## Đọc kết quả cho đúng
 

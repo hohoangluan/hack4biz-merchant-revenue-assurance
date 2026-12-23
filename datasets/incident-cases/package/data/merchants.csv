@@ -1,0 +1,13 @@
+﻿merchant_id,legal_name,trade_name,business_type,mst,industry_code,industry_name,city,district,address,vat_registered,size_band,bank_name,bank_account_no,bank_account_name,contact_email,onboarded_date,channels
+MCH-410,Cửa hàng 410,Cửa hàng 410,household,TEST-410,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST410,Cửa hàng 410,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-411,Cửa hàng 411,Cửa hàng 411,household,TEST-411,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST411,Cửa hàng 411,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-420,Cửa hàng 420,Cửa hàng 420,household,TEST-420,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST420,Cửa hàng 420,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-421,Cửa hàng 421,Cửa hàng 421,household,TEST-421,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST421,Cửa hàng 421,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-430,Cửa hàng 430,Cửa hàng 430,household,TEST-430,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST430,Cửa hàng 430,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-431,Cửa hàng 431,Cửa hàng 431,household,TEST-431,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST431,Cửa hàng 431,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-440,Cửa hàng 440,Cửa hàng 440,household,TEST-440,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST440,Cửa hàng 440,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-441,Cửa hàng 441,Cửa hàng 441,household,TEST-441,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST441,Cửa hàng 441,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-450,Cửa hàng 450,Cửa hàng 450,household,TEST-450,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST450,Cửa hàng 450,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-451,Cửa hàng 451,Cửa hàng 451,household,TEST-451,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST451,Cửa hàng 451,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-460,Cửa hàng 460,Cửa hàng 460,household,TEST-460,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST460,Cửa hàng 460,,2026-08-01,POS|WEB|SHOPEE|TIKTOK
+MCH-461,Cửa hàng 461,Cửa hàng 461,household,TEST-461,RETAIL,Bán lẻ,Hà Nội,,,0,micro,VPBank,TEST461,Cửa hàng 461,,2026-08-01,POS|WEB|SHOPEE|TIKTOK

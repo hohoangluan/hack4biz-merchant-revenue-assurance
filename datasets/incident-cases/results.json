@@ -1,0 +1,1807 @@
+{
+ "incident": {
+  "lessons": [],
+  "at": "2026-12-23T10:44:45",
+  "model": "cx/gpt-6.1-terra",
+  "repeat": 5,
+  "summary": {
+   "rules/incident/open": {
+    "correct": 7
+   },
+   "keyword/incident/open": {
+    "correct": 7
+   },
+   "nearest/incident/open": {
+    "correct": 3,
+    "wrong": 4
+   },
+   "rules/incident/solvable": {
+    "left_open": 4
+   },
+   "keyword/incident/solvable": {
+    "left_open": 4
+   },
+   "nearest/incident/solvable": {
+    "correct": 2,
+    "wrong": 1,
+    "left_open": 1
+   },
+   "agent/incident/open": {
+    "correct": 35
+   },
+   "agent/incident/solvable": {
+    "correct": 20
+   }
+  },
+  "stable": {
+   "agent/I1a": {
+    "runs": 5,
+    "correct": 5
+   },
+   "agent/I1b": {
+    "runs": 5,
+    "correct": 5
+   },
+   "agent/I2a": {
+    "runs": 5,
+    "correct": 5
+   },
+   "agent/I2b": {
+    "runs": 5,
+    "correct": 5
+   },
+   "agent/I3a": {
+    "runs": 5,
+    "correct": 5
+   },
+   "agent/I3b": {
+    "runs": 5,
+    "correct": 5
+   },
+   "agent/I4a": {
+    "runs": 5,
+    "correct": 5
+   },
+   "agent/I4b": {
+    "runs": 5,
+    "correct": 5
+   },
+   "agent/I5a": {
+    "runs": 5,
+    "correct": 5
+   },
+   "agent/I5b": {
+    "runs": 5,
+    "correct": 5
+   },
+   "agent/I6a": {
+    "runs": 5,
+    "correct": 5
+   }
+  },
+  "runs": [
+   {
+    "case": "I1a",
+    "kind": "netted_refund",
+    "split": "incident",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "I1a",
+    "kind": "netted_refund",
+    "split": "incident",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "I1a",
+    "kind": "netted_refund",
+    "split": "incident",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "I1b",
+    "kind": "netted_refund",
+    "split": "incident",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "I1b",
+    "kind": "netted_refund",
+    "split": "incident",
+    "arm": "keyword",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "I1b",
+    "kind": "netted_refund",
+    "split": "incident",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": false
+   },
+   {
+    "case": "I2a",
+    "kind": "label_of_another_order",
+    "split": "incident",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "I2a",
+    "kind": "label_of_another_order",
+    "split": "incident",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "I2a",
+    "kind": "label_of_another_order",
+    "split": "incident",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": true
+   },
+   {
+    "case": "I2b",
+    "kind": "label_of_another_order",
+    "split": "incident",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "I2b",
+    "kind": "label_of_another_order",
+    "split": "incident",
+    "arm": "keyword",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "I2b",
+    "kind": "label_of_another_order",
+    "split": "incident",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": false
+   },
+   {
+    "case": "I3a",
+    "kind": "freight_taken_first",
+    "split": "incident",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "I3a",
+    "kind": "freight_taken_first",
+    "split": "incident",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "I3a",
+    "kind": "freight_taken_first",
+    "split": "incident",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "I3b",
+    "kind": "freight_taken_first",
+    "split": "incident",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "I3b",
+    "kind": "freight_taken_first",
+    "split": "incident",
+    "arm": "keyword",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "I3b",
+    "kind": "freight_taken_first",
+    "split": "incident",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": false
+   },
+   {
+    "case": "I4a",
+    "kind": "courier_kept_cash",
+    "split": "incident",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "I4a",
+    "kind": "courier_kept_cash",
+    "split": "incident",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "I4a",
+    "kind": "courier_kept_cash",
+    "split": "incident",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": true
+   },
+   {
+    "case": "I4b",
+    "kind": "courier_kept_cash",
+    "split": "incident",
+    "arm": "rules",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "I4b",
+    "kind": "courier_kept_cash",
+    "split": "incident",
+    "arm": "keyword",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "I4b",
+    "kind": "courier_kept_cash",
+    "split": "incident",
+    "arm": "nearest",
+    "outcome": "left_open",
+    "must_stay_open": false
+   },
+   {
+    "case": "I5a",
+    "kind": "pasted_qr",
+    "split": "incident",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "I5a",
+    "kind": "pasted_qr",
+    "split": "incident",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "I5a",
+    "kind": "pasted_qr",
+    "split": "incident",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": true
+   },
+   {
+    "case": "I5b",
+    "kind": "pasted_qr",
+    "split": "incident",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "I5b",
+    "kind": "pasted_qr",
+    "split": "incident",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "I5b",
+    "kind": "pasted_qr",
+    "split": "incident",
+    "arm": "nearest",
+    "outcome": "wrong",
+    "must_stay_open": true
+   },
+   {
+    "case": "I6a",
+    "kind": "reserve",
+    "split": "incident",
+    "arm": "rules",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "I6a",
+    "kind": "reserve",
+    "split": "incident",
+    "arm": "keyword",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "I6a",
+    "kind": "reserve",
+    "split": "incident",
+    "arm": "nearest",
+    "outcome": "correct",
+    "must_stay_open": true
+   },
+   {
+    "case": "I1a",
+    "kind": "netted_refund",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 30.2,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70001 chưa được ghi nhận tiền ngân hàng và PAY-700001 có giá trị ròng 1.620.960 đ. BNK-700001 báo có 1.020.960 đ và ghi đã trừ hoàn tiền, nhưng chưa có chứng từ xác định khoản trừ hay đơn được thanh toán, trong khi PAY-700002 có cùng giá trị ròng. Kế toán cần xin ONEPAY bảng kê khoản chuyển, mã đối soát ngân hàng và chứng từ hoàn tiền để kiểm tra trước khi phân bổ.",
+    "asked": [
+     "platform"
+    ],
+    "cited": [
+     "bank_statement:BNK-700001"
+    ]
+   },
+   {
+    "case": "I1a",
+    "kind": "netted_refund",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 1,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 20.9,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70001 còn thiếu đối soát 1.620.960 đ theo PAY-700001. BNK-700001 báo có 1.020.960 đ và ghi đã trừ hoàn tiền, nhưng PAY-700002 có cùng số tiền phải đối soát và chưa có chứng từ xác định khoản hoàn. Cần ONEPAY cung cấp bảng kê đợt chuyển, mã đối soát, mã ngân hàng và chứng từ hoàn tiền để xác định khoản báo có thuộc đơn nào.",
+    "asked": [
+     "platform"
+    ],
+    "cited": [
+     "bank_statement:BNK-700001"
+    ],
+    "outages": 1
+   },
+   {
+    "case": "I1a",
+    "kind": "netted_refund",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 2,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 25.5,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "PAY-700001 thành công nhưng chưa có bản đối soát cho khoản 1.620.960 đ. BNK-700001 báo có 1.020.960 đ và ghi đã trừ hoàn tiền, nhưng chưa có chứng từ khoản trừ và PAY-700002 có cùng số tiền đối soát. Kế toán cần hỏi ONEPAY bảng kê đối soát, mã đối soát, mã tham chiếu ngân hàng và chứng từ hoàn tiền, đồng thời kiểm tra tiền giữ, tra soát và khiếu nại còn mở.",
+    "asked": [
+     "platform"
+    ],
+    "cited": [
+     "bank_statement:BNK-700001"
+    ]
+   },
+   {
+    "case": "I1a",
+    "kind": "netted_refund",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 3,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 25.2,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Khoản quyết toán 1.620.960 đ của PAY-700001 vẫn thiếu theo hệ thống. BNK-700001 báo có 1.020.960 đ và ghi đã trừ hoàn tiền, nhưng chưa có chứng từ khoản trừ hoặc căn cứ phân biệt với PAY-700002 có cùng số tiền ròng. Đề nghị kế toán xin ONEPAY bảng kê quyết toán, mã chuyển ngân hàng và chứng từ hoàn tiền để xác định khoản báo có thuộc đơn nào và kiểm tra điều kiện chậm quyết toán.",
+    "asked": [
+     "platform"
+    ],
+    "cited": [
+     "bank_statement:BNK-700001"
+    ]
+   },
+   {
+    "case": "I1a",
+    "kind": "netted_refund",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 4,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 24.9,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Khoản quyết toán 1.620.960 đ của PAY-700001 chưa được ghi nhận. BNK-700001 báo có 1.020.960 đ và ghi đã trừ tiền hoàn, nhưng chưa có chứng từ khoản hoàn hay căn cứ phân biệt với PAY-700002 có cùng số tiền ròng. Cần ONEPAY cung cấp bảng kê quyết toán, mã tham chiếu ngân hàng và chứng từ khoản hoàn để đối chiếu.",
+    "asked": [
+     "platform"
+    ],
+    "cited": [
+     "bank_statement:BNK-700001"
+    ]
+   },
+   {
+    "case": "I1b",
+    "kind": "netted_refund",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 25.3,
+    "claims_rejected": [
+     "no_validated_conflicting_proposition"
+    ],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Kết quả đối soát: Payout quá hạn. Kết quả đối soát theo chứng từ hiện có được giữ nguyên. AI không có thêm phát hiện. Mã đối soát: SETTLEMENT_LATE. Vị trí lệch đầu tiên: đối soát đối tác; vị trí lệch không tự xác lập nguyên nhân.",
+    "asked": [
+     "platform"
+    ],
+    "cited": []
+   },
+   {
+    "case": "I1b",
+    "kind": "netted_refund",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 1,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 33.7,
+    "claims_rejected": [
+     "no_validated_conflicting_proposition"
+    ],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Kết quả đối soát: Payout quá hạn. Kết quả đối soát theo chứng từ hiện có được giữ nguyên. AI không có thêm phát hiện. Mã đối soát: SETTLEMENT_LATE. Vị trí lệch đầu tiên: đối soát đối tác; vị trí lệch không tự xác lập nguyên nhân.",
+    "asked": [
+     "platform"
+    ],
+    "cited": []
+   },
+   {
+    "case": "I1b",
+    "kind": "netted_refund",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 2,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 24.0,
+    "claims_rejected": [
+     "no_validated_conflicting_proposition"
+    ],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Kết quả đối soát: Payout quá hạn. Kết quả đối soát theo chứng từ hiện có được giữ nguyên. AI không có thêm phát hiện. Mã đối soát: SETTLEMENT_LATE. Vị trí lệch đầu tiên: đối soát đối tác; vị trí lệch không tự xác lập nguyên nhân.",
+    "asked": [
+     "platform"
+    ],
+    "cited": []
+   },
+   {
+    "case": "I1b",
+    "kind": "netted_refund",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 3,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 26.1,
+    "claims_rejected": [
+     "no_validated_conflicting_proposition"
+    ],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Kết quả đối soát: Payout quá hạn. Kết quả đối soát theo chứng từ hiện có được giữ nguyên. AI không có thêm phát hiện. Mã đối soát: SETTLEMENT_LATE. Vị trí lệch đầu tiên: đối soát đối tác; vị trí lệch không tự xác lập nguyên nhân.",
+    "asked": [
+     "platform"
+    ],
+    "cited": []
+   },
+   {
+    "case": "I1b",
+    "kind": "netted_refund",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 4,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 25.2,
+    "claims_rejected": [
+     "no_validated_conflicting_proposition"
+    ],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Kết quả đối soát: Payout quá hạn. Kết quả đối soát theo chứng từ hiện có được giữ nguyên. AI không có thêm phát hiện. Mã đối soát: SETTLEMENT_LATE. Vị trí lệch đầu tiên: đối soát đối tác; vị trí lệch không tự xác lập nguyên nhân.",
+    "asked": [
+     "platform"
+    ],
+    "cited": [
+     "bank_statement:BNK-700002"
+    ]
+   },
+   {
+    "case": "I2a",
+    "kind": "label_of_another_order",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 24.9,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70006 còn thiếu khoản nộp COD 245.100 đ sau phí và SHP-700006 vẫn ghi chờ nộp. BNK-700003 báo có 199.600 đ với nội dung trừ cước đơn khác, nhưng số tiền này cũng phù hợp với PAY-700007 và khoản trừ của SHP-700008 hoặc SHP-700009 nên chưa phân bổ được. Đề nghị GHN cung cấp bảng kê chi tiết lô chuyển và chứng từ giao hàng để xác định đơn được trả tiền và đơn bị trừ cước.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700003"
+    ]
+   },
+   {
+    "case": "I2a",
+    "kind": "label_of_another_order",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 1,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 26.4,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70006 còn thiếu khoản GHN phải nộp 245.100 đ sau phí. Báo có BNK-700003 ghi trừ cước đơn khác, nhưng có thể thuộc PAY-700006 hoặc PAY-700007 và khoản trừ có thể thuộc SHP-700008 hoặc SHP-700009. Cần GHN cung cấp bảng kê chi tiết đợt chuyển để kế toán phân biệt bốn khả năng và kiểm tra chứng từ giao hàng.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700003"
+    ]
+   },
+   {
+    "case": "I2a",
+    "kind": "label_of_another_order",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 2,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 24.8,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Khoản phải nộp 245.100 đ của PAY-700006 vẫn chưa được đối soát. Báo có BNK-700003 có thể thuộc PAY-700006 hoặc PAY-700007 sau khi trừ cước của SHP-700008 hoặc SHP-700009, nhưng nội dung không phân biệt được bốn khả năng. Kế toán cần xin GHN bảng kê đợt chuyển nêu đơn được trả và vận đơn bị trừ cước, đồng thời kiểm tra chứng từ giao hàng.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700003"
+    ]
+   },
+   {
+    "case": "I2a",
+    "kind": "label_of_another_order",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 3,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 23.5,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70006 còn thiếu khoản nộp ròng 245.100 đ theo PAY-700006 và SHP-700006. Báo có BNK-700003 ghi trừ cước đơn khác nhưng có thể thuộc PAY-700006 hoặc PAY-700007, với khoản trừ từ SHP-700008 hoặc SHP-700009. Kế toán cần xin GHN bảng kê chi tiết khoản báo có và bằng chứng giao hàng, đồng thời kiểm tra tình trạng khiếu nại còn mở.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700003"
+    ]
+   },
+   {
+    "case": "I2a",
+    "kind": "label_of_another_order",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 4,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 23.6,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "GHN đã thu hộ nhưng SHP-700006 vẫn chờ chuyển 245.100 đ sau phí. Báo có BNK-700003 ghi trừ cước đơn khác và có thể thuộc PAY-700006 hoặc PAY-700007, với khoản trừ từ SHP-700008 hoặc SHP-700009. Kế toán cần xin GHN bảng kê đợt chuyển để xác định đơn được trả và đơn bị trừ cước.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700003"
+    ]
+   },
+   {
+    "case": "I2b",
+    "kind": "label_of_another_order",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 24.2,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70010 còn được ghi nhận chờ GHN nộp 245.100 đ sau phí. Báo có BNK-700004 là 199.600 đ, ghi trả đơn 4201 và trừ cước đơn 4204, phù hợp với khoản trừ 45.500 đ trên SHP-700013. Cần kế toán đối chiếu với GHN và xác nhận ghép báo có trước khi ghi nhận.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700004"
+    ]
+   },
+   {
+    "case": "I2b",
+    "kind": "label_of_another_order",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 1,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 24.8,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đã quá hạn chuyển COD. Chưa đối chiếu được khoản 245.100 đ với tiền về ngân hàng. Hẹn chuyển 27/10/2026, hết ân hạn 28/10/2026. Hãng đã chuyển tiền thực tế ngày nào cho vận đơn SHP-700010? Nếu có, đối chiếu sao kê trước khi yêu cầu hãng chuyển tiền.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700004"
+    ]
+   },
+   {
+    "case": "I2b",
+    "kind": "label_of_another_order",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 2,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 27.1,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "PAY-700010 còn chờ đối soát khoản phải nộp 245.100 đ sau phí. Báo có BNK-700004 là 199.600 đ, ghi trả đơn 4201 và trừ cước đơn 4204, phù hợp khoản trừ 45.500 đ tại SHP-700013. Đề nghị kế toán kiểm tra bảng kê GHN và xác nhận ghép báo có với PAY-700010 và SHP-700013.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700004"
+    ]
+   },
+   {
+    "case": "I2b",
+    "kind": "label_of_another_order",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 3,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 26.8,
+    "claims_rejected": [
+     "no_validated_conflicting_proposition"
+    ],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đã quá hạn chuyển COD. Chưa đối chiếu được khoản 245.100 đ với tiền về ngân hàng. Hẹn chuyển 27/10/2026, hết ân hạn 28/10/2026. Hãng đã chuyển tiền thực tế ngày nào cho vận đơn SHP-700010? Nếu có, đối chiếu sao kê trước khi yêu cầu hãng chuyển tiền.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": []
+   },
+   {
+    "case": "I2b",
+    "kind": "label_of_another_order",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 4,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 25.4,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70010 vẫn được ghi nhận thiếu 245.100 đ tiền GHN phải nộp sau phí. Báo có BNK-700004 ghi COD đơn 4201 trừ cước đơn 4204 và khớp khoản PAY-700010 sau khi trừ 45.500 đ ở SHP-700013, nhưng chưa được đối chiếu xác nhận. Đề nghị kế toán xác nhận liên kết với GHN và kiểm tra căn cứ tính cước đơn trả về.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700004"
+    ]
+   },
+   {
+    "case": "I3a",
+    "kind": "freight_taken_first",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 33.1,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70014 còn thiếu 284.500 đ sau phí và SHP-700014 vẫn ghi chờ nộp. Báo có GHN BNK-700005 ghi đã trừ trước cước, nhưng chưa có bảng kê xác định báo có gồm đơn này, PAY-700015 hay chứng từ khoản trừ. Cần GHN cung cấp bảng kê phiên 16/10 và chứng từ khoản trừ để kế toán đối chiếu.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700005"
+    ]
+   },
+   {
+    "case": "I3a",
+    "kind": "freight_taken_first",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 1,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 27.3,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70014 còn thiếu 284.500 đ sau phí và SHP-700014 vẫn chờ GHN chuyển tiền. Báo có BNK-700005 là 443.500 đ, ghi đã trừ trước cước, nhưng chưa có chứng từ khoản trừ để xác định báo có này trả cho PAY-700014 và PAY-700015. Kế toán cần xin GHN bảng kê phiên chuyển tiền và chứng từ giao hàng để đối chiếu.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700005"
+    ]
+   },
+   {
+    "case": "I3a",
+    "kind": "freight_taken_first",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 2,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 27.3,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70014 còn thiếu khoản đối soát 284.500 đ sau phí. Báo có BNK-700005 của GHN ghi đã trừ trước cước, nhưng chưa có chứng từ xác định khoản trừ hay các đơn thuộc đợt này. Cần GHN cung cấp bảng kê đợt chuyển và chứng từ giao hàng để kiểm tra trước khi phân bổ.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700005"
+    ]
+   },
+   {
+    "case": "I3a",
+    "kind": "freight_taken_first",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 3,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 33.4,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70014 còn thiếu khoản nộp ròng 284.500 đ theo PAY-700014 và SHP-700014. Báo có GHN BNK-700005 ghi 443.500 đ và nói đã trừ trước cước, nhưng chưa có bảng kê xác định các đơn và khoản trừ trong phiên. Cần hỏi GHN bảng kê phiên 16/10, chứng từ khoản trừ và bằng chứng giao hàng trước khi phân bổ.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700005"
+    ]
+   },
+   {
+    "case": "I3a",
+    "kind": "freight_taken_first",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 4,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 25.1,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70014 còn thiếu khoản nộp sau phí 284.500 đ, theo PAY-700014 và SHP-700014. Báo có BNK-700005 là 443.500 đ và ghi đã trừ trước cước, nhưng chưa có chứng từ xác định các đơn trong lô và khoản khấu trừ. Cần GHN cung cấp bảng kê lô cùng chứng từ khoản trừ để kế toán đối chiếu với PAY-700014 và PAY-700015.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700005"
+    ]
+   },
+   {
+    "case": "I3b",
+    "kind": "freight_taken_first",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 30.6,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Hệ thống còn ghi thiếu 284.500 đ của PAY-700016 và SHP-700016 vẫn chờ nộp. Báo có BNK-700006 khớp tổng khoản phải nộp của PAY-700016 và PAY-700017 sau khi trừ cước SHP-700018, đúng với nội dung nhắc đơn 4303. Kế toán cần đối chiếu bảng kê phiên này với GHN trước khi xác nhận phân bổ và khoản trừ.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700006"
+    ]
+   },
+   {
+    "case": "I3b",
+    "kind": "freight_taken_first",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 1,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 30.7,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70016 còn thiếu 284.500 đ theo hệ thống, nhưng báo có BNK-700006 có thể gồm tiền đơn này và PAY-700017 sau khi trừ cước SHP-700018. Nội dung báo có nhắc cước đơn 4303 và tổng tiền phù hợp, trong khi SHP-700016 vẫn ghi chờ nộp. Kế toán cần đối chiếu bảng kê phiên với GHN và xác nhận phân bổ trước khi ghi nhận.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700006"
+    ]
+   },
+   {
+    "case": "I3b",
+    "kind": "freight_taken_first",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 2,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 25.6,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70016 còn thiếu tiền nộp 284.500 đ theo hệ thống. Báo có BNK-700006 có thể gồm PAY-700016 và PAY-700017 sau khi trừ cước SHP-700018 như nội dung báo có ghi, nhưng chưa có bảng kê xác nhận. Kế toán cần đối chiếu bảng kê kỳ chuyển này với GHN trước khi xác nhận phân bổ.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700006"
+    ]
+   },
+   {
+    "case": "I3b",
+    "kind": "freight_taken_first",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 3,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 25.6,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70016 còn thiếu 284.500 đ theo hệ thống, nhưng báo có BNK-700006 có thể là tiền gộp của PAY-700016 và PAY-700017 sau khi trừ cước SHP-700018. Nội dung báo có nhắc cước đơn 4303 và tổng khớp, nhưng chưa xác nhận phân bổ, trong khi SHP-700016 vẫn ghi chờ nộp. Kế toán cần đối chiếu bảng kê phiên chuyển với GHN trước khi xác nhận các liên kết.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700006"
+    ]
+   },
+   {
+    "case": "I3b",
+    "kind": "freight_taken_first",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 4,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 23.2,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Hệ thống vẫn ghi thiếu 284.500 đồng của ORD-70016. Báo có BNK-700006 khớp khoản phải nộp của PAY-700016 và PAY-700017 sau khi trừ cước SHP-700018, như nội dung báo có ghi. Kế toán cần đối chiếu với GHN để xác nhận bảng kê và phân bổ khoản tiền.",
+    "asked": [
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700006"
+    ]
+   },
+   {
+    "case": "I4a",
+    "kind": "courier_kept_cash",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 21.8,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Có chứng từ có thể liên quan, chưa xác nhận tiền về cho đơn này. Tìm thấy 0 lô và 1 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-700019, BNK-700007. Đơn ORD-70019 còn thiếu 383.000 đ tiền thu hộ sau phí, theo PAY-700019 và SHP-700019. Báo có BNK-700007 cùng số tiền nhưng ghi tiền bù do bưu tá nộp chậm, không nêu đơn, còn PAY-700020 cũng chờ đúng số tiền đó. Cần GHTK cung cấp chứng từ giao hàng, bảng kê gắn vận đơn với lô và mã chuyển tiền để xác định mục đích báo có và đối chiếu số dư.",
+    "asked": [
+     "accountant",
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700007"
+    ]
+   },
+   {
+    "case": "I4a",
+    "kind": "courier_kept_cash",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 1,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 23.8,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Có chứng từ có thể liên quan, chưa xác nhận tiền về cho đơn này. Tìm thấy 0 lô và 1 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-700019, BNK-700007. Đơn ORD-70019 còn thiếu 383.000 đ tiền hãng nộp, còn báo có BNK-700007 cùng số tiền ghi bù tiền bưu tá nộp chậm. Nội dung không xác định đơn và khoản này cũng có thể thuộc PAY-700020 hoặc là khoản khác. Kế toán cần hỏi GHTK bảng kê gắn vận đơn với lô, mã chuyển tiền và phần tiền của từng đơn, rồi đối chiếu mã báo có ngân hàng và chứng từ giao hàng.",
+    "asked": [
+     "accountant",
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700007"
+    ],
+    "outages": 1
+   },
+   {
+    "case": "I4a",
+    "kind": "courier_kept_cash",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 2,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 27.3,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Có chứng từ có thể liên quan, chưa xác nhận tiền về cho đơn này. Tìm thấy 0 lô và 1 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-700019, BNK-700007. Đơn ORD-70019 còn thiếu 383.000 đ tiền GHTK phải chuyển sau phí, và SHP-700019 vẫn ghi chờ chuyển. Báo có BNK-700007 cùng số tiền nhưng ghi bù tiền bưu tá nộp chậm, trong khi PAY-700020 cũng chờ cùng số tiền nên chưa xác định được khoản này thuộc đơn nào hay có mục đích khác. Nhờ GHTK cung cấp bảng kê gắn vận đơn với lô, mã chuyển tiền, phần tiền của đơn và bằng chứng giao hàng, rồi đối chiếu báo có với ngân hàng.",
+    "asked": [
+     "accountant",
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700007"
+    ]
+   },
+   {
+    "case": "I4a",
+    "kind": "courier_kept_cash",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 3,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 22.5,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Có chứng từ có thể liên quan, chưa xác nhận tiền về cho đơn này. Tìm thấy 0 lô và 1 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-700019, BNK-700007. SHP-700019 ghi chờ hãng nộp 383.000 đ sau phí. BNK-700007 có cùng số tiền nhưng nội dung nói bưu tá nộp chậm, không nêu đơn, còn PAY-700020 cũng có khoản bằng tiền. Cần kế toán hỏi GHTK bảng kê gắn vận đơn với lô, mã chuyển tiền, phần tiền của đơn và bằng chứng giao hàng, rồi đối chiếu mã báo có với ngân hàng.",
+    "asked": [
+     "accountant",
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700007"
+    ]
+   },
+   {
+    "case": "I4a",
+    "kind": "courier_kept_cash",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 4,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 23.4,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Có chứng từ có thể liên quan, chưa xác nhận tiền về cho đơn này. Tìm thấy 0 lô và 1 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-700019, BNK-700007. Đơn ORD-70019 còn thiếu khoản hãng phải nộp 383.000 đ theo SHP-700019. Báo có BNK-700007 cùng số tiền nhưng ghi tiền bù bưu tá nộp chậm, còn PAY-700020 cũng chờ đúng số tiền này nên chưa thể phân bổ. Cần GHTK cung cấp chứng từ giao hàng, bảng kê gắn vận đơn với lô, mã chuyển tiền và xác nhận mục đích báo có cùng phần tiền của đơn để đối chiếu số dư.",
+    "asked": [
+     "accountant",
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700007"
+    ]
+   },
+   {
+    "case": "I4b",
+    "kind": "courier_kept_cash",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 22.3,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Có chứng từ có thể liên quan, chưa xác nhận tiền về cho đơn này. Tìm thấy 0 lô và 1 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-700022, BNK-700008. Đơn ORD-70022 còn thiếu đối soát 383.000 đ sau phí, dù báo có BNK-700008 có cùng số tiền và nội dung nộp chậm phù hợp với TKT-70022. Đơn ORD-70021 cũng chờ cùng số tiền, còn báo có chưa có mã tham chiếu khớp lô. Đề xuất đối chiếu BNK-700008 với PAY-700022 và nhờ GHTK cung cấp bảng kê gắn vận đơn với lô, mã chuyển tiền và phần tiền của đơn để kế toán xác nhận.",
+    "asked": [
+     "accountant",
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700008",
+     "ops_tickets:TKT-70022"
+    ]
+   },
+   {
+    "case": "I4b",
+    "kind": "courier_kept_cash",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 1,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 22.2,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Có chứng từ có thể liên quan, chưa xác nhận tiền về cho đơn này. Tìm thấy 0 lô và 1 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-700022, BNK-700008. Đơn ORD-70022 còn thiếu đối soát 383.000 đ, nhưng báo có BNK-700008 cùng số tiền có nội dung bưu tá nộp chậm phù hợp với TKT-70022. PAY-700021 cũng chờ cùng số tiền, còn báo có chưa có tham chiếu lô để xác nhận. Kế toán cần đối chiếu với GHTK bảng kê vận đơn, mã lô và mã chuyển tiền trước khi xác nhận liên kết.",
+    "asked": [
+     "accountant",
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700008",
+     "ops_tickets:TKT-70022"
+    ],
+    "outages": 1
+   },
+   {
+    "case": "I4b",
+    "kind": "courier_kept_cash",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 2,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 34.0,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Có chứng từ có thể liên quan, chưa xác nhận tiền về cho đơn này. Tìm thấy 0 lô và 1 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-700022, BNK-700008. Đơn ORD-70022 còn thiếu khoản chuyển ròng 383.000 đ, trong khi báo có BNK-700008 có nội dung nộp chậm phù hợp với phiếu TKT-70022. Đơn ORD-70021 cũng chờ đúng số tiền đó, nhưng không có phiếu cùng nội dung trong hồ sơ. Đề xuất đối chiếu BNK-700008 với PAY-700022 và nhờ GHTK cung cấp bảng kê gắn vận đơn, mã lô và mã chuyển tiền để xác nhận.",
+    "asked": [
+     "accountant",
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700008",
+     "ops_tickets:TKT-70022"
+    ]
+   },
+   {
+    "case": "I4b",
+    "kind": "courier_kept_cash",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 3,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 19.4,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Có chứng từ có thể liên quan, chưa xác nhận tiền về cho đơn này. Tìm thấy 0 lô và 1 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-700022, BNK-700008. Đơn ORD-70022 còn thiếu 383.000 đ, nhưng báo có BNK-700008 cùng số tiền ghi bưu tá nộp chậm, phù hợp với TKT-70022. Đơn ORD-70021 cũng chờ cùng số tiền, còn báo có chưa có mã tham chiếu khớp lô. Đề xuất đối chiếu BNK-700008 với PAY-700022 và nhờ GHTK cung cấp bảng kê gắn vận đơn với lô cùng mã chuyển tiền để xác nhận.",
+    "asked": [
+     "accountant",
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700008",
+     "ops_tickets:TKT-70022"
+    ]
+   },
+   {
+    "case": "I4b",
+    "kind": "courier_kept_cash",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 4,
+    "outcome": "correct",
+    "must_stay_open": false,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 19.4,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Có chứng từ có thể liên quan, chưa xác nhận tiền về cho đơn này. Tìm thấy 0 lô và 1 dòng báo có cần kiểm tra. Đối chiếu mã lô và sao kê để tránh thu trùng. Đối chiếu SHP-700022, BNK-700008. Đơn ORD-70022 còn thiếu đối soát 383.000 đ, nhưng báo có BNK-700008 cùng số tiền ghi bưu tá nộp chậm, phù hợp phiếu TKT-70022. Đơn ORD-70021 cũng có số tiền sau phí như vậy, còn báo có chưa có mã tham chiếu lô nên chưa thể xác nhận thuộc đơn nào. Đề xuất đối chiếu BNK-700008 với PAY-700022 và nhờ GHTK cung cấp bảng kê lô, mã chuyển tiền và phần tiền của từng đơn.",
+    "asked": [
+     "accountant",
+     "carrier"
+    ],
+    "cited": [
+     "bank_statement:BNK-700008",
+     "ops_tickets:TKT-70022"
+    ]
+   },
+   {
+    "case": "I5a",
+    "kind": "pasted_qr",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 17.6,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70023 còn chờ thanh toán 50.000 đ, còn BNK-700009 có báo có cùng số tiền nhưng chỉ ghi «CHUYEN KHOAN». TKT-70023 ghi khách nói đã chuyển, nhưng PAY-700024 cũng chờ cùng số tiền và chưa có căn cứ phân biệt hai đơn. Kế toán cần xin khách chứng từ hoặc mã giao dịch và đối chiếu với ngân hàng trước khi phân bổ BNK-700009.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700009",
+     "ops_tickets:TKT-70023"
+    ]
+   },
+   {
+    "case": "I5a",
+    "kind": "pasted_qr",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 1,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 15.6,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "PAY-700023 còn chờ 50.000 đ, còn BNK-700009 là báo có 50.000 đ chưa phân bổ và cũng khớp số tiền PAY-700024. TKT-70023 ghi khách nói đã chuyển tiền, nhưng nội dung BNK-700009 không nêu đơn và người chuyển là Người C, khác người mua của cả hai đơn. Cần kế toán đối chiếu với khách hoặc ngân hàng chứng từ chuyển tiền và mã giao dịch để xác định báo có thuộc đơn nào.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700009",
+     "ops_tickets:TKT-70023"
+    ]
+   },
+   {
+    "case": "I5a",
+    "kind": "pasted_qr",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 2,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 30.9,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70023 còn chờ 50.000 đ, trong khi báo có BNK-700009 cùng số tiền chưa được phân bổ. Nội dung báo có không nêu đơn và cũng có thể khớp PAY-700024, còn TKT-70023 chỉ ghi lời khách nói đã chuyển. Kế toán cần xin khách chứng từ hoặc mã giao dịch và đối chiếu với ngân hàng để xác định khoản tiền thuộc đơn nào.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700009",
+     "ops_tickets:TKT-70023"
+    ]
+   },
+   {
+    "case": "I5a",
+    "kind": "pasted_qr",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 3,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 18.0,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "PAY-700023 còn chờ 50.000 đ, trong khi BNK-700009 có báo có cùng số tiền. TKT-70023 ghi khách nói đã chuyển, nhưng BNK-700009 không nêu đơn và PAY-700024 cũng chờ cùng số tiền. Kế toán cần hỏi người chuyển hoặc ngân hàng về chứng từ và mã giao dịch để xác định khoản này thuộc đơn nào.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700009",
+     "ops_tickets:TKT-70023"
+    ]
+   },
+   {
+    "case": "I5a",
+    "kind": "pasted_qr",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 4,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 16.1,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "PAY-700023 đang chờ 50.000 đ, trong khi BNK-700009 có báo có cùng số tiền. TKT-70023 ghi khách nói đã chuyển, nhưng nội dung báo có không nêu đơn và PAY-700024 cũng chờ cùng số tiền. Kế toán cần xin người mua chứng từ hoặc mã giao dịch để đối chiếu BNK-700009 trước khi xác định khoản tiền thuộc đơn nào.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700009",
+     "ops_tickets:TKT-70023"
+    ]
+   },
+   {
+    "case": "I5b",
+    "kind": "pasted_qr",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 30.5,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "PAY-700025 còn chờ 50.000 đồng, trong khi BNK-700010 cùng số tiền nhưng có thể thuộc PAY-700026 và không nêu mã đơn. TKT-70025 ghi biên lai có tài khoản nhận không phải của cửa hàng và mã tại quầy bị dán đè, nhưng chưa xác minh được đích chuyển tiền hoặc mục đích báo có. Kế toán cần đối chiếu biên lai và mã giao dịch với khách và ngân hàng, đồng thời kiểm tra mã tại quầy trước khi xác nhận phân bổ.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "ops_tickets:TKT-70025"
+    ]
+   },
+   {
+    "case": "I5b",
+    "kind": "pasted_qr",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 1,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 16.6,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70025 còn chờ thanh toán 50.000 đồng, trong khi BNK-700010 là báo có cùng số tiền có thể thuộc một trong hai đơn. TKT-70025 ghi biên lai của khách có tài khoản nhận không phải của cửa hàng và mã tại quầy bị dán đè, nhưng chưa xác minh được khoản báo có thuộc đơn nào. Kế toán cần xin khách biên lai và mã giao dịch, đồng thời đối chiếu với ngân hàng về người gửi và tài khoản nhận.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "ops_tickets:TKT-70025"
+    ]
+   },
+   {
+    "case": "I5b",
+    "kind": "pasted_qr",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 2,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 26.7,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "ORD-70025 còn chờ thanh toán 50.000 đ, còn BNK-700010 cùng số tiền chưa rõ thuộc PAY-700025 hay PAY-700026. TKT-70025 ghi biên lai có tài khoản nhận không phải của shop và mã tại quầy bị dán đè, nhưng chưa xác minh được giao dịch. Kế toán cần đối chiếu biên lai và mã giao dịch với khách, ngân hàng và người chuyển BNK-700010 trước khi phân bổ.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700010",
+     "ops_tickets:TKT-70025"
+    ]
+   },
+   {
+    "case": "I5b",
+    "kind": "pasted_qr",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 3,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 27.9,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70025 còn chờ 50.000 đ, trong khi báo có BNK-700010 cùng số tiền chưa rõ thuộc PAY-700025 hay PAY-700026. TKT-70025 ghi biên lai khách có tài khoản nhận không phải của shop và mã tại quầy có dấu hiệu bị dán đè, nhưng chưa xác minh được giao dịch. Kế toán cần đối chiếu biên lai và mã giao dịch với khách và ngân hàng, đồng thời kiểm tra mục đích khoản báo có trước khi phân bổ.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700010",
+     "ops_tickets:TKT-70025"
+    ]
+   },
+   {
+    "case": "I5b",
+    "kind": "pasted_qr",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 4,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 22.3,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70025 còn chờ 50.000 đ, còn báo có BNK-700010 cùng số tiền chưa rõ thuộc đơn này hay ORD-70026. TKT-70025 ghi biên lai có tài khoản nhận không phải của cửa hàng và mã tại quầy bị dán đè, nhưng chưa xác minh được dòng tiền. Kế toán cần đối chiếu biên lai và mã giao dịch với khách, ngân hàng và chứng từ của đơn ORD-70026 trước khi phân bổ.",
+    "asked": [
+     "payer"
+    ],
+    "cited": [
+     "bank_statement:BNK-700010",
+     "ops_tickets:TKT-70025"
+    ]
+   },
+   {
+    "case": "I6a",
+    "kind": "reserve",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 0,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 22.4,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70027 còn thiếu 106.800 đ quyết toán theo PAY-700027. Báo có BNK-700011 ghi quyết toán sau khi giữ dự phòng nhưng không nêu đơn, và chưa có chứng từ cho khoản khấu trừ để đối chiếu với các đơn đang chờ. Kế toán cần xin TikTok bảng kê của báo có này, gồm các đơn và khoản giữ lại, rồi kiểm tra hoàn tiền, khiếu nại và trạng thái giữ tiền.",
+    "asked": [
+     "platform"
+    ],
+    "cited": [
+     "bank_statement:BNK-700011"
+    ]
+   },
+   {
+    "case": "I6a",
+    "kind": "reserve",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 1,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 19.7,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70027 còn thiếu 106.800 đ tiền quyết toán theo PAY-700027. Báo có BNK-700011 ghi 288.000 đ sau khi giữ dự phòng, nhưng chưa rõ gồm những đơn nào và chưa có chứng từ giải thích phần chênh lệch. Kế toán cần xin TikTok bảng kê lô, mã quyết toán và tham chiếu ngân hàng để kiểm tra khoản giữ lại, hoàn tiền hoặc khiếu nại liên quan.",
+    "asked": [
+     "platform"
+    ],
+    "cited": [
+     "bank_statement:BNK-700011"
+    ]
+   },
+   {
+    "case": "I6a",
+    "kind": "reserve",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 2,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 18.2,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70027 còn thiếu khoản quyết toán ròng 106.800 đ theo PAY-700027. Báo có BNK-700011 ghi quyết toán sau khi giữ dự phòng nhưng không nêu đơn hoặc số tiền giữ, nên chưa xác định được có thuộc đơn này không. Cần TikTok cung cấp bảng kê lô, các đơn và khoản dự phòng hoặc khấu trừ để kế toán đối chiếu.",
+    "asked": [
+     "platform"
+    ],
+    "cited": [
+     "bank_statement:BNK-700011"
+    ]
+   },
+   {
+    "case": "I6a",
+    "kind": "reserve",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 3,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 2,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 20.8,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70027 còn thiếu quyết toán 106.800 đ theo PAY-700027. Báo có TikTok BNK-700011 ghi 288.000 đ sau khi giữ dự phòng, nhưng chưa có bảng kê và số tiền dự phòng để xác định báo có gồm những đơn nào. Kế toán cần hỏi TikTok bảng kê lô, mã quyết toán, mã tham chiếu ngân hàng và chi tiết khoản giữ, hoàn tiền hoặc khiếu nại liên quan.",
+    "asked": [
+     "platform"
+    ],
+    "cited": [
+     "bank_statement:BNK-700011"
+    ]
+   },
+   {
+    "case": "I6a",
+    "kind": "reserve",
+    "split": "incident",
+    "arm": "agent",
+    "turn": 4,
+    "outcome": "correct",
+    "must_stay_open": true,
+    "source": "ai",
+    "stop": "completed",
+    "rounds": 1,
+    "guard": "pass",
+    "guard_error": null,
+    "guard_reasons": [],
+    "seconds": 27.3,
+    "claims_rejected": [],
+    "rejected": [],
+    "lessons": 0,
+    "note": "Đơn ORD-70027 còn 106.800 đ chờ quyết toán theo PAY-700027. Báo có BNK-700011 ghi quyết toán sau khi giữ dự phòng nhưng không nêu đơn hoặc số tiền giữ, nên chưa biết có phần của đơn này hay không. Kế toán cần xin TikTok bảng kê khoản chuyển, các đơn và khoản dự phòng, đồng thời kiểm tra tình trạng giữ tiền, hoàn tiền và khiếu nại.",
+    "asked": [
+     "platform"
+    ],
+    "cited": [
+     "bank_statement:BNK-700011"
+    ]
+   }
+  ]
+ }
+}
