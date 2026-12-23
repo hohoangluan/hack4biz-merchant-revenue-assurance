@@ -1,10 +1,10 @@
-# Nhập biên nhận hoàn tiền tại Finora
+# Importing refund receipts into Finora
 
-Ba tệp trong thư mục này là **chứng từ giả lập để kiểm thử**. Chỉ dùng với cơ sở dữ liệu tạm. Xác nhận nhập sẽ lưu chứng từ và tính lại số dư, không phát lệnh hoàn tiền cho khách.
+The three files in this folder are **simulated supporting documents for testing**. Use them only with a temporary database. Confirming the import saves the supporting documents and recalculates balances. It does not issue a refund instruction for the customer.
 
-## Kiểm tra trên localhost
+## Testing on localhost
 
-Cài thư viện theo [README dự án](../../../README.md). Mở cửa sổ PowerShell mới tại thư mục dự án. Dùng hai cổng riêng và một tệp SQLite mới để không làm thay đổi phiên đang dùng.
+Install the libraries as described in the [project README](../../../README.md). Open a new PowerShell window in the project folder. Use two separate ports and a new SQLite file to avoid changing the current session.
 
 ```powershell
 $env:FINORA_DB_PATH = Join-Path $env:TEMP ("finora-receipts-" + [guid]::NewGuid() + ".sqlite")
@@ -15,46 +15,46 @@ $env:FINORA_DECISION2_MODE = 'enforce'
 & .\.venv\Scripts\python.exe -B scripts/run_services.py
 ```
 
-Khi thấy `Finora ready`, mở `http://127.0.0.1:18080/`, đăng nhập Nguyễn Thu Mai (ACC-MAI) và chọn cửa hàng MCH-011. Tìm đơn `ORD-00373`. Hai giao dịch thành công đều thu 931.000 đồng. Giao dịch thứ hai `PAY-000369` tạo ra khoản thu dư.
+When you see `Finora ready`, open `http://127.0.0.1:18080/`, sign in as Nguyễn Thu Mai (ACC-MAI) and select store MCH-011. Find order `ORD-00373`. Both successful transactions charged VND 931,000 each. The second transaction `PAY-000369` resulted in an overpayment.
 
-Chọn **Nhập biên nhận hoàn**, chọn từng tệp theo bảng, rồi bấm **Xem trước**. Đối chiếu số dư trước và sau. Chỉ bấm **Xác nhận cập nhật** khi đúng. Mở lại danh sách trước khi nhập tệp tiếp theo.
+Select **Nhập biên nhận hoàn** (Import refund receipts), select each file in the order shown in the table, then click **Xem trước** (Preview). Check the balances before and after the import. Click **Xác nhận cập nhật** (Confirm update) only if they are correct. Reopen the list before importing the next file.
 
-| Bước | Đã hoàn | Còn phải hoàn | Đang chờ | Có thể đề nghị mới |
+| Step | Refunded | Outstanding refund | Pending | Available for a new request |
 |---|---:|---:|---:|---:|
-| Trước khi nhập | 0 | 931.000 | 0 | 931.000 |
-| [01-partial.csv](01-partial.csv) · đã hoàn một phần trong tháng 9 | 300.000 | 631.000 | 0 | 631.000 |
-| [02-pending.csv](02-pending.csv) · gửi yêu cầu cho phần còn lại trong tháng 11 | 300.000 | 631.000 | 631.000 | 0 |
-| [03-completed.csv](03-completed.csv) · có kết quả trong tháng 12 | 931.000 | 0 | 0 | 0 |
-| Nhập lại tệp 03 | 931.000 | 0 | 0 | 0 |
+| Before import | 0 | 931,000 | 0 | 931,000 |
+| [01-partial.csv](01-partial.csv) · partial refund completed in month 9 | 300,000 | 631,000 | 0 | 631,000 |
+| [02-pending.csv](02-pending.csv) · request submitted for the remaining amount in month 11 | 300,000 | 631,000 | 631,000 | 0 |
+| [03-completed.csv](03-completed.csv) · outcome received in month 12 | 931,000 | 0 | 0 | 0 |
+| Reimport file 03 | 931,000 | 0 | 0 | 0 |
 
-Đơn vị trong bảng là đồng. Tệp 02 và 03 dùng cùng mã hoàn của đối tác. Tệp 03 cập nhật trạng thái của yêu cầu đó. Khoản đang chờ vẫn nằm trong số tiền còn phải hoàn. Trần đề nghị mới chỉ phản ánh nghĩa vụ tài chính, quyền duyệt và bàn giao còn phụ thuộc quy trình kiểm soát của Finora.
+Amounts in the table are in VND. Files 02 and 03 use the same partner refund ID. File 03 updates the status of that request. The pending amount remains part of the outstanding refund. The limit on new requests reflects only the financial obligation. Approval and handoff rights also depend on Finora’s control procedures.
 
-## Quy cách CSV
+## CSV specifications
 
-Lưu tệp UTF-8 tối đa 48 KiB, có thể kèm BOM. Dùng dấu chấm phẩy hoặc dấu phẩy để tách cột. Chỉ dùng bảy cột như trong tệp mẫu, không thêm tên, số tài khoản hay thông tin liên hệ khách hàng.
+Save the file in UTF-8 with a maximum size of 48 KiB. A BOM is optional. Use semicolons or commas to separate columns. Use only the seven columns shown in the sample files. Do not add customer names, account numbers or contact details.
 
-| Cột | Cách điền |
+| Column | What to enter |
 |---|---|
-| Mã cửa hàng | Phải khớp cửa hàng đang mở và quyền của người nhập. |
-| Mã đơn | Mã đơn phát sinh nghĩa vụ hoàn tiền. |
-| Mã thanh toán | Đúng giao dịch gốc có khoản cần hoàn trên đơn này. |
-| Mã hoàn | Mã hoàn của đối tác. Giữ cùng mã khi cập nhật yêu cầu đang chờ. |
-| Số tiền | Số nguyên dương theo đồng, ví dụ `300000` hoặc `300.000`. |
-| Trạng thái | `Đã hoàn`, `Đang chờ` hoặc `Thất bại`. |
-| Thời điểm | Thời điểm của trạng thái, ví dụ `16/09/2026 14:30` theo giờ Việt Nam hoặc ISO 8601 có múi giờ. |
+| Store ID | Must match the store currently open and the importing user’s permissions. |
+| Order ID | The ID of the order that gave rise to the refund obligation. |
+| Payment ID | The exact original transaction for which a refund is due on this order. |
+| Refund ID | The partner’s refund ID. Keep the same ID when updating a pending request. |
+| Amount | A positive integer in VND, for example `300000` or `300.000`. |
+| Status | `Đã hoàn` (Refunded), `Đang chờ` (Pending) or `Thất bại` (Failed). |
+| Timestamp | The time the status took effect, for example `16/09/2026 14:30` in Vietnam time or an ISO 8601 timestamp with a time zone. |
 
-Một dòng sai sẽ chặn cả tệp. Dòng trùng nội dung chỉ được tính một lần. Để cập nhật kết quả, giữ nguyên giao dịch và số tiền, dùng thời điểm bằng hoặc sau lúc yêu cầu. Không thể dùng tệp này để sửa kết quả đã kết thúc, thay mã giao dịch hoặc xóa biên nhận cũ. Với mã bị mâu thuẫn, đối chiếu bản gốc của đối tác trước khi tiếp tục.
+One invalid row blocks the entire file. Identical rows count only once. To update the outcome, keep the transaction and amount unchanged and use a timestamp at or after the time of the request. You cannot use this file to change a final outcome, replace a transaction ID or delete an existing receipt. If IDs conflict, check them against the partner’s original records before proceeding.
 
-Biên nhận chỉ bổ sung bằng chứng trong phạm vi kỳ đối soát hiện tại, mặc định đến hết 02/12/2026. Tệp nhập không mở rộng kỳ dữ liệu hoặc xác nhận thay cho nguồn đang thiếu. Làm mới với gói nguồn ban đầu giữ lại các lần nhập. Nếu thay gói nguồn, hãy dùng kho riêng để tránh trộn dữ liệu.
+Receipts add evidence only within the current reconciliation period, which by default runs until the end of 2 Dec 2026. Importing a file does not extend the data period or provide confirmation in place of a missing source. Refreshing with the original source package preserves previous imports. If you change the source package, use a separate data store to avoid mixing data.
 
-## Kiểm tra qua API
+## Testing via the API
 
-Gửi `POST /api/session` với `{"account_id":"ACC-MAI"}` và `Content-Type: application/json`. Giữ cookie phiên cho mọi bước tiếp theo. Các lệnh ghi dùng JSON. Tài khoản mô phỏng trên localhost không thay thế xác thực người dùng thật.
+Send `POST /api/session` with `{"account_id":"ACC-MAI"}` and `Content-Type: application/json`. Retain the session cookie for all subsequent steps. Write requests use JSON. Simulated accounts on localhost are not a substitute for real user authentication.
 
-1. Đọc `release_id` từ `GET /api/merchants/{mid}/workspace`.
-2. Gửi `POST /api/merchants/{mid}/receipts/preview` với `{csv, release_id}`. Kiểm tra `rows`, `changes` và `can_apply`. Bước này chưa ghi nhận chứng từ.
-3. Sau khi người dùng xác nhận, gửi `POST /api/merchants/{mid}/receipts/apply` với cùng `csv`, cùng `release_id`, thêm `preview_id` vừa nhận và `confirm` bằng `true`. Nếu gặp HTTP 409, tải lại hồ sơ và xem trước lại. Nếu `projection_pending` là `true`, chứng từ đã lưu và cần tải lại hồ sơ để đồng bộ.
+1. Read `release_id` from `GET /api/merchants/{mid}/workspace`.
+2. Send `POST /api/merchants/{mid}/receipts/preview` with `{csv, release_id}`. Check `rows`, `changes` and `can_apply`. This step does not yet save the supporting documents.
+3. After the user confirms, send `POST /api/merchants/{mid}/receipts/apply` with the same `csv` and `release_id`, adding the `preview_id` just received and setting `confirm` to `true`. If you receive HTTP 409, reload the case and preview the import again. If `projection_pending` is `true`, the supporting documents have been saved and you need to reload the case to synchronise it.
 
-Finora lưu CSV theo SHA-256 trong kho riêng của cửa hàng cùng người xác nhận, thời điểm hệ thống nhận, phiên bản nguồn và số dư thay đổi. Tệp gốc của ban tổ chức được giữ nguyên. Luồng nhập tự tính bằng mã nghiệp vụ và không cần gọi mô hình AI.
+Finora stores the CSV file by its SHA-256 hash in the store’s dedicated repository, along with the identity of the user who confirmed the import, the time the system received it, the source version and the balance changes. The organisers’ original files remain unchanged. The import workflow performs the calculations using business logic code and does not need to call an AI model.
 
-Chạy bộ kiểm thử độc lập trong venv bằng `python -B -m pytest tests/backend/api/test_refund_receipts.py -q`.
+Run the standalone test suite in the venv using `python -B -m pytest tests/backend/api/test_refund_receipts.py -q`.

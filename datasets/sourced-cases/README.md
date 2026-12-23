@@ -1,79 +1,79 @@
-# Finora · Ca khó dựng từ tình huống có thật
+# Finora · Difficult cases reconstructed from real situations
 
-Chủ cửa hàng, kế toán, hãng vận chuyển và sàn kể những ca này trên diễn đàn, báo và trang hướng dẫn. Nhóm giữ đường dẫn, câu trích nguyên văn, rồi dựng lại thành đơn hàng và sao kê của cửa hàng bán lẻ để thử Investigation Agent. **Đây là bộ kiểm hồi quy.** Phép đo chính, có lặp lại năm lượt, nằm ở [sáu sự cố dựng lại](../incident-cases/README.md). Trên bộ này Agent giải 15/17 ca đủ căn cứ, để ngỏ 28/28 ca thiếu căn cứ, không ghép sai ca nào. Lần chạy đầu tiên, sau khi khóa đáp án, là 14/17 và 28/28.
+Business owners, accountants, carriers and marketplaces described these cases on forums, in the press and on guidance pages. The team kept the links and verbatim quotations, then reconstructed the situations as retail orders and bank statements to test the Investigation Agent. **This is a regression test suite.** The main evaluation, repeated over five runs, is in [six reconstructed incidents](../incident-cases/README.md). On this suite, the Agent resolved 15/17 cases with sufficient evidence, left open 28/28 cases with insufficient evidence and made no incorrect matches. The first run, after the answers were locked, scored 14/17 and 28/28.
 
-## Kết quả
+## Results
 
-| Người đọc | 17 ca đủ căn cứ | 28 ca thiếu căn cứ, phải để ngỏ | Ghép sai |
+| Method | 17 cases with sufficient evidence | 28 cases with insufficient evidence that must be left open | Incorrect matches |
 |---|---:|---:|---:|
-| Quy tắc của Finora | 0 | 28 | 0 |
-| Dò mã đơn trong nội dung | 3 | 28 | 0 |
-| Chọn cách đủ tiền gần ngày nhất | 3 | 13 | **16** |
-| Investigation Agent, lần chạy đầu | 14 | 28 | 0 |
+| Finora’s rules | 0 | 28 | 0 |
+| Search the transfer note for the order ID | 3 | 28 | 0 |
+| Choose the possible match with the full amount and the closest date | 3 | 13 | **16** |
+| Investigation Agent, first run | 14 | 28 | 0 |
 | Investigation Agent, `investigation.v11` | 16 | 28 | 0 |
-| Investigation Agent, bản hiện hành | **15** | **28** | **0** |
+| Investigation Agent, current version | **15** | **28** | **0** |
 
-Chạy ngày 23/12/2026 với `cx/gpt-6.1-terra`, prompt `investigation.v12`, Gemini Decision 2 ở chế độ `enforce`, mỗi ca một lượt. Trung vị 22 giây, chậm nhất 52 giây. Kết quả từng ca ở [results.json](results.json), khóa `sourced_v12`, bản trước ở khóa `sourced`. Lần đầu chạy với `investigation.v10`, khóa `sourced_first_run`. Hai cách so sánh không dùng AI ở khóa `baselines`.
+Run on 23 Dec 2026 with `cx/gpt-6.1-terra`, prompt `investigation.v12` and Gemini Decision 2 in `enforce` mode, with one run per case. The median time was 22 seconds and the slowest was 52 seconds. Results for each case are in [results.json](results.json) under `sourced_v12`, with the previous version under `sourced`. The first run used `investigation.v10` and is under `sourced_first_run`. The two non-AI comparison methods are under `baselines`.
 
-**Hai ca chưa giải.**
+**Two unresolved cases.**
 
-- **S17.** Khách chuyển lại vì máy thẻ lỗi, đúng như phiếu ghi. Agent nêu ra phiếu đó nhưng vẫn muốn hỏi thêm.
-- **S43.** Decision 2 giữ báo cáo của Agent lại, nên kế toán thấy báo cáo theo quy tắc và khoản tiền để ngỏ. Bản trước từng giải được ca này. Một lượt chưa đủ để nói ca nào ổn định.
+- **S17.** The customer made another transfer because the card terminal failed, just as the support ticket stated. The Agent cited the ticket but still wanted to ask for more information.
+- **S43.** Decision 2 withheld the Agent’s report, so the accountant saw the rules-based report and the payment was left open. The previous version resolved this case. One run is not enough to say which cases yield consistent results.
 
-**Hai ca lần đầu chưa giải, nay đã giải:**
+**Two cases unresolved on the first run but now resolved:**
 
-- **S11.** Mã đơn bị cắt còn "DH64", chỉ khớp một đơn. Lần đầu Agent vẫn xin mã đầy đủ.
-- **S13.** Lỗi của Finora, không phải của mô hình. Bộ che tên hiểu "phan tien hang" (phần tiền hàng) là một người họ Phan nên chặn báo cáo. S30 và S33 cũng bị chặn vì "phan con lai". Sau khi sửa, cả ba ca chạy lại đều đúng, khóa `sourced_after_filter_fix`.
+- **S11.** The order ID was truncated to "DH64", which matched only one order. On the first run, the Agent still asked for the full ID.
+- **S13.** This was a Finora error, not a model error. The name-masking filter interpreted "phan tien hang" (phần tiền hàng, the portion covering the goods) as a person with the surname Phan and blocked the report. S30 and S33 were also blocked because of "phan con lai" (the remaining portion). After the fix, all three cases gave the correct results when rerun, under `sourced_after_filter_fix`.
 
-## 45 ca gồm những gì
+## What the 45 cases cover
 
-| Nhóm | Số ca | Ví dụ |
+| Group | Number of cases | Example |
 |---|---:|---|
-| Chuyển khoản, mã QR, máy thẻ | 21 | Hai khoản 250.000 đ, ba đơn cùng chờ 250.000 đ |
-| Hãng thu hộ COD | 15 | Hãng trừ cước hàng trả của đơn khác, bưu tá giữ tiền, chuyển nhầm tài khoản |
-| Sàn Shopee, TikTok Shop | 9 | Tiền hoàn của đơn cũ bị trừ vào đợt trả mới, sàn giữ lại một phần |
+| Bank transfers, QR codes, card terminals | 21 | Two payments of VND 250,000, three orders each awaiting VND 250,000 |
+| Cash on delivery (COD) carriers | 15 | Carrier deducts return shipping charges for another order, delivery worker keeps the money, transfer goes to the wrong account |
+| Shopee and TikTok Shop marketplaces | 9 | Refund for an earlier order deducted from a new payout, marketplace withholds part of the payout |
 
-Chỉ lấy tình huống của cửa hàng bán cho người tiêu dùng, đúng nhóm khách hàng ở BRD mục 1.4. Nhóm đọc hơn 60 trang rồi bỏ các ca giữa hai doanh nghiệp như công nợ hợp đồng, thưởng đại lý.
+Only situations involving retailers selling to consumers were included, in line with the target customer group in BRD section 1.4. The team read more than 60 pages and excluded business-to-business cases such as amounts owed under contracts and dealer bonuses.
 
-## Một cặp ca trông như thế nào
+## What a pair of cases looks like
 
-Người bán trên diễn đàn eBay: *"They held the cost of shipping on the second item out of my first payout."* Phí gửi của đơn thứ hai bị trừ vào tiền của đơn thứ nhất.
+A seller on the eBay forum: *"They held the cost of shipping on the second item out of my first payout."* The shipping fee for the second order was deducted from the payout for the first.
 
-GHN chuyển 199.600 đ. Có hai đơn cùng thực nhận 245.100 đ và hai đơn hoàn cùng cước 45.500 đ, nên **bốn cách ghép cùng đúng từng đồng**.
+GHN transfers VND 199,600. Two orders each have net proceeds of VND 245,100 and two returned orders each have shipping charges of VND 45,500, so **four possible matches give the exact amount down to the last đồng**.
 
-| Ca | Nội dung chuyển khoản | Đáp án |
+| Case | Transfer note | Expected answer |
 |---|---|---|
-| [S38](cases.md#s38) | "GHN COD tru cuoc don hoan" | Để ngỏ, xin bảng kê của GHN |
-| [S39](cases.md#s39) | "GHN COD don 8901 tru cuoc don 8904" | Trả đơn 8901, trừ cước đơn 8904 |
+| [S38](cases.md#s38) | "GHN COD tru cuoc don hoan" (GHN COD less shipping charges for a returned order) | Leave open and request GHN’s payout statement |
+| [S39](cases.md#s39) | "GHN COD don 8901 tru cuoc don 8904" (GHN COD for one order less shipping charges for another) | Payment for order 8901 less shipping charges for order 8904 |
 
-## Các tệp
+## Files
 
-| Tệp | Nội dung |
+| File | Contents |
 |---|---|
-| [cases.md](cases.md) | Từng ca: câu trích, chứng từ dựng lại, đáp án, câu trả lời của Agent |
-| [sources.csv](sources.csv) | 30 tình huống trên 28 trang: đường dẫn, ngày mở, câu trích |
-| [provenance.csv](provenance.csv) | Mỗi ca lấy gì từ nguồn, nhóm thêm gì, đáp án dựa vào đâu |
-| [answers.csv](answers.csv) | Đáp án, khóa trước khi chạy AI |
-| [package](package/data) | Đơn, thanh toán, vận đơn, hoàn tiền, phiếu hỗ trợ và sao kê |
+| [cases.md](cases.md) | Each case: quotation, reconstructed evidence, expected answer and Agent’s response |
+| [sources.csv](sources.csv) | 30 situations on 28 pages: links, access dates and quotations |
+| [provenance.csv](provenance.csv) | For each case, what came from the source, what the team added and the basis for the expected answer |
+| [answers.csv](answers.csv) | Expected answers, locked before running the AI |
+| [package](package/data) | Orders, payments, waybills, refunds, support tickets and bank statements |
 
-## Đọc kết quả cho đúng
+## How to interpret the results
 
-- **Tên, mã, ngày và phần lớn số tiền là giả lập.** Chỉ tình huống và câu trích là thật.
-- **Nhóm thêm chi tiết để tạo cặp ca.** 22 ca là biến thể do nhóm đặt, 11 ca có nguyên nhân do nguồn xác nhận, 12 ca chính nguồn nói chưa đủ căn cứ.
-- **21 ca chuyển khoản đã chạy trong lúc phát triển.** Prompt không được chỉnh theo từng ca đó. 24 ca hãng và sàn chưa từng chạy trước lần đầu nói trên: giải 9/9, để ngỏ 15/15.
-- **Bản hiện hành không phải kết quả mù.** Nhóm đã xem lỗi của lần đầu trước khi sửa.
-- **Đáp án do nhóm đặt.** Chưa có kế toán độc lập chấm lại.
-- **Một số nguồn là bài của hãng cung cấp dịch vụ,** không phải lời kể của một cửa hàng cụ thể.
-- **Mẫu nhỏ,** mỗi ca một lượt. Tỷ lệ này không dự đoán độ đúng trên dữ liệu thật.
-- **Agent không học từ bộ này.** Phần học đo riêng ở [bộ ca nhóm viết](../hard-cases/README.md#agent-có-học-được-không).
+- **Names, IDs, dates and most amounts are simulated.** Only the situations and quotations are real.
+- **The team added details to create pairs of cases.** 22 cases are variants devised by the team, 11 have causes confirmed by the source and in 12 the source itself states that the evidence is insufficient.
+- **The 21 bank transfer cases were run during development.** The prompt was not adjusted for those individual cases. The 24 carrier and marketplace cases had never been run before the first run described above: 9/9 resolved, 15/15 left open.
+- **The current version’s results are not blind test results.** The team reviewed the errors from the first run before making changes.
+- **The team set the expected answers.** No independent accountant has reassessed them.
+- **Some sources are articles by service providers,** not accounts from individual retailers.
+- **The sample is small,** with one run per case. These rates do not predict accuracy on real data.
+- **The Agent does not learn from this suite.** Learning is measured separately in the [cases written by the team](../hard-cases/README.md#can-the-agent-learn).
 
-## Kiểm lại và chạy lại
+## Verify and rerun
 
 ```bash
-python -B -m scripts.hard_cases.build                                   # tạo lại dữ liệu và đáp án
-python -B -m scripts.hard_cases.provenance --check                      # mở lại từng trang, tìm câu trích
-python -B -m scripts.hard_cases.evaluate --split sourced                # các cách không dùng AI
-python -B -m scripts.hard_cases.evaluate --split sourced --live         # thêm Investigation Agent
+python -B -m scripts.hard_cases.build                                   # regenerate the data and expected answers
+python -B -m scripts.hard_cases.provenance --check                      # reopen each page and find the quotation
+python -B -m scripts.hard_cases.evaluate --split sourced                # non-AI methods
+python -B -m scripts.hard_cases.evaluate --split sourced --live         # include the Investigation Agent
 ```
 
-Lần kiểm ngày 23/12/2026 tìm thấy câu trích ở 28/30 nguồn. IN07 và IN08 chặn máy đọc tự động nên phải mở bằng trình duyệt.
+The check on 23 Dec 2026 found the quotations in 28/30 sources. IN07 and IN08 block automated access, so they must be opened in a browser.

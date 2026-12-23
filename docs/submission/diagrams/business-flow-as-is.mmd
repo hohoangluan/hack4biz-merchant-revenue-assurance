@@ -1,21 +1,21 @@
 %%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial","fontSize":"20px","primaryColor":"#FFFFFF","primaryTextColor":"#302520","primaryBorderColor":"#8A6A52","lineColor":"#7A4B2A","textColor":"#302520","clusterBkg":"#FFFAF1","clusterBorder":"#E3CDB4","edgeLabelBackground":"#FFFCF7"},"themeCSS":".edgeLabel rect{opacity:1 !important}.cluster-label text{font-weight:700;fill:#8F3209 !important}","flowchart":{"htmlLabels":false,"curve":"linear","nodeSpacing":28,"rankSpacing":46,"padding":12,"wrappingWidth":190,"subGraphTitleMargin":{"top":8,"bottom":14}}}}%%
 flowchart TB
- subgraph R2["2 · Dò và xử lý"]
+ subgraph R2["2 · Investigate and resolve"]
   direction LR
-  E{{"Có chênh lệch?"}} -->|Có| F["Kế toán · Hỏi từng đối tác, chờ bảng kê"]
-  F --> G["Kế toán · Đối chiếu chứng từ, xác định nguyên nhân và soạn đề nghị"]
-  G --> H["Chủ hoặc người có thẩm quyền · Duyệt rời từng việc"]
-  H --> I["Cửa hàng · Đòi, hoàn hoặc sửa sổ"]
-  E -->|Không| K["Kế toán · Kết thúc kỳ"]
+  E{{"Any differences?"}} -->|Yes| F["Accountant · Contact each partner and wait for payout statements"]
+  F --> G["Accountant · Check supporting documents, identify the cause and draft a proposal"]
+  G --> H["Business owner or authorised person · Approve each action separately"]
+  H --> I["Retailer · Claim funds, issue refunds or correct the books"]
+  E -->|No| K["Accountant · Close the period"]
  end
- subgraph R1["1 · Gom và ghép"]
+ subgraph R1["1 · Collect and match"]
   direction LR
-  A["Nguồn rời · Đơn bán, cổng thanh toán, vận chuyển, sàn, ngân hàng, sổ"] --> B["Kế toán · Tải từng tệp theo kỳ"]
-  B --> C["Kế toán · Ghép đơn với tiền trên bảng tính"]
-  C --> D["Kế toán · Tự tra phí, hạn trả và ân hạn của từng đối tác"]
+  A["Separate sources · Sales orders, payment gateways, carriers, marketplaces, banks and ledgers"] --> B["Accountant · Download each file for the period"]
+  B --> C["Accountant · Match orders to payments in a spreadsheet"]
+  C --> D["Accountant · Manually look up each partner's fees, payment due dates and grace periods"]
  end
  R1 --> R2
- R2 -->|Tiền về: dò lại| R1
+ R2 -->|Funds arrive: check again| R1
  class A,B,C,D,E,F,G,I,K human
  class H sign
  classDef ai fill:#E0561B,stroke:#8F3209,color:#FFFFFF,stroke-width:2px

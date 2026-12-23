@@ -1,62 +1,62 @@
-# Mọi hồ sơ đều có hành động, người phụ trách và mức duyệt
+# Every case has an action, a responsible team and an approval level
 
-**Kết luận.** 2.400 đơn của Ban tổ chức sinh 550 hồ sơ. Cả 550 hồ sơ có một hành động theo quy tắc, một nhóm phụ trách và số chữ ký cần có. 219 hồ sơ là tiền còn trong hạn, chỉ hẹn kiểm lại. 331 hồ sơ còn lại cần tra soát, hoàn khách, sửa sổ hoặc xin chứng từ.
+**Conclusion.** The organisers’ 2,400 orders generated 550 cases. All 550 cases have a rule-based action, a responsible team and a required number of signatures. In 219 cases, payment is not yet due, so only a follow-up check is scheduled. The remaining 331 cases require a trace request, a customer refund, a book correction or a request for supporting documents.
 
-## Từ đơn đến khuyến nghị
+## From order to recommendation
 
-| Bước | Kết quả |
+| Step | Result |
 |---|---:|
-| Đơn có số tiền và ngày dự kiến nhận | 2.318/2.400 |
-| Đơn chưa dự báo được, có ghi lý do | 82/2.400 |
-| Đơn có kết luận về tiền, sổ và mã nguyên nhân | 2.400/2.400 |
-| Hồ sơ có hành động, nhóm phụ trách và mức duyệt | 550/550 |
-| Cửa hàng có khuyến nghị cho mọi kênh, kèm câu trả lời về VPBank | 40/40 |
-| Kênh bán được xét | 99 |
+| Orders with an expected payment amount and receipt date | 2,318/2,400 |
+| Orders for which a forecast is not yet possible, with reasons recorded | 82/2,400 |
+| Orders with conclusions on payment and the books, and a cause code | 2,400/2,400 |
+| Cases with an action, a responsible team and an approval level | 550/550 |
+| Stores with recommendations for every channel and an answer to the question about VPBank | 40/40 |
+| Sales channels reviewed | 99 |
 
-## Theo hành động
+## By action
 
-| Hành động theo quy tắc | Hồ sơ | Số tiền đề nghị, đồng | 0 chữ ký | 1 chữ ký | 2 chữ ký |
+| Rule-based action | Cases | Proposed amount, VND | 0 signatures | 1 signature | 2 signatures |
 |---|---:|---:|---:|---:|---:|
-| Tra soát đối tác | 50 | 29.400.557 | 0 | 41 | 9 |
-| Nhắc khách trả nốt | 18 | 1.894.000 | 0 | 18 | 0 |
-| Hoàn tiền khách | 30 | 17.890.000 | 0 | 0 | 30 |
-| Sửa sổ | 128 | 38.745.642 | 0 | 0 | 128 |
-| Xin chứng từ, 0 đồng | 105 | 0 | 0 | 105 | 0 |
-| Hẹn kiểm lại | 219 | 0 | 219 | 0 | 0 |
+| Submit a trace request to the partner | 50 | 29,400,557 | 0 | 41 | 9 |
+| Remind the customer to pay the balance | 18 | 1,894,000 | 0 | 18 | 0 |
+| Refund the customer | 30 | 17,890,000 | 0 | 0 | 30 |
+| Correct the books | 128 | 38,745,642 | 0 | 0 | 128 |
+| Request supporting documents, VND 0 | 105 | 0 | 0 | 105 | 0 |
+| Schedule a follow-up check | 219 | 0 | 219 | 0 | 0 |
 
-Số tiền sửa sổ là giá trị bút toán cần sửa, không phải tiền thu hồi. Hồ sơ xin chứng từ mang giá trị 0 đồng vì chưa đủ căn cứ để đòi hay trả. Khi nạp chứng từ mới, quy tắc tính lại hành động.
+The amount for book corrections is the value of the entries to be corrected, not money recovered. Cases requiring supporting documents carry a value of VND 0 because there is not yet enough evidence to claim or pay any money. When new supporting documents are uploaded, the rules reassess which action to take.
 
-## Theo nguyên nhân
+## By cause
 
-| Mã chính | Hồ sơ | Hành động |
+| Primary code | Cases | Action |
 |---|---:|---|
-| `IN_TRANSIT` | 219 | Hẹn kiểm lại 219 |
-| `COD_NOT_REMITTED` | 25 | Tra soát đối tác 25 |
-| `SETTLEMENT_LATE` | 25 | Tra soát đối tác 25 |
-| `FEE_NOT_ACCRUED` | 24 | Sửa sổ 24 |
-| `COMMISSION_NOT_ACCRUED` | 20 | Sửa sổ 20 |
-| `TRANSFER_UNMATCHED` | 20 | Sửa sổ 20 |
-| `PARTIAL_PAYMENT` | 18 | Nhắc khách trả nốt 18 |
-| `REFUND_NOT_SYNCED` | 18 | Sửa sổ 18 |
-| `CANCEL_NOT_REFUNDED` | 15 | Hoàn tiền khách 15 |
-| `CASH_DRAWER_SHORT` | 15 | Xin chứng từ, 0 đồng 15 |
-| `CHARGEBACK` | 15 | Xin chứng từ, 0 đồng 15 |
-| `DUPLICATE_CAPTURE` | 15 | Hoàn tiền khách 15 |
-| `FALSE_PAYMENT_SUCCESS` | 15 | Xin chứng từ, 0 đồng 15 |
-| `FEE_OVERCHARGE` | 15 | Xin chứng từ, 0 đồng 15 |
-| `PAYOUT_NETTING` | 15 | Xin chứng từ, 0 đồng 15 |
-| `PLATFORM_SUBSIDY_MISSING` | 15 | Sửa sổ 15 |
-| `PROVIDER_HOLD` | 15 | Xin chứng từ, 0 đồng 15 |
-| `SHIPPING_OMITTED` | 15 | Xin chứng từ, 0 đồng 15 |
-| `STALE_FEE_SCHEDULE` | 13 | Sửa sổ 13 |
-| `WITHHOLDING_NOT_ACCRUED` | 10 | Sửa sổ 10 |
-| `ORDER_MAPPING_ERROR` | 8 | Sửa sổ 8 |
+| `IN_TRANSIT` | 219 | Schedule a follow-up check 219 |
+| `COD_NOT_REMITTED` | 25 | Submit a trace request to the partner 25 |
+| `SETTLEMENT_LATE` | 25 | Submit a trace request to the partner 25 |
+| `FEE_NOT_ACCRUED` | 24 | Correct the books 24 |
+| `COMMISSION_NOT_ACCRUED` | 20 | Correct the books 20 |
+| `TRANSFER_UNMATCHED` | 20 | Correct the books 20 |
+| `PARTIAL_PAYMENT` | 18 | Remind the customer to pay the balance 18 |
+| `REFUND_NOT_SYNCED` | 18 | Correct the books 18 |
+| `CANCEL_NOT_REFUNDED` | 15 | Refund the customer 15 |
+| `CASH_DRAWER_SHORT` | 15 | Request supporting documents, VND 0: 15 |
+| `CHARGEBACK` | 15 | Request supporting documents, VND 0: 15 |
+| `DUPLICATE_CAPTURE` | 15 | Refund the customer 15 |
+| `FALSE_PAYMENT_SUCCESS` | 15 | Request supporting documents, VND 0: 15 |
+| `FEE_OVERCHARGE` | 15 | Request supporting documents, VND 0: 15 |
+| `PAYOUT_NETTING` | 15 | Request supporting documents, VND 0: 15 |
+| `PLATFORM_SUBSIDY_MISSING` | 15 | Correct the books 15 |
+| `PROVIDER_HOLD` | 15 | Request supporting documents, VND 0: 15 |
+| `SHIPPING_OMITTED` | 15 | Request supporting documents, VND 0: 15 |
+| `STALE_FEE_SCHEDULE` | 13 | Correct the books 13 |
+| `WITHHOLDING_NOT_ACCRUED` | 10 | Correct the books 10 |
+| `ORDER_MAPPING_ERROR` | 8 | Correct the books 8 |
 
-## Phạm vi của phép kiểm
+## Scope of the check
 
-- Bảng cho biết hành động do **quy tắc** chọn tại mốc chốt 02/12/2026. Đây cũng là phương án dùng khi AI lỗi.
-- Bảng không chứng minh hai Agent AI đã chạy trên mọi hồ sơ. Kết quả với AI thật nằm ở [báo cáo đánh giá](../submission/evaluation.md).
-- Số chữ ký tính theo từng hồ sơ. Khi các hồ sơ liên quan cộng lại vượt 1.000.000 đồng, hệ thống yêu cầu hai người (R08).
-- Chữ ký chỉ có sau khi người có tên duyệt. Chưa hồ sơ nào trong bảng được coi là đã duyệt hoặc đã thu tiền.
+- The table shows the actions selected by the **rules** at the cut-off date of 2 Dec 2026. These are also the fallback actions if the AI fails.
+- The table does not prove that both AI Agents ran on every case. Results from runs with real AI are in the [evaluation report](../submission/evaluation.md).
+- The number of signatures is calculated per case. When the combined value of related cases exceeds VND 1,000,000, the system requires two people to sign (R08).
+- A signature is recorded only after the named approver gives approval. No case in the table is considered approved, and no payment is considered collected.
 
-Danh sách 550 hồ sơ: [case-coverage.csv](case-coverage.csv). Chạy lại: `python -B scripts/case_coverage.py --write`.
+List of 550 cases: [case-coverage.csv](case-coverage.csv). To rerun: `python -B scripts/case_coverage.py --write`.

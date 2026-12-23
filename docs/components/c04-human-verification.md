@@ -1,63 +1,63 @@
 # C04 · Human Verification
 
-## Mục đích
+## Purpose
 
-Trả lời câu hỏi: "Ai đã kiểm nguyên nhân này và kết luận thế nào?". Kế toán đọc phát hiện rồi chọn xác nhận, sửa hoặc bác bỏ. Đây là điểm con người chịu trách nhiệm trước khi có đề nghị nào được ký.
+Answers the question: "Who reviewed this cause, and what did they conclude?" The accountant reads the finding and chooses to confirm, correct or reject it. This is where a person takes responsibility before any proposal is signed.
 
-Mã nguồn: [`investigation/human.py`](../../src/backend/investigation/human.py), phần chặn ở [`governance/evidence.py`](../../src/backend/governance/evidence.py).
+Source code: [`investigation/human.py`](../../src/backend/investigation/human.py), with the blocking check in [`governance/evidence.py`](../../src/backend/governance/evidence.py).
 
-## Quyết định gì, không quyết định gì
+## What it decides and what it does not decide
 
-| Quyết định | Không quyết định |
+| Decides | Does not decide |
 |---|---|
-| Nguyên nhân được chấp nhận, sửa hay bác bỏ | Số tiền. Muốn đổi số tiền phải có chứng từ mới để C02 tính lại |
-| Chứng từ gốc đã được người xem hay chưa | Hành động và người ký (C05, C11) |
-| Có lưu ghi chú thành kinh nghiệm chờ duyệt không | Tự đưa ghi chú vào tri thức đã xác nhận (C14) |
+| Whether the cause was accepted, corrected or rejected | The amount. Changing it requires new evidence so C02 can recalculate it |
+| Whether a person reviewed the original evidence | The action and the signatory (C05, C11) |
+| Whether to save the note as a lesson pending approval | Automatically adding the note to confirmed knowledge (C14) |
 
-## Đầu vào và đầu ra
+## Inputs and outputs
 
-- `record_disposition(store, principal, case_key, disposition, ...) -> HumanDisposition`, lưu ở Z4b. Bản ghi có người, thời điểm, bản dữ liệu và lý do.
-- `get_questions(scope, report)` gộp việc xác minh của C02 với gợi ý của Agent.
-- `finding_basis(ctx, release, case)` tạo mã băm của các dữ kiện đã xem.
+- `record_disposition(store, principal, case_key, disposition, ...) -> HumanDisposition`, stored in Z4b. The record includes who made the decision, when, the data version and the reason.
+- `get_questions(scope, report)` combines C02's verification checks with the Agent's suggestions.
+- `finding_basis(ctx, release, case)` generates a hash of the facts reviewed.
 - API: `GET .../questions`, `POST .../disposition`.
-- Sự kiện: `HumanDispositionRecorded`.
+- Event: `HumanDispositionRecorded`.
 
-## Quy tắc
+## Rules
 
-Yêu cầu [US-M9](../brd/brd.md#us-m9), quy tắc R13.
+Requirement [US-M9](../brd/brd.md#us-m9), rule R13.
 
-| Lựa chọn | Điều kiện | Kết quả |
+| Choice | Condition | Result |
 |---|---|---|
-| `confirmed` | Vai trò kế toán | Mở đường ký khi các điều kiện khác đã đủ (AC-M9.1) |
-| `corrected` | Có lý do và một mã nguyên nhân hợp lệ | Hồ sơ ở trạng thái còn tranh luận, chỉ còn xin chứng từ 0 đồng. Danh sách chứng từ và nhóm phụ trách lấy theo nguyên nhân đã sửa (AC-M9.3) |
-| `rejected` | Có lý do | Như trên, chuyển kiểm thủ công |
+| `confirmed` | Accountant role | Allows signing once the other conditions are met (AC-M9.1) |
+| `corrected` | A reason and a valid cause code | The case remains disputed. The only option left is to request evidence for VND 0. The evidence list and the team responsible are determined by the corrected cause (AC-M9.3) |
+| `rejected` | A reason | As above, with the case referred for manual review |
 
-1. **Thiếu lý do bị từ chối.** Sửa hoặc bác bỏ mà để trống lý do sẽ báo `ReasonRequired` (AC-M9.4).
-2. **Xác nhận gắn với dữ kiện.** Bản dữ liệu mới có cùng dữ kiện thì xác nhận còn hiệu lực. Dữ kiện đổi, hoặc đối tác từ chối yêu cầu đã gửi, thì phải xem lại.
-3. **Chưa xác nhận thì chưa ký.** Recovery có thể soạn phương án trước. Ký hoặc bàn giao khi chưa có xác nhận sẽ nhận HTTP 409 `confirmation_required`. Việc kiểm nằm trong cùng giao dịch ghi chữ ký.
-4. **Trường hợp không cần xác nhận.** Hẹn kiểm lại, không cần hành động và xin chứng từ 0 đồng không ảnh hưởng sổ.
-5. **Hãng báo đã chuyển tiền.** Kế toán ghi `reported_remittance` khi bác phát hiện COD. Hồ sơ chuyển sang xin mã phiên và tài khoản đích, không đòi lại tiền (AC-M5.2).
-6. **Gỡ trạng thái giữ.** Cần người xác nhận đã xem bản gốc (`reviewed_original`) kèm ghi chú.
+1. **A decision without a reason is rejected.** Correcting or rejecting a finding without entering a reason returns `ReasonRequired` (AC-M9.4).
+2. **Confirmation is tied to the facts.** Confirmation remains valid if a new data version contains the same facts. A further review is required if the facts change or the partner rejects a request that has already been sent.
+3. **No signing without confirmation.** Recovery can draft a proposal in advance. Signing or handing off without confirmation returns HTTP 409 `confirmation_required`. The check runs in the same transaction that records the signature.
+4. **When confirmation is not required.** Scheduling a further review, taking no action and requesting evidence for VND 0 do not affect the books.
+5. **The carrier reports that it has transferred the money.** The accountant records `reported_remittance` when rejecting a COD finding. The case moves to requesting the settlement batch ID and destination account details rather than claiming the money (AC-M5.2).
+6. **Removing a hold.** Someone must confirm that they reviewed the original evidence (`reviewed_original`) and add a note.
 
-## Lỗi và dự phòng
+## Errors and fallback
 
-- Phiên bản hồ sơ đã đổi: trả `stale_version`, người dùng tải lại rồi quyết định.
-- AI không chạy: kế toán vẫn đánh giá được vì phát hiện, chứng từ và câu hỏi đến từ C02.
-- Ghi chú tối đa 2.000 ký tự và được che thông tin cá nhân trước khi lưu.
-- Lần bị chặn vì chưa xác nhận được ghi nhật ký `finding_confirmation_required`.
+- If the case version has changed, the system returns `stale_version`. The user reloads the case before deciding.
+- If AI is not running, the accountant can still assess the case because the finding, evidence and questions come from C02.
+- Notes are limited to 2,000 characters. Personal information is masked before they are saved.
+- When an action is blocked for lack of confirmation, the system logs `finding_confirmation_required`.
 
-## Kiểm thử
+## Testing
 
-- [`test_finding_confirmation.py`](../../tests/backend/api/test_finding_confirmation.py): chặn ký, chặn bàn giao, hiệu lực qua bản dữ liệu mới.
-- [`test_evidence_gate.py`](../../tests/backend/recovery/test_evidence_gate.py), [`test_review_guards.py`](../../tests/backend/recovery/test_review_guards.py): hồ sơ còn tranh luận hoặc đang giữ.
-- [`test_review_work.py`](../../tests/backend/api/test_review_work.py): giao việc kiểm từ khuyến nghị kênh.
+- [`test_finding_confirmation.py`](../../tests/backend/api/test_finding_confirmation.py): blocking signing and handoff, and confirmation remaining valid across data versions.
+- [`test_evidence_gate.py`](../../tests/backend/recovery/test_evidence_gate.py), [`test_review_guards.py`](../../tests/backend/recovery/test_review_guards.py): cases that are still disputed or on hold.
+- [`test_review_work.py`](../../tests/backend/api/test_review_work.py): assigning review work based on a channel recommendation.
 
-## Giới hạn
+## Limitations
 
-- Khi kế toán sửa mã nguyên nhân, hệ thống lưu mã mới và lý do nhưng chưa tự lập phương án đòi tiền theo mã đó. Cần chứng từ mới.
-- Chưa có hàng đợi riêng cho từng câu hỏi xác minh. Câu hỏi hiển thị trong hồ sơ.
-- Demo chọn tài khoản có sẵn, chưa xác minh danh tính người thật.
+- When the accountant corrects a cause code, the system saves the new code and the reason but does not yet draft a recovery proposal automatically based on that code. New evidence is required.
+- There is not yet a separate queue for each verification question. Questions appear in the case.
+- The demo uses an existing account and does not yet verify the identity of the person using it.
 
-## Lịch sử thay đổi
+## Change history
 
-- 22/12/2026: viết lại theo mã đang chạy, thêm bước xác nhận bắt buộc trước khi ký.
+- 22 Dec 2026: rewritten to reflect the code currently running, with a mandatory confirmation step before signing.

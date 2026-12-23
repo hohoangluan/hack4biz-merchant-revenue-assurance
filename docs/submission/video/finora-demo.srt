@@ -1,291 +1,291 @@
 1
 00:00:00,250 --> 00:00:02,343
-Tiền chưa về chưa chắc đã mất.
+Money that hasn't arrived isn't necessarily lost.
 
 2
 00:00:02,343 --> 00:00:04,785
-Sao kê khớp cũng chưa chắc đã xong.
+Even if the bank statement matches, the work may not be done.
 
 3
 00:00:04,785 --> 00:00:09,390
-Finora chỉ ra ai còn nợ ai, bao nhiêu, và chứng từ nào chứng minh.
+Finora shows who still owes whom, how much, and what evidence proves it.
 
 4
 00:00:10,090 --> 00:00:12,944
-Đây là Mai, kế toán cửa hàng Organic Góc Bếp.
+This is Mai, the accountant at Organic Góc Bếp.
 
 5
 00:00:12,944 --> 00:00:16,750
-Finora đã đối chiếu mọi nguồn và xếp sẵn việc cần làm trước.
+Finora has checked all the sources against each other and put the most urgent tasks first.
 
 6
 00:00:17,450 --> 00:00:18,441
-Tình huống một.
+Scenario one.
 
 7
 00:00:18,441 --> 00:00:23,790
-J&T đã thu của khách 436.000 đồng, nhưng quá hạn mà cửa hàng chưa nhận được tiền.
+J&T collected VND 436,000 from the customer, but the payment is overdue and the store still hasn't received it.
 
 8
 00:00:24,490 --> 00:00:27,608
-Trừ phí, cửa hàng phải nhận 418.460 đồng.
+After fees, the store should receive VND 418,460.
 
 9
 00:00:27,608 --> 00:00:29,738
-Quy tắc tính số tiền và hạn.
+The rules calculate the amount and the due date.
 
 10
 00:00:29,738 --> 00:00:34,910
-AI đọc chứng từ, soạn đề nghị, và một mô hình khác kiểm lại lời văn.
+AI reads the evidence and drafts the request. Another model checks the wording.
 
 11
 00:00:35,610 --> 00:00:37,911
-Mai xác nhận nguyên nhân rồi mới ký.
+Mai confirms the cause before signing.
 
 12
 00:00:37,911 --> 00:00:41,553
-Dưới một triệu đồng và không sửa sổ thì một chữ ký là đủ.
+For amounts below one million dong, one signature is enough if no book correction is needed.
 
 13
 00:00:41,553 --> 00:00:43,790
-Bước gửi đi trong phim là mô phỏng.
+The sending step shown in the video is simulated.
 
 14
 00:00:44,490 --> 00:00:45,342
-Tình huống hai.
+Scenario two.
 
 15
 00:00:45,342 --> 00:00:48,298
-Đơn này cũng chưa có tiền, nhưng tiền vẫn trong hạn.
+Payment for this order hasn't arrived either, but it isn't overdue.
 
 16
 00:00:48,298 --> 00:00:49,150
-Không được đòi.
+The payment must not be claimed.
 
 17
 00:00:49,850 --> 00:00:52,253
-Khách đặt tối thứ bảy nên tính từ thứ hai.
+The customer placed the order on Saturday evening, so the count starts on Monday.
 
 18
 00:00:52,253 --> 00:00:57,230
-Cộng bảy ngày làm việc và một ngày ân hạn, Finora hẹn kiểm lại ngày bốn tháng mười hai.
+After adding seven business days and one day of grace, Finora schedules another check for the fourth of December.
 
 19
 00:00:57,930 --> 00:01:00,103
-Tình huống ba, cửa hàng Denim Dust.
+Scenario three, at Denim Dust.
 
 20
 00:01:00,103 --> 00:01:04,510
-Sao kê khớp từng đồng, nhưng khách đã bị thu hai lần cách nhau ba phút.
+The bank statement matches to the last dong, but the customer was charged twice, three minutes apart.
 
 21
 00:01:05,210 --> 00:01:07,845
-Finora thấy hai giao dịch cho cùng một đơn.
+Finora spots two transactions for the same order.
 
 22
 00:01:07,845 --> 00:01:10,910
-Cửa hàng phải hoàn đủ 931.000 đồng, không trừ phí.
+The store must refund the full VND 931,000 without deducting fees.
 
 23
 00:01:11,610 --> 00:01:15,298
-Trước khi ký, Mai kiểm xem có lệnh hoàn nào đang chờ không.
+Before signing, Mai checks whether any refund instruction is pending.
 
 24
 00:01:15,298 --> 00:01:18,110
-Hoàn tiền phải sửa sổ, nên cần người thứ hai.
+A refund requires a book correction, so a second person is needed.
 
 25
 00:01:18,810 --> 00:01:22,513
-Lê Hà, chủ doanh nghiệp, xem lại chứng từ rồi mới duyệt.
+Lê Hà, the business owner, reviews the evidence before approving the refund.
 
 26
 00:01:22,513 --> 00:01:25,357
-Finora ghi biên nhận, không tự chuyển tiền.
+Finora records the receipt. It does not transfer money itself.
 
 27
 00:01:25,357 --> 00:01:27,870
-Hồ sơ còn mở đến khi có chứng từ hoàn.
+The case stays open until there is evidence of the refund.
 
 28
 00:01:28,570 --> 00:01:29,394
-Tình huống bốn.
+Scenario four.
 
 29
 00:01:29,394 --> 00:01:33,790
-Shopee trừ 15.000 đồng vì giao trễ, trong khi khách nhận hàng sớm hai mươi phút.
+Shopee deducted VND 15,000 for late delivery, even though the customer received the order twenty minutes early.
 
 30
 00:01:34,490 --> 00:01:39,230
-Còn thiếu giờ bàn giao cho hãng, nên Finora chỉ xin căn cứ, chưa đòi tiền.
+The handoff time to the carrier is still missing, so Finora only asks for the basis for the deduction. It doesn't claim the money yet.
 
 31
 00:01:39,930 --> 00:01:43,242
-Và đây là điểm khác biệt của Finora: Investigation Agent.
+And here's what sets Finora apart: the Investigation Agent.
 
 32
 00:01:43,242 --> 00:01:47,310
-Nó điều tra những khoản tiền mà đối soát thông thường không giải được.
+It investigates payments that routine reconciliation can't resolve.
 
 33
 00:01:48,010 --> 00:01:52,158
-Mỗi cách ghép là một giả thuyết, được đối soát lại trên bản sao.
+Each possible match is a hypothesis. It is tested by running reconciliation again on a copy.
 
 34
 00:01:52,158 --> 00:01:54,491
-Chưa rõ thì Agent tìm thêm chứng từ.
+If the answer is still unclear, the Agent looks for more evidence.
 
 35
 00:01:54,491 --> 00:01:55,853
-Điều Mai dạy thì nhớ.
+It remembers what Mai teaches it.
 
 36
 00:01:55,853 --> 00:01:58,510
-Kết quả qua hai lớp kiểm rồi mới đến Mai.
+The result goes through two layers of checks before it reaches Mai.
 
 37
 00:01:59,210 --> 00:02:02,861
-Sự cố có thật, từ một kế toán trên diễn đàn QuickBooks.
+This is a real incident reported by an accountant on the QuickBooks forum.
 
 38
 00:02:02,861 --> 00:02:06,910
-Tiền thẻ về nhỏ hơn mọi đơn bán, nên không khớp được đơn nào.
+The card payout was smaller than every sales order, so it couldn't be matched to any of them.
 
 39
 00:02:07,610 --> 00:02:10,293
-Khi thiếu chứng từ, Agent không ghép bừa.
+When evidence is missing, the Agent doesn't guess at a match.
 
 40
 00:02:10,293 --> 00:02:15,070
-Finora chỉ ra còn thiếu đúng 600.000 đồng, và cần xin OnePay bảng kê nào.
+Finora shows that exactly VND 600,000 is missing and identifies which payout statement to request from OnePay.
 
 41
 00:02:15,770 --> 00:02:19,832
-Cùng số tiền đó, thêm chứng từ hoàn 600.000 đồng của một khách khác.
+Same payout amount, but now there's evidence of a VND 600,000 refund to another customer.
 
 42
 00:02:19,832 --> 00:02:24,670
-Agent giải được: trả cho một đơn, trừ tiền hoàn của đơn kia, có trích nguyên văn.
+The Agent works it out: a payment for one order, minus the refund for the other. It quotes the evidence verbatim.
 
 43
 00:02:25,370 --> 00:02:30,853
-Sự cố thứ hai, theo báo Thanh Niên: khách đã trả tiền mặt, nhưng hệ thống vẫn ghi chưa giao.
+The second incident was reported by Thanh Niên: the customer had paid cash, but the system still showed the order as undelivered.
 
 44
 00:02:30,853 --> 00:02:34,190
-Hãng chuyển bù một khoản, mà hai đơn lại bằng tiền nhau.
+The carrier sent a make-up payment, but two orders were for the same amount.
 
 45
 00:02:34,890 --> 00:02:39,551
-Finora đặt từng cách ghép vào một bản sao, rồi đối soát lại cả cửa hàng.
+Finora tests each possible match on a copy, then reruns reconciliation for the whole store.
 
 46
 00:02:39,551 --> 00:02:42,270
-Cả hai cách đều khép sổ, nên Agent để ngỏ.
+The books close either way, so the Agent leaves the case open.
 
 47
 00:02:42,970 --> 00:02:47,324
-Có thêm phiếu ghi lời khách và trả lời của hãng, Agent chỉ ra đúng đơn.
+With a record of what the customer said and the carrier's reply, the Agent identifies the right order.
 
 48
 00:02:47,324 --> 00:02:49,470
-Mai xem câu trích rồi mới xác nhận.
+Mai reads the quoted wording before confirming.
 
 49
 00:02:50,170 --> 00:02:52,757
-Còn đây là thói quen riêng của một cửa hàng.
+Here's a convention specific to one store.
 
 50
 00:02:52,757 --> 00:02:55,226
-Khách ghi hộp quà, còn đơn chỉ ghi mã gói.
+The customer writes 'hộp quà' (gift box), but the order shows only a package code.
 
 51
 00:02:55,226 --> 00:02:56,990
-Chỉ người trong shop mới hiểu.
+Only people at the store know what that means.
 
 52
 00:02:57,690 --> 00:02:58,821
-Agent để ngỏ.
+The Agent leaves the case open.
 
 53
 00:02:58,821 --> 00:03:04,910
-Mai giải thích đúng một lần: hộp quà là gói GB02, còn GB01 là túi vải.
+Mai explains it just once: 'hộp quà' (gift box) means package GB02, while GB01 is the fabric bag.
 
 54
 00:03:05,610 --> 00:03:10,100
-Agent viết lại thành ghi nhớ, rồi giải lại đơn này khi không thấy đáp án.
+The Agent writes a memory note, then works through the order again without seeing the answer.
 
 55
 00:03:10,100 --> 00:03:12,990
-Ra cùng kết quả, và Mai xác nhận, mới được nhớ.
+It can only remember the lesson if it gets the same result and Mai confirms it.
 
 56
 00:03:13,690 --> 00:03:16,130
-Ba tuần sau, khách lại ghi hộp quà.
+Three weeks later, a customer again writes 'hộp quà' (gift box).
 
 57
 00:03:16,130 --> 00:03:18,430
-Lần này Agent tự chỉ ra đúng đơn.
+This time the Agent identifies the right order on its own.
 
 58
 00:03:19,130 --> 00:03:22,971
-Nhóm dựng lại sáu sự cố đã công bố, mỗi sự cố hai lần.
+The team recreated six published incidents, twice each.
 
 59
 00:03:22,971 --> 00:03:26,171
-Thiếu chứng từ, Agent để ngỏ đúng 6 trên sáu.
+With evidence missing, the Agent correctly left 6 out of six cases open.
 
 60
 00:03:26,171 --> 00:03:32,430
-Đủ chứng từ, kết luận đúng 6 trên sáu. 5 lượt chạy đều như nhau, không ghép sai lần nào.
+With all the evidence, it reached the right conclusion in 6 out of six cases. All 5 runs gave the same results, with no incorrect matches.
 
 61
 00:03:33,130 --> 00:03:35,070
-Chủ doanh nghiệp có màn riêng.
+The business owner has a separate screen.
 
 62
 00:03:35,070 --> 00:03:39,790
-Tiền đã về và tiền phải hoàn khách được tách rõ, không tính lẫn vào nhau.
+Money received and money owed to customers as refunds are shown and counted separately.
 
 63
 00:03:40,490 --> 00:03:43,568
-Khuyến nghị kênh do quy tắc tính.
+The rules calculate the channel recommendations.
 
 64
 00:03:43,568 --> 00:03:49,630
-Denim Dust nên giữ kênh, và hỏi J&T khoản 1.723.585 đồng quá hạn.
+Denim Dust should keep the channel and ask J&T about the overdue VND 1,723,585.
 
 65
 00:03:50,330 --> 00:03:53,921
-Với Góc Bếp, OnePay bỏ sót phí giao hàng ở hai trong tám đơn.
+For Góc Bếp, OnePay missed the delivery fee on two of eight orders.
 
 66
 00:03:53,921 --> 00:03:57,630
-Nên sửa quy trình đối soát trước khi nghĩ đến đổi nhà cung cấp.
+The reconciliation process should be fixed before considering a switch of provider.
 
 67
 00:03:58,330 --> 00:04:00,661
-VPBank EcomPay được đặt cạnh để so.
+VPBank EcomPay is shown alongside it for comparison.
 
 68
 00:04:00,661 --> 00:04:05,790
-Chưa có báo giá thì Finora nêu mức phí cần vượt, không tự nói bên nào rẻ hơn.
+Without a quote, Finora shows the fee to beat rather than claiming that either provider is cheaper.
 
 69
 00:04:06,490 --> 00:04:09,870
-Doanh thu đã xác minh chỉ được dùng khi chủ cửa hàng đồng ý.
+Verified revenue is used only with the business owner's consent.
 
 70
 00:04:10,570 --> 00:04:11,720
-Finora không đoán.
+Finora does not guess.
 
 71
 00:04:11,720 --> 00:04:14,276
-Thiếu chứng từ thì chỉ đúng bên cần hỏi.
+If evidence is missing, Finora identifies who to ask.
 
 72
 00:04:14,276 --> 00:04:15,809
-Mai chỉ một lần thì nhớ.
+Mai only has to show Finora once for it to remember.
 
 73
 00:04:15,809 --> 00:04:17,790
-Và người quyết định vẫn là Mai.
+And Mai still makes the decision.

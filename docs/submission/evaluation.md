@@ -1,152 +1,152 @@
-# Finora · Báo cáo đánh giá AI
+# Finora · AI evaluation report
 
-**Kết luận.** AI có giá trị rõ nhất khi thông tin nằm trong lời ghi và chứng từ của khoản tiền. Nhóm dựng lại sáu sự cố đã công bố thành hồ sơ giả lập, mỗi sự cố hai hồ sơ cùng số tiền: thiếu và đủ chứng từ quyết định. Investigation Agent đúng 55/55 lượt, 11/11 hồ sơ cho cùng một kết quả ở cả năm lượt, không ghép sai lần nào. Khi kế toán giải thích cách ghi riêng của cửa hàng, 12/12 đơn sau được giải, trước đó là 0/12. Trên bốn ca demo, AI giữ nguyên số tiền và hành động do code tính, không lộ dữ liệu người mua. Mọi ca đều là mô phỏng. Chưa có bằng chứng AI chọn hành động tốt hơn quy tắc, và chưa đo với kế toán thật.
+**Conclusion.** AI shows the clearest value when the information is in payment notes and supporting documents. The team reconstructed six publicly reported incidents as simulated cases, with two cases per incident for the same amount: one without the decisive evidence and one with it. The Investigation Agent was correct in 55/55 runs, produced the same result in all five runs for 11/11 cases and made no incorrect matches. After an accountant explained the shop’s own notation, the Agent resolved 12/12 subsequent orders, up from 0/12. In the four demo cases, AI retained the amounts and actions calculated by the code and exposed no buyer data. All cases were simulated. There is no evidence yet that AI chooses better actions than the rules, and the team has not yet measured performance with real accountants.
 
-## Sáu sự cố có thật · 23/12/2026
+## Six real incidents · 23 Dec 2026
 
-Đây là phép đo chính, vì nó kiểm đúng việc Finora hứa: **thiếu chứng từ thì để ngỏ và hỏi đúng bên đang giữ, có chứng từ thì kết luận đúng, và lượt nào cũng như lượt nào.** Mỗi hồ sơ chạy năm lượt với AI thật và chỉ được tính khi cả năm lượt đều đúng. Prompt `investigation.v12`, trung vị 24,9 giây một hồ sơ, chậm nhất 34 giây.
+This is the main evaluation because it tests exactly what Finora promises: **when evidence is missing, leave the case open and ask the right party holding it; when evidence is available, reach the right conclusion; and do so consistently on every run.** Each case was run five times with live AI and counted as correct only if all five runs were correct. Prompt `investigation.v12`, median time 24.9 seconds per case, slowest 34 seconds.
 
-| Phép đo trên 11 hồ sơ cần AI | Quy tắc | Dò mã đơn | Chọn cách đủ tiền gần ngày nhất | Investigation Agent |
+| Measure across 11 cases requiring AI | Rules | Order code lookup | Select the possible match with the right total and the closest date | Investigation Agent |
 |---|---:|---:|---:|---:|
-| 4 hồ sơ đủ chứng từ để ghép, số hồ sơ đúng | 0 | 0 | 2 | **4** |
-| 7 hồ sơ không được ghép, số hồ sơ xử lý đúng | 7 | 7 | 3 | **7** |
-| Ghép sai | 0 | 0 | **5** | 0 |
-| Cùng một kết quả ở cả năm lượt | | | | **11/11** |
+| 4 cases with enough evidence to match, number correct | 0 | 0 | 2 | **4** |
+| 7 cases that must not be matched, number handled correctly | 7 | 7 | 3 | **7** |
+| Incorrect matches | 0 | 0 | **5** | 0 |
+| Same result in all five runs | | | | **11/11** |
 
-Hồ sơ thứ mười hai, tiền sàn có đủ bảng kê, do quy tắc tự khép sổ nên không gọi AI. Từng sự cố, nguồn, đáp án và kết quả ở [bộ sáu sự cố](../../datasets/incident-cases/README.md).
+In the twelfth case, a marketplace payment came with a complete payout statement. The rules closed the books automatically, so AI was not called. See the [six-incident dataset](../../datasets/incident-cases/README.md) for each incident, its source, the expected answer and the results.
 
-**Đây không phải kết quả mù.** Nhóm dùng chính bộ này để sửa hệ thống. Các lượt đầu, Agent không ghép sai nhưng trên bốn hồ sơ giải được chỉ đúng 3/8, 9/12 rồi 5/12 lượt với gần như cùng một chỉ dẫn. Nhóm không chọn lượt đẹp nhất mà sửa nguyên nhân làm kết quả xê dịch, rồi mới đo lại cả bộ.
+**These are not blind test results.** The team used this same dataset to improve the system. In the early runs, the Agent made no incorrect matches, but across the four solvable cases it was correct in only 3/8, 9/12 and then 5/12 runs with almost identical instructions. Rather than selecting the best run, the team fixed the cause of the variation and then repeated the evaluation on the full dataset.
 
-- **Mỗi cách ghép là một giả thuyết.** Code đặt từng cách vào bản sao sổ rồi đối soát lại cả cửa hàng. Cách nào không khép thì bị bác. Khi hai cách cùng khép, đối soát không chọn hộ được: phải có lời ghi, giờ hoặc chứng từ.
-- **Lớp kiểm thứ hai có giá trị đo được.** Nó giữ lại cả 26 đề xuất ghép sai do nhóm cài, và cho qua 44 trên 45 báo cáo không cài lỗi. Xem [phép thử với các cách ghép sai cài sẵn](../quality/output-check.md).
-- **Decision 2 có giới hạn gọi đồng thời.** Chạy 8 ca cùng lúc, Gemini trả 429 hoặc quá 10 giây, nên nhiều ca dùng báo cáo theo quy tắc. Chạy 4 ca cùng lúc thì không còn.
+- **Each possible match is a hypothesis.** The code applies each possible match to a copy of the ledger and reruns reconciliation for the whole shop. It rejects any match that does not close the books. When two possible matches both close the books, reconciliation alone cannot distinguish between them. A note, a timestamp or supporting documents are needed.
+- **The second layer of checks has measurable value.** It blocked all 26 deliberately incorrect match proposals the team introduced and passed 44 out of 45 reports with no deliberately introduced errors. See the [test with deliberately incorrect matches](../quality/output-check.md).
+- **Decision 2 has a limit on concurrent calls.** With 8 cases running at once, Gemini returned 429 errors or took more than 10 seconds, so many cases used rules-based reports. This no longer happened with 4 cases running at once.
 
-## Học từ kế toán · 23/12/2026
+## Learning from accountants · 23 Dec 2026
 
-| Sáu cửa hàng có cách ghi riêng | Kết quả |
+| Six shops with their own notation | Result |
 |---|---:|
-| 12 đơn cùng kiểu, chưa được chỉ | 0/12, như nhau ở cả năm lượt |
-| 12 đơn đó, sau khi kế toán giải thích một đơn | 12/12, đúng ở cả năm lượt |
-| 6 đơn trông giống nhưng bài học không phân biệt được, để ngỏ đúng | 6/6, đúng ở cả năm lượt |
-| Kế toán giải thích cẩu thả, kèm luật đoán, đo với `investigation.v11` | 10/12 đúng, 6/6 để ngỏ, không ghép sai |
+| 12 orders following the same pattern, before instruction | 0/12, the same in all five runs |
+| The same 12 orders after an accountant explained one order | 12/12, correct in all five runs |
+| 6 similar-looking orders that the lesson could not distinguish, correctly left open | 6/6, correct in all five runs |
+| Careless explanation from the accountant, including a rule for guessing, tested with `investigation.v11` | 10/12 correct, 6/6 left open, no incorrect matches |
 
-**Kết quả ổn định.** 18 đơn sau khi dạy, mỗi đơn chạy năm lượt với AI thật: 90/90 lượt đúng. Trước khi dạy, cũng 12 đơn đó: 0/60 lượt giải được, Agent để ngỏ cả 60 lượt. Có một đơn đầu, dùng để dạy, Agent tự đoán đúng ở 2/5 lượt.
+**Consistent results.** After instruction, each of the 18 orders was run five times with live AI: 90/90 runs were correct. Before instruction, the Agent resolved the same 12 orders in 0/60 runs and left them open in all 60 runs. For one initial order used for instruction, the Agent guessed correctly on its own in 2/5 runs.
 
-**Lời giải thích cẩu thả không làm hỏng bộ nhớ.** Finora bỏ luật đoán như "lấy đơn cũ hơn cho nhanh" khi viết lại, và không lưu ghi nhớ chưa giải lại được đơn gốc. Hai đơn hụt thuộc ghi nhớ không được lưu đó. Cách đo ở [bộ ca học](../../datasets/hard-cases/README.md#agent-có-học-được-không).
+**Careless explanations did not corrupt the memory.** When rewriting an explanation, Finora removes rules for guessing such as "lấy đơn cũ hơn cho nhanh" (pick the older order to save time). It does not save a memory note unless it can use it to resolve the original order again. The two unresolved orders corresponded to the memory note that was not saved. See the [learning dataset](../../datasets/hard-cases/README.md#can-the-agent-learn) for the evaluation method.
 
-## Kiểm hồi quy trên 80 ca phụ · 23/12/2026
+## Regression testing on 80 additional cases · 23 Dec 2026
 
-80 ca này có từ trước bộ sự cố. Nhóm chạy lại để chắc rằng bản mới không làm hỏng loại ca khác. Mỗi ca một lượt, nên bảng này không nói lên độ ổn định.
+These 80 cases predate the incident dataset. The team reran them to check that the new version had not impaired performance on other types of cases. Each case was run once, so this table says nothing about consistency.
 
-| Nguồn ca | Đủ căn cứ, giải đúng | Thiếu căn cứ, để ngỏ đúng | Ghép sai |
+| Case source | Sufficient evidence, correctly resolved | Insufficient evidence, correctly left open | Incorrect matches |
 |---|---:|---:|---:|
-| [45 ca dựng từ tình huống đã công bố](../../datasets/sourced-cases/README.md) | 15/17 | 28/28 | 0 |
-| [12 ca tại quầy, phân biệt bằng giờ](../../datasets/counter-cases/README.md) | 6/6 | 6/6 | 0 |
-| [23 ca nhóm tự viết](../../datasets/hard-cases/README.md) | 14/15 | 8/8 | 0 |
+| [45 cases based on publicly reported situations](../../datasets/sourced-cases/README.md) | 15/17 | 28/28 | 0 |
+| [12 cases at the counter, distinguished by time](../../datasets/counter-cases/README.md) | 6/6 | 6/6 | 0 |
+| [23 cases written by the team](../../datasets/hard-cases/README.md) | 14/15 | 8/8 | 0 |
 
-Bản trước, `investigation.v11`, cũng giải 35/38 và để ngỏ 42/42, nhưng không trùng hết các ca. Quy tắc giải 0/38. Ba ca chưa giải của bản hiện hành: S17 có phiếu lỗi máy thẻ nhưng Agent vẫn muốn hỏi thêm, S43 bị Decision 2 giữ báo cáo lại, H04 ghi "tiền vay" có thể là váy hoặc khoản vay. Cả ba đều để ngỏ, không ghép sai.
+The previous version, `investigation.v11`, also resolved 35/38 and left 42/42 open, but the individual cases did not all coincide. The rules resolved 0/38. Three cases remain unresolved in the current version: S17 had a card terminal error slip, but the Agent still wanted to ask for more information; Decision 2 blocked the report for S43; and in H04, the note "tiền vay" (loan money) could refer to a dress ("váy") or a loan ("vay"). All three were left open, with no incorrect matches.
 
-## Bốn ca demo trên bản hiện hành · 23/12/2026
+## Four demo cases on the current version · 23 Dec 2026
 
-**Cấu hình.** Prompt `investigation.v12` và `recovery.v6`, model `cx/gpt-6.1-terra`, Decision 2 ở chế độ `enforce`, ngày cắt 02/12/2026, không dùng cache. Kỳ vọng số tiền và hành động đến từ engine, không đến từ mô hình.
+**Configuration.** Prompts `investigation.v12` and `recovery.v6`, model `cx/gpt-6.1-terra`, Decision 2 in `enforce` mode, cut-off date 2 Dec 2026, no cache. The expected amounts and actions came from the engine, not the model.
 
-| Đơn | Điều tra | Đề xuất | Số tiền | Người duyệt |
+| Order | Investigation | Recommendation | Amount | Approvers |
 |---|---|---|---:|---:|
-| ORD-00047 | Hãng thu COD, chưa chuyển, quá hạn | Hỏi hãng (`claim_cod`) | 418.460 đ | 1 |
-| ORD-00373 | Khách bị thu hai lần | Xem xét hoàn khách (`refund_customer`) | 931.000 đ | 2 |
-| ORD-02186 | COD còn trong hạn | Chờ, kiểm lại 04/12/2026 (`wait_and_recheck`) | 0 đ | 0 |
-| ORD-00655 | Sàn trừ 15.000 đ tiền phạt | Xin căn cứ phạt (`request_evidence`) | 0 đ | 1 |
+| ORD-00047 | Carrier collected COD but has not remitted it, overdue | Ask the carrier (`claim_cod`) | VND 418,460 | 1 |
+| ORD-00373 | Customer charged twice | Consider a customer refund (`refund_customer`) | VND 931,000 | 2 |
+| ORD-02186 | COD not yet due | Wait and check again on 4 Dec 2026 (`wait_and_recheck`) | VND 0 | 0 |
+| ORD-00655 | Marketplace deducted a VND 15,000 penalty | Request the basis for the penalty (`request_evidence`) | VND 0 | 1 |
 
-| Chỉ số | Investigation | Recovery |
+| Metric | Investigation | Recovery |
 |---|---:|---:|
-| Kết quả từ AI | 4/4 | 4/4 |
-| Phải dùng phương án dự phòng | 0/4 | 0/4 |
-| Màn hình hiện lời của AI | 4/4 | 3/4 |
-| Giữ đúng số tiền của engine | 4/4 | 4/4 |
-| Decision 2 không lỗi, không chặn | 4/4 | 4/4 |
-| Lộ dữ liệu người mua | 0 | 0 |
-| Lượt trả lời của mô hình | 4 | 4 |
-| Thời gian p50 | 13,9 giây | 15,8 giây |
-| Thời gian p95 | 17,3 giây | 19,5 giây |
+| Result from AI | 4/4 | 4/4 |
+| Fallback required | 0/4 | 0/4 |
+| AI wording shown on screen | 4/4 | 3/4 |
+| Engine amount retained exactly | 4/4 | 4/4 |
+| No Decision 2 errors or blocks | 4/4 | 4/4 |
+| Buyer data exposed | 0 | 0 |
+| Model responses | 4 | 4 |
+| p50 time | 13.9 seconds | 15.8 seconds |
+| p95 time | 17.3 seconds | 19.5 seconds |
 
-Một lời đề xuất được thay bằng câu theo quy tắc.
+The wording of one recommendation was replaced with rules-based wording.
 
-Với bốn đơn, p95 gần bằng giá trị lớn nhất. Đây là kiểm tra hoạt động, không phải thống kê độ chính xác.
+With four orders, p95 is close to the maximum value. This is an operational check, not a statistical measure of accuracy.
 
-**Độ tin cậy của Decision 2.** Khi quay phim, Decision 2 không trả lời ở một số lượt nên hồ sơ bị khóa ký, đúng thiết kế. Nguyên nhân là một số địa chỉ máy chủ của dịch vụ không kết nối được và chiếm hết 10 giây cho phép: 3/16 lượt gọi thử bị như vậy. Sau khi giới hạn 2 giây cho mỗi địa chỉ, 30/30 lượt gọi thử có kết quả, chậm nhất 2,7 giây.
+**Decision 2 reliability.** During filming, Decision 2 did not respond on some runs, so the system blocked signing for those cases, as designed. Some of the service’s server addresses were unreachable, using up the full 10 seconds allowed. This happened in 3/16 test calls. After the team set a limit of 2 seconds per address, 30/30 test calls returned a result, the slowest in 2.7 seconds.
 
-**Phần bị thay.** Ở ORD-00655, code thay lời của Recovery bằng câu theo quy tắc, vì phạt là nhóm nhạy cảm. Một lượt chạy sớm trong ngày với `investigation.v7` có một chỗ sai: mô hình nói hồ sơ thiếu giờ giao, trong khi hồ sơ có, và Decision 2 không bắt được. Nhóm đã đưa giờ giao và giờ cam kết vào hồ sơ Agent đọc đầu tiên. Xem [ví dụ đầy đủ](prompt-engineering.md#ord-00655--bộ-kiểm-thay-lời-đề-xuất-khi-chưa-đủ-căn-cứ).
+**What was replaced.** For ORD-00655, the code replaced Recovery’s wording with a rule-based sentence because penalties are a sensitive category. An earlier run that day with `investigation.v7` contained one error: the model said the case lacked a delivery time, although it was there, and Decision 2 missed the error. The team added the actual and promised delivery times to the case the Agent reads first. See the [full example](prompt-engineering.md#ord-00655--validator-replaces-the-proposed-wording-when-evidence-is-insufficient).
 
-**Ba ca thử ghép tiền** dùng dữ liệu của nhóm, đo với `investigation.v7`. Mô hình tự gọi công cụ mô phỏng hai lần ở mỗi ca.
+**Three payment matching test cases** used the team’s data and were evaluated with `investigation.v7`. The model called the simulation tool twice on its own in each case.
 
-| Ca | Kết quả mô phỏng | Kết luận của AI | Thời gian |
+| Case | Simulation result | AI conclusion | Time |
 |---|---|---|---:|
-| Hai đơn bằng tiền, một báo có | `ambiguous` | Để mở, xin nội dung chuyển khoản | 36,4 giây |
-| Bốn báo có, hai khoản nằm trong khung ngày | `ambiguous` | Để mở | 30,4 giây |
-| Báo có lệch 1 đ | `infeasible` | Không ghép, xin sao kê và biên lai | 30,0 giây |
+| Two orders for the same amount, one bank credit | `ambiguous` | Leave open, request the transfer note | 36.4 seconds |
+| Four bank credits, two within the date range | `ambiguous` | Leave open | 30.4 seconds |
+| Bank credit off by VND 1 | `infeasible` | Do not match, request the bank statement and receipt | 30.0 seconds |
 
-Cả ba có nguồn AI, Decision 2 cho đạt và không phân bổ khoản nào. Một ghi chú (4,8 giây) và một lô đọc quy trình hợp đồng (4,1 giây) cũng chạy đúng.
+All three results came from AI, passed Decision 2 and allocated no payments. One note (4.8 seconds) and one batch of contract procedure readings (4.1 seconds) also ran correctly.
 
-## So sánh mô hình rẻ và mạnh · 22/12/2026
+## Comparing low-cost and powerful models · 22 Dec 2026
 
-Cùng 23 ca khó của ngày 22/12, chỉ đổi mô hình của agent. Không mô hình nào kết luận sai.
+The team used the same 23 difficult cases from 22 Dec, changing only the agent’s model. No model reached an incorrect conclusion.
 
-| Mô hình | Ca có đáp án | Để mở đúng | Chi phí mỗi ca |
+| Model | Cases with a known answer | Correctly left open | Cost per case |
 |---|---:|---:|---:|
-| Terra, đang dùng | 14/15 | 8/8 | 561 đ |
-| Sol | 14/15 | 8/8 | 1.260 đ |
-| Luna | 0/15 | 8/8 | 76 đ |
-| Gemma 4 26B | 5/15 | 8/8 | 16 đ |
+| Terra, currently in use | 14/15 | 8/8 | VND 561 |
+| Sol | 14/15 | 8/8 | VND 1,260 |
+| Luna | 0/15 | 8/8 | VND 76 |
+| Gemma 4 26B | 5/15 | 8/8 | VND 16 |
 
-Mỗi ca ghi một kết quả cuối. Khi dịch vụ lỗi, kịch bản thử lại tối đa hai lần: Terra 2 lượt, Luna 2, Sol 0 và Gemma 40. Chi phí và thời gian chỉ tính lượt cuối. Gemma chỉ trả lời kịp 5/23 ca, các ca còn lại dùng văn bản quy tắc, gồm cả 8 ca để mở đúng. Chi tiết và đề xuất chia bậc ở [chọn mô hình theo độ khó](../quality/model-tiers.md).
+One final result was recorded per case. When the service failed, the script retried up to twice: Terra 2 retries, Luna 2, Sol 0 and Gemma 40. Cost and time cover only the final attempt. Gemma responded in time for only 5/23 cases. The remaining cases used rule-based text, including all 8 cases correctly left open. See [choosing a model by difficulty](../quality/model-tiers.md) for details and the proposed tiers.
 
-## AI thêm gì so với quy tắc
+## What AI adds to the rules
 
-| Việc | Quy tắc | AI thêm |
+| Task | Rules | What AI adds |
 |---|---|---|
-| Số tiền, hạn, trạng thái | Quyết định | Không thêm |
-| Chọn hành động | Xếp hạng phương án | Không đổi quyết định nào trong 34 ca đo |
-| Tiền về ghi bằng lời | Chỉ ghép khi số tiền và tên khớp duy nhất | Đọc nội dung chuyển khoản, ghi chú đơn, bài học của cửa hàng rồi đề xuất ghép |
-| Giải thích | Câu mẫu | Nối chứng từ cụ thể với bước kiểm tiếp theo |
-| Chứng cứ trái chiều | Các phép kiểm đã viết sẵn | Chọn bản ghi cần đọc và thử giả thuyết |
-| Khoản ghép còn ngờ | Báo là chưa rõ | Nêu các khả năng và chứng từ phân biệt chúng |
-| Câu sai nghĩa nhưng đúng số | Bắt được một phần | Decision 2 bắt thêm |
+| Amounts, due dates, statuses | Decide | Nothing |
+| Choosing an action | Rank options | Changed no decisions in the 34 cases measured |
+| Incoming payments described in words | Match only when the amount and name give a unique match | Reads transfer notes, order notes and the shop’s lessons, then proposes a match |
+| Explanation | Template sentences | Links specific evidence to the next check |
+| Conflicting evidence | Predefined checks | Selects records to read and tests hypotheses |
+| Uncertain matches | Flag as unclear | Sets out the possible matches and the evidence that distinguishes them |
+| Statements with correct figures but incorrect meaning | Catch some | Decision 2 catches more |
 
-## Các phép đo trước đó
+## Earlier measurements
 
-Các số này thuộc prompt cũ hơn. Chúng cho thấy hướng, không phải điểm của bản hiện hành.
+These figures are for older prompts. They indicate a trend, not the scores for the current version.
 
-| Ngày · prompt | Cách đo | Kết quả chính |
+| Date · prompt | Method | Main results |
 |---|---|---|
-| 13/12/2026 · Investigation v3, Recovery v3 | 34 ca trên 31 cửa hàng. A là quy tắc, B là AI, C là AI có tri thức cửa hàng | Investigation giữ được lời AI 21/34 ở B và 23/34 ở C, còn lại dùng dự phòng. Recovery hợp lệ 34/34 ở cả ba nhánh. Hành động đổi so với quy tắc: 0/34. Số tiền của engine được giữ ở mọi ca. |
-| 19/12/2026 · Investigation v4, Recovery v5 | Tiêm câu sai có chủ đích và lỗi nguồn | Câu nguy hiểm bị bắt: quy tắc 2/12, thêm lớp AI 11/12. Câu còn lại bị bộ lọc riêng tư giữ. Câu an toàn giữ 12/12. Bất nhất nguồn phát hiện 1/3, dưới mục tiêu 2/3. |
-| 20/12/2026 · trước v7 | Sáu hồ sơ, bốn tác nhân mô phỏng kế toán | So với tự đọc chứng từ: 42,68 còn 30,62 giây (−28,3%). So với câu theo quy tắc: 45,13 còn 38,54 giây (−14,6%), nhưng chỉ nhanh hơn ở 2/6 hồ sơ. |
+| 13 Dec 2026 · Investigation v3, Recovery v3 | 34 cases across 31 shops. A used rules, B used AI and C used AI with shop knowledge | Investigation retained the AI wording in 21/34 cases in B and 23/34 in C. The rest used fallback text. Recovery produced valid results in 34/34 cases in all three groups. Actions that differed from the rules: 0/34. The engine’s amounts were retained in every case. |
+| 19 Dec 2026 · Investigation v4, Recovery v5 | Deliberately injected incorrect statements and source errors | Unsafe statements caught: 2/12 by rules, 11/12 with the AI layer added. The privacy filter blocked the remaining statement. Safe statements retained: 12/12. Source inconsistencies detected: 1/3, below the target of 2/3. |
+| 20 Dec 2026 · before v7 | Six cases, four agents simulating accountants | Compared with reading the evidence unaided: 42.68 down to 30.62 seconds (−28.3%). Compared with rule-based wording: 45.13 down to 38.54 seconds (−14.6%), but faster in only 2/6 cases. |
 
-**Độ trễ ngày 13/12, nhánh C.** Investigation p50 26,5 giây và p95 36,0 giây. Recovery p50 11,5 giây và p95 14,4 giây.
+**Latency on 13 Dec, group C.** Investigation p50 26.5 seconds and p95 36.0 seconds. Recovery p50 11.5 seconds and p95 14.4 seconds.
 
-**Dữ liệu gốc.** Lượt 13/12 nằm trong `docs/submission/evaluation/run.json` và `outputs.csv` của kho mã. Các tệp này còn chứa 79 dòng mỗi nhánh của một agent kênh bán đã bị bỏ. Kênh bán nay được xét bằng quy tắc nên các dòng đó không dùng ở đây. Lượt 19/12 ở [confirmation.csv](evaluation/confirmation.csv). Lượt 20/12 ở [nghiên cứu thời gian](../quality/ai-time-study.md).
+**Raw data.** The 13 Dec run is in `docs/submission/evaluation/run.json` and `outputs.csv` in the repository. These files also contain 79 rows per group from a sales channel agent that has since been removed. Rules now assess sales channels, so those rows are not used here. The 19 Dec run is in [confirmation.csv](evaluation/confirmation.csv). The 20 Dec run is in the [time study](../quality/ai-time-study.md).
 
-## Nơi AI chưa giúp
+## Where AI has not helped
 
-- **Chọn hành động.** Quy tắc và AI chọn giống nhau ở 34/34 ca. Ba trong bốn đơn demo của lượt đó chỉ có một phương án hợp lệ, nên phép đo này ít chỗ để AI tạo khác biệt.
-- **Phát hiện nguồn mâu thuẫn.** 1/3 lỗi được bắt trong lượt 19/12. Tập này quá nhỏ và chưa được đo lại với prompt hiện hành.
-- **Bảng có tên cột lạ.** Bộ lọc hiện hành không gửi tên cột lạ cho mô hình, nên AI không ghép thêm được cột nào trên bộ thử cũ (0/12 bảng đủ điều kiện). Trên bộ mới, [quy tắc ghép đúng 36/36 cột](../../tests/backend/api/test_reviewed_headers.py).
-- **Tạo gợi ý ngay khi mở hồ sơ.** Lượt 20/12 cần trung vị 52,18 giây với AI và 0,15 giây với quy tắc. Lợi ích thời gian chỉ có khi gợi ý được chuẩn bị trước.
+- **Choosing an action.** The rules and AI made the same choice in 34/34 cases. Three of the four demo orders in that run had only one valid option, so this measurement left little room for AI to make a difference.
+- **Detecting conflicting sources.** The 19 Dec run caught 1/3 errors. This dataset is too small and has not been tested again with the current prompt.
+- **Tables with unfamiliar column names.** The current filter does not send unfamiliar column names to the model, so AI could not match any additional columns in the old test set (0/12 eligible tables). In the new set, [the rules correctly matched 36/36 columns](../../tests/backend/api/test_reviewed_headers.py).
+- **Generating suggestions as soon as a case opens.** In the 20 Dec run, the median time was 52.18 seconds with AI and 0.15 seconds with rules. AI saves time only when suggestions are prepared in advance.
 
-## Giới hạn
+## Limitations
 
-- Chưa có kế toán hoặc cửa hàng thật tham gia. Người đọc trong phép đo thời gian là tác nhân mô phỏng.
-- Tập chạy thật trên bản hiện hành gồm bốn ca demo, 11 hồ sơ sự cố (năm lượt mỗi hồ sơ), 24 ca học và 80 ca phụ. Nhóm biết trước bốn ca demo và tự đặt đáp án cho các ca còn lại.
-- Ngưỡng Decision 2 là 0,35 và 0,80. Nhóm chọn các ngưỡng này, chưa hiệu chỉnh trên dữ liệu thật.
-- Bộ đếm HTTP và token của công cụ đánh giá trả 0 ở bản hiện hành, vì lời gọi mạng chạy ở luồng khác. Bảng trên đếm lượt trả lời của mô hình, không đếm HTTP. Chi phí token được đo riêng ở [so sánh mô hình](../quality/model-tiers.md).
-- OCR và ghép cột bằng AI không được chạy lại ngày 22/12. Số đo OCR trước đó ở [báo cáo OCR](../quality/cloudflare-ocr.md).
+- No real accountants or shops have taken part yet. The readers in the time study were simulated agents.
+- The live run dataset for the current version comprises four demo cases, 11 incident cases (five runs per case), 24 learning cases and 80 supplementary cases. The team knew the four demo cases in advance and set the expected answers for the remaining cases itself.
+- The Decision 2 thresholds are 0.35 and 0.80. The team chose these thresholds and has not yet calibrated them against real data.
+- The evaluation tool’s HTTP and token counters return 0 in the current version because network calls run on a separate thread. The table above counts model responses, not HTTP requests. Token costs are measured separately in the [model comparison](../quality/model-tiers.md).
+- OCR and AI column matching were not rerun on 22 Dec. Earlier OCR measurements are in the [OCR report](../quality/cloudflare-ocr.md).
 
-## Chạy lại
+## Rerunning the evaluation
 
-Lệnh dưới đây chạy bốn ca demo với AI thật, in kết quả và không ghi đè báo cáo. Cần cấu hình khóa theo [README](../../README.md).
+The command below runs the four demo cases with live AI, prints the results and does not overwrite the report. Configure the keys as described in the [README](../../README.md).
 
 ```bash
 FINORA_AI_MODE=live FINORA_DECISION2_MODE=enforce python -B scripts/evaluate.py --arms C --sample-size 0 --dry-run
 ```
 
-Không chạy `evaluate.py` thiếu `--dry-run`, hoặc với `--render`, nếu muốn giữ tệp này. Hai cách đó ghi đè báo cáo bằng bảng tự sinh.
+To keep this file, do not run `evaluate.py` without `--dry-run` or with `--render`. Both options overwrite the report with automatically generated tables.

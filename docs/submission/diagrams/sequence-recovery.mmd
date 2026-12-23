@@ -1,68 +1,68 @@
 %%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial","actorBkg":"#FFFFFF","actorBorder":"#C07A1E","actorTextColor":"#302520","actorLineColor":"#D8BFA3","signalColor":"#7A4B2A","signalTextColor":"#302520","labelBoxBkgColor":"#E0561B","labelBoxBorderColor":"#8F3209","labelTextColor":"#FFFFFF","loopTextColor":"#8F3209","noteBkgColor":"#FFF4DE","noteBorderColor":"#E0A458","noteTextColor":"#302520","sequenceNumberColor":"#FFFFFF"},"sequence":{"mirrorActors":false,"actorFontSize":21,"messageFontSize":20,"noteFontSize":19,"actorFontWeight":700,"width":172,"height":62,"actorMargin":40,"messageMargin":32,"boxMargin":9,"boxTextMargin":6,"noteMargin":10,"diagramMarginX":16,"diagramMarginY":12,"wrap":true,"wrapPadding":8}}}%%
 sequenceDiagram
  autonumber
- actor K as Kế toán
- actor O as Người ký thứ hai
- box rgb(246,240,232) Ứng dụng
+ actor K as Accountant
+ actor O as Second signatory
+ box rgb(246,240,232) Application
  participant W as Web
  participant A as API
  end
- box rgb(255,231,194) Quy tắc tự động
+ box rgb(255,231,194) Automated rules
  participant L as Core, Policy Engine
  end
  box rgb(250,205,184) AI
  participant R as Recovery Agent
  participant G as Decision 2
  end
- box rgb(246,240,232) Dữ liệu
+ box rgb(246,240,232) Data
  participant D as SQLite
  end
- box rgb(226,220,212) Mô phỏng
- participant S as Đối tác
+ box rgb(226,220,212) Simulation
+ participant S as Partner
  end
- K->>W: Xác nhận nguyên nhân (R13)
+ K->>W: Confirm the cause (R13)
  W->>A: POST K/disposition
- A->>D: Lưu người xác nhận và căn cứ
- K->>W: Lập phương án
+ A->>D: Save who confirmed it and on what basis
+ K->>W: Draw up a proposal
  W->>A: POST K/propose
- A->>L: Lấy nghĩa vụ và<br/>hành động hợp lệ
- L-->>A: Số tiền, hạn và<br/>điều khoản đã khóa
- A->>R: Chọn và soạn trong danh sách hợp lệ
- R-->>A: Phương án, lý do, thư nháp
- A->>G: Chấm phương án trước khi ký
- G-->>A: Đạt, cần xem lại hoặc chặn
- A->>D: Lưu phiên bản và kết quả chấm
- K->>W: Ký bước 1
+ A->>L: Retrieve obligations and<br/>eligible actions
+ L-->>A: Amounts, due dates and<br/>locked terms
+ A->>R: Select and draft from the list of eligible actions
+ R-->>A: Proposal, rationale, draft letter
+ A->>G: Score the proposal before signing
+ G-->>A: Pass, needs review or blocked
+ A->>D: Save the version and scoring result
+ K->>W: Sign at step 1
  W->>A: POST P/approve
- break Đề nghị tiền hoặc sửa sổ chưa được xác nhận, hoặc Decision 2 chưa đạt
-  A-->>W: 409 confirmation_<br/>required hoặc<br/>review_blocked
-  W-->>K: Dừng. Kiểm tra lại hồ sơ
+ break Payment request or book correction not confirmed, or Decision 2 has not passed
+  A-->>W: 409 confirmation_<br/>required or<br/>review_blocked
+  W-->>K: Stop. Check the case again
  end
- A->>D: Lưu chữ ký 1 đúng phiên bản
- opt Có sửa sổ, hoặc tổng các phần của cùng hành động trên 1 triệu đồng
-  O->>W: Ký bước 2, không<br/>trùng người bước 1
-  W->>A: Chủ: K/approvals/<br/>step-2. Kế toán<br/>khác: P/approve
-  A->>D: Lưu chữ ký 2
+ A->>D: Save signature 1 against the correct version
+ opt A book correction is involved, or the parts of the same action total more than VND 1 million
+  O->>W: Sign at step 2. Must be a<br/>different person from the step 1 signatory
+  W->>A: Owner: K/approvals/<br/>step-2. Another<br/>accountant: P/approve
+  A->>D: Save signature 2
  end
- K->>W: Bàn giao
+ K->>W: Hand off
  W->>A: POST K/handoff
- break Chưa đủ chữ ký hợp lệ
+ break Not enough valid signatures
   A-->>W: 409 approval_<br/>required
  end
- A->>S: Gói bàn giao mô phỏng
- S-->>A: Biên nhận, simulated = true
- Note over K,S: Chuyển tiền, hoàn tiền và ghi sổ diễn ra ngoài Finora
- K->>W: Nạp chứng từ mới
- W->>A: POST M/receipts/<br/>preview hoặc M/source-<br/>import/preview
- A-->>W: Thay đổi dự kiến,<br/>preview_id
- K->>W: Xem và xác nhận thay đổi
- W->>A: POST …/apply với<br/>preview_id,<br/>confirm = true
- A->>L: Đối soát lại toàn bộ
- alt Đủ chứng từ
-  L-->>A: Đóng hồ sơ
- else Chưa đủ
-  L-->>A: Giữ theo dõi,<br/>hẹn ngày kiểm lại
- else Tiền bị đảo
-  L-->>A: Mở lại hồ sơ
+ A->>S: Simulated handoff package
+ S-->>A: Receipt, simulated = true
+ Note over K,S: Transfers, refunds and ledger postings take place outside Finora
+ K->>W: Upload new evidence
+ W->>A: POST M/receipts/<br/>preview or M/source-<br/>import/preview
+ A-->>W: Proposed changes,<br/>preview_id
+ K->>W: Review and confirm the changes
+ W->>A: POST …/apply with<br/>preview_id,<br/>confirm = true
+ A->>L: Reconcile everything again
+ alt Sufficient evidence
+  L-->>A: Close the case
+ else Insufficient evidence
+  L-->>A: Keep monitoring and<br/>set a date to check again
+ else Payment reversed
+  L-->>A: Reopen the case
  end
- A->>D: Lưu bản chốt mới và trạng thái
+ A->>D: Save the new finalised version and status

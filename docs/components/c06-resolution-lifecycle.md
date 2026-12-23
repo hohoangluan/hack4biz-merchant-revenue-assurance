@@ -1,33 +1,33 @@
 # C06 · Resolution Lifecycle
 
-## Mục đích
+## Purpose
 
-Trả lời câu hỏi: "Hồ sơ đang ở bước nào, việc gì làm trước, khi nào được đóng?". C06 giữ trạng thái hồ sơ, xếp hàng đợi, lập biên nhận bàn giao mô phỏng, theo dõi phản hồi và đóng khi có chứng từ.
+Answers the question: "What stage is the case at, what should be done first, and when can it be closed?" C06 maintains case status, orders the queue, creates simulated handoff receipts, tracks responses and closes cases when there is evidence.
 
-Mã nguồn: [`src/backend/resolution/`](../../src/backend/resolution/), bảng chuyển trạng thái ở [`lifecycle.py`](../../src/backend/resolution/lifecycle.py), kiểm tra định kỳ ở [`api/case_monitor.py`](../../src/backend/api/case_monitor.py).
+Source code: [`src/backend/resolution/`](../../src/backend/resolution/), transition table in [`lifecycle.py`](../../src/backend/resolution/lifecycle.py), periodic checks in [`api/case_monitor.py`](../../src/backend/api/case_monitor.py).
 
-## Quyết định gì, không quyết định gì
+## What it decides and what it does not decide
 
-| Quyết định | Không quyết định |
+| Decides | Does not decide |
 |---|---|
-| Bước tiếp theo hợp lệ, thứ tự hàng đợi | Số tiền còn mở (C02) |
-| Đóng hoặc mở lại theo chứng từ | Ai được ký, cần mấy chữ ký (C11) |
-| Phân công và bàn giao ca giữa kế toán | Gửi yêu cầu cho đối tác |
+| Valid next step, queue order | Amount still open (C02) |
+| Close or reopen based on evidence | Who can sign and how many signatures are required (C11) |
+| Assign work and hand off cases between accountants | Send requests to partners |
 
-## Đầu vào và đầu ra
+## Inputs and outputs
 
-- `sync_cases`, `queue`, `approve`, `reject`, `handoff`, `report_progress`, `evaluate_outcomes`. Trạng thái lưu ở Z6.
-- `HandoffRecord` có mã `HOF-…` và nhãn mô phỏng, ghi rõ Finora không gửi thật.
+- `sync_cases`, `queue`, `approve`, `reject`, `handoff`, `report_progress`, `evaluate_outcomes`. Status is stored in Z6.
+- `HandoffRecord` has a `HOF-…` code and a simulation label. It states explicitly that Finora does not actually send the request.
 - API: `GET .../queue`, `POST .../approve`, `/reject`, `/handoff`, `/progress`, `GET .../audit`.
-- Sự kiện: `HandoffRecorded`, `CaseReopened`, `CaseOutcomeRecorded`.
+- Events: `HandoffRecorded`, `CaseReopened`, `CaseOutcomeRecorded`.
 
-## Quy tắc
+## Rules
 
-Yêu cầu [BR-11](../brd/brd.md#br-11), [US-M4](../brd/brd.md#us-m4), [US-M10](../brd/brd.md#us-m10), quy tắc R07 và R13.
+Requirements [BR-11](../brd/brd.md#br-11), [US-M4](../brd/brd.md#us-m4), [US-M10](../brd/brd.md#us-m10), and rules R07 and R13.
 
-### Trạng thái và bước chuyển
+### States and transitions
 
-| Từ | Sang |
+| From | To |
 |---|---|
 | `open` | `proposed`, `resolved` |
 | `proposed` | `awaiting_confirmation`, `awaiting_approval`, `watching`, `no_action`, `resolved`, `reopened` |
@@ -41,50 +41,50 @@ Yêu cầu [BR-11](../brd/brd.md#br-11), [US-M4](../brd/brd.md#us-m4), [US-M10](
 | `resolved` | `reopened` |
 | `reopened` | `proposed`, `resolved` |
 
-Bước ngoài bảng ném `InvalidTransition`. `awaiting_confirmation` là phương án đã soạn nhưng kế toán chưa xác nhận nguyên nhân.
+A transition not listed in the table throws `InvalidTransition`. `awaiting_confirmation` means the proposed action has been drafted but the accountant has not yet confirmed the cause.
 
-### Hàng đợi (R07)
+### Queue (R07)
 
-Nhóm 1 là tiền của khách, mọi giá trị. Nhóm 2 là phạt sàn và tranh chấp thẻ chưa biết hạn hoặc còn không quá 2 ngày làm việc. Nhóm 3 là phần còn lại. Trong mỗi nhóm: chưa biết hạn đứng trước, rồi hạn sớm, số tiền lớn, cuối cùng là mã hồ sơ.
+Group 1 covers customer funds of any amount. Group 2 covers marketplace penalties and card disputes with an unknown due date or no more than 2 business days remaining. Group 3 covers everything else. Within each group, unknown due dates come first, then earlier due dates, then larger amounts, and finally case ID.
 
-### Bàn giao và phản hồi
+### Handoff and responses
 
-1. **Một yêu cầu, một biên nhận.** Gọi lại cùng yêu cầu trả cùng mã (AC-H2.6).
-2. **Kiểm lại trước khi bàn giao:** xác nhận nguyên nhân, chữ ký, vai trò người ký, bản dữ liệu, điều khoản, Decision 2 và hạn.
-3. **Sáu phản hồi do kế toán ghi:** `submitted`, `partner_acknowledged`, `partner_requested_evidence`, `partner_declined`, `partner_reported_paid`, `no_response`. Phản hồi không làm giảm số còn mở.
-4. **Trả một phần.** Số còn mở giảm theo ghi Có đã phân bổ. Hồ sơ vẫn mở (AC-M10.1).
-5. **Đối tác từ chối.** Hồ sơ quay lại điều tra, giữ nguyên số còn mở và lần bàn giao cũ. Kế toán phải xem và xác nhận lại nguyên nhân trước khi ký đề nghị mới (AC-M10.2). Riêng yêu cầu hoàn tiền khách chỉ được coi là thất bại khi có bản ghi hoàn thất bại.
-6. **Đối tác im lặng.** Sau 5 ngày làm việc kể từ bàn giao, hoặc khi đến hạn hợp đồng nếu hạn đó sớm hơn, hồ sơ trở lại danh sách việc cần làm với tiêu đề “Nhắc đối tác” và tên người nhận chuyển cấp (AC-M10.3). Finora không tự gửi tin nhắn.
+1. **One request, one receipt.** Calling again with the same request returns the same code (AC-H2.6).
+2. **Recheck before handoff:** cause confirmation, signatures, signatory roles, data version, terms, Decision 2 and deadline.
+3. **Six responses are recorded by the accountant:** `submitted`, `partner_acknowledged`, `partner_requested_evidence`, `partner_declined`, `partner_reported_paid`, `no_response`. Responses do not reduce the amount still open.
+4. **Partial payment.** The amount still open is reduced by the allocated bank credit. The case stays open (AC-M10.1).
+5. **The partner declines.** The case returns to investigation. The amount still open and the previous handoff are retained. The accountant must review and reconfirm the cause before signing a new request (AC-M10.2). A customer refund request is only considered failed if there is a record of a failed refund.
+6. **The partner does not respond.** After 5 business days from handoff, or on the contractual due date if earlier, the case returns to the to-do list with the title “Nhắc đối tác” (Remind partner) and the name of the person it is escalated to (AC-M10.3). Finora does not send messages automatically.
 
-### Đóng và mở lại
+### Closing and reopening
 
-- Chỉ đóng khi C02 thấy đủ chứng từ thực hiện. Biên nhận mô phỏng không tính là tiền thu hồi. Riêng nút phát lại chứng từ của bản demo có thể đóng hồ sơ với nhãn mô phỏng và số thu hồi bằng 0.
-- Kết quả ghi một trong ba loại: tiền tự về, về sau khi can thiệp, thu hồi có liên hệ trực tiếp.
-- Mở lại khi: nghĩa vụ xuất hiện lại, giao dịch bị đảo (AC-M10.4), hoàn tiền thất bại, đến ngày kiểm, bản dữ liệu của phương án đã đổi, hoặc đánh giá nguyên nhân thay đổi.
+- A case is closed only when C02 finds sufficient evidence that the action was carried out. A simulated receipt does not count as a recovery. The demo's evidence replay button can close a case with a simulation label and a recovered amount of 0.
+- The outcome is recorded as one of three types: funds received without intervention, funds received after intervention, or directly linked recovery.
+- A case is reopened when the obligation reappears, the transaction is reversed (AC-M10.4), a refund fails, the review date is reached, the data version for the proposed action changes, or the assessment of the cause changes.
 
-### Kiểm tra định kỳ
+### Periodic checks
 
-Tiến trình backend chạy lại mỗi `FINORA_MONITOR_SECONDS` giây, mặc định 300, giá trị 0 để tắt. Mỗi lượt kiểm hồ sơ đến hẹn, đóng khi có chứng từ, dời ngày khi còn ân hạn, mở lại khi có đảo. Ngày nghiệp vụ lấy theo mức bao phủ của dữ liệu, không theo đồng hồ máy. Lượt chạy không gọi mô hình, không ký và không bàn giao.
+The backend process runs every `FINORA_MONITOR_SECONDS` seconds. The default is 300, and 0 disables it. Each run checks cases due for review, closes them when there is evidence, reschedules the review if the grace period has not expired, and reopens them if there is a reversal. The business date is based on data coverage, not the system clock. The run does not call a model, sign or hand off cases.
 
-## Lỗi và dự phòng
+## Errors and fallback
 
-- Hai người cùng thao tác: phiên bản cũ bị từ chối, không ghi đè.
-- Ghi chữ ký, trạng thái, nhật ký và sự kiện nằm trong một giao dịch. Lỗi giữa chừng thì không phần nào được lưu.
-- Lượt kiểm định kỳ lỗi thì giãn dần 1, 2, 4, 8 lượt. Việc lỗi hiện cho người dùng, không bị giấu.
+- If two people act at the same time, the older version is rejected. Nothing is overwritten.
+- Signatures, status, log entries and events are written in a single transaction. If an error occurs partway through, nothing is saved.
+- If a periodic check fails, the retry interval backs off by 1, 2, 4, then 8 runs. The failure is visible to the user, not hidden.
 
-## Kiểm thử
+## Testing
 
-- [`test_resolution_domain.py`](../../tests/backend/resolution/test_resolution_domain.py): bảng chuyển trạng thái và mở lại.
-- [`test_partner_response.py`](../../tests/backend/recovery/test_partner_response.py): đối tác từ chối, im lặng, và nguyên nhân do kế toán sửa.
+- [`test_resolution_domain.py`](../../tests/backend/resolution/test_resolution_domain.py): transition table and reopening.
+- [`test_partner_response.py`](../../tests/backend/recovery/test_partner_response.py): partner refusal, no response, and cause corrections by the accountant.
 - [`tests/backend/api/`](../../tests/backend/api/): `test_case_flow.py`, `test_case_monitor.py`, `test_handoff_audit_matrix.py`, `test_receipt_recovery.py`, `test_daily_work.py`, `test_owner_results.py`.
-- [`test_demo_workflow.py`](../../tests/backend/e2e/test_demo_workflow.py): bốn hồ sơ demo từ đầu đến cuối.
+- [`test_demo_workflow.py`](../../tests/backend/e2e/test_demo_workflow.py): four end-to-end demo cases.
 
-## Giới hạn
+## Limitations
 
-- Chưa có biên bản chuyển kỳ gộp nhiều hồ sơ (AC-K2.2). Hiện xuất từng hồ sơ và giao việc theo người.
-- Bàn giao luôn là mô phỏng. Người có quyền thực hiện ngoài Finora.
+- There is no combined carry-forward report for multiple cases yet (AC-K2.2). Cases are currently exported individually and tasks are assigned to individuals.
+- Handoff is always simulated. An authorised person carries out the action outside Finora.
 
-## Lịch sử thay đổi
+## Change history
 
-- 22/12/2026: thêm bước quay lại điều tra khi đối tác từ chối và lịch nhắc sau 5 ngày làm việc. Xếp hàng đợi theo hạn thật.
-- 22/12/2026: viết lại theo mã đang chạy, thêm `awaiting_confirmation` và kiểm tra định kỳ.
+- 22 Dec 2026: added a return to investigation when the partner declines and a reminder after 5 business days. The queue is ordered by actual due dates.
+- 22 Dec 2026: rewrote the document to reflect the running code, adding `awaiting_confirmation` and periodic checks.

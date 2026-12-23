@@ -1,51 +1,51 @@
-# Hệ thiết kế giao diện
+# Interface design system
 
-Ảnh màn hình hiện hành nằm ở [mục 5 của hồ sơ nộp bài](../submission/ui/README.md).
+Current screenshots are in [section 5 of the submission package](../submission/ui/README.md).
 
-## Điều hướng của chủ cửa hàng
+## Store owner navigation
 
-Thanh bên chỉ có biểu tượng, rê chuột hoặc focus bàn phím mới hiện tên. **Công việc** và **Kinh doanh** nằm chung một cụm, **Thiết lập và hỗ trợ** một cụm riêng, hồ sơ tài khoản ở đáy. Trên điện thoại, năm mục chính là Dòng tiền, Hộp duyệt, Cửa hàng, Cải tiến và Quyền. Lịch tiền về và chênh lệch trong kỳ nằm ở Dòng tiền.
+The sidebar shows only icons. Labels appear on hover or keyboard focus. **Công việc** (Work) and **Kinh doanh** (Business) are grouped together. **Thiết lập và hỗ trợ** (Settings and support) is in a separate group, and the account profile is at the bottom. On mobile, the five main items are Dòng tiền (Cash flow), Hộp duyệt (Approval inbox), Cửa hàng (Stores), Cải tiến (Improvements) and Quyền (Permissions). The incoming payments calendar and differences for the period are under Dòng tiền (Cash flow).
 
-**Cải tiến vận hành.** Màn hình gợi ý bắt đầu từ lỗi thường gặp. Mẫu tư vấn tách việc của chủ, phép kiểm của kế toán, cách đo và điều kiện dừng.
+**Operational improvements.** The screen suggests starting with common errors. The advisory template separates the owner's tasks, the accountant's checks, how to measure results and when to stop.
 
-| Màn hình | Cách đọc |
+| Screen | How to use it |
 |---|---|
-| Phân tích cửa hàng | Chọn cửa hàng để xem doanh thu và những khoản còn mở. Hai biểu đồ dùng cùng tên nguồn để đối chiếu nơi phát sinh tiền bán hàng và tiền còn thiếu. |
-| Lịch tiền về | Chọn một ngày để xem các cửa hàng có tiền dự kiến về. Tổng bảy ngày nằm cuối lịch. |
-| Cải tiến vận hành | Xem lỗi lặp lại, cách sửa, cách đo và điều kiện đổi đối tác. |
-| Đề xuất cho kế toán | Xem tình trạng từng kênh bán, kiểm tra hướng xử lý và mở chứng từ liên quan trong hồ sơ. |
+| Phân tích cửa hàng (Store analysis) | Select a store to see revenue and open items. Both charts use the same source names to compare where sales revenue comes from and where money is still missing. |
+| Lịch tiền về (Incoming payments calendar) | Select a day to see which stores are expected to receive payments. The seven-day total is at the bottom of the calendar. |
+| Cải tiến vận hành (Operational improvements) | See recurring errors, how to fix them, how to measure results and when to switch partners. |
+| Đề xuất cho kế toán (Recommendations for accountants) | See the status of each sales channel, review the proposed action and open the relevant supporting documents in the case. |
 
-## Bốn mục của chủ doanh nghiệp
+## Four sections for business owners
 
-Chủ có bốn mục trên cả máy tính và điện thoại. Màu xanh đậm nhấn số tiền đã về hoặc phương án ưu tiên. Các chỉ số luôn đi cùng kỳ quan sát, phạm vi và đơn vị. Số tiền mô phỏng, mục tiêu tự đặt và kết quả thực tế được ghi rõ trên từng màn hình.
+Business owners have four sections on both desktop and mobile. Dark green highlights money received or the preferred option. Metrics always show the observation period, scope and unit. Each screen clearly labels simulated amounts, self-set targets and actual results.
 
-| Màn hình | Quyết định của chủ |
+| Screen | What the owner decides |
 |---|---|
-| Dòng tiền | Kiểm tra tiền đã về, khoản còn thiếu, tiền phải hoàn khách và khả năng chi trong bảy ngày tới. |
-| Hộp duyệt | Xác nhận đúng phiên bản, căn cứ và người duyệt đầu tiên. Chọn ký hoặc yêu cầu xem lại. |
-| Cải tiến vận hành | Xem khuyến nghị theo quy tắc cho từng kênh, đối chiếu giả định và phương án VPBank gần nhất. |
-| Quyền dữ liệu | Cấp hoặc thu hồi theo từng cửa hàng và mục đích. |
+| Dòng tiền (Cash flow) | Check money received, amounts still missing, refunds due to customers and how much can be spent over the next seven days. |
+| Hộp duyệt (Approval inbox) | Confirm the correct version, supporting evidence and first approver. Choose whether to sign or request a review. |
+| Cải tiến vận hành (Operational improvements) | Review rule-based recommendations for each channel and check the assumptions and the closest VPBank option. |
+| Quyền dữ liệu (Data permissions) | Grant or revoke permissions by store and purpose. |
 
-Trên điện thoại, nhãn điều hướng ngắn là **Cải tiến**. Tiêu đề màn hình giữ **Cải tiến vận hành**. Đường dẫn chính là `#owner`, `#owner-approvals`, `#owner-prevention` và `#owner-consent`. Liên kết cũ `#owner-channels` mở Cải tiến vận hành. Màn chi tiết có nút **Tất cả phương án**. Tỷ lệ khớp trên đề xuất chỉ tính nhóm giao dịch ghi cạnh tỷ lệ đó. Chủ xem dữ liệu cả kênh qua **So sánh số liệu**.
+On mobile, the short navigation label is **Cải tiến** (Improvements). The screen title remains **Cải tiến vận hành** (Operational improvements). The main routes are `#owner`, `#owner-approvals`, `#owner-prevention` and `#owner-consent`. The old link `#owner-channels` opens Cải tiến vận hành (Operational improvements). The detail screen has a **Tất cả phương án** (All options) button. The match rate on a recommendation covers only the group of transactions shown next to it. Owners can view data for the whole channel via **So sánh số liệu** (Compare figures).
 
-## Quy ước chung
+## General conventions
 
-Giao diện hiện hành phục vụ **kế toán** và **chủ doanh nghiệp**.
+The current interface serves **accountants** and **business owners**.
 
-| Vai trò | Việc cần làm đầu tiên |
+| Role | What to do first |
 |---|---|
-| Chủ cửa hàng | Xem tiền đã về, khoản quá hạn, tiền cần hoàn khách và hồ sơ chờ duyệt. Chọn cửa hàng để khoanh vùng chênh lệch. |
-| Kế toán | Mở hồ sơ cần xử lý, kiểm tra chứng từ và bước tiếp theo. Hồ sơ liên quan tiền khách đứng trước các khoản của cửa hàng. |
+| Store owner | Review money received, overdue amounts, refunds due to customers and cases awaiting approval. Select a store to narrow down the differences. |
+| Accountant | Open cases that need action and check the supporting documents and next step. Cases involving customer money come before items involving store funds. |
 
-| Thành phần | Quy ước hiện hành |
+| Component | Current convention |
 |---|---|
-| Nền và chữ | Nền `#e7e5e1`, thẻ `#fbf9fa`, chữ `#191918`, chữ phụ `#61635f`, đường phân cách `#e8e6e4`. Be Vietnam Pro, chữ số thẳng cột. |
-| Điểm nhấn | Xanh bạc hà cho tổng phải nhận và vùng đang chọn. Nút chính màu đen. Trạng thái có nhãn, biểu tượng và màu riêng. Tiền phải hoàn khách luôn tách riêng. |
-| Điều hướng | Từ 761px, thanh bên luôn dùng biểu tượng kèm chú giải, không còn chế độ mở rộng. Ở 760px trở xuống, điều hướng nằm dưới cùng và có nhãn. `Ctrl K` hoặc `⌘ K` mở tra cứu đơn. |
-| Chủ doanh nghiệp | Giữ kỳ 28, 7, 3 hoặc 1 ngày khi chuyển cửa hàng. Chênh lệch theo ngày đặt đơn, tiền đã về theo ngày ghi có. Cảnh báo của kế toán và hồ sơ chờ duyệt theo cửa hàng, độc lập với kỳ. |
-| Biểu đồ và bảng | Các cột chỉ tính phần tuần nằm trong kỳ. Chọn kênh để ghim số tiền vào tâm biểu đồ. Mở **Chi tiết** để xem đủ cột so sánh, phí và ghi có ngoài bán hàng. Số tiền mô phỏng tách khỏi tiền về sau xử lý. |
-| Kế toán | Tổng quan đọc số tiền chốt từ `/view`, trạng thái từ `/workspace` cùng phiên bản. Hàng đợi chờ hai chữ ký phải kiểm tra bước một trong hồ sơ. Không đọc được thì ghi **Chưa xác minh**. |
-| Thao tác | Chọn số lượng hồ sơ để mở đúng bộ lọc. Chọn thẻ trong Đối soát để lọc, chọn lại để bỏ lọc. Khi đổi tab hoặc chuyển hồ sơ trong màn Đối soát, bản nháp còn trong bộ nhớ. Lưu bản sửa trước khi rời màn hoặc tải lại trang. |
-| Chuyển động | Chỉ chạy hiệu ứng chuyển trang khi đổi màn. Giữ số tiền hiển thị đúng ngay từ đầu. Hỗ trợ `prefers-reduced-motion`. |
+| Background and text | Background `#e7e5e1`, cards `#fbf9fa`, text `#191918`, secondary text `#61635f`, dividers `#e8e6e4`. Be Vietnam Pro with tabular figures. |
+| Highlights | Mint green marks the total receivable and the selected area. Primary buttons are black. Each status has its own label, icon and colour. Refunds due to customers are always shown separately. |
+| Navigation | From 761px upwards, the sidebar always uses icons with tooltips and no longer has an expanded mode. At 760px and below, navigation is at the bottom and uses labels. `Ctrl K` or `⌘ K` opens order lookup. |
+| Business owner | Keep the selected period of 28, 7, 3 or 1 days when switching stores. Differences are grouped by order date and money received by credit date. Accountant alerts and cases awaiting approval are shown by store, regardless of the selected period. |
+| Charts and tables | Bars count only the part of each week within the selected period. Select a channel to pin its amount to the centre of the chart. Open **Chi tiết** (Details) to see all comparison columns, fees and non-sales credits. Simulated amounts are shown separately from money received after resolution. |
+| Accountant | The overview reads finalised amounts from `/view` and statuses from `/workspace` for the same version. For cases in the queue requiring two signatures, check the first step in the case. If it cannot be read, show **Chưa xác minh** (Not verified). |
+| Interactions | Select a case count to open the corresponding filtered view. Select a card in Đối soát (Reconciliation) to apply a filter. Select it again to clear the filter. When switching tabs or cases on the Đối soát (Reconciliation) screen, drafts remain in memory. Save edits before leaving the screen or reloading the page. |
+| Motion | Play the page transition only when switching screens. Show the correct amount from the start. Support `prefers-reduced-motion`. |
 
-Mã nguồn nằm trong `src/frontend/public/`. Màu dùng chung nằm ở `css/tokens.css`, điều hướng ở `js/components/chrome.js`. Kiểm thử bằng `node tests/frontend/run.mjs` và `python tests/frontend/owner-browser.py` khi frontend đang chạy.
+The source code is in `src/frontend/public/`. Shared colours are in `css/tokens.css`, and navigation is in `js/components/chrome.js`. Run `node tests/frontend/run.mjs` and `python tests/frontend/owner-browser.py` with the frontend running.

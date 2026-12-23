@@ -1,89 +1,89 @@
-# Finora | Đặc tả API của MVP
+# Finora | MVP API specification
 
-Finora có một API HTTP trả JSON. Kế toán và chủ doanh nghiệp dùng chung API này qua web. Hệ thống tính số tiền theo quy tắc đối soát. AI chỉ điều tra và soạn nháp. Mọi đề nghị phải có người ký trước khi bàn giao, riêng đề nghị tiền và sửa sổ cần thêm kế toán xác nhận nguyên nhân. Bàn giao cho đối tác là mô phỏng: API không chuyển tiền, không gửi khiếu nại và không ghi sổ bên ngoài.
+Finora has an HTTP API that returns JSON. Accountants and business owners use the same API via the web. The system calculates amounts using reconciliation rules. AI only investigates and prepares drafts. Every proposal must be signed by a person before handoff. Proposals involving money or book corrections also require an accountant to confirm the cause. Handoff to partners is simulated: the API does not transfer money, submit disputes or post entries to external ledgers.
 
-| Đề yêu cầu | Mục trả lời |
+| Case brief requirement | Relevant sections |
 |---|---|
-| Interfaces used in the MVP | [Mười bốn thao tác](#tóm-tắt-một-trang), [danh mục 95 thao tác](#danh-mục-định-tuyến) |
-| Inputs, outputs | [Bảng tóm tắt](#tóm-tắt-một-trang), [ví dụ JSON](#ví-dụ-json-của-hành-trình-chính), [từng nhóm](#tham-chiếu-theo-nhóm) |
-| Errors | [Bảng lỗi](#lỗi) |
+| Interfaces used in the MVP | [Fourteen operations](#one-page-summary), [catalogue of 95 operations](#route-catalogue) |
+| Inputs, outputs | [Summary table](#one-page-summary), [JSON examples](#json-examples-for-the-main-workflow), [reference by group](#reference-by-group) |
+| Errors | [Error table](#errors) |
 
-Muốn mở bằng Swagger Editor hoặc Postman, dùng [openapi.yaml](openapi.yaml) theo chuẩn OpenAPI 3.1. Tệp này mô tả mười bốn thao tác chính. Bài kiểm thử tự động so phương thức HTTP và đường dẫn của chúng với mã.
+To open the specification in Swagger Editor or Postman, use [openapi.yaml](openapi.yaml), which follows the OpenAPI 3.1 standard. This file describes the fourteen main operations. An automated test checks their HTTP methods and paths against the code.
 
-Đọc [tóm tắt một trang](#tóm-tắt-một-trang) là đủ nắm luồng chính. Ba phần sau dùng để tra cứu: [ví dụ JSON](#ví-dụ-json-của-hành-trình-chính), [danh mục định tuyến](#danh-mục-định-tuyến) và [tham chiếu theo nhóm](#tham-chiếu-theo-nhóm). Luồng gọi có trong [sơ đồ tuần tự](diagrams/index.html#sequence-recovery).
+The [one-page summary](#one-page-summary) is enough to understand the main flow. The next three sections are for reference: [JSON examples](#json-examples-for-the-main-workflow), [route catalogue](#route-catalogue) and [reference by group](#reference-by-group). The [sequence diagram](diagrams/index.html#sequence-recovery) shows the API call flow.
 
-## Tóm tắt một trang
+## One-page summary
 
-### Quy ước
+### Conventions
 
-| Chủ đề | Quy tắc |
+| Topic | Rule |
 |---|---|
-| Địa chỉ | Trình duyệt gọi `/api/*` trên cổng web 8080. [Máy chủ web](../../src/frontend/server.mjs) chuyển tiếp đến [API Python](../../src/backend/api/server.py) ở cổng 8000 |
-| Định dạng | Thân yêu cầu là một object JSON với `Content-Type: application/json` |
-| Tiền, thời gian | Tiền là số nguyên VND. Thời điểm theo ISO 8601 |
-| Viết tắt | `M` là `/api/merchants/{merchant_id}`, `K` là `M/cases/{case_key}`, `P` là `M/proposals/{proposal_id}` |
-| Chống ghi đè | `release_id` là mã bản chốt dữ liệu, `version` là phiên bản đề xuất hoặc bản ghi. Lấy từ phản hồi mới nhất. Giá trị cũ bị từ chối bằng 409 |
-| Gọi lặp | Bàn giao lại cùng đề xuất trả mã cũ. Ghi lại cùng chứng từ trả `duplicate`, không cộng tiền hai lần |
-| Giới hạn | 1.200 yêu cầu mỗi phiên và 60 lần đăng nhập mỗi địa chỉ trong một phút, quá thì trả 429. Thân tối đa 64 KiB, 3 MiB cho tài liệu chính sách, 8 MiB cho tệp dữ liệu nguồn |
+| Address | The browser calls `/api/*` on web port 8080. The [web server](../../src/frontend/server.mjs) forwards requests to the [Python API](../../src/backend/api/server.py) on port 8000 |
+| Format | The request body is a JSON object with `Content-Type: application/json` |
+| Money, time | Amounts are integers in VND. Timestamps follow ISO 8601 |
+| Abbreviations | `M` stands for `/api/merchants/{merchant_id}`, `K` for `M/cases/{case_key}`, `P` for `M/proposals/{proposal_id}` |
+| Overwrite protection | `release_id` identifies the data snapshot, and `version` is the proposal or record version. Use the values from the latest response. Stale values are rejected with 409 |
+| Repeat calls | Repeating a handoff for the same proposal returns the original ID. Recording the same evidence again returns `duplicate` without counting the amount twice |
+| Limits | 1,200 requests per session and 60 login attempts per address per minute. Exceeding these limits returns 429. The maximum body size is 64 KiB, 3 MiB for policy documents and 8 MiB for source data files |
 
-### Phiên
+### Sessions
 
-`POST /api/session` nhận mã tài khoản demo và đặt cookie `finora_session` (HttpOnly, SameSite=Strict, tối đa 8 giờ). Đặt `FINORA_COOKIE_SECURE=1` khi chạy sau HTTPS để cookie có thêm cờ `Secure`. Bản demo không có mật khẩu và chỉ dùng trên máy cục bộ. Các lớp bảo vệ khác ở [an toàn thông tin](../quality/security.md). Mỗi lần gọi, API đọc lại vai trò của tài khoản trên đúng cửa hàng.
+`POST /api/session` accepts a demo account ID and sets the `finora_session` cookie (HttpOnly, SameSite=Strict, maximum lifetime of 8 hours). Set `FINORA_COOKIE_SECURE=1` when running behind HTTPS to add the `Secure` flag to the cookie. The demo has no passwords and is for local use only. See [information security](../quality/security.md) for other safeguards. On each call, the API checks the account’s role again for the specific store.
 
-### Mười bốn thao tác của hành trình chính
+### Fourteen operations in the main user journey
 
-KT là kế toán, CDN là chủ doanh nghiệp.
+KT stands for accountant and CDN for business owner.
 
-| # | Thao tác | Ai gọi | Đầu vào | Đầu ra | Lỗi riêng |
+| # | Operation | Caller | Input | Output | Specific errors |
 |---|---|---|---|---|---|
-| 1 | `POST /api/session` | Mọi người | `account_id` | `principal` và cookie | 403 tài khoản lạ |
-| 2 | `GET M/workspace` | KT, CDN | Không | `queue[]`, `closed[]`, `alerts[]`, `release_id` | 403 |
-| 3 | `GET K/workspace` | KT, CDN | Không | `case`, `trace`, `evidence`, `report`, `confirmation`, `proposal`, `status` | 404 |
-| 4 | `GET K/policy` | KT, CDN | Không | `claims[].lookup`, `contracts`, `resolution_paths` | 404 |
-| 5 | `POST K/investigation/run` | KT, CDN | `{}` | `report` với `source` là `ai` hoặc `fallback` | 400, 404 |
-| 6 | `POST K/disposition` | KT xác nhận | `disposition`, `release_id`, `note` | `disposition`, `cause_status` | 400 `reason_required`, 403, 409 |
-| 7 | `POST K/propose` | KT, CDN | `{}` | `proposal` gồm hành động, số tiền, `decision_review` | 400, 404, 409 |
-| 8 | `POST P/approve` | KT, CDN. Cần hai chữ ký thì KT ký trước | `version`, `note`. Người ký bước 1 của đề xuất hoàn tiền gửi thêm `refund_verification` | `approval` | 400, 404, 409 `confirmation_required`, `review_blocked`; 403 `duplicate_signer` |
-| 9 | `GET /api/owner/approvals` | CDN | `merchant_id` tùy chọn | `items[]`, `amendments[]` | 403 |
+| 1 | `POST /api/session` | Everyone | `account_id` | `principal` and cookie | 403 unknown account |
+| 2 | `GET M/workspace` | KT, CDN | None | `queue[]`, `closed[]`, `alerts[]`, `release_id` | 403 |
+| 3 | `GET K/workspace` | KT, CDN | None | `case`, `trace`, `evidence`, `report`, `confirmation`, `proposal`, `status` | 404 |
+| 4 | `GET K/policy` | KT, CDN | None | `claims[].lookup`, `contracts`, `resolution_paths` | 404 |
+| 5 | `POST K/investigation/run` | KT, CDN | `{}` | `report` with `source` set to `ai` or `fallback` | 400, 404 |
+| 6 | `POST K/disposition` | KT confirms | `disposition`, `release_id`, `note` | `disposition`, `cause_status` | 400 `reason_required`, 403, 409 |
+| 7 | `POST K/propose` | KT, CDN | `{}` | `proposal` containing the action, amount and `decision_review` | 400, 404, 409 |
+| 8 | `POST P/approve` | KT, CDN. If two signatures are required, KT signs first | `version`, `note`. The signer at step 1 of a refund proposal also sends `refund_verification` | `approval` | 400, 404, 409 `confirmation_required`, `review_blocked`; 403 `duplicate_signer` |
+| 9 | `GET /api/owner/approvals` | CDN | Optional `merchant_id` | `items[]`, `amendments[]` | 403 |
 | 10 | `POST K/approvals/step-2` | CDN | `proposal_id`, `proposal_version`, `decision`, `note` | `status`, `approval` | 400, 403, 409 |
-| 11 | `POST K/handoff` | KT, CDN | `proposal_id`, `version` | `handoff` với `simulated: true` | 409 `approval_required` |
-| 12 | `POST K/progress` | KT | `status`, `partner_reference` | `progress` | 403, 409 khi chưa bàn giao |
+| 11 | `POST K/handoff` | KT, CDN | `proposal_id`, `version` | `handoff` with `simulated: true` | 409 `approval_required` |
+| 12 | `POST K/progress` | KT | `status`, `partner_reference` | `progress` | 403, 409 if handoff has not taken place |
 | 13 | `POST M/receipts/preview` | KT, CDN | `release_id`, `csv` | `changes[]`, `can_apply`, `preview_id` | 400, 409, 413 |
-| 14 | `POST M/receipts/apply` | KT, CDN | Như bước 13, thêm `preview_id`, `confirm` | `applied`, `release_id` mới | 400, 409, 413 |
+| 14 | `POST M/receipts/apply` | KT, CDN | As in step 13, plus `preview_id`, `confirm` | `applied`, new `release_id` | 400, 409, 413 |
 
-### Lỗi
+### Errors
 
-Mọi phản hồi lỗi có trường `error`. Client nên dựa vào mã HTTP và giá trị `error` dưới đây.
+Every error response contains an `error` field. Clients should use the HTTP status codes and `error` values below.
 
-| HTTP | `error` | Nghĩa và cách xử lý |
+| HTTP | `error` | Meaning and action |
 |---|---|---|
-| 400 | `invalid_input` | Sai trường, kiểu hoặc JSON. Sửa yêu cầu. |
-| 400 | `reason_required` | Sửa hoặc bác nguyên nhân mà chưa ghi lý do. |
-| 401 | `unauthenticated` | Thiếu phiên hoặc phiên hết hạn. Đăng nhập lại. |
-| 403 | `forbidden` | Không có quyền trên cửa hàng hoặc thao tác. |
-| 403 | `duplicate_signer` | Một người không ký hai bước. |
-| 403 | `consent_required` | Chủ chưa đồng ý hoặc đã rút quyền cho mục đích này. |
-| 404, 405 | Chuỗi mô tả | Không có tài nguyên, hoặc sai phương thức. |
-| 409 | `confirmation_required` | Kế toán chưa xác nhận nguyên nhân (R13). Kèm `message`. |
-| 409 | `review_blocked` | Bước kiểm tra độc lập (Decision 2) đã chặn đề xuất. Xem lý do tại `proposal.decision_review.reasons`. |
-| 409 | `approval_required` | Chưa đủ chữ ký. Kèm `signed`, `required`, `next_role`. |
-| 409 | `stale_version` | Phiên bản cũ, hoặc trạng thái hồ sơ không cho phép thao tác. Đọc lại hồ sơ. |
-| 413, 415 | Chuỗi mô tả | Thân quá lớn, hoặc không phải JSON. |
-| 429 | `too_many_requests` | Gọi quá nhanh. Đợi số giây trong `Retry-After`. |
-| 500, 503 | `internal_error`, `unavailable` | Lỗi máy chủ hoặc phần phụ thuộc chưa sẵn sàng. |
+| 400 | `invalid_input` | Invalid field, type or JSON. Correct the request. |
+| 400 | `reason_required` | The cause was amended or rejected without a reason. |
+| 401 | `unauthenticated` | Session missing or expired. Log in again. |
+| 403 | `forbidden` | No permission to access the store or perform the operation. |
+| 403 | `duplicate_signer` | The same person cannot sign at both steps. |
+| 403 | `consent_required` | The business owner has not given consent or has withdrawn consent for this purpose. |
+| 404, 405 | Descriptive string | Resource not found or incorrect method. |
+| 409 | `confirmation_required` | The accountant has not confirmed the cause (R13). Includes `message`. |
+| 409 | `review_blocked` | The independent review (Decision 2) blocked the proposal. See `proposal.decision_review.reasons` for the reasons. |
+| 409 | `approval_required` | Not enough signatures. Includes `signed`, `required`, `next_role`. |
+| 409 | `stale_version` | The version is stale or the case status does not allow the operation. Retrieve the case again. |
+| 413, 415 | Descriptive string | The body is too large or is not JSON. |
+| 429 | `too_many_requests` | Requests are too frequent. Wait for the number of seconds specified in `Retry-After`. |
+| 500, 503 | `internal_error`, `unavailable` | Server error or a dependency is not ready. |
 
-## Ví dụ JSON của hành trình chính
+## JSON examples for the main workflow
 
-Các ví dụ được trích từ một lần chạy cục bộ ngày 22/12/2026 với hồ sơ ORD-00373 của MCH-011: khách bị trừ tiền hai lần, 931.000 đ cần hoàn. Lần chạy này tắt AI và đặt Decision 2 ở chế độ ghi nhận (`audit`) để đi hết luồng. Khi chạy sản phẩm, Decision 2 ở chế độ `enforce`. Dấu `…` là phần đã lược. Phản hồi không chứa tên hay số điện thoại người mua.
+These examples come from a local run on 22 Dec 2026 using case ORD-00373 for MCH-011: the customer was charged twice and is due a refund of VND 931,000. For this run, AI was disabled and Decision 2 was set to log-only mode (`audit`) to complete the entire workflow. When the product runs, Decision 2 is in `enforce` mode. The `…` symbol marks omitted content. Responses contain no buyer names or phone numbers.
 
 ### `GET K/workspace`
 
-Đọc một hồ sơ.
+Retrieve a case.
 
 ```json
 {
   "case": {
-    "case_key": "ORD-00373", "primary_code": "DUPLICATE_CAPTURE", "title": "Bị trừ tiền hai lần",
+    "case_key": "ORD-00373", "primary_code": "DUPLICATE_CAPTURE", "title": "Charged twice",
     "money_state": "excess", "amount_at_stake_vnd": 931000, "cause_status": "verified", "partner_name": "VNPAY"
   },
   "status": "awaiting_confirmation",
@@ -96,18 +96,18 @@ Các ví dụ được trích từ một lần chạy cục bộ ngày 22/12/202
 }
 ```
 
-Phản hồi còn có `trace`, `evidence`, `report`, `cause_options`, `approvals`, `handoff`, `progress`, `outcome`, `proposal_history`, `similar_cases` và `ai_progress`. Phương án có thể được soạn nháp trước khi xác nhận nguyên nhân, nhưng chưa ký hay bàn giao được.
+The response also includes `trace`, `evidence`, `report`, `cause_options`, `approvals`, `handoff`, `progress`, `outcome`, `proposal_history`, `similar_cases` and `ai_progress`. A proposal can be drafted before the cause is confirmed, but cannot yet be signed or handed off.
 
 ### `POST K/investigation/run`
 
-Chạy điều tra. Gửi `{}`. Thêm `?mode=fallback` để chỉ dùng luật.
+Run an investigation. Send `{}`. Add `?mode=fallback` to use rules only.
 
 ```json
 {
   "report": {
     "report_id": "INV-983d2c2a0d184afa9897f3ea99ec0ec8", "case_key": "ORD-00373",
     "cause_codes": ["DUPLICATE_CAPTURE"], "cause_status": "verified", "ai_assessment": "insufficient",
-    "explanation": {"accountant": "Khoản cần hoàn ban đầu là 931.000 đ…", "owner": "…"},
+    "explanation": {"accountant": "The original refund amount was VND 931,000…", "owner": "…"},
     "claims": [], "missing_data": [], "amount_at_stake_vnd": 931000,
     "source": "fallback", "model": null, "prompt_version": "v7",
     "trace": {"rounds": 0, "stop_reason": "disabled"}
@@ -115,32 +115,32 @@ Chạy điều tra. Gửi `{}`. Thêm `?mode=fallback` để chỉ dùng luật.
 }
 ```
 
-`source` cho biết nội dung đến từ đâu. Khi AI chạy và qua kiểm tra, giá trị là `ai`, `model` có tên mô hình và `claims[]` chứa các nhận định kèm mã chứng từ. Khi mô hình lỗi hoặc bị chặn, API vẫn trả 200 với báo cáo theo luật.
+`source` indicates where the content came from. When AI runs and passes the checks, the value is `ai`, `model` gives the model name and `claims[]` contains assessments with evidence IDs. If the model fails or is blocked, the API still returns 200 with a rules-based report.
 
 ### `POST K/disposition`
 
-Kế toán xác nhận nguyên nhân.
+The accountant confirms the cause.
 
 ```json
-{"disposition": "confirmed", "release_id": "REL-84e110266ae73a48a4c672cb", "note": "Đã đối chiếu hai mã giao dịch với cổng."}
+{"disposition": "confirmed", "release_id": "REL-84e110266ae73a48a4c672cb", "note": "Checked both transaction IDs against the payment gateway records."}
 ```
 
 ```json
 {
   "disposition": {
     "case_key": "ORD-00373", "disposition": "confirmed", "corrected_code": null,
-    "note": "Đã đối chiếu hai mã giao dịch với cổng.", "actor": "ACC-MAI",
+    "note": "Checked both transaction IDs against the payment gateway records.", "actor": "ACC-MAI",
     "at": "2026-12-22T02:44:14.557896+00:00", "save_as_knowledge": false
   },
   "cause_status": "verified"
 }
 ```
 
-`disposition` nhận `confirmed`, `corrected` (kèm `corrected_code`) hoặc `rejected`. Hai giá trị sau cần `note`. Xác nhận thiếu `release_id` trả 400, bản chốt cũ trả 409, chủ doanh nghiệp xác nhận thay kế toán trả 403.
+`disposition` accepts `confirmed`, `corrected` (with `corrected_code`) or `rejected`. The last two values require `note`. Confirmation without `release_id` returns 400, an outdated release returns 409 and confirmation by the business owner on behalf of the accountant returns 403.
 
 ### `POST P/approve`
 
-Ký bước 1, hoặc bước 2 của kế toán khác. Chỉ người ký bước 1 của đề xuất hoàn tiền gửi `refund_verification`: mã phiếu tra soát và giao dịch gốc mà người ký đã đối chiếu. Người ký bước 2 không gửi lại trường này, máy chủ kiểm lại chứng từ của chữ ký đầu. Thiếu hoặc gửi sai bước trả 400 `invalid_input`. Không tìm thấy đề xuất trả 404.
+Sign at step 1, or at step 2 as a different accountant. Only the step 1 signatory for a refund proposal sends `refund_verification`: the trace request reference and the original transaction the signatory checked. The step 2 signatory does not resend this field. The server rechecks the evidence for the first signature. Omitting the field or sending it at the wrong step returns 400 `invalid_input`. If the proposal is not found, the API returns 404.
 
 ```json
 {
@@ -156,17 +156,17 @@ Ký bước 1, hoặc bước 2 của kế toán khác. Chỉ người ký bư�
 {"approval": {"proposal_id": "RPL-3971f6fb22527b2f42deccb0", "proposal_version": 1, "actor": "ACC-MAI", "role": "accountant", "decision": "approve", "step": 1, "…": "…"}}
 ```
 
-Khi kế toán chưa xác nhận nguyên nhân, cùng yêu cầu trả 409:
+If the accountant has not yet confirmed the cause, the same request returns 409:
 
 ```json
-{"error": "confirmation_required", "message": "Kế toán cần xác nhận nguyên nhân trước khi ký hoặc bàn giao đề nghị này."}
+{"error": "confirmation_required", "message": "The accountant must confirm the cause before this proposal can be signed or handed off."}
 ```
 
-Số chữ ký do [Trust & Governance](../components/c11-trust-governance.md) tính. Tổng các phương án liên quan trên 1.000.000 đ, hoặc có đổi sổ, cần hai người khác nhau. Đúng 1.000.000 đ và không đổi sổ cần một người. Hồ sơ chờ không cần ký.
+[Trust & Governance](../components/c11-trust-governance.md) calculates the number of signatures required. Two different people must sign if the related proposals total more than VND 1,000,000 or involve a change to the books. Exactly VND 1,000,000 with no change to the books requires one signatory. Pending cases require no signature.
 
 ### `POST K/approvals/step-2`
 
-Chủ doanh nghiệp ký bước 2. Kế toán khác có quyền thì ký bước 2 bằng `POST P/approve`.
+The business owner signs at step 2. Another accountant with the necessary permissions signs at step 2 using `POST P/approve`.
 
 ```json
 {"proposal_id": "RPL-3971f6fb22527b2f42deccb0", "proposal_version": 1, "decision": "approve", "note": ""}
@@ -176,29 +176,29 @@ Chủ doanh nghiệp ký bước 2. Kế toán khác có quyền thì ký bướ
 {"status": "approved", "approval": {"actor": "ACC-LEHA", "role": "owner", "decision": "approve", "step": 2, "refund_verification": null, "…": "…"}}
 ```
 
-`decision` là `approve` hoặc `reject`. Trả lại cần `note`.
+`decision` is either `approve` or `reject`. Sending a proposal back requires `note`.
 
 ### `POST K/handoff`
 
-Bàn giao mô phỏng.
+Simulated handoff.
 
 ```json
 {"proposal_id": "RPL-3971f6fb22527b2f42deccb0", "version": 1}
 ```
 
 ```json
-{"handoff": {"handoff_id": "HOF-813cb207429c17b3aca99830", "actor": "ACC-MAI", "mode": "handed_off", "label": "MÔ PHỎNG — Finora không gửi thật", "simulated": true, "package": {"…": "…"}}}
+{"handoff": {"handoff_id": "HOF-813cb207429c17b3aca99830", "actor": "ACC-MAI", "mode": "handed_off", "label": "SIMULATION — Finora does not actually send anything", "simulated": true, "package": {"…": "…"}}}
 ```
 
-Gọi lại với cùng đề xuất trả đúng `handoff_id` cũ. Khi mới có một chữ ký, API trả 409:
+Repeating the call for the same proposal returns the original `handoff_id`. If only one person has signed, the API returns 409:
 
 ```json
 {"error": "approval_required", "signed": 1, "required": 2, "next_role": "owner_or_accountant"}
 ```
 
-### `POST M/receipts/preview` và `POST M/receipts/apply`
+### `POST M/receipts/preview` and `POST M/receipts/apply`
 
-Ghi chứng từ hoàn tiền mới rồi đối soát lại. `csv` tối đa 48 KiB, gồm bảy cột: Mã cửa hàng, Mã đơn, Mã thanh toán, Mã hoàn, Số tiền, Trạng thái, Thời điểm. Bước xem trước không ghi gì.
+Record new refund evidence and rerun reconciliation. `csv` has a maximum size of 48 KiB and contains seven columns: Mã cửa hàng (Store ID), Mã đơn (Order ID), Mã thanh toán (Payment ID), Mã hoàn (Refund ID), Số tiền (Amount), Trạng thái (Status), Thời điểm (Timestamp). The preview step writes no data.
 
 ```json
 {
@@ -208,19 +208,19 @@ Ghi chứng từ hoàn tiền mới rồi đối soát lại. `csv` tối đa 48
 }
 ```
 
-Gửi lại cùng `csv`, `release_id`, thêm `preview_id` và `"confirm": true`:
+Resend the same `csv` and `release_id`, adding `preview_id` and `"confirm": true`:
 
 ```json
 {"applied": true, "duplicate": false, "release_id": "REL-bb9a44a74e866356f1144c03", "projection_pending": false, "…": "…"}
 ```
 
-Bản chốt mới đưa hồ sơ sang `resolved`. Gửi lại lần nữa trả `applied: false, duplicate: true` và không cộng tiền hai lần. Khi xem trước, dòng không ghép được trả HTTP 200 với `can_apply: false`, `rows[].unlinked: true` và `rows[].verify_charges[]`. Nếu vẫn ghi lô không hợp lệ với mã xem trước khớp, API trả 400 `invalid_input`. Mã xem trước không khớp trả 409 `stale_version`.
+The new release moves the case to `resolved`. Resubmitting returns `applied: false, duplicate: true` and does not count the amount twice. At preview, an unmatched row returns HTTP 200 with `can_apply: false`, `rows[].unlinked: true` and `rows[].verify_charges[]`. If an attempt is still made to record an invalid batch with a matching preview ID, the API returns 400 `invalid_input`. A mismatched preview ID returns 409 `stale_version`.
 
-## Danh mục định tuyến
+## Route catalogue
 
-Ở chế độ demo có **89 mẫu đường dẫn và 95 thao tác HTTP**. Tắt demo còn **91 thao tác HTTP**: bỏ hai thao tác `/api/account/store-access`, `GET K/capture-replay` và `POST /api/demo/post-cutoff`. Hai thao tác `K/book-adjustment` vẫn được đăng ký nhưng trả 403 ngoài demo. [Registry](../../src/backend/api/routes/__init__.py) nạp các nhóm bên dưới, riêng nhóm `session` do [máy chủ](../../src/backend/api/server.py) xử lý. Cột Nhóm là tên tệp trong [thư mục routes](../../src/backend/api/routes/).
+Demo mode has **89 path patterns and 95 HTTP operations**. Disabling demo mode leaves **91 HTTP operations**: it removes both `/api/account/store-access` operations, `GET K/capture-replay` and `POST /api/demo/post-cutoff`. Both `K/book-adjustment` operations remain registered but return 403 outside demo mode. The [registry](../../src/backend/api/routes/__init__.py) loads the groups below, except for `session`, which the [server](../../src/backend/api/server.py) handles. The Group column lists file names in the [routes directory](../../src/backend/api/routes/).
 
-| Method | Path | Nhóm |
+| Method | Path | Group |
 |---|---|---|
 | GET | `K/book-adjustment` | book_adjustment |
 | POST | `K/book-adjustment` | book_adjustment |
@@ -318,182 +318,182 @@ Bản chốt mới đưa hồ sơ sang `resolved`. Gửi lại lần nữa trả
 | DELETE | `/api/session` | session |
 | GET | `/api/session` | session |
 
-## Tham chiếu theo nhóm
+## Reference by group
 
-Mục này chỉ ghi phần chưa có ở trên. Đường dẫn có `{id}` lấy giá trị từ phản hồi tương ứng. Ký hiệu quyền: **ĐỌC** gồm chủ, quản lý và kế toán của cửa hàng. **LÀM** gồm chủ và kế toán. **KT** chỉ kế toán. **CDN** chỉ chủ doanh nghiệp. Bảng quyền đầy đủ nằm ở [authz.py](../../src/backend/governance/authz.py). Thiếu quyền trả 403, thiếu bản ghi trả 404, bản cũ trả 409 cho mọi nhóm.
+This section covers only details not given above. For paths containing `{id}`, use the value from the corresponding response. Permission key: **READ** includes the store’s owner, managers and accountants. **ACT** includes the owner and accountants. **ACC** is for accountants only. **OWNER** is for the business owner only. The full permissions table is in [authz.py](../../src/backend/governance/authz.py). Across all groups, insufficient permissions return 403, a missing record returns 404 and an outdated version returns 409.
 
-### Phiên, tài khoản và dịch vụ
+### Sessions, accounts and services
 
-Mã: [server.py](../../src/backend/api/server.py), [legacy.py](../../src/backend/api/routes/legacy.py), [store_access.py](../../src/backend/api/routes/store_access.py).
+Code: [server.py](../../src/backend/api/server.py), [legacy.py](../../src/backend/api/routes/legacy.py), [store_access.py](../../src/backend/api/routes/store_access.py).
 
-| Thao tác | Đầu vào, đầu ra và lỗi |
+| Operation | Inputs, outputs and errors |
 |---|---|
-| `GET /api/session/accounts` | Không cần phiên. Trả `accounts[]` gồm `account_id`, `name`, `role`, `role_label` của ba tài khoản demo. |
-| `GET /api/session`, `DELETE /api/session` | GET trả `principal` hoặc 401. DELETE xóa cookie và trả 204 không có thân. |
-| `GET /api/health` | Trả `status`, `service`, `database`, `engine_version`, `monitoring`. |
-| `GET /api/account`, `GET /api/principals`, `GET /api/merchants` | Tài khoản đang đăng nhập, danh sách tài khoản demo và các cửa hàng được giao. |
-| `GET M/view`, `GET M/profile` | **ĐỌC.** Dữ liệu màn hình của một cửa hàng và hồ sơ liên hệ. `view` có `stores[mid].orderFacts[case].refund_balance` để lấy giao dịch cần hoàn. |
-| `PUT M/contact` | Chủ hoặc quản lý. Gửi đúng `contactEmail`, `address`. Sai định dạng trả 400. |
-| `POST /api/refresh` | Chủ của bản demo. Tính lại màn hình từ dữ liệu đã nạp. Trả `mode`, `merchants`, `new_snapshots`, `integrity_failures`. |
-| `GET /api/account/store-access` | CDN, chỉ có trong demo. Trả `version`, `stores[]`, `accountants[]`. |
-| `POST /api/account/store-access` | Gửi `account_id`, `store_id`, `granted`, `expected_version` để giao hoặc thu một cửa hàng. Quyền đổi ngay ở lần gọi tiếp theo. |
+| `GET /api/session/accounts` | No session required. Returns `accounts[]` with `account_id`, `name`, `role`, `role_label` for the three demo accounts. |
+| `GET /api/session`, `DELETE /api/session` | GET returns `principal` or 401. DELETE clears the cookie and returns 204 with no body. |
+| `GET /api/health` | Returns `status`, `service`, `database`, `engine_version`, `monitoring`. |
+| `GET /api/account`, `GET /api/principals`, `GET /api/merchants` | The signed-in account, the list of demo accounts and the assigned stores. |
+| `GET M/view`, `GET M/profile` | **READ.** Screen data and contact profile for a store. `view` includes `stores[mid].orderFacts[case].refund_balance` to retrieve the transaction to be refunded. |
+| `PUT M/contact` | Owner or manager. Send exactly `contactEmail` and `address`. Invalid formatting returns 400. |
+| `POST /api/refresh` | Demo owner. Recalculates the screen data from the data already loaded. Returns `mode`, `merchants`, `new_snapshots`, `integrity_failures`. |
+| `GET /api/account/store-access` | Business owner, demo only. Returns `version`, `stores[]`, `accountants[]`. |
+| `POST /api/account/store-access` | Send `account_id`, `store_id`, `granted`, `expected_version` to grant or revoke access to a store. The change takes effect on the next call. |
 
-### Hồ sơ, điều tra và xác nhận
+### Cases, investigation and confirmation
 
-Mã: [workspace.py](../../src/backend/api/routes/workspace.py), [investigation.py](../../src/backend/api/routes/investigation.py), [resolution.py](../../src/backend/api/routes/resolution.py), [recovery.py](../../src/backend/api/routes/recovery.py).
+Code: [workspace.py](../../src/backend/api/routes/workspace.py), [investigation.py](../../src/backend/api/routes/investigation.py), [resolution.py](../../src/backend/api/routes/resolution.py), [recovery.py](../../src/backend/api/routes/recovery.py).
 
-| Thao tác | Đầu vào, đầu ra và lỗi |
+| Operation | Inputs, outputs and errors |
 |---|---|
-| `GET M/workspace` | **LÀM.** Thêm `?work=1` để nhận `work` gồm phân công, việc cải tiến và người nhận. |
-| `GET M/queue`, `GET K` | **ĐỌC.** Hàng chờ và trạng thái vòng đời: `status`, `deadline`, `proposal`, `approvals`, `handoff`, `progress`, `outcome`. |
-| `GET M/ai-progress` | **LÀM.** Trả `pending`, `failed`, `ai`, `rules`, `review.passed`, `review.held` và `monitoring`. Theo dõi định kỳ chỉ đối soát lại, không gọi mô hình. |
-| `GET K/investigation` | **ĐỌC.** Báo cáo và xác nhận hiện có. Mỗi đề xuất ghép tiền có `checks.recheck` (kết quả đối soát lại, số cách khác đã thử) và `checks.clock` khi có giờ giao dịch. Chưa có báo cáo của bản chốt này thì trả 404. |
-| `GET K/questions`, `GET K/trace` | **ĐỌC.** Câu hỏi cho kế toán, và chuỗi đơn, thu tiền, lô, ngân hàng, sổ kèm mã chứng từ. |
-| `POST K/disposition` | Trường tùy chọn: `corrected_code`, `note` tối đa 2.000 ký tự, `save_as_knowledge`, `evidence_status` (`reported_remittance`, `reviewed_original`), `reviewed_version`. |
-| `POST K/lesson` | **LÀM.** Kế toán có tên dạy một ca trợ lý chưa giải được. Gửi `release_id`, `note` nêu dấu hiệu nhận ra, `links[]` là khoản tiền và giao dịch đã ghép, `reach` là phạm vi áp dụng. Trả `status`: `ready` (kèm `item` đang chờ xác nhận), `needs_sign` (kèm `ask`), `duplicate`, `conflict`, `not_helpful` (giải lại vẫn không ra đáp án của kế toán), `not_tested` (AI không trả lời nên chưa kiểm được, chưa lưu) hoặc `already_solved`. `missed` là điều trợ lý bỏ sót. Bài học chỉ dùng sau khi gọi `POST M/knowledge/{id}/confirm`. 400 `invalid_lesson`, 409 khi bản chốt đã đổi. |
-| `GET K/note` | **LÀM.** Ghi chú ngắn: `pending`, `confirmed`, `review`, `degraded`, `note`, `source`. |
-| `POST K/propose` | **LÀM.** Thân phải rỗng vì số tiền lấy từ bản chốt. `proposal` gồm `action_code`, `action_kind`, `recoverable_vnd`, `amount_basis`, `rationale`, `evidence_checklist`, `draft_package`, `valid_actions`, `approval_requirement`, `decision_review`. |
-| `POST K/revise` | **LÀM.** Gửi `version`, `message` để sửa thư nháp. Tạo phiên bản mới cần kiểm và ký lại. |
-| `POST P/reject` | **LÀM.** Gửi `version`, `note`. Trả `approval` với `decision: "reject"`. |
-| `POST K/progress` | `status` nhận `submitted`, `partner_acknowledged`, `partner_requested_evidence`, `partner_declined`, `partner_reported_paid`, `no_response`. Có thể thêm `handoff_id` và `release_id`, kèm `credit_ref` để chỉ một dòng ghi Có. Tin báo của đối tác không đóng hồ sơ. |
-| `GET K/audit` | **ĐỌC.** `?version=1` để lọc theo phiên bản đề xuất. Mỗi dòng có `actor`, `action`, `subject_ref`, `detail`, `at`. |
-| `GET K/similar` | **ĐỌC.** `?k=` từ 1 đến 50. Trả `similar_cases[]` làm ngữ cảnh, không phải bằng chứng. |
-| `POST M/assignments`, `GET M/assignments/{id}` | KT giao một hồ sơ hoặc ca làm việc cho kế toán cùng cửa hàng. Gửi `release_id`, `version`, `recipient`, `note` tối đa 350 ký tự, `case_key`. Hồ sơ thêm `case_version`, `due`. Ca (`case_key` là `shift`) thêm `start`, `end`, `basis`, `group`. GET trả `history`. |
+| `GET M/workspace` | **WORK.** Add `?work=1` to receive `work`, which includes assignments, improvement tasks and recipients. |
+| `GET M/queue`, `GET K` | **READ.** Queue and lifecycle state: `status`, `deadline`, `proposal`, `approvals`, `handoff`, `progress`, `outcome`. |
+| `GET M/ai-progress` | **WORK.** Returns `pending`, `failed`, `ai`, `rules`, `review.passed`, `review.held` and `monitoring`. Periodic monitoring only reruns reconciliation. It does not call the model. |
+| `GET K/investigation` | **READ.** Existing report and confirmations. Each proposed payment match includes `checks.recheck` (reconciliation rerun result and number of alternative matches tested) and `checks.clock` when the transaction time is available. Returns 404 if there is no report yet for this snapshot. |
+| `GET K/questions`, `GET K/trace` | **READ.** Questions for the accountant and a trace from order through payment collection, batch, bank and ledger, with supporting document IDs. |
+| `POST K/disposition` | Optional fields: `corrected_code`, `note` of up to 2,000 characters, `save_as_knowledge`, `evidence_status` (`reported_remittance`, `reviewed_original`), `reviewed_version`. |
+| `POST K/lesson` | **WORK.** A named accountant teaches the agent how to solve a case it could not resolve. Send `release_id`, `note` describing the identifying signs, `links[]` listing the matched payments and transactions, and `reach` specifying the scope of application. Returns `status`: `ready` (with `item` awaiting confirmation), `needs_sign` (with `ask`), `duplicate`, `conflict`, `not_helpful` (the agent still could not reproduce the accountant’s answer on a rerun), `not_tested` (the AI did not respond, so the lesson could not be tested and was not saved) or `already_solved`. `missed` describes what the agent overlooked. The lesson is used only after a call to `POST M/knowledge/{id}/confirm`. 400 `invalid_lesson`, 409 if the snapshot has changed. |
+| `GET K/note` | **WORK.** Short note: `pending`, `confirmed`, `review`, `degraded`, `note`, `source`. |
+| `POST K/propose` | **WORK.** The request body must be empty because the amount comes from the snapshot. `proposal` includes `action_code`, `action_kind`, `recoverable_vnd`, `amount_basis`, `rationale`, `evidence_checklist`, `draft_package`, `valid_actions`, `approval_requirement`, `decision_review`. |
+| `POST K/revise` | **WORK.** Send `version`, `message` to revise the draft letter. This creates a new version that must be checked and signed again. |
+| `POST P/reject` | **WORK.** Send `version`, `note`. Returns `approval` with `decision: "reject"`. |
+| `POST K/progress` | `status` accepts `submitted`, `partner_acknowledged`, `partner_requested_evidence`, `partner_declined`, `partner_reported_paid`, `no_response`. Optionally add `handoff_id` and `release_id`, with `credit_ref` to identify a credit entry. A report from the partner does not close the case. |
+| `GET K/audit` | **READ.** Use `?version=1` to filter by proposal version. Each row contains `actor`, `action`, `subject_ref`, `detail`, `at`. |
+| `GET K/similar` | **READ.** `?k=` ranges from 1 to 50. Returns `similar_cases[]` as context, not evidence. |
+| `POST M/assignments`, `GET M/assignments/{id}` | An accountant assigns a case or shift to another accountant at the same store. Send `release_id`, `version`, `recipient`, `note` of up to 350 characters, `case_key`. For a case, add `case_version`, `due`. For a shift (`case_key` is `shift`), add `start`, `end`, `basis`, `group`. GET returns `history`. |
 
-Ba loại kết quả khi lập phương án, đều lấy từ lần chạy trên:
+Three types of proposal outcome, all from the run above:
 
-| Hồ sơ | `status` | Hành động | Tiền đòi hoặc hoàn | Chữ ký |
+| Case | `status` | Action | Amount to claim or refund | Signatures |
 |---|---|---|---|---|
-| ORD-02186 | `watching` | `wait_and_recheck`, hẹn 04/12/2026 | 0 đ | 0 |
-| ORD-00655 | `awaiting_approval` | `request_evidence`, hẹn 03/12/2026 | 0 đ | 1 |
-| ORD-00047 | `awaiting_confirmation` | `claim_cod` | 418.460 đ | 1 |
+| ORD-02186 | `watching` | `wait_and_recheck`, scheduled for 4 Dec 2026 | VND 0 | 0 |
+| ORD-00655 | `awaiting_approval` | `request_evidence`, scheduled for 3 Dec 2026 | VND 0 | 1 |
+| ORD-00047 | `awaiting_confirmation` | `claim_cod` | VND 418,460 | 1 |
 
 ### `GET K/export`
 
-**LÀM.** Xuất bản sao nội bộ, không gửi đi. Mã: [exports.py](../../src/backend/api/routes/exports.py). Cần đủ năm tham số: `format`, `release_id`, `version`, `status`, `signatures`. `version` là phiên bản đề xuất (0 khi chưa có), `signatures` là số chữ ký đang thấy.
+**WORK.** Exports an internal copy without sending it. Code: [exports.py](../../src/backend/api/routes/exports.py). All five parameters are required: `format`, `release_id`, `version`, `status`, `signatures`. `version` is the proposal version (0 if there is no proposal yet), and `signatures` is the number of signatures currently displayed.
 
-| `format` | Phản hồi |
+| `format` | Response |
 |---|---|
-| `print` | `html` để in |
-| `xlsx`, `zip` | `filename` và `content` Base64 |
-| `partner` | Gói cho đối tác, đã bỏ chữ ký, sổ và ghi chú nội bộ. Chỉ xuất khi đã đủ chữ ký. |
+| `print` | `html` for printing |
+| `xlsx`, `zip` | `filename` and Base64-encoded `content` |
+| `partner` | Package for the partner, with signatures, ledger and internal notes removed. Export is available only when all required signatures are in place. |
 
-Thiếu tham số trả 400. Trạng thái hoặc chữ ký đã đổi trả 409.
+Returns 400 if a parameter is missing. Returns 409 if the status or signatures have changed.
 
-### Nhập dữ liệu nguồn
+### Source data import
 
-**LÀM.** Mã: [source_files.py](../../src/backend/api/routes/source_files.py), [source_import.py](../../src/backend/api/routes/source_import.py). Nhận `.xlsx` hoặc CSV UTF-8, tối đa 2 MiB sau giải mã. Lỗi trong tệp trả **HTTP 200** kèm `errors[]`, nên client phải đọc `errors` và `can_apply`.
+**WORK.** Code: [source_files.py](../../src/backend/api/routes/source_files.py), [source_import.py](../../src/backend/api/routes/source_import.py). Accepts `.xlsx` or UTF-8 CSV files up to 2 MiB after decoding. Errors in the file return **HTTP 200** with `errors[]`, so the client must read `errors` and `can_apply`.
 
-| Thao tác | Đầu vào, đầu ra và lỗi |
+| Operation | Inputs, outputs and errors |
 |---|---|
-| `POST M/source-import/files` | `filename` và `file.data` (Base64). Lưu bảng để tra cứu, chưa đổi số đối soát. Trả `file`, `duplicate`. |
-| `GET M/source-import/files`, `…/files/{id}` | Danh sách bảng, và một bảng theo trang 20 dòng với `q`, `column`, `sort`, `dir`, `page`. |
-| `GET M/source-import/catalog` | Các loại nguồn và trường bắt buộc. |
-| `POST M/source-import/inspect` | Tự động: `{"auto": true, "file": {"data": "…"}}`. Trả `source`, `mapping`, `count`, `cutoff`, `release_id`. Thủ công: `file` có `source`, `data`, có thể thêm `sheet`. |
-| `POST M/source-import/preview` | Tự động: thêm `release_id`. Thủ công: `release_id`, `cutoff`, `files[]` kèm `mapping`. Trả `summary`, `changes`, `errors`, `can_apply`, `preview_id`. |
-| `POST M/source-import/apply` | Như xem trước, thêm `preview_id`. Nhập thủ công thêm `confirm: true`. Trả `applied`, `release_id` mới, `projection_pending`. |
+| `POST M/source-import/files` | `filename` and `file.data` (Base64). Saves the table for reference without changing the reconciliation figures. Returns `file`, `duplicate`. |
+| `GET M/source-import/files`, `…/files/{id}` | List of tables and an individual table paginated at 20 rows per page, with `q`, `column`, `sort`, `dir`, `page`. |
+| `GET M/source-import/catalog` | Source types and required fields. |
+| `POST M/source-import/inspect` | Automatic: `{"auto": true, "file": {"data": "…"}}`. Returns `source`, `mapping`, `count`, `cutoff`, `release_id`. Manual: `file` contains `source`, `data` and optionally `sheet`. |
+| `POST M/source-import/preview` | Automatic: add `release_id`. Manual: `release_id`, `cutoff`, `files[]` with `mapping`. Returns `summary`, `changes`, `errors`, `can_apply`, `preview_id`. |
+| `POST M/source-import/apply` | Same as preview, with `preview_id` added. For manual imports, also add `confirm: true`. Returns `applied`, the new `release_id`, `projection_pending`. |
 
-Chế độ tự động chỉ thêm dòng mới, không ghi đè. Ghép cột chạy bằng luật. Nhập thủ công có thể gửi `suggest: true` để mô hình gợi ý cột chưa ghép. Mô hình chỉ nhận tên cột trong danh mục, không nhận dữ liệu dòng. Chứng từ hoàn tiền dùng `M/receipts/*` ở phần ví dụ.
+Automatic mode only appends new rows. It does not overwrite existing rows. Column matching uses rules. For manual imports, send `suggest: true` to have the model suggest matches for unmatched columns. The model receives only column names from the catalogue, not row data. For refund evidence, use `M/receipts/*` in the examples section.
 
-### Đơn hàng, kênh thu và cải tiến
+### Orders, payment channels and improvements
 
-Mã: [channel_review.py](../../src/backend/api/routes/channel_review.py), [strategy_tracking.py](../../src/backend/api/routes/strategy_tracking.py), [owner.py](../../src/backend/api/routes/owner.py). Xem lại kênh thu chạy hoàn toàn bằng luật (`source: "rules"`, `rule_version: "channel-review.v2"`).
+Code: [channel_review.py](../../src/backend/api/routes/channel_review.py), [strategy_tracking.py](../../src/backend/api/routes/strategy_tracking.py), [owner.py](../../src/backend/api/routes/owner.py). Payment channel reviews run entirely on rules (`source: "rules"`, `rule_version: "channel-review.v2"`).
 
-| Thao tác | Đầu vào, đầu ra và lỗi |
+| Operation | Inputs, outputs and errors |
 |---|---|
-| `GET M/orders` | **ĐỌC.** Lọc `q`, `state`, `channel`, `cause`; phân trang `page`, `size` tối đa 200; `view=ledger`; `sort` là `expected`, `received` hoặc `books`. Trả `total`, `pages`, `rows[]`. |
-| `GET M/channels` | **ĐỌC.** Số liệu theo kênh, độ phủ dữ liệu và khoản ghi Có không phải bán hàng. `?view=owner` trả bản rút gọn. |
-| `GET M/recommendations` | **ĐỌC.** `recommendations[]` và `suggestions[]`. `?view=owner` trả `items[]` với `decision`, `rationale`, `metrics`, `scenarios`, `options`, `questions`, cùng `version`. |
-| `POST M/recommendations/suggest` | KT gửi (`action: "send"`, `id`, `release_id`, `note` tối đa 500 ký tự). Chủ đánh dấu đã xem (`action: "seen"`, `id`, `release_id`). |
-| `POST M/recommendations/assign` | CDN giao việc: `task_id`, `expected_version`, `release_id`, `recipient`, `due`, `version`. |
-| `POST M/context` | CDN lưu mục tiêu và điều kiện của cửa hàng: `expected_version`, `answers`. Trả `status`, `version`. |
-| `POST M/strategy/select` | CDN chọn một quyết định còn trong `options` của kênh: `expected_version`, `channel`, `decision`. Chỉ ghi nhận, không đổi kênh thật. |
-| `GET M/strategy/trials`, `POST …/trials/compare` | **LÀM.** Đọc thử nghiệm, hoặc so hai kỳ với `release_id`, `channel`, `method`, `days`, `start`. Trả `metrics.before`, `metrics.after`, `metrics.complete`. |
-| `POST M/strategy/trials` | CDN bắt đầu, tạm dừng, tiếp tục hoặc dừng: `release_id`, `version`, `action`, `channel`, `confirmed: true`. Khi bắt đầu thêm `method`, `start`, `days`, `selection_version`. |
-| `POST M/strategy/trials/time` | CDN gửi `release_id`, `version`, `channel`, `confirmed: true` và `minutes` gồm `before`, `after` hoặc cả hai, tính bằng phút nguyên. Trả `options[]`, `trials[]`, `release_id`, `as_of`. |
+| `GET M/orders` | **READ.** Filters: `q`, `state`, `channel`, `cause`; pagination: `page`, `size` up to 200; `view=ledger`; `sort` is `expected`, `received` or `books`. Returns `total`, `pages`, `rows[]`. |
+| `GET M/channels` | **READ.** Metrics by channel, data coverage and non-sales bank credits. `?view=owner` returns a summary. |
+| `GET M/recommendations` | **READ.** `recommendations[]` and `suggestions[]`. `?view=owner` returns `items[]` with `decision`, `rationale`, `metrics`, `scenarios`, `options`, `questions`, plus `version`. |
+| `POST M/recommendations/suggest` | KT sends a suggestion (`action: "send"`, `id`, `release_id`, `note` up to 500 characters). The business owner marks it as seen (`action: "seen"`, `id`, `release_id`). |
+| `POST M/recommendations/assign` | CDN assigns a task: `task_id`, `expected_version`, `release_id`, `recipient`, `due`, `version`. |
+| `POST M/context` | CDN saves the store's goals and conditions: `expected_version`, `answers`. Returns `status`, `version`. |
+| `POST M/strategy/select` | CDN selects a decision still listed in the channel's `options`: `expected_version`, `channel`, `decision`. This only records the decision. It does not change the live channel. |
+| `GET M/strategy/trials`, `POST …/trials/compare` | **ACT.** Retrieve pilots or compare two periods using `release_id`, `channel`, `method`, `days`, `start`. Returns `metrics.before`, `metrics.after`, `metrics.complete`. |
+| `POST M/strategy/trials` | CDN starts, pauses, resumes or stops a pilot: `release_id`, `version`, `action`, `channel`, `confirmed: true`. To start a pilot, also include `method`, `start`, `days`, `selection_version`. |
+| `POST M/strategy/trials/time` | CDN sends `release_id`, `version`, `channel`, `confirmed: true` and `minutes` containing `before`, `after` or both, in whole minutes. Returns `options[]`, `trials[]`, `release_id`, `as_of`. |
 
-### Màn chủ doanh nghiệp và sự đồng ý
+### Business owner dashboard and consent
 
-Mã: [owner.py](../../src/backend/api/routes/owner.py). Tất cả là **CDN**.
+Code: [owner.py](../../src/backend/api/routes/owner.py). All endpoints are **CDN**.
 
-| Thao tác | Đầu vào, đầu ra và lỗi |
+| Operation | Inputs, outputs and errors |
 |---|---|
-| `GET /api/owner/dashboard` | `merchant_id` tùy chọn. `period` nhận `28d` (mặc định), `90d`, `7d`, `3d`, `1d`. Trả `totals`, `channels`, `position`, `discrepancies`, `issues`, `recovered`, `bank_credits`. `position` tính đến ngày chốt, không phụ thuộc kỳ. |
-| `GET /api/owner/approvals` | Đề xuất đang chờ chữ ký thứ hai và phụ lục chờ duyệt. Mỗi mục có `amount_vnd`, `confirmation`, `first` (người ký bước 1), `evidence_refs`, `decision_review`. |
-| `GET M/owner-history` | Các quyết định gần đây, gồm `title`, `actor`, `at`. |
-| `POST M/bank-credits/{statement_id}/source` | Phân loại một dòng ghi Có: `release_id`, `expected_version`, `source` là `owner_funding` hoặc `unidentified_credit`. |
-| `GET M/consent` | `purposes[]` với phiên bản và bản ghi hiện tại, cùng `history[]`. |
-| `POST M/consent` | `purpose` là `financing_share` hoặc `bank_service_offer`, `action` là `grant` hoặc `revoke`, `expected_version`. Trả `version` mới và `record`. Sai phiên bản trả 409. |
-| `POST M/consent/preview` | `purpose`, `expected_version`, `release_id`. Chưa cấp hoặc đã rút quyền trả 403 `consent_required`. |
+| `GET /api/owner/dashboard` | `merchant_id` is optional. `period` accepts `28d` (default), `90d`, `7d`, `3d`, `1d`. Returns `totals`, `channels`, `position`, `discrepancies`, `issues`, `recovered`, `bank_credits`. `position` is calculated as at the cut-off date, regardless of the period. |
+| `GET /api/owner/approvals` | Proposals awaiting a second signature and amendments awaiting approval. Each item contains `amount_vnd`, `confirmation`, `first` (the signatory at step 1), `evidence_refs`, `decision_review`. |
+| `GET M/owner-history` | Recent decisions, including `title`, `actor`, `at`. |
+| `POST M/bank-credits/{statement_id}/source` | Classify a bank credit entry: `release_id`, `expected_version`, `source` set to `owner_funding` or `unidentified_credit`. |
+| `GET M/consent` | `purposes[]` with the current version and record, plus `history[]`. |
+| `POST M/consent` | `purpose` is `financing_share` or `bank_service_offer`, `action` is `grant` or `revoke`, `expected_version`. Returns the new `version` and `record`. A version mismatch returns 409. |
+| `POST M/consent/preview` | `purpose`, `expected_version`, `release_id`. Returns 403 `consent_required` if consent has not been granted or has been withdrawn. |
 
-Xem trước chia sẻ chỉ liệt kê tên trường, không gửi dữ liệu ra ngoài:
+The sharing preview lists field names only. It does not send any data externally:
 
 ```json
 {"purpose": "financing_share", "version": 1, "fields": ["merchant_id", "as_of", "verified_revenue_vnd"], "shared": false, "simulated": true, "…": "…"}
 ```
 
-### Chính sách và phụ lục theo hồ sơ
+### Policies and amendments by case
 
-**LÀM.** Mã: [policy.py](../../src/backend/api/routes/policy.py). Tra cứu do [Policy Engine](../components/c12-policy-engine.md) thực hiện bằng luật.
+**ACT.** Code: [policy.py](../../src/backend/api/routes/policy.py). The [Policy Engine](../components/c12-policy-engine.md) uses rules to perform lookups.
 
-| Thao tác | Đầu vào, đầu ra và lỗi |
+| Operation | Inputs, outputs and errors |
 |---|---|
-| `GET K/policy` | Mỗi mục `claims[]` có `title`, `answer`, `sources`, `missing`, `status`, `lookup`. `lookup` là `resolved`, `not_found`, `expired`, `not_effective`, `conflict` hoặc `unknown`. Còn có `policy_citations`, `amendments`, `references`. |
-| `POST K/policy/extract` | `release_id`, `source_kind`, `format`, `content`. Trả `candidates[]`, `skipped`, `warnings`. Không lưu nguồn. |
-| `POST K/policy/amendments` | Trình phụ lục: `release_id`, `contract_id`, `document`, `reference`, `excerpt`, `effective_from` và ít nhất một điều kiện. Trả `amendment` chờ duyệt. Thêm `reference_only: true` để chỉ lưu trích dẫn tham khảo. |
-| `GET M/policy/amendments` | Danh sách phụ lục và phạm vi ảnh hưởng. |
-| `POST M/policy/amendments/{id}/decision` | `version`, `decision` là `approve`, `reject` hoặc `retire`, `note`. Người lập tự duyệt bản của mình trả 403. |
+| `GET K/policy` | Each item in `claims[]` contains `title`, `answer`, `sources`, `missing`, `status`, `lookup`. `lookup` is `resolved`, `not_found`, `expired`, `not_effective`, `conflict` or `unknown`. Also includes `policy_citations`, `amendments`, `references`. |
+| `POST K/policy/extract` | `release_id`, `source_kind`, `format`, `content`. Returns `candidates[]`, `skipped`, `warnings`. Does not save the source. |
+| `POST K/policy/amendments` | Submit an amendment: `release_id`, `contract_id`, `document`, `reference`, `excerpt`, `effective_from` and at least one condition. Returns an `amendment` awaiting approval. Add `reference_only: true` to save the citation for reference only. |
+| `GET M/policy/amendments` | List of amendments and the scope of their impact. |
+| `POST M/policy/amendments/{id}/decision` | `version`, `decision` set to `approve`, `reject` or `retire`, `note`. Returns 403 if the author tries to approve their own amendment. |
 
-### Nguồn chính sách của một cửa hàng
+### Policy sources for a store
 
-**LÀM**, riêng duyệt là **CDN**. Mã: [policy_sources.py](../../src/backend/api/routes/policy_sources.py). Cần phiên của người có tên và không nhận tham số truy vấn. Tài liệu đã duyệt được dùng để trích dẫn. Thay đổi điều kiện, quyền hoặc số tiền vẫn phải qua phụ lục riêng.
+**ACT**, except for approval, which is **CDN**. Code: [policy_sources.py](../../src/backend/api/routes/policy_sources.py). Requires a named user session and accepts no query parameters. Approved documents are used for citations. Changes to conditions, rights or amounts still require a separate amendment.
 
-| Thao tác | Đầu vào, đầu ra và lỗi |
+| Operation | Inputs, outputs and errors |
 |---|---|
-| `GET M/policy/sources` | `contracts`, `sources`, `external_sources`, `can_review`, `without_reviewer` và ba cờ khả dụng: `remote_available`, `vision_available`, `cloudflare_ocr`. |
-| `POST M/policy/sources` | Một trong ba dạng bên dưới. Trả `source`, `duplicate`. |
-| `GET …/sources/{id}/original` | `filename`, `sha256`, `content` Base64. Bản lưu không khớp mã băm trả 409 `original_mismatch`. |
-| `GET …/{id}/transcript`, `GET …/{id}/versions/{id}` | Chữ theo trang và vùng, kèm tọa độ. Bản hiện tại có thêm lịch sử, và nháp cho người sửa. |
-| `GET …/{id}/pages/{id}` | Ảnh một trang, số trang tính từ 1. |
-| `POST …/{id}/draft` | Lưu bản sửa chưa áp dụng. Gửi `sha256`, `version`, `release_id`, `draft_version` (0 khi tạo mới) và `regions` theo từng trang. Có thể thêm `contract_id`, `reason` tối đa 300 ký tự. Trả `draft_version`, `actor`, `at`. |
-| `POST …/{id}/compare` | Đọc lại một điều khoản (`clause_id`) hoặc một vùng quét (`region`, `sha256`) để đối chiếu, kèm `release_id`, `version`. Trả `second_read`. Không tự sửa. |
-| `POST …/{id}/corrections` | Áp dụng bản sửa: `version`, `sha256`, `release_id`, `regions` hoặc `texts`, `contract_id`, `compared: true`. Tăng phiên bản và chờ duyệt lại. |
-| `POST …/{id}/review` | Duyệt toàn văn: `release_id`, `version`, `sha256`, `decision` là `approve_document` hoặc `return_document`, `compared`, `checked`, `note`. Duyệt một đoạn: `clause_id` với `approve` hoặc `reject`. Người duyệt phải khác người tải và người sửa. |
+| `GET M/policy/sources` | `contracts`, `sources`, `external_sources`, `can_review`, `without_reviewer` and three availability flags: `remote_available`, `vision_available`, `cloudflare_ocr`. |
+| `POST M/policy/sources` | One of the three formats below. Returns `source`, `duplicate`. |
+| `GET …/sources/{id}/original` | `filename`, `sha256`, Base64-encoded `content`. Returns 409 `original_mismatch` if the stored copy does not match the hash. |
+| `GET …/{id}/transcript`, `GET …/{id}/versions/{id}` | Text by page and region, with coordinates. The current version also includes a history and a draft for the editor. |
+| `GET …/{id}/pages/{id}` | Image of a single page. Page numbering starts at 1. |
+| `POST …/{id}/draft` | Save a draft correction without applying it. Send `sha256`, `version`, `release_id`, `draft_version` (0 for a new draft) and `regions` for each page. Optionally include `contract_id` and `reason` (up to 300 characters). Returns `draft_version`, `actor`, `at`. |
+| `POST …/{id}/compare` | Reread a clause (`clause_id`) or a scanned region (`region`, `sha256`) for comparison. Include `release_id`, `version`. Returns `second_read`. Does not apply corrections automatically. |
+| `POST …/{id}/corrections` | Apply a correction: `version`, `sha256`, `release_id`, `regions` or `texts`, `contract_id`, `compared: true`. Increments the version and awaits reapproval. |
+| `POST …/{id}/review` | Review the full document: `release_id`, `version`, `sha256`, `decision` set to `approve_document` or `return_document`, `compared`, `checked`, `note`. Review a single passage: `clause_id` with `approve` or `reject`. The approver must be different from both the uploader and the editor. |
 
-Ba dạng của `POST M/policy/sources`:
+Three forms of `POST M/policy/sources`:
 
-1. PDF nội bộ: `release_id`, `filename`, `content` Base64. API tự ghép với hợp đồng. Không ghép được thì `contract_id` là `null` và tài liệu chưa dùng làm căn cứ.
-2. Trang công khai đã đăng ký: `release_id`, `contract_id`, `external_id`. Không nhận URL tùy ý.
-3. Nhập thủ công: `release_id`, `contract_id`, `title`, `source_kind` (`private_contract`, `public_policy`), `format` (`text`, `pdf`, `xlsx`), `content`, `allow_remote`.
+1. Internal PDF: `release_id`, `filename`, Base64-encoded `content`. The API automatically matches the document to a contract. If no match is found, `contract_id` is `null` and the document is not yet used as evidence.
+2. Registered public page: `release_id`, `contract_id`, `external_id`. Arbitrary URLs are not accepted.
+3. Manual entry: `release_id`, `contract_id`, `title`, `source_kind` (`private_contract`, `public_policy`), `format` (`text`, `pdf`, `xlsx`), `content`, `allow_remote`.
 
-**Giới hạn.** Tệp tối đa 2.000.000 byte, 50 trang, trong đó 10 trang cần OCR, 200.000 ký tự và 40 đoạn. Mô hình kiểm tối đa 12 đoạn thủ tục đã lọc và không nhận nguyên tệp. Đặt `FINORA_POLICY_PROCEDURE_CHECKS=0` để tắt. Đọc lại một vùng bằng dịch vụ ngoài mô tả ở [cloudflare-ocr.md](../quality/cloudflare-ocr.md).
+**Limits.** Maximum per file: 2,000,000 bytes, 50 pages, of which up to 10 require OCR, 200,000 characters and 40 passages. The model checks up to 12 procedural passages selected by filtering and does not receive the entire file. Set `FINORA_POLICY_PROCEDURE_CHECKS=0` to disable this check. Rereading a region using an external service is described in [cloudflare-ocr.md](../quality/cloudflare-ocr.md).
 
-**Lỗi riêng.** 400 `no_readable_text` hoặc `no_clauses` khi nhập thủ công. 502 `source_unavailable` khi không đọc được trang công khai. 503 `unavailable` khi bộ đọc bận hoặc chưa cấu hình.
+**Specific errors.** 400 `no_readable_text` or `no_clauses` for manual entry. 502 `source_unavailable` if the public page cannot be read. 503 `unavailable` if the reader is busy or not yet configured.
 
-### Ghi nhớ kinh doanh, cảnh báo và tùy chọn
+### Business memory notes, alerts and preferences
 
-Mã: [knowledge.py](../../src/backend/api/routes/knowledge.py), [preferences.py](../../src/backend/api/routes/preferences.py). Ghi nhớ là ngữ cảnh, không thay chứng từ.
+Code: [knowledge.py](../../src/backend/api/routes/knowledge.py), [preferences.py](../../src/backend/api/routes/preferences.py). Memory notes provide context, not a substitute for evidence.
 
-| Thao tác | Đầu vào, đầu ra và lỗi |
+| Operation | Inputs, outputs and errors |
 |---|---|
-| `GET M/knowledge`, `GET M/business-profile` | **ĐỌC.** Lọc `status`, `tier`, `as_of`. Trả `items`, `degraded`, hoặc `profile`. |
-| `POST M/knowledge/notes` | **LÀM.** `statement`, `valid_to` tùy chọn, kèm `case_key` hoặc `subject`. Trả `item`. |
-| `POST M/knowledge/{id}/…` | **LÀM.** `confirm`, `revise` (cần `edits`), `reject` (`reason`) hoặc `withdraw`, đều kèm `version`. |
-| `GET M/alerts` | **ĐỌC.** Kế toán thấy tất cả. Chủ chỉ thấy cảnh báo được báo lên hoặc sự cố lớn liên quan tiền của khách. |
-| `POST M/alerts/{id}/escalate` | KT báo cảnh báo cho chủ. |
-| `GET` và `POST M/work-preferences` | Tùy chọn của chính tài khoản. Kế toán gửi `reading` (`standard`, `guided`, `proof`), chủ gửi `alert_vnd`, kèm `version`. |
+| `GET M/knowledge`, `GET M/business-profile` | **READ.** Filter by `status`, `tier`, `as_of`. Returns `items`, `degraded`, or `profile`. |
+| `POST M/knowledge/notes` | **ACT.** `statement`, optional `valid_to`, plus `case_key` or `subject`. Returns `item`. |
+| `POST M/knowledge/{id}/…` | **ACT.** `confirm`, `revise` (requires `edits`), `reject` (`reason`) or `withdraw`, all with `version`. |
+| `GET M/alerts` | **READ.** Accountants see all alerts. Business owners see only escalated alerts or major incidents involving customer funds. |
+| `POST M/alerts/{id}/escalate` | The accountant escalates an alert to the business owner. |
+| `GET` and `POST M/work-preferences` | Preferences for the current account. Accountants send `reading` (`standard`, `guided`, `proof`), business owners send `alert_vnd`. Both include `version`. |
 
-### Thao tác chỉ dành cho demo
+### Demo-only operations
 
-| Thao tác | Đầu vào, đầu ra và lỗi |
+| Operation | Inputs, outputs and errors |
 |---|---|
-| `GET K/capture-replay` | **LÀM.** Phát lại các lần thu của một đơn. Với ORD-00373: TXN-000362 khớp đơn, TXN-000363 thừa 931.000 đ. |
-| `POST /api/demo/post-cutoff` | **LÀM.** `merchant_id`, `case_key`. Trả `simulated: true` và `outcome` giả định sau ngày chốt. |
-| `GET K/book-adjustment` | **LÀM.** Xem trước điều chỉnh sổ trong Finora: `available`, `can_apply`, `reason`, `rows[]`. |
-| `POST K/book-adjustment` | KT đã ký bước 1, khi đủ hai chữ ký. Gửi `version`, `release_id`. Tạo bản chốt demo mới, không ghi vào phần mềm kế toán bên ngoài. |
+| `GET K/capture-replay` | **ACT.** Replay payment captures for an order. For ORD-00373: TXN-000362 matches the order, TXN-000363 is an excess payment of VND 931,000. |
+| `POST /api/demo/post-cutoff` | **ACT.** `merchant_id`, `case_key`. Returns `simulated: true` and a hypothetical `outcome` after the cut-off date. |
+| `GET K/book-adjustment` | **ACT.** Preview a book adjustment in Finora: `available`, `can_apply`, `reason`, `rows[]`. |
+| `POST K/book-adjustment` | For the accountant who signed at step 1, once both signatures are in place. Send `version`, `release_id`. Creates a new demo snapshot without writing to external accounting software. |
 
-## Phạm vi đã kiểm
+## Scope of verification
 
-- Bảng định tuyến được [bài kiểm thử danh mục](../../tests/backend/acceptance/test_api_inventory.py) so với registry đang chạy.
-- Ví dụ JSON lấy từ lần chạy cục bộ nêu trên. Bản AI thật được đánh giá riêng ở [evaluation.md](evaluation.md).
-- Đọc PDF, OCR, nhập tệp thành công và `POST K/book-adjustment` được mô tả theo mã nguồn, chưa chạy lại trong lần này.
+- The [inventory test](../../tests/backend/acceptance/test_api_inventory.py) checks the routing table against the live registry.
+- The JSON examples come from the local run described above. The version using real AI is evaluated separately in [evaluation.md](evaluation.md).
+- PDF reading, OCR, successful file import and `POST K/book-adjustment` are described based on the source code. They were not rerun this time.

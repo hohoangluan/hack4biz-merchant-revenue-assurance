@@ -1,39 +1,39 @@
-# Nhập dữ liệu đối soát vào Finora
+# Importing reconciliation data into Finora
 
-Bộ tệp này dùng thử tại cửa hàng demo **Denim Dust Studio (`MCH-011`)** với ngày chốt **02/12/2026**. Mã chứng từ có tiền tố `DEMO` và toàn bộ giao dịch trong bộ mẫu là giả lập. Để thử nhập, hãy dùng một bản demo riêng. Khi dùng với chứng từ của cửa hàng thật, giữ hàng tiêu đề và thay toàn bộ dòng mẫu bằng dữ liệu xuất từ các nguồn của cửa hàng.
+This file set is for testing with the demo store **Denim Dust Studio (`MCH-011`)** and a cut-off date of **2 Dec 2026**. Document IDs have the prefix `DEMO` and all transactions in the sample set are simulated. Use a separate demo instance to test the import. When using actual store records, keep the header row and replace all sample rows with data exported from the store’s sources.
 
-## Tải tệp
+## Download files
 
-Chọn một định dạng cho mỗi nguồn. Hai định dạng chứa cùng dữ liệu. Các số cuối cột “Dòng” là số dòng dữ liệu, không tính tiêu đề.
+Choose one format for each source. Both formats contain the same data. The figures in the “Rows” column count data rows only, excluding the header.
 
-| Loại nguồn trong Finora | Excel | CSV UTF-8 | Dòng | Mã dùng để đối chiếu |
+| Source type in Finora | Excel | CSV UTF-8 | Rows | IDs used for matching |
 | --- | --- | --- | ---: | --- |
-| Đơn bán hàng | [Excel](xlsx/sales_orders.xlsx) | [CSV](csv/sales_orders.csv) | 3 | `order_id` là mã đơn nội bộ. `channel_order_ref` là mã đơn trên sàn hoặc kênh bán. |
-| Giao dịch thanh toán | [Excel](xlsx/payments.xlsx) | [CSV](csv/payments.csv) | 3 | Dùng `order_id` và `channel_code` của đơn bán. Giữ `provider_txn_id` do đối tác cấp để ghép với bảng kê. |
-| Vận đơn thu hộ | [Excel](xlsx/cod_shipments.xlsx) | [CSV](csv/cod_shipments.csv) | 1 | Dùng `order_id` của đơn bán, `carrier` là mã hãng và `tracking_no` là mã vận đơn. |
-| Lô quyết toán | [Excel](xlsx/settlements.xlsx) | [CSV](csv/settlements.csv) | 1 | Giữ `settlement_id` và `bank_reference` từ báo cáo chi trả. |
-| Chi tiết bảng kê sàn, cổng | [Excel](xlsx/settlement_lines.xlsx) | [CSV](csv/settlement_lines.csv) | 3 | Dùng `settlement_id` của lô. Giữ mã giao dịch đối tác hoặc mã đơn trên kênh để Finora xác định đơn. |
-| Sao kê ngân hàng | [Excel](xlsx/bank_statement.xlsx) | [CSV](csv/bank_statement.csv) | 1 | Với tiền về theo lô, `end_to_end_id` trên sao kê khớp với `bank_reference` của lô. Giữ `bank_ref` là mã tham chiếu gốc của dòng sao kê. |
-| Sổ công nợ | [Excel](xlsx/ar_subledger.xlsx) | [CSV](csv/ar_subledger.csv) | 3 | Mỗi mã cửa hàng và mã đơn có một dòng số dư tại thời điểm `updated_at`. |
-| Kiểm quỹ tiền mặt | [Excel](xlsx/cash_drawer_daily.xlsx) | [CSV](csv/cash_drawer_daily.csv) | 1 | Mỗi mã cửa hàng và ngày kinh doanh có một dòng kiểm quỹ. |
+| Sales orders | [Excel](xlsx/sales_orders.xlsx) | [CSV](csv/sales_orders.csv) | 3 | `order_id` is the internal order ID. `channel_order_ref` is the order ID on the marketplace or sales channel. |
+| Payment transactions | [Excel](xlsx/payments.xlsx) | [CSV](csv/payments.csv) | 3 | Use the `order_id` and `channel_code` from the sales order. Keep the `provider_txn_id` issued by the partner for matching against the payout statement. |
+| Cash on delivery (COD) shipments | [Excel](xlsx/cod_shipments.xlsx) | [CSV](csv/cod_shipments.csv) | 1 | Use the `order_id` from the sales order. `carrier` is the carrier code and `tracking_no` is the tracking number. |
+| Settlement batches | [Excel](xlsx/settlements.xlsx) | [CSV](csv/settlements.csv) | 1 | Keep the `settlement_id` and `bank_reference` from the payout report. |
+| Marketplace and payment gateway payout statement lines | [Excel](xlsx/settlement_lines.xlsx) | [CSV](csv/settlement_lines.csv) | 3 | Use the batch’s `settlement_id`. Keep the partner’s transaction ID or the channel order ID so Finora can identify the order. |
+| Bank statements | [Excel](xlsx/bank_statement.xlsx) | [CSV](csv/bank_statement.csv) | 1 | For payments received in batches, the `end_to_end_id` on the bank statement matches the batch’s `bank_reference`. Keep `bank_ref` as the original reference for the bank statement line. |
+| Accounts receivable subledger | [Excel](xlsx/ar_subledger.xlsx) | [CSV](csv/ar_subledger.csv) | 3 | Each combination of store ID and order ID has one row showing the balance as at `updated_at`. |
+| Cash counts | [Excel](xlsx/cash_drawer_daily.xlsx) | [CSV](csv/cash_drawer_daily.csv) | 1 | Each combination of store ID and trading date has one cash count row. |
 
-## Chuẩn bị tệp của cửa hàng
+## Preparing the store’s files
 
-- Dùng Excel `.xlsx` hoặc CSV mã hóa UTF-8. Nếu Excel mở CSV chỉ thấy một cột, nhập tệp qua **Dữ liệu → Từ văn bản/CSV**, chọn UTF-8 và dấu phân cách `;`. Giữ cột mã ở dạng văn bản để bảo toàn số 0 ở đầu. Dùng hàng đầu tiên làm tiêu đề duy nhất. Với Excel, dán kết quả công thức dưới dạng giá trị trước khi tải lên.
-- Ghi giá trị tiền bằng số nguyên VND như `396000`. Sao kê ghi có dùng số dương, ghi nợ dùng số âm. Bảng kê ghi khoản cộng bằng số dương và khoản khấu trừ bằng số âm. Kiểm quỹ điền `variance_vnd` bằng thực đếm trừ dự kiến. Ô tùy chọn có thể để trống nếu chứng từ thiếu thông tin, còn `0` là giá trị được xác nhận.
-- Dùng `YYYY-MM-DD` cho ngày và `YYYY-MM-DDTHH:mm:ss` cho thời điểm, ví dụ `2026-12-01T16:00:00`. Finora dùng giờ Việt Nam khi tệp thiếu múi giờ. Đợt tải tự động giữ nguyên ngày chốt hiện tại của cửa hàng. Chứng từ và mốc đã phát sinh phải nằm trong thời điểm chốt. Ngày dự kiến như `expected_remit_date` có thể sau ngày chốt.
-- Giữ nguyên mã cửa hàng, mã kênh và mã đối tác đang dùng trong Finora. Với đơn bán, dùng `VND` và một trạng thái `delivered`, `cancelled`, `in_transit` hoặc `returned`. Ghi riêng giá bán hàng (`gmv_vnd`), số khách phải trả (`customer_payable_vnd`) và cơ sở tính phí (`seller_basis_vnd`). Ba số này tình cờ bằng nhau trong bộ mẫu.
-- Phương thức thanh toán được hỗ trợ gồm `CASH`, `COD`, `VIETQR`, `TRANSFER`, `QR_GATEWAY`, `ESCROW`, `CARD`, `EWALLET`. Trạng thái thanh toán là `success`, `collected_by_carrier`, `failed`, `pending`, `held` hoặc `partial`. Vận đơn dùng `pending` khi đang chờ chuyển COD và `remitted` khi đã chuyển.
-- Chuẩn bị tệp đơn bán cùng giao dịch thanh toán, vận đơn và công nợ nếu các đơn tương ứng còn thiếu trong Finora. Tương tự, chuẩn bị cả lô và chi tiết bảng kê nếu lô chưa có trong Finora. Bỏ tên, số điện thoại, email và thông tin tài khoản của người mua khỏi tệp đối soát.
+- Use Excel `.xlsx` or UTF-8-encoded CSV files. If Excel displays only one column when opening a CSV file, import it via **Dữ liệu → Từ văn bản/CSV** (Data → From Text/CSV), select UTF-8 and use `;` as the delimiter. Keep ID columns in text format to preserve any leading 0. Use the first row as the only header row. In Excel, paste formula results as values before uploading.
+- Enter monetary amounts as whole numbers in VND, such as `396000`. On bank statements, use positive amounts for credits and negative amounts for debits. On payout statements, use positive amounts for additions and negative amounts for deductions. For cash counts, enter the actual count minus the expected amount in `variance_vnd`. Optional cells may be left blank if the supporting documents lack the information, whereas `0` is a confirmed value.
+- Use `YYYY-MM-DD` for dates and `YYYY-MM-DDTHH:mm:ss` for timestamps, for example `2026-12-01T16:00:00`. Finora uses Vietnam time if the file does not specify a time zone. The upload automatically retains the store’s current cut-off date. Documents already issued and events that have already occurred must be dated no later than the cut-off. Expected dates such as `expected_remit_date` may fall after the cut-off date.
+- Keep the store IDs, channel codes and partner codes currently used in Finora. For sales orders, use `VND` and one of the following statuses: `delivered`, `cancelled`, `in_transit` or `returned`. Record the sales value (`gmv_vnd`), the amount payable by the customer (`customer_payable_vnd`) and the basis for calculating fees (`seller_basis_vnd`) separately. These three amounts happen to be equal in the sample set.
+- Supported payment methods are `CASH`, `COD`, `VIETQR`, `TRANSFER`, `QR_GATEWAY`, `ESCROW`, `CARD`, `EWALLET`. Payment statuses are `success`, `collected_by_carrier`, `failed`, `pending`, `held` or `partial`. For shipments, use `pending` when COD remittance is pending and `remitted` once the funds have been remitted.
+- Prepare the sales order file alongside the payment transaction, shipment and receivables files if the corresponding orders are not yet in Finora. Likewise, prepare both the settlement batch and the payout statement lines if the batch is not yet in Finora. Remove buyer names, phone numbers, email addresses and account details from reconciliation files.
 
-## Nhập trên màn hình kế toán
+## Importing files on the accounting screen
 
-1. Chọn cửa hàng và mở **Nguồn dữ liệu → Dữ liệu**. Thả tệp Excel hoặc CSV. Hệ thống tự dò loại bảng và ghép cột. Mỗi tệp tối đa 2 MB trên màn hình, 10.000 dòng dữ liệu và 128 cột. Đây là giới hạn xử lý của bản thi, doanh nghiệp có thể dùng các cột khác nhau.
-2. Dùng một hàng tiêu đề. Các tên như `Mã đơn`, `Mã đơn hàng` và `Order ID` có thể cùng chỉ mã đơn. Không để hai cột cùng biểu diễn trường bắt buộc. Tệp lẫn mã cửa hàng khác bị từ chối.
-3. Finora giữ giá trị của cột riêng để tra cứu. Tệp thiếu mã cửa hàng, thiếu trường bắt buộc hoặc chưa khớp loại nguồn chưa được tự nhập vào kỳ đối soát. Hệ thống chỉ thêm dòng mới đã kiểm, bỏ qua bản trùng và chặn thay đổi giá trị đã ghi.
-4. Kiểm tra **Đối chiếu từng đơn** và chọn một dòng để xem chứng từ. Việc bổ sung tệp không xác nhận nguồn đã xuất đủ cả kỳ.
+1. Select the store and open **Nguồn dữ liệu → Dữ liệu** (Data sources → Data). Drop in an Excel or CSV file. The system automatically detects the table type and matches the columns. Each file uploaded through this screen is limited to 2 MB, 10,000 data rows and 128 columns. These are the processing limits of the competition version. Businesses can use different columns.
+2. Use one header row. Names such as `Mã đơn` (Order ID), `Mã đơn hàng` (Order ID) and `Order ID` can all refer to the order ID. Do not use two columns for the same required field. Files containing IDs for other stores are rejected.
+3. Finora retains the values in custom columns for reference. Files missing a store ID or a required field, or not yet matched to a source type, are not automatically imported into the reconciliation period. The system adds only new rows that have passed validation, skips duplicates and blocks changes to recorded values.
+4. Check **Đối chiếu từng đơn** (Match by order) and select a row to view the supporting documents. Adding a file does not confirm that the source has exported all data for the period.
 
-## Hai trường hợp thường gặp
+## Two common scenarios
 
-- **Sao kê tách ghi có và ghi nợ.** Cần đủ hai cột thay cho cột số tiền có dấu. Mỗi dòng có một số tiền dương ở một bên. Bên còn lại trống hoặc bằng 0.
-- **Kế toán ghi thiếu phí.** Xem đề xuất điều chỉnh trong hồ sơ đối soát. Trường hợp đủ căn cứ và đúng phạm vi demo cho phép phát hành bản chốt mới từ dữ liệu đã lưu sau hai lượt ký. Không cần sửa Excel và tải lại.
+- **The bank statement has separate credit and debit columns.** Both columns are required in place of a single signed amount column. Each row has a positive amount on one side. The other side is blank or 0.
+- **The accountant has understated fees.** Review the proposed adjustment in the reconciliation case. If there is sufficient evidence and the case falls within the scope of the demo, a new closing version can be issued from the stored data after two rounds of signing. There is no need to edit and re-upload the Excel file.

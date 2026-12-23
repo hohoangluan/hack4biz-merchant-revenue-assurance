@@ -1,52 +1,52 @@
 %%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial","actorBkg":"#FFFFFF","actorBorder":"#C07A1E","actorTextColor":"#302520","actorLineColor":"#D8BFA3","signalColor":"#7A4B2A","signalTextColor":"#302520","labelBoxBkgColor":"#E0561B","labelBoxBorderColor":"#8F3209","labelTextColor":"#FFFFFF","loopTextColor":"#8F3209","noteBkgColor":"#FFF4DE","noteBorderColor":"#E0A458","noteTextColor":"#302520","sequenceNumberColor":"#FFFFFF"},"sequence":{"mirrorActors":false,"actorFontSize":21,"messageFontSize":20,"noteFontSize":19,"actorFontWeight":700,"width":190,"height":62,"actorMargin":62,"messageMargin":32,"boxMargin":9,"boxTextMargin":6,"noteMargin":10,"diagramMarginX":16,"diagramMarginY":12,"wrap":true,"wrapPadding":8}}}%%
 sequenceDiagram
  autonumber
- actor O as Chủ doanh nghiệp
- actor K as Kế toán
- box rgb(246,240,232) Ứng dụng
+ actor O as Business owner
+ actor K as Accountant
+ box rgb(246,240,232) Application
  participant W as Web
  participant A as API
  end
- box rgb(255,231,194) Quy tắc tự động
+ box rgb(255,231,194) Automated rules
  participant L as Policy Engine, Channel Review
  end
  box rgb(250,205,184) AI
- participant M as Bộ đọc hợp đồng
+ participant M as Contract reader
  end
- box rgb(246,240,232) Dữ liệu
+ box rgb(246,240,232) Data
  participant D as SQLite
  end
- Note over O,D: 1 · Ký bước 2
- O->>W: Mở Cần duyệt
+ Note over O,D: 1 · Sign at step 2
+ O->>W: Open Cần duyệt (Needs approval)
  W->>A: GET /api/owner/approvals
- A-->>W: Phương án, chứng từ<br/>và chữ ký bước 1
- O->>W: Đồng ý hoặc trả lại kèm lý do
+ A-->>W: Proposed action, evidence<br/>and step 1 signature
+ O->>W: Approve or send back with a reason
  W->>A: POST K/approvals/step-2
- A->>D: Lưu quyết định theo phiên bản. Trả lại thì không bàn giao
- Note over O,D: 2 · Duyệt bản đọc hợp đồng
- K->>W: Tải PDF hợp đồng
+ A->>D: Save the decision against the version. No handoff if sent back
+ Note over O,D: 2 · Approve the contract extract
+ K->>W: Upload the contract PDF
  W->>A: POST M/policy/sources
- A->>M: Đọc chữ, kiểm đoạn thủ tục đã lọc
- M-->>A: Trích đoạn theo trang, chờ duyệt
- O->>W: So với bản gốc
+ A->>M: Read the text and check the selected procedural passages
+ M-->>A: Excerpts by page, awaiting approval
+ O->>W: Check against the original
  W->>A: POST M/policy/<br/>sources/{id}/review
- A->>D: Lưu người duyệt, khác người tải và người sửa
- A->>L: Bản đã duyệt<br/>mới được trích dẫn
- Note over O,D: 3 · Đánh giá kênh thu theo quy tắc
- O->>W: Mở Cải tiến vận hành
+ A->>D: Record the approver, who is neither the uploader nor the editor
+ A->>L: Only the approved version<br/>can be cited
+ Note over O,D: 3 · Assess payment collection channels using rules
+ O->>W: Open Cải tiến vận hành (Operational improvements)
  W->>A: GET M/recommendations<br/>?view=owner
- A->>L: Tính phí, ngày tiền<br/>về và lỗi lặp lại
- L-->>A: Giữ, sửa quy trình<br/>hoặc đổi, kèm số liệu
- A-->>W: Lựa chọn hợp lệ,<br/>source = rules
- O->>W: Chọn hướng xử lý
+ A->>L: Calculate fees, payment arrival dates<br/>and recurring errors
+ L-->>A: Keep the channel, change the process<br/>or switch channels, with figures
+ A-->>W: Valid options,<br/>source = rules
+ O->>W: Choose a course of action
  W->>A: POST M/strategy/select
- A->>D: Lưu lựa chọn, không tự đổi kênh
- Note over O,D: 4 · Đồng ý chia sẻ dữ liệu
- O->>W: Cấp quyền một mục đích
+ A->>D: Save the choice without automatically switching channels
+ Note over O,D: 4 · Consent to data sharing
+ O->>W: Grant permission for a single purpose
  W->>A: POST M/consent (grant)
- A->>D: Lưu người cấp và phiên bản
+ A->>D: Record who granted permission and the version
  W->>A: POST M/consent/preview
- A-->>W: Chỉ tên trường, shared = false
- O->>W: Rút quyền
+ A-->>W: Field names only, shared = false
+ O->>W: Revoke permission
  W->>A: POST M/consent (revoke)
- Note over W,A: Sau khi rút, gọi lại<br/>preview trả 403
+ Note over W,A: After revocation, another call to<br/>preview returns 403

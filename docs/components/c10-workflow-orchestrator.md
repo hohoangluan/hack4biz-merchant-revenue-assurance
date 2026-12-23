@@ -1,86 +1,86 @@
 # C10 · Workflow Orchestrator
 
-## Mục đích
+## Purpose
 
-Trả lời câu hỏi: "Khi có dữ liệu mới hoặc có người bấm nút, việc nào chạy tiếp và có bị chạy hai lần không?". C10 gọi các component theo đúng thứ tự, chuyển sự kiện và chạy tiếp phần dở dang. C10 không chứa quy tắc tính tiền.
+Answers the question: "When new data arrives or someone clicks a button, what runs next, and does it run twice?" C10 calls the components in the right order, passes events between them and resumes unfinished work. C10 contains no rules for calculating amounts.
 
-Mã nguồn: [`src/backend/orchestrator/`](../../src/backend/orchestrator/), sổ sự kiện ở [`events.py`](../../src/backend/orchestrator/events.py), chạy nền ở [`api/background.py`](../../src/backend/api/background.py).
+Source code: [`src/backend/orchestrator/`](../../src/backend/orchestrator/), with the event log in [`events.py`](../../src/backend/orchestrator/events.py) and background tasks in [`api/background.py`](../../src/backend/api/background.py).
 
-## Quyết định gì, không quyết định gì
+## What it decides and what it does not decide
 
-| Quyết định | Không quyết định |
+| Decides | Does not decide |
 |---|---|
-| Thứ tự gọi, khi nào thử lại | Số tiền, nguyên nhân, hành động |
-| Sự kiện đã xử lý hay chưa | Quyền của người dùng (C11) |
-| Ghi lựa chọn và giới hạn của chủ | Khuyến nghị kênh (C07) |
+| Call order and when to retry | Amount, cause, action |
+| Whether an event has been processed | User permissions (C11) |
+| Record the owner's choices and constraints | Channel recommendations (C07) |
 
-## Đầu vào và đầu ra
+## Inputs and outputs
 
-**Luồng chính**
+**Main workflow**
 
-1. Nhập dữ liệu (C01) → tính bản chốt (C02) → ghi một giao dịch (C09).
-2. `publish`: dựng kinh nghiệm (C14), đánh giá kết quả và đồng bộ hồ sơ (C06).
-3. Với hồ sơ demo và hồ sơ đầu hàng đợi: điều tra (C03) rồi soạn phương án (C05).
-4. Tính khuyến nghị kênh (C07).
-5. Người dùng xác nhận, ký, bàn giao mô phỏng. Chứng từ mới đưa hồ sơ về bước 1.
+1. Import data (C01) → calculate the snapshot (C02) → record a transaction (C09).
+2. `publish`: build lessons (C14), evaluate outcomes and synchronise cases (C06).
+3. For the demo case and the case at the head of the queue: investigate (C03), then draft a plan (C05).
+4. Calculate channel recommendations (C07).
+5. The user confirms, signs and hands off in a simulation. New evidence sends the case back to step 1.
 
-Hàm chính của `Orchestrator`: `publish`, `investigate`, `propose`, `revise`, `dispose`, `decide_step_two`, `change_context`, `select_strategy`, `change_consent`, `settle`, `drain`.
+Main functions of `Orchestrator`: `publish`, `investigate`, `propose`, `revise`, `dispose`, `decide_step_two`, `change_context`, `select_strategy`, `change_consent`, `settle`, `drain`.
 
-**Sự kiện đi qua outbox**
+**Events that go through the outbox**
 
-| Sự kiện | Nơi phát | Việc xử lý |
+| Event | Source | Handling |
 |---|---|---|
-| `ResolutionPlanProposed` | C05 | Gắn phương án vào hồ sơ |
-| `ApprovalRecorded` | C11 | Cập nhật trạng thái theo chữ ký |
-| `InvestigationCompleted` | C03 | Đưa giả thuyết vào danh sách chờ duyệt của C14 |
-| `HumanDispositionRecorded` | C04 | Ghi phản hồi về kinh nghiệm đã dùng |
-| `CaseOutcomeRecorded` | C06 | Lưu kết quả đã có chứng từ vào C14 |
-| `GoalsOrConstraintsChanged` | C10 | Lưu giới hạn của chủ, tính lại C07 |
-| `StrategySelected` | C10 | Lưu lựa chọn kênh |
-| `ConsentGranted`, `ConsentRevoked` | C11 | Cập nhật trạng thái đồng ý |
+| `ResolutionPlanProposed` | C05 | Attach the plan to the case |
+| `ApprovalRecorded` | C11 | Update the status based on the signature |
+| `InvestigationCompleted` | C03 | Add the hypothesis to the C14 list of items awaiting approval |
+| `HumanDispositionRecorded` | C04 | Record feedback on the lessons used |
+| `CaseOutcomeRecorded` | C06 | Save the outcome supported by evidence in C14 |
+| `GoalsOrConstraintsChanged` | C10 | Save the owner's constraints and rerun C07 |
+| `StrategySelected` | C10 | Save the channel choice |
+| `ConsentGranted`, `ConsentRevoked` | C11 | Update consent status |
 
-Các sự kiện còn lại trong `EVENTS` là lệnh gọi trực tiếp hoặc dữ liệu đọc kèm bản chốt. Hai tên `EvidenceProposed` và `HumanDecisionRecorded` được ghi rõ là `not_implemented`.
+The remaining events in `EVENTS` are direct calls or data read alongside the snapshot. `EvidenceProposed` and `HumanDecisionRecorded` are explicitly marked as `not_implemented`.
 
-## Quy tắc
+## Rules
 
-Yêu cầu [BR-06](../brd/brd.md#br-06), [BR-11](../brd/brd.md#br-11).
+Requirements: [BR-06](../brd/brd.md#br-06), [BR-11](../brd/brd.md#br-11).
 
-1. **Mỗi sự kiện xử lý một lần.** Biên nhận `event_receipt` ở Z10 chặn chạy lại.
-2. **Đúng thứ tự trong một cửa hàng.** `drain` xử lý từ cũ đến mới dưới khóa cửa hàng.
-3. **Kiểm bản chốt trước khi ghi.** Kết quả tính trên bản cũ bị bỏ.
-4. **Không giữ khóa khi chờ mô hình.** Màn hình vẫn đọc được trong lúc AI chạy.
-5. **Không soạn trùng.** `Progress` từ chối yêu cầu thứ hai trên cùng hồ sơ và cho màn hình biết đang chờ bao lâu.
-6. **Chạy lại không đổi kết quả.** `settle` trên cùng dữ liệu không ghi thêm gì.
+1. **Each event is processed once.** The `event_receipt` in Z10 prevents repeat processing.
+2. **Events are processed in order within each store.** `drain` processes events from oldest to newest while holding the store lock.
+3. **Check the snapshot before writing.** Results calculated from an old snapshot are discarded.
+4. **No lock is held while waiting for the model.** Users can still view the screen while the AI runs.
+5. **No duplicate drafting.** `Progress` rejects a second request on the same case and tells the screen how long it has been waiting.
+6. **Rerunning does not change the result.** Running `settle` on the same data writes nothing further.
 
-**Hai việc chạy nền**
+**Two background tasks**
 
-| Việc | Biến môi trường | Mặc định |
+| Task | Environment variable | Default |
 |---|---|---|
-| Kiểm hồ sơ đến hẹn, đóng hoặc mở lại ([C06](c06-resolution-lifecycle.md)) | `FINORA_MONITOR_SECONDS` | 300 giây, 0 là tắt |
-| Đọc lại trang chính sách công khai đã đăng ký ([C12](c12-policy-engine.md)) | `FINORA_POLICY_REFRESH_HOURS` | Tắt |
+| Check cases that are due and close or reopen them ([C06](c06-resolution-lifecycle.md)) | `FINORA_MONITOR_SECONDS` | 300 seconds, 0 disables it |
+| Reread registered public policy pages ([C12](c12-policy-engine.md)) | `FINORA_POLICY_REFRESH_HOURS` | Off |
 
-Cả hai không gọi Agent, không ký, không bàn giao.
+Neither task calls an Agent, signs or hands off.
 
-## Lỗi và dự phòng
+## Errors and fallback
 
-- AI lỗi: ghi cửa hàng ở trạng thái suy giảm, dùng bản quy tắc. Bản chốt không bị ảnh hưởng.
-- C14 lỗi: các bước khác vẫn chạy, sự kiện giữ lại để thử lần sau.
-- Sự kiện bắt buộc lỗi: dừng tại đó, không bỏ qua. Kiểm tra nền thử lại và báo lỗi nếu vẫn hỏng.
-- Tiến trình dừng giữa chừng: lần sau chạy tiếp các sự kiện chưa có biên nhận.
+- AI failure: mark the store as degraded and use the rules-based version. The snapshot is unaffected.
+- C14 failure: other steps still run, and the event is kept for a later retry.
+- Required event fails: stop at that point without skipping it. The background check retries and reports an error if it still fails.
+- Process stops midway: the next run resumes processing events without receipts.
 
-## Kiểm thử
+## Testing
 
-- [`test_boundaries.py`](../../tests/backend/architecture/test_boundaries.py): sự kiện đăng ký khớp nơi phát và nơi xử lý.
-- [`test_case_monitor.py`](../../tests/backend/api/test_case_monitor.py): chạy tiếp sau gián đoạn, giãn lượt khi lỗi.
-- [`test_case_flow.py`](../../tests/backend/api/test_case_flow.py), [`test_demo_workflow.py`](../../tests/backend/e2e/test_demo_workflow.py): luồng đầy đủ.
-- [`test_policy_monitor.py`](../../tests/backend/api/test_policy_monitor.py): việc đọc lại nguồn chính sách.
+- [`test_boundaries.py`](../../tests/backend/architecture/test_boundaries.py): registered events match where they are emitted and handled.
+- [`test_case_monitor.py`](../../tests/backend/api/test_case_monitor.py): resumption after an interruption and longer intervals between runs on failure.
+- [`test_case_flow.py`](../../tests/backend/api/test_case_flow.py), [`test_demo_workflow.py`](../../tests/backend/e2e/test_demo_workflow.py): full workflow.
+- [`test_policy_monitor.py`](../../tests/backend/api/test_policy_monitor.py): rereading policy sources.
 
-## Giới hạn
+## Limitations
 
-- Chạy trong một tiến trình, không có hàng đợi tin nhắn riêng.
-- Chỉ hồ sơ demo và hồ sơ đầu hàng đợi được soạn sẵn. Hồ sơ khác chạy AI khi người dùng mở và yêu cầu.
-- `replay_outcome` phát lại chứng từ giả lập cho bản demo. Kết quả gắn nhãn mô phỏng, số thu hồi bằng 0 và không tạo kinh nghiệm.
+- Runs in a single process, with no separate message queue.
+- Plans are drafted in advance only for the demo case and the case at the head of the queue. For other cases, the AI runs when the user opens the case and requests it.
+- `replay_outcome` replays simulated evidence for the demo. The result is labelled as simulated, the recovered amount is 0 and no lessons are created.
 
-## Lịch sử thay đổi
+## Change history
 
-- 22/12/2026: viết lại theo mã đang chạy, thêm hai việc chạy nền.
+- 22 Dec 2026: rewritten to reflect the current code, with two background tasks added.

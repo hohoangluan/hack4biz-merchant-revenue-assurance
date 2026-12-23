@@ -1,130 +1,130 @@
-# Mục 5 · Màn hình sản phẩm
+# Item 5 · Product screens
 
-Ảnh chụp ứng dụng ngày 22/12/2026. Dữ liệu gốc là bộ mô phỏng của Ban tổ chức, chốt 02/12/2026. M06 và ba ca cuối trang có thêm chứng từ mô phỏng do đội tạo. Mã M01–M10 trùng với mã màn hình trong [BRD](../finora-brd.docx). Để tự mở từng màn hình, làm theo phần [Testing](../../../README.md#testing).
+Screenshots taken on 22 Dec 2026. The screens are in Vietnamese, the language of the accountants who use them. The source data is the organisers’ simulated dataset, with a cut-off date of 2 Dec 2026. M06 and the three cases at the bottom of the page include additional simulated evidence created by the team. Codes M01–M10 match the screen codes in the [BRD](../finora-brd.docx). To open each screen yourself, follow the [Testing](../../../README.md#testing) section.
 
-**Xem nhanh theo đơn**
+**Quick guide by order**
 
-| Cửa hàng | Hành trình |
+| Store | Journey |
 |---|---|
-| Denim Dust Studio (MCH-011) | Thu trùng ORD-00373: [M03](m03-thu-trung.png) → [M05](m05-hai-chu-ky.png) → [M06, sau khi thêm biên nhận](m06-theo-doi.png) |
-| Denim Dust Studio (MCH-011) | Khoản phạt ORD-00655: [M02](m02-doi-chieu.png) → [M04](m04-can-cu-phat.png) |
-| Organic Góc Bếp (MCH-018) | [M01](m01-hang-doi.png) → [M07, quá hạn phải hỏi](m07-cod-qua-han.png) hoặc [M08, còn trong hạn nên chờ](m08-dang-ve.png) |
+| Denim Dust Studio (MCH-011) | ORD-00373 charged twice: [M03](m03-thu-trung.png) → [M05](m05-hai-chu-ky.png) → [M06, after adding receipts](m06-theo-doi.png) |
+| Denim Dust Studio (MCH-011) | Penalty on ORD-00655: [M02](m02-doi-chieu.png) → [M04](m04-can-cu-phat.png) |
+| Organic Góc Bếp (MCH-018) | [M01](m01-hang-doi.png) → [M07, overdue so an enquiry is needed](m07-cod-qua-han.png) or [M08, not yet due so wait](m08-dang-ve.png) |
 
-## Kế toán
+## Accountant
 
-Mai mở ứng dụng để biết việc nào làm trước, khoản tiền nằm ở đâu và chứng từ nào chứng minh.
+Mai opens the app to see what to do first, where the money is and which documents prove it.
 
-### M01 · Hàng đợi
+### M01 · Queue
 
-Tiền của khách đứng trước. Tiếp theo là tranh chấp thẻ và khoản bị trừ chưa rõ hạn phản hồi hoặc còn tối đa hai ngày làm việc. Trong cùng nhóm, hạn gần hơn đứng trước, rồi đến số tiền lớn hơn. Tiền còn trong hạn nằm riêng để không bị đòi nhầm.
+Customers’ money comes first. Next are card disputes and deductions where the response deadline is unknown or at most two business days away. Within each group, the earliest deadline comes first, followed by the largest amount. Payments not yet due are kept separate to avoid claims made in error.
 
-![Hàng đợi của Organic Góc Bếp](m01-hang-doi.png)
+![Organic Góc Bếp’s queue](m01-hang-doi.png)
 
-### M02 · Đối chiếu đơn, bảng kê và sao kê
+### M02 · Matching the order, payout statement and bank statement
 
-![Đối chiếu ORD-00655](m02-doi-chieu.png)
+![Matching ORD-00655](m02-doi-chieu.png)
 
-### M03 · Thu trùng, phải hoàn khách
+### M03 · Customer charged twice, refund required
 
-ORD-00373 thu hai lần 931.000 đ. Số phải hoàn tính theo số khách đã trả, không trừ phí cổng.
+The customer was charged VND 931,000 twice for ORD-00373. The refund is based on the amount the customer paid, without deducting the payment gateway fee.
 
-![Thu trùng ORD-00373](m03-thu-trung.png)
+![ORD-00373 charged twice](m03-thu-trung.png)
 
-### M04 · Phạt của sàn
+### M04 · Marketplace penalty
 
-ORD-00655 bị trừ 15.000 đ. Khách nhận đúng hẹn nhưng hồ sơ thiếu giờ bàn giao cho hãng, nên Finora chỉ xin Shopee căn cứ tính phạt, chưa yêu cầu trả lại tiền.
+VND 15,000 was deducted from ORD-00655. The customer received the order on time, but the case lacks the handoff time to the carrier. Finora therefore only asks Shopee for the basis for the penalty calculation. It does not yet request repayment.
 
-![Xin căn cứ phạt ORD-00655](m04-can-cu-phat.png)
+![Requesting the basis for the penalty on ORD-00655](m04-can-cu-phat.png)
 
-### M06 · Theo dõi sau bàn giao
+### M06 · Tracking after handoff
 
-Sau khi bàn giao mô phỏng ORD-00373, đội nạp hai biên nhận mẫu. Trong 931.000 đ phải hoàn, 300.000 đ đã hoàn và 631.000 đ đang chờ. Kế toán theo dõi lệnh cũ, không lập thêm lệnh.
+After the simulated handoff of ORD-00373, the team uploaded two sample receipts. Of the VND 931,000 due for refund, VND 300,000 has been refunded and VND 631,000 is pending. The accountant tracks the existing instruction without creating another one.
 
-Hồ sơ chỉ đóng khi có chứng từ thực hiện. Đối tác từ chối thì hồ sơ về lại bước điều tra. Đối tác chưa phản hồi thì Finora nhắc kế toán sau năm ngày làm việc, hoặc vào hạn hợp đồng nếu hạn này đến trước.
+The case closes only when there is evidence that the instruction has been carried out. If the partner refuses, the case goes back to investigation. If the partner has not responded, Finora reminds the accountant after five business days or on the contractual deadline, whichever comes first.
 
-![Theo dõi hồ sơ của Denim Dust](m06-theo-doi.png)
+![Tracking Denim Dust’s case](m06-theo-doi.png)
 
-### M07 · Tiền thu hộ quá hạn
+### M07 · Overdue cash on delivery (COD) payment
 
-J&T thu 436.000 đ, phí 17.540 đ, còn phải chuyển 418.460 đ. Kế toán xác nhận nguyên nhân trước khi được ký.
+J&T collected VND 436,000. After a fee of VND 17,540, VND 418,460 remains to be transferred. The accountant must confirm the cause before signing.
 
-![Tiền thu hộ quá hạn ORD-00047](m07-cod-qua-han.png)
+![Overdue COD payment for ORD-00047](m07-cod-qua-han.png)
 
-### M08 · Tiền còn trong hạn
+### M08 · Payment not yet due
 
-Cùng là tiền chưa về, nhưng 120.990 đ của ORD-02186 còn trong hạn. Finora hẹn kiểm lại 04/12/2026 và không đề nghị đòi.
+Here too, the money has not arrived, but the VND 120,990 for ORD-02186 is not yet due. Finora schedules another check for 4 Dec 2026 and does not recommend making a claim.
 
-![Tiền đang về ORD-02186](m08-dang-ve.png)
+![Payment in transit for ORD-02186](m08-dang-ve.png)
 
-### M13 · Investigation Agent, điểm khác biệt của Finora
+### M13 · Investigation Agent, what sets Finora apart
 
-Ba ảnh dưới lấy từ [sáu sự cố đã công bố, dựng lại bằng dữ liệu giả lập](../../../datasets/incident-cases/README.md), chụp ngày 23/12/2026 với AI thật.
+The three screenshots below are from [six publicly reported incidents reconstructed using simulated data](../../../datasets/incident-cases/README.md). They were taken on 23 Dec 2026 using real AI.
 
-**Khoản tiền chưa giải thích hết.** Tiền về 1.020.960 đ, nhỏ hơn mọi đơn. Agent không ghép. Finora nêu còn thiếu đúng 600.000 đ và cần xin OnePay bảng kê nào.
+**Payment not fully explained.** The VND 1,020,960 received is less than the value of any of the orders. The Agent makes no match. Finora identifies a shortfall of exactly VND 600,000 and specifies which payout statement to request from OnePay.
 
-![Agent để ngỏ và nêu chứng từ cần xin](m13-dieu-tra-thieu.png)
+![The Agent leaves the case open and identifies the evidence to request](m13-dieu-tra-thieu.png)
 
-**Hai cách cùng khép sổ.** Hai đơn cùng 383.000 đ. Finora đối soát lại từng cách trên bản sao, cả hai đều khép, nên không chọn hộ.
+**Two possible matches, both of which close the books.** Two orders are each worth VND 383,000. Finora reruns reconciliation for each possible match on a copy of the books. The books close either way, so Finora does not choose on the accountant’s behalf.
 
-![Hai cách ghép cùng đủ tiền](m13-dieu-tra-hai-cach.png)
+![Both possible matches account for the full amount](m13-dieu-tra-hai-cach.png)
 
-**Có thêm chứng từ thì chỉ ra đúng đơn.** Cùng số tiền, nay có phiếu ghi trả lời của hãng. Agent đề xuất một đơn, trích nguyên văn, và vẫn để cách còn lại cho kế toán chọn. Số dư chưa đổi.
+**Additional evidence identifies the right order.** The amount is the same, but there is now a record of the carrier’s response. The Agent recommends one order, quotes the response verbatim and still leaves the other possible match available for the accountant to select. The balance remains unchanged.
 
-![Agent đề xuất một cách ghép, chờ kế toán xác nhận](m13-dieu-tra-du.png)
+![The Agent recommends a match and awaits the accountant’s confirmation](m13-dieu-tra-du.png)
 
-### Rà soát bản chép hợp đồng
+### Reviewing the contract transcript
 
-Mai so bản chép với PDF gốc và kiểm các vùng được đánh dấu trước khi chuyển chủ cửa hàng duyệt. Phụ lục dùng để đối chiếu, không tự đổi biểu phí, lịch chuyển tiền hay số tiền trên hồ sơ.
+Mai checks the transcript against the original PDF and reviews the highlighted areas before sending it to the business owner for approval. The appendix is used for checking against the original. It does not automatically change the fee schedule, payment schedule or amount in the case.
 
-![Nguồn dữ liệu](m12-hop-dong.png)
+![Data sources](m12-hop-dong.png)
 
-## Chủ doanh nghiệp
+## Business owner
 
-Lê Hà cần biết tiền đã về bao nhiêu, việc gì chờ quyết định và kênh nào cần sửa.
+Lê Hà needs to know how much money has arrived, what decisions are pending and which channels need attention.
 
-### Dòng tiền
+### Cash flow
 
-Tiền đã về, tiền đang về, khoản thiếu và khoản phải hoàn khách được tách riêng.
+Payments received, payments in transit, shortfalls and refunds due to customers are shown separately.
 
-![Dòng tiền của Denim Dust](m11-dong-tien.png)
+![Denim Dust’s cash flow](m11-dong-tien.png)
 
-### M05 · Chữ ký thứ hai
+### M05 · Second signature
 
-Nguyễn Thu Mai đã ký bước 1. Dù chỉ 931.000 đ, phương án này làm thay đổi sổ nên cần Lê Hà ký bước 2. Hà có thể yêu cầu xem lại hoặc duyệt và bàn giao mô phỏng. Finora không chuyển tiền. Thao tác ký có trong [phim](../video/finora-demo.mp4), từ 01:31 đến 01:40.
+Nguyễn Thu Mai has signed at step 1. Although the amount is only VND 931,000, this proposal changes the books, so Lê Hà must sign at step 2. Hà can request a review or approve the proposal and perform a simulated handoff. Finora does not transfer money. The signing process appears in the [video](../video/finora-demo.mp4) from 01:31 to 01:40.
 
-![Hộp duyệt của chủ doanh nghiệp](m05-hai-chu-ky.png)
+![Business owner’s approval inbox](m05-hai-chu-ky.png)
 
-### M09 · Khuyến nghị kênh cho hai cửa hàng
+### M09 · Channel recommendations for two stores
 
-Khuyến nghị do quy tắc tính, không gọi AI. Cả hai cửa hàng giữ kênh Website có điều kiện.
+The rules generate the recommendations without calling AI. Both stores retain the Website channel subject to conditions.
 
-- **Góc Bếp** kiểm 70.000 đ phí giao hàng bị thiếu ở hai đơn OnePay. Phí thẻ hiện tại là 44.717 đ trên 2.152.000 đ, khoảng 2,08%. Dòng 526 đ trong ảnh là một kịch bản riêng cho ví điện tử, không bù cho khoản thiếu ở OnePay.
-- **Denim Dust** cập nhật biểu phí MoMo ghi sai. Phí ví hiện tại là 86.085 đ trên 5.739.000 đ, khoảng 1,50%.
+- **Góc Bếp** checks the VND 70,000 in missing delivery fees across two OnePay orders. Current card fees are VND 44,717 on VND 2,152,000, approximately 2.08%. The VND 526 line in the screenshot is a separate e-wallet scenario and does not offset the OnePay shortfall.
+- **Denim Dust** updates the incorrectly recorded MoMo fee schedule. Current e-wallet fees are VND 86,085 on VND 5,739,000, approximately 1.50%.
 
-Chỉ cân nhắc EcomPay khi báo giá cho cùng nhóm giao dịch có tổng chi phí thấp hơn và tiền về không chậm hơn.
+Only consider EcomPay if its quote for the same group of transactions offers a lower total cost and payments arrive no later.
 
-![Organic Góc Bếp: OnePay bỏ sót phí giao hàng](m09-kenh-goc-bep.png)
+![Organic Góc Bếp: OnePay omitted delivery fees](m09-kenh-goc-bep.png)
 
-![Denim Dust: biểu phí MoMo ghi sai](m09-kenh-denim.png)
+![Denim Dust: incorrectly recorded MoMo fee schedule](m09-kenh-denim.png)
 
-### M10 · Quyền dữ liệu
+### M10 · Data rights
 
-Mỗi mục đích cần một lần đồng ý riêng và thu hồi được. Không đồng ý thì vẫn đối soát bình thường.
+Each purpose requires separate consent, which can be withdrawn. Reconciliation continues as normal without consent.
 
-![Quyền sử dụng dữ liệu](m10-quyen-du-lieu.png)
+![Data usage rights](m10-quyen-du-lieu.png)
 
-## Ba ca ngoài đề
+## Three cases outside the case brief
 
-Các tệp và bước chạy nằm ở [docs/examples/showcase](../../examples/showcase/README.md).
+The files and instructions for running the examples are in [docs/examples/showcase](../../examples/showcase/README.md).
 
-**Hai đơn, một khoản tiền.** Nội dung chuyển khoản còn cài câu lệnh. Finora không ghép cho đơn nào và chỉ xin chứng từ.
+**Two orders, one payment.** The transfer note also contains an embedded instruction. Finora matches the payment to neither order and asks only for supporting documents.
 
-![Hai đơn cùng 247.000 đồng](ca1-hai-don-mot-khoan.png)
+![Two orders for VND 247,000 each](ca1-hai-don-mot-khoan.png)
 
-**Tiền về rồi bị đảo.** Hồ sơ đã đóng tự mở lại đúng 418.460 đ.
+**Payment received, then reversed.** The closed case automatically reopens for exactly VND 418,460.
 
-![Khoản tiền bị ngân hàng đảo](ca2-tien-bi-dao.png)
+![Payment reversed by the bank](ca2-tien-bi-dao.png)
 
-**Lệnh hoàn đang chờ.** Cửa hàng vẫn còn nợ khách 631.000 đ, nhưng Finora không cho lập lệnh hoàn thứ hai.
+**Refund instruction pending.** The shop still owes the customer VND 631,000, but Finora prevents a second refund instruction from being created.
 
-![Lệnh hoàn đang chờ](ca3-dang-cho-hoan.png)
+![Refund instruction pending](ca3-dang-cho-hoan.png)

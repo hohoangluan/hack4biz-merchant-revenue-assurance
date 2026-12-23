@@ -1,79 +1,79 @@
-# Đo thời gian đối soát khi có gợi ý Finora
+# Measuring reconciliation time with Finora suggestions
 
-Ngày 20/12/2026 · Sáu hồ sơ giả lập · Bốn tác nhân đóng vai kế toán · 24 lượt xử lý
+20 Dec 2026 · Six simulated cases · Four agents acting as accountants · 24 processing runs
 
-Prompt điều tra lúc đo cũ hơn bản v7 đang chạy. Kết quả của bản hiện hành nằm trong [báo cáo đánh giá](../submission/evaluation.md).
+The investigation prompt used in the study predates v7, the version currently in use. Results for the current version are in the [evaluation report](../submission/evaluation.md).
 
-**Khi đã có sẵn gợi ý, thời gian thao tác giảm 12,07 giây trên sáu hồ sơ so với tự đọc chứng từ, tương đương 28,3%.** Cả hai cách cùng đạt 6/6 câu đúng. Nếu phải chờ Finora tạo gợi ý tại chỗ, thời gian hệ thống lớn hơn phần thao tác tiết kiệm được. Đây là số đo của tác nhân mô phỏng. Chưa có số đo từ người làm kế toán.
+**With suggestions already available, handling time across six cases fell by 12.07 seconds compared with reviewing supporting documents alone, a reduction of 28.3%.** Both methods produced 6/6 correct answers. If readers have to wait for Finora to generate suggestions on demand, system processing time exceeds the handling time saved. These measurements are for simulated agents. No measurements are available yet for practising accountants.
 
-Tính bình quân cho một hồ sơ ở cặp C/D, **30,62 giây chia 6 là 5,10 giây** khi gợi ý đã sẵn, so với **7,11 giây** khi chỉ đọc chứng từ (42,68 giây cho sáu hồ sơ).
+For pair C/D, average handling time per case was **30.62 seconds divided by 6, or 5.10 seconds** with suggestions already available, compared with **7.11 seconds** when reviewing supporting documents alone (42.68 seconds for six cases).
 
-## Tách lợi ích của gợi ý khỏi lợi ích riêng của AI
+## Separating the benefits of suggestions from those of AI alone
 
-Mỗi cặp làm cùng sáu hồ sơ. Mỗi người đọc nhận ba hồ sơ bật AI và ba hồ sơ đối chứng. Với từng hồ sơ, hai người nhận hai chế độ khác nhau. A và B so sánh với phần giải thích dựa trên luật của Finora. C và D so sánh với màn hình chỉ có thông tin đơn và danh sách chứng từ. Hai cặp dùng lại cùng sáu kết quả bật AI.
+Each pair worked on the same six cases. Each reader received three cases with AI enabled and three control cases. For each case, the two readers used different modes. A and B used Finora’s rules-based explanations as the comparison. C and D used a screen showing only order details and a list of supporting documents. Both pairs used the same six AI-enabled results.
 
-| Cặp và chế độ | Thao tác cho 6 hồ sơ | Lượt mở chứng từ | Trung vị thời gian đến lúc yêu cầu đúng chứng từ | Đúng cả 3 tiêu chí |
+| Pair and mode | Handling time for 6 cases | Document opens | Median time to request the correct document | Correct on all 3 criteria |
 | --- | ---: | ---: | ---: | ---: |
-| C/D · Chỉ chứng từ | 42,68 giây | 9 | 3,04 giây | 6/6 |
-| C/D · Gợi ý AI | 30,62 giây | 6 | 2,50 giây | 6/6 |
-| A/B · Giải thích theo luật | 45,13 giây | 8 | 3,07 giây | 6/6 |
-| A/B · Gợi ý AI | 38,54 giây | 7 | 2,94 giây | 6/6 |
+| C/D · Documents only | 42.68 seconds | 9 | 3.04 seconds | 6/6 |
+| C/D · AI suggestions | 30.62 seconds | 6 | 2.50 seconds | 6/6 |
+| A/B · Rules-based explanations | 45.13 seconds | 8 | 3.07 seconds | 6/6 |
+| A/B · AI suggestions | 38.54 seconds | 7 | 2.94 seconds | 6/6 |
 
-**So với chứng từ gốc**, mức giảm trung vị theo cặp là 1,07 giây. Cả sáu chênh lệch đều dương, nhưng R05 chỉ lệch 0,004 giây, xem như ngang nhau. Thử bỏ lần lượt từng hồ sơ, mức giảm tổng thời gian trên năm hồ sơ còn lại dao động từ 18,7% đến 32,3%.
+**Compared with the original supporting documents**, the median paired reduction was 1.07 seconds. All six differences were positive, but the difference for R05 was only 0.004 seconds, effectively a tie. When each case was excluded in turn, the reduction in total time for the remaining five cases ranged from 18.7% to 32.3%.
 
-**So với luật**, tổng thời gian giảm 6,59 giây, tương đương 14,6%. Chỉ 2/6 ca nhanh hơn, trung vị chênh lệch theo cặp là âm 0,23 giây. Nếu bỏ riêng P06, năm ca còn lại chậm hơn 9,1% khi bật AI. Chưa thể kết luận AI luôn giúp xử lý nhanh hơn luật. Mức 28,3% bao gồm cả lợi ích của việc Finora tổng hợp dữ liệu.
+**Compared with rules**, total time fell by 6.59 seconds, or 14.6%. Only 2/6 cases were faster, and the median paired difference was negative 0.23 seconds. Excluding P06 alone, the remaining five cases took 9.1% longer with AI enabled. It is too early to conclude that AI consistently makes processing faster than rules. The 28.3% reduction also includes the benefit of Finora bringing the data together.
 
-## Từng hồ sơ
+## Individual cases
 
-Đơn vị là giây. Hai cột C/D là cùng một cặp so sánh. Hai cột A/B là cặp còn lại. Cột cuối đo thời gian hệ thống tạo kết quả bật AI, gồm cả thời gian chờ nhà cung cấp.
+Times are in seconds. The two C/D columns show one comparison pair. The two A/B columns show the other. The final column measures the time the system took to generate the AI-enabled result, including the wait for the provider.
 
-| Ca | Nghiệp vụ | C/D chỉ chứng từ | C/D có AI | A/B theo luật | A/B có AI | Tạo gợi ý AI |
+| Case | Business scenario | C/D documents only | C/D with AI | A/B rules-based | A/B with AI | AI suggestion generation |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| P06 | Quét QR lặp sau khi đã thu đủ | 11,099 | 4,927 | 14,286 | 4,880 | 49,427 |
-| C08 | COD vừa qua ân hạn | 5,207 | 4,850 | 5,522 | 5,917 | 54,130 |
-| R05 | Khoản thu trùng đang được hoàn | 5,366 | 5,362 | 5,817 | 5,242 | 51,869 |
-| R01 | Thu hai lần, chưa hoàn | 8,658 | 5,257 | 6,686 | 8,619 | 52,490 |
-| C06 | COD quá hạn | 6,433 | 4,837 | 6,525 | 6,592 | 59,623 |
-| R10 | Đơn hủy, lệnh hoàn đang chờ | 5,922 | 5,383 | 6,297 | 7,292 | 51,099 |
+| P06 | Repeat QR scan after payment in full | 11.099 | 4.927 | 14.286 | 4.880 | 49.427 |
+| C08 | COD just past the grace period | 5.207 | 4.850 | 5.522 | 5.917 | 54.130 |
+| R05 | Duplicate charge being refunded | 5.366 | 5.362 | 5.817 | 5.242 | 51.869 |
+| R01 | Charged twice, not yet refunded | 8.658 | 5.257 | 6.686 | 8.619 | 52.490 |
+| C06 | Overdue COD | 6.433 | 4.837 | 6.525 | 6.592 | 59.623 |
+| R10 | Order cancelled, refund instruction pending | 5.922 | 5.383 | 6.297 | 7.292 | 51.099 |
 
-Ví dụ P06 có hai lần thu 300.000 đ và 500.000 đ đã đủ giá trị đơn. Giao dịch PAY-800014 thu thêm 500.000 đ. Cả hai người nhận gợi ý AI mở đúng PAY-800014 một lần. Cả hai người đối chứng mở đủ ba giao dịch. Chênh lệch thời gian tập trung ở số chứng từ cần xem thêm. Chọn đúng giao dịch để trình hoàn vẫn cần được kiểm tra trước khi ký.
+In P06, for example, two payments of VND 300,000 and VND 500,000 already covered the full order value. Transaction PAY-800014 collected an additional VND 500,000. Both readers who received AI suggestions opened the correct transaction, PAY-800014, once. Both control readers opened all three transactions. The time difference was largely down to the number of additional documents to review. Before signing, the signer still needs to check that the correct transaction has been selected for the refund request.
 
-## Thời gian hệ thống và tính đúng
+## System processing time and accuracy
 
-Trung vị thời gian tạo gợi ý C03 và C05 ở hai lượt độc lập là 52,18 và 50,90 giây mỗi hồ sơ. Số 30,62 giây ở trên đo thao tác trên sáu hồ sơ khi gợi ý đã sẵn.
+The median time to generate C03 and C05 suggestions in two independent runs was 52.18 and 50.90 seconds per case. The 30.62 seconds reported above measures handling time across six cases with suggestions already available.
 
-- Hệ thống chạy lại trên dữ liệu giả lập MCH-901, MCH-902 tại mốc 02/12/2026. Mỗi lượt dùng kho trạng thái riêng trong bộ nhớ. Đo từ lúc dựng hồ sơ, nạp tri thức, điều tra C03 đến khi có phương án C05 và phần giải thích hiển thị. Không tính bước tạo dữ liệu tài chính dùng chung. Hai tác vụ chạy song song mỗi đợt, lần lượt đo nhóm tắt và nhóm bật AI.
-- Với Terra `cx/gpt-6.1-terra` và Gemini `gemini-decision-2` ở chế độ bắt buộc kiểm, có **49 phản hồi** trong sáu hồ sơ. Cả sáu qua hai bước kiểm. Bản cuối giữ nguyên văn giải thích C03 của AI ở 4/6 ca, dùng dữ kiện theo luật cho R05 và R10, giữ lý do C05 của AI ở 6/6 ca. Nhóm đối chứng tắt mô hình có 0 phản hồi. Đây là lượt chạy mới, tách khỏi [bài đọc mười hồ sơ trước đó](reader-trial/README.md).
-- Trung vị thời gian tạo một hồ sơ là **52,18 giây khi bật AI** và **0,15 giây khi tắt**. Trung vị phần tăng theo cặp là 52,01 giây. Phép đo này bao gồm xử lý trong Finora và chờ mô hình, không tách riêng thời gian suy luận của nhà cung cấp.
-- Nếu mỗi hồ sơ phải chờ tạo xong mới được đọc, cộng thời gian hệ thống với thời gian thao tác của từng lượt cho ra **349,25 giây so với 42,68 giây** ở C/D và **357,18 giây so với 46,02 giây** ở A/B. Đây là tổng chi phí thời gian theo từng hồ sơ, không phải thời gian chạy đồng hồ của một lô song song. Ở nhánh chỉ chứng từ, không có bước tạo gợi ý.
-- [Đáp án nghiệp vụ](../../datasets/merchant-scenarios/expected.csv) và [mã chứng từ mục tiêu](../../scripts/merchant_scenarios/reader_trial.py) có trước lượt đo. Kết quả chỉ đúng khi khớp cả hành động, số tiền và chứng từ đã mở. R05 và R10 đòi hỏi chờ với đề nghị mới 0 đ. [Kiểm thử độc lập](../../tests/backend/evaluation/test_time_study.py) đối chiếu cả hành động, số tiền và số người phải duyệt của phương án hệ thống. Không tự động ký hoặc chuyển tiền.
+- The system was rerun on simulated data for MCH-901 and MCH-902 as at 2 Dec 2026. Each run used a separate in-memory state store. Timing covered case creation, knowledge loading and the C03 investigation, ending when the C05 proposal was ready and the explanation appeared on screen. It excluded the creation of shared financial data. Two tasks ran in parallel in each batch. The AI-disabled group was timed first, followed by the AI-enabled group.
+- With Terra `cx/gpt-6.1-terra` and Gemini `gemini-decision-2` in mandatory verification mode, there were **49 responses** across six cases. All six passed both checks. The final version retained the AI’s C03 explanation verbatim in 4/6 cases, used rules-based facts for R05 and R10, and retained the AI’s C05 rationale in 6/6 cases. The control group with the models disabled had 0 responses. This was a new run, separate from the [earlier ten-case reading trial](reader-trial/README.md).
+- Median generation time per case was **52.18 seconds with AI enabled** and **0.15 seconds with AI disabled**. The median paired increase was 52.01 seconds. This measurement includes processing within Finora and the wait for the model. It does not isolate the provider’s inference time.
+- If readers have to wait for each case to finish generating before they can read it, adding system processing time to handling time for each run gives **349.25 seconds versus 42.68 seconds** for C/D and **357.18 seconds versus 46.02 seconds** for A/B. These totals sum the time spent on individual cases. They are not the elapsed time for a batch running in parallel. The documents-only mode has no suggestion generation step.
+- The [business answer key](../../datasets/merchant-scenarios/expected.csv) and [target document IDs](../../scripts/merchant_scenarios/reader_trial.py) were in place before the timing run. A result counted as correct only if the action, amount and document opened all matched. R05 and R10 required a decision to wait, with a new proposed amount of VND 0. [Independent tests](../../tests/backend/evaluation/test_time_study.py) checked the action, amount and number of approvers required for the system’s proposal. No automatic signing or transfer of funds took place.
 
-## Cách bấm giờ và giới hạn
+## Timing method and limitations
 
-Các tác nhân đọc độc lập qua cùng một chương trình dòng lệnh, không nhận nhãn chế độ hay đáp án. Người đọc có thể nhận ra phiếu chỉ có chứng từ. Mỗi người thấy từng hồ sơ một lần. Thứ tự được cố định từ trước và luân phiên chế độ, có đổi thứ tự giữa các người đọc. Không có khoảng chờ nhân tạo. Người đọc được yêu cầu mở ít chứng từ nhất đủ để quyết định, bắt buộc mở chứng từ dùng làm căn cứ.
+The agents read independently using the same command-line program. They received neither mode labels nor the answer key. Readers could recognise a case sheet containing only supporting documents. Each reader saw each case once. The order was fixed in advance, with modes alternating and the order varying between readers. There were no artificial delays. Readers were asked to open as few documents as needed to reach a decision. They had to open the documents on which they based their decision.
 
-Đồng hồ đơn điệu `perf_counter_ns` chạy từ lúc chương trình chuẩn bị xuất hồ sơ đến khi nhận lệnh nộp hợp lệ. Thời gian này gồm thời gian tác nhân đọc, chọn lệnh, gọi công cụ và khởi động tiến trình. Thời gian tìm chứng từ dừng khi nhận lệnh mở mã mục tiêu lần đầu. Sai số điều phối có thể lớn hơn những chênh lệch nhỏ. Không đo thời gian gõ phím, ký duyệt, đối tác trả lời hay nhân viên thực hiện trên web.
+The monotonic clock `perf_counter_ns` ran from the point when the program was about to display the case until it received a valid submission command. This included the time the agent spent reading, choosing commands, calling tools and starting processes. Timing for document retrieval stopped when the program first received a command to open the target ID. Scheduling variability may exceed the smaller differences. The study did not measure typing time, approval signing time, partner response time or the time staff took to perform the task on the web interface.
 
-Tỷ lệ giảm bằng tổng thời gian đối chứng trừ tổng thời gian có AI, chia cho tổng thời gian đối chứng. Tính trên số chưa làm tròn và giữ toàn bộ lượt. Chênh lệch chính xác là 0 điểm phần trăm ở cả hai cặp. Mẫu nhỏ, các lượt dùng chung dữ liệu và mỗi chế độ chỉ được đọc một lần cho mỗi ca trong mỗi cặp. Không quy đổi kết quả thành giờ công, ROI hoặc cam kết cho cửa hàng. Bước kiểm tiếp theo là phân phiếu A/B cho kế toán thật theo [quy trình đo với người tham gia](reader-trial/README.md).
+The percentage reduction is the total control time minus the total time with AI, divided by the total control time. The calculation uses unrounded figures and includes all runs. The difference is exactly 0 percentage points for both pairs. The sample is small, the runs share the same data and each mode was read only once per case in each pair. Do not translate the results into staff hours, ROI or commitments to retailers. The next validation step is to assign A/B sheets to practising accountants following the [measurement procedure for participants](reader-trial/README.md).
 
-## Kiểm chứng lại
+## Repeat the validation
 
-Mở [đầu vào và trạng thái kiểm](ai-time-study/generation.json), câu trả lời ẩn danh [A](ai-time-study/answers-A.json), [B](ai-time-study/answers-B.json), [C](ai-time-study/answers-C.json), [D](ai-time-study/answers-D.json) và [kết quả từng cặp](ai-time-study/results.json). Chấm lại tại thư mục gốc bằng hai lệnh dưới đây. Không cần kết nối mô hình.
+Open the [inputs and validation status](ai-time-study/generation.json), the anonymised answers [A](ai-time-study/answers-A.json), [B](ai-time-study/answers-B.json), [C](ai-time-study/answers-C.json), [D](ai-time-study/answers-D.json) and the [results for each pair](ai-time-study/results.json). Run the two commands below from the root directory to rescore the answers. No model connection is required.
 
 ```powershell
 python -B -m scripts.merchant_scenarios.time_study --folder docs/quality/ai-time-study --score
 python -B -m pytest -q tests/backend/evaluation/test_time_study.py
 ```
 
-Để lặp bài đọc với cùng gợi ý, tạo thư mục mới và chỉ sao chép đầu vào. Dùng một người đọc độc lập cho mỗi chữ A, B, C, D. Mỗi người chỉ chạy lệnh của mình. Dùng `open CODE` để mở một chứng từ, `submit ACTION AMOUNT CODE` để nộp và nhận hồ sơ kế tiếp. Chọn `refund` cho khoản trình hoàn, `claim` cho COD quá hạn theo số sau phí, `wait` cho khoản hoàn đang chờ, `clear` khi khớp, `verify` khi cần xác minh phạt. Số tiền là đồng nguyên, không có dấu phân cách. Khi chờ hoặc chỉ xác minh, ghi 0.
+To repeat the reading exercise with the same prompts, create a new directory and copy only the inputs. Assign an independent reader to each letter A, B, C, D. Each reader runs only their own command. Use `open CODE` to open a supporting document and `submit ACTION AMOUNT CODE` to submit the answer and receive the next case. Choose `refund` for a refund submitted for approval, `claim` for overdue COD using the amount net of fees, `wait` for a pending refund, `clear` for a match and `verify` when a penalty needs verification. Enter the amount in whole VND without separators. Enter 0 when waiting or only verifying.
 
 ```powershell
 $trial = New-Item -ItemType Directory -Path ".cache/timing-$([guid]::NewGuid())"
 Copy-Item docs/quality/ai-time-study/generation.json $trial.FullName
 python -B -m scripts.merchant_scenarios.time_study --folder $trial.FullName --prepare
 python -B scripts/merchant_scenarios/timed_reader.py --folder $trial.FullName A start
-# Tiếp tục với A open CODE, rồi A submit ACTION AMOUNT CODE. Lặp riêng từng phiếu B, C và D.
+# Continue with A open CODE, then A submit ACTION AMOUNT CODE. Repeat separately for sheets B, C and D.
 python -B -m scripts.merchant_scenarios.time_study --folder $trial.FullName --score
 ```
 
-Để đo lại cả thời gian tạo mới, chọn thư mục trống khác và dùng `--measure-live` thay cho hai bước sao chép và `--prepare`. Lệnh này gọi hai nhà cung cấp đã cấu hình trên dữ liệu giả lập, có thể phát sinh chi phí và trả kết quả khác. Sau khi đủ bốn phiếu, tùy chọn `--export` kèm đường dẫn thư mục mới sẽ lưu bằng chứng đã bỏ mốc đồng hồ nội bộ.
+To remeasure the generation time as well, choose another empty directory and use `--measure-live` instead of the two steps of copying the inputs and running `--prepare`. This command calls the two configured providers using simulated data. It may incur costs and return different results. Once all four sheets are complete, use the `--export` option with the path to a new directory to save the evidence with internal clock timestamps removed.

@@ -1,56 +1,56 @@
 %%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial","actorBkg":"#FFFFFF","actorBorder":"#C07A1E","actorTextColor":"#302520","actorLineColor":"#D8BFA3","signalColor":"#7A4B2A","signalTextColor":"#302520","labelBoxBkgColor":"#E0561B","labelBoxBorderColor":"#8F3209","labelTextColor":"#FFFFFF","loopTextColor":"#8F3209","noteBkgColor":"#FFF4DE","noteBorderColor":"#E0A458","noteTextColor":"#302520","sequenceNumberColor":"#FFFFFF"},"sequence":{"mirrorActors":false,"actorFontSize":21,"messageFontSize":20,"noteFontSize":19,"actorFontWeight":700,"width":172,"height":62,"actorMargin":36,"messageMargin":32,"boxMargin":9,"boxTextMargin":6,"noteMargin":10,"diagramMarginX":16,"diagramMarginY":12,"wrap":true,"wrapPadding":8}}}%%
 sequenceDiagram
  autonumber
- actor K as Kế toán
- box rgb(246,240,232) Ứng dụng
+ actor K as Accountant
+ box rgb(246,240,232) Application
  participant W as Web
  participant A as API
  end
- box rgb(255,231,194) Quy tắc tự động
+ box rgb(255,231,194) Automated rules
  participant C as Financial Core
  participant P as Policy Engine
  participant S as Simulation Tool
  end
  box rgb(250,205,184) AI
  participant I as Investigation Agent
- participant M as Mô hình Terra 6.1
+ participant M as Terra 6.1 model
  participant G as Decision 2
  end
- box rgb(246,240,232) Dữ liệu
+ box rgb(246,240,232) Data
  participant D as SQLite
  end
- K->>W: Điều tra thêm
+ K->>W: Điều tra thêm (Investigate further)
  W->>A: POST K/<br/>investigation/run
- A->>D: Đọc bản chốt của đúng cửa hàng
- D-->>A: Số tiền, hạn và chứng từ Financial Core đã tính
- A->>P: Tra điều khoản đang có hiệu lực
- P-->>A: Tìm thấy, thiếu hoặc mâu thuẫn
- A->>I: Giao một hồ sơ, công cụ chỉ đọc
- loop Mỗi lượt điều tra, tối đa 8 lần gọi công cụ thành công
-  I->>M: Dữ kiện đã che<br/>tên, số điện thoại
-  M-->>I: Xin đọc chứng từ<br/>hoặc thử ghép
-  opt Có nhiều cách ghép tiền
+ A->>D: Read the snapshot for the correct store
+ D-->>A: Amounts, due dates and evidence calculated by Financial Core
+ A->>P: Look up the terms currently in force
+ P-->>A: Found, missing or conflicting
+ A->>I: Assign one case with read-only tools
+ loop Each investigation run, up to 8 successful tool calls
+  I->>M: Facts with names and phone<br/>numbers masked
+  M-->>I: Request to read evidence<br/>or try a match
+  opt There are several possible payment matches
    I->>S: simulate_<br/>allocation
-   S->>C: Dùng đúng bộ ghép R04
-   C-->>S: Cách ghép hợp lệ hay không
-   Note over S: Thử cả gộp, tách,<br/>trừ phí, trừ hoàn
-   S-->>I: Mọi cách ghép đủ tiền,<br/>chưa phải bằng chứng
+   S->>C: Use the R04 matcher
+   C-->>S: Whether the match is valid
+   Note over S: Try combining, splitting,<br/>deducting fees and deducting refunds
+   S-->>I: All matches that add up to the full amount,<br/>not yet proof
   end
  end
- M-->>I: Nhận định<br/>và mã chứng từ
- Note over I: Quy tắc kiểm số tiền,<br/>câu trích, phản chứng
- I->>G: Gửi lập luận, câu trích và các cách ghép khác
- G-->>I: Điểm rủi ro của từng tiêu chí
- opt Lần đầu bị yêu cầu xem lại
-  I->>M: Điều tra lại một lần<br/>theo góp ý
-  M-->>I: Nhận định mới
-  I->>G: Chấm lại
+ M-->>I: Assessment<br/>and evidence IDs
+ Note over I: Rules check amounts,<br/>quotes and counter-evidence
+ I->>G: Send the reasoning, quotes and alternative matches
+ G-->>I: Risk score for each criterion
+ opt Review requested for the first time
+  I->>M: Investigate again once<br/>using the feedback
+  M-->>I: New assessment
+  I->>G: Score again
  end
- alt Đạt
-  I-->>A: Báo cáo, source = ai
- else Bị chặn, vẫn chưa đạt hoặc mô hình lỗi
-  I-->>A: Báo cáo theo quy tắc, source = fallback
+ alt Pass
+  I-->>A: Report, source = ai
+ else Blocked, still does not pass or model error
+  I-->>A: Rules-based report, source = fallback
  end
- A->>D: Lưu báo cáo theo phiên bản
- A-->>W: Nguyên nhân<br/>và nguồn
- W-->>K: Chờ xác nhận<br/>nguyên nhân
+ A->>D: Save the report with version tracking
+ A-->>W: Cause<br/>and source
+ W-->>K: Chờ xác nhận<br/>nguyên nhân (Awaiting confirmation of the cause)

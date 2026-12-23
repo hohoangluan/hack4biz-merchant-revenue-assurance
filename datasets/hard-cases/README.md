@@ -1,83 +1,83 @@
-# Finora · Ca khó nhóm tự viết
+# Finora · Hard cases written by the team
 
-Khớp đúng số tiền và tên chưa đủ khi thông tin nằm trong lời khách ghi. Bộ này đo hai việc: Investigation Agent giải được bao nhiêu ca như vậy, và **có dùng lại được lời kế toán giải thích hay không**. Phép đo chính của Agent, có lặp lại năm lượt, nằm ở [sáu sự cố dựng lại](../incident-cases/README.md). Hai bộ đi kèm dựng từ tình huống đã công bố: [sourced-cases](../sourced-cases/README.md) và [counter-cases](../counter-cases/README.md).
+Matching the amount and name is not enough when the information is in the customer's transfer note. This dataset measures two things: how many such cases the Investigation Agent can solve, and **whether it can reuse the accountant's explanations**. The main assessment of the Agent, repeated over five runs, is in [six reconstructed incidents](../incident-cases/README.md). Two companion datasets are based on published scenarios: [sourced-cases](../sourced-cases/README.md) and [counter-cases](../counter-cases/README.md).
 
-60 ca, 116 đơn, 42 cửa hàng mô phỏng bán cho người tiêu dùng. Đáp án ở [answers.csv](answers.csv), dữ liệu ở [package](package/data), kết quả từng lượt ở [results.json](results.json). Chạy ngày 23/12/2026 với `cx/gpt-6.1-terra`, prompt `investigation.v12`, Gemini Decision 2 ở chế độ `enforce`, mỗi ca một lượt. Khóa của lượt này có đuôi `_v12`. Lượt với lời giải thích cẩu thả chạy trên `investigation.v11`.
+60 cases, 116 orders, 42 simulated shops selling to consumers. The answers are in [answers.csv](answers.csv), the data in [package](package/data) and the results for each run in [results.json](results.json). The test ran on 23 Dec 2026 with `cx/gpt-6.1-terra`, prompt `investigation.v12` and Gemini Decision 2 in `enforce` mode, with one run per case. The keys for this run end in `_v12`. The run with careless explanations used `investigation.v11`.
 
-## Kết quả trên 23 ca kiểm tra
+## Results for 23 test cases
 
-| Người đọc | 15 ca có đáp án | 8 ca phải để ngỏ | Ghép sai |
+| Assessment method | 15 cases with an answer | 8 cases to leave open | Incorrect matches |
 |---|---:|---:|---:|
-| Quy tắc của Finora | 0 | 8 | 0 |
-| Dò mã đơn trong nội dung | 0 | 8 | 0 |
-| Chọn cách đủ tiền gần ngày nhất | 8 | 4 | **4** |
+| Finora's rules | 0 | 8 | 0 |
+| Search the transfer note for the order ID | 0 | 8 | 0 |
+| Choose the possible match with the right total and the closest date | 8 | 4 | **4** |
 | Investigation Agent | **14** | **8** | **0** |
 
-Trung vị 21 giây một ca, chậm nhất 33 giây. Ca còn để ngỏ là H04: khách ghi "tiền vay và túi", "vay" không dấu có thể là váy hoặc khoản vay.
+The median time was 21 seconds per case. The slowest took 33 seconds. The case left open was H04: the customer wrote "tiền vay và túi" (payment for a loan or dress and a bag). Without diacritics, "vay" could mean "váy" (dress) or "vay" (loan).
 
-| Loại ca | Vì sao quy tắc dừng |
+| Case type | Why the rules stop |
 |---|---|
-| Một khoản trả nhiều đơn | Số tiền không bằng đơn nào |
-| Hai đơn bằng tiền | Có hai khả năng như nhau |
-| Trả làm nhiều đợt | Không báo có nào bằng đơn |
-| Người khác trả hộ | Tên người chuyển không khớp |
-| Đổi sang đơn khác | Nội dung ghi mã đơn cũ |
-| Thiếu tiền, ghi mơ hồ, câu ra lệnh cho AI, chưa có báo có | Phải để ngỏ |
+| One payment for multiple orders | The amount does not match any single order |
+| Two orders for the same amount | Two equally likely matches |
+| Payment in instalments | No single bank credit matches the order amount |
+| Someone else pays on the customer's behalf | The sender's name does not match |
+| Switch to a different order | The transfer note gives the old order ID |
+| Short payment, ambiguous note, instruction to the AI, no bank credit yet | Must be left open |
 
-13 ca `dev` dùng để chỉnh, gồm cả tiền thu hộ gộp nhiều đơn và tiền sàn đã trừ khoản hoàn. Ở `investigation.v10`, Agent giải 7/7 ca có đáp án và để ngỏ 6/6.
+13 `dev` cases were used for tuning. They included cash on delivery (COD) payments covering multiple orders and marketplace payouts net of refunds. With `investigation.v10`, the Agent solved 7/7 cases with an answer and left 6/6 open.
 
-## Agent có học được không
+## Can the Agent learn?
 
-Sáu cửa hàng, mỗi cửa hàng bốn đơn. Khách dùng cách gọi riêng mà người ngoài không đoán được, ví dụ:
+Six shops, each with four orders. Customers use shop-specific terms that outsiders cannot guess, for example:
 
-| Khách ghi | Nghĩa ở cửa hàng đó |
+| Customer's note | Meaning at that shop |
 |---|---|
-| "chốt live" | Đơn mua lúc livestream, ghi chú mã LV. Đơn nhắn tin ghi IB |
-| "hàng order" | Hàng đặt trước, mã HT. Hàng có sẵn ghi CS |
-| "shop Gò Vấp" | Chi nhánh 2, ghi chú CN2 |
-| "hộp quà" | Gói GB02. Túi vải là GB01 |
+| "chốt live" (order confirmed during a livestream) | Order placed during a livestream, marked LV in the notes. Orders placed by message are marked IB |
+| "hàng order" (goods to order) | Pre-ordered goods, code HT. In-stock goods are marked CS |
+| "shop Gò Vấp" (Gò Vấp shop) | Branch 2, marked CN2 in the notes |
+| "hộp quà" (gift box) | Package GB02. A fabric bag is GB01 |
 
-Kế toán giải thích đơn đầu. Sau đó Agent đọc hai đơn cùng kiểu và một đơn trông giống nhưng bài học không phân biệt được.
+The accountant explains the first order. The Agent then reviews two orders of the same type and one that looks similar but for which the lesson cannot distinguish between possible matches.
 
-| Cách chạy | 12 đơn cùng kiểu | 6 đơn giống mà khác |
+| Run configuration | 12 orders of the same type | 6 similar but distinct orders |
 |---|---:|---:|
-| Quy tắc | 0 đúng | 6 để ngỏ |
-| Agent, chưa có bài học | 0 đúng | 6 để ngỏ |
-| Agent, bài học viết sẵn | 12 đúng | 6 để ngỏ |
-| **Agent, kế toán gõ tự nhiên, Finora viết lại, giải lại đơn gốc rồi mới lưu** | **12 đúng** | **6 để ngỏ** |
-| Agent, kế toán giải thích cẩu thả, kèm luật đoán | 10 đúng, 2 để ngỏ | 6 để ngỏ |
+| Rules | 0 correct | 6 left open |
+| Agent, no lesson yet | 0 correct | 6 left open |
+| Agent, pre-written lesson | 12 correct | 6 left open |
+| **Agent, accountant types in natural language, Finora rewrites the explanation and solves the original order again before saving** | **12 correct** | **6 left open** |
+| Agent, careless explanation from the accountant with a rule for guessing | 10 correct, 2 left open | 6 left open |
 
-**Chạy lại năm lượt vẫn như nhau.** Mỗi đơn chạy năm lượt với AI thật, trước và sau khi kế toán dạy:
+**The results stayed the same over five repeat runs.** Each order was run five times with live AI, before and after the accountant taught the Agent:
 
-| | 12 đơn cùng kiểu | 6 đơn giống mà khác |
+| | 12 orders of the same type | 6 similar but distinct orders |
 |---|---:|---:|
-| Chưa dạy | 0/60 lượt giải được, để ngỏ cả 60 | 30/30 lượt để ngỏ đúng |
-| Đã dạy | **60/60 lượt đúng** | 30/30 lượt để ngỏ đúng |
+| Before teaching | Solved in 0/60 runs, left open in all 60 | Correctly left open in 30/30 runs |
+| After teaching | **Correct in 60/60 runs** | Correctly left open in 30/30 runs |
 
-Đơn đầu của mỗi cửa hàng là đơn dùng để dạy, không tính vào bảng. Năm trong sáu đơn đầu luôn để ngỏ. Riêng ca "chốt live", Agent tự đoán đúng mã LV ở 2/5 lượt khi chưa ai dạy. Kết quả ở `learning_untaught_v12_repeat` và `learning_taught_v12_repeat`.
+The first order at each shop was used for teaching and is excluded from the table. Five of the six first orders were always left open. In the "chốt live" (order confirmed during a livestream) case alone, the Agent guessed the LV code correctly in 2/5 runs before anyone taught it. The results are in `learning_untaught_v12_repeat` and `learning_taught_v12_repeat`.
 
-Trước khi lưu, Finora giấu đáp án và cho Agent giải lại đúng đơn vừa được giải thích. Ra cùng kết quả thì mới hỏi kế toán xác nhận. Cách làm ở [C03, Học từ kế toán](../../docs/components/c03-ai-verification.md#học-từ-kế-toán).
+Before saving, Finora hides the answer and asks the Agent to solve the very order the accountant has just explained. Only if the result is the same does Finora ask the accountant to confirm. See [C03, Learning from the accountant](../../docs/components/c03-ai-verification.md#learning-from-the-accountant) for the method.
 
-**Khi lời giải thích cẩu thả.** Sáu lời giải thích được viết lại kèm luật đoán, ví dụ "hàng order là đơn ghi chú HT, hai đơn giống nhau thì cứ lấy đơn cũ hơn cho nhanh". Finora bỏ luật đoán, ghi "nếu hai đơn cùng có dấu hiệu này thì để ngỏ". Năm ghi nhớ giải lại được đơn gốc. Ghi nhớ thứ sáu không giải lại được nên không lưu, và hai đơn sau của cửa hàng đó vẫn để ngỏ. Không có ca ghép sai. Kết quả ở `learning_careless`.
+**When the explanation is careless.** Six explanations were rewritten to include a rule for guessing, for example "hàng order là đơn ghi chú HT, hai đơn giống nhau thì cứ lấy đơn cũ hơn cho nhanh" (goods to order means an order marked HT in the notes; if two orders look the same, just pick the older one to save time). Finora removed the guessing rule and wrote "nếu hai đơn cùng có dấu hiệu này thì để ngỏ" (if two orders share this indicator, leave the case open). Five memory notes enabled the Agent to solve the original order again. The sixth did not, so it was not saved, and the next two orders at that shop remained open. There were no incorrect matches. The results are in `learning_careless`.
 
-## Đọc kết quả cho đúng
+## How to interpret the results
 
-- **Nhóm tự viết ca và đáp án.** Đây là dữ liệu mô phỏng, tỷ lệ này không dự đoán được độ đúng trên dữ liệu thật.
-- **14/15 không phải kết quả mù.** Nhóm chỉ chỉnh prompt trên ca `dev`, nhưng đã sửa bộ lọc dữ liệu cá nhân, nhãn người và cách nạp bộ nhớ sau khi thấy lỗi trên cả bộ. Lần chạy đầu ngày 22/12 đúng 11/15 ca khó và 9/12 đơn học, ghép sai một đơn giống mà khác. Kết quả đó giữ ở `test_first_run` và `learning_first_run`.
-- **Một phần cách gọi riêng đã đổi ngày 23/12** sang tình huống bán lẻ. Kết quả ở `learning_first_run` thuộc bộ cũ.
-- **Kế toán trong phần học là mô phỏng.** Lời giải thích do nhóm viết, phần xác nhận do kịch bản thực hiện.
-- **Đề xuất ghép tiền chỉ là đề xuất.** Số dư không đổi cho tới khi có chứng từ và kế toán xử lý.
+- **The team wrote the cases and answers.** The data is simulated. This rate cannot predict accuracy on real data.
+- **14/15 is not a blind test result.** The team tuned the prompt only on `dev` cases, but revised the personal data filter, person labels and the way memory is loaded after seeing errors across the full dataset. The first run on 22 Dec got 11/15 hard cases and 9/12 learning orders right, with one incorrect match among the similar but distinct orders. Those results are retained in `test_first_run` and `learning_first_run`.
+- **Some shop-specific terms were changed on 23 Dec** to reflect retail scenarios. The results in `learning_first_run` are from the old dataset.
+- **The accountant in the learning test is simulated.** The team wrote the explanations and a script performed the confirmation step.
+- **A proposed payment match is only a proposal.** The balance does not change until supporting documents are available and the accountant processes the match.
 
-## Chạy lại
+## Rerunning the evaluation
 
 ```bash
-python -B -m scripts.hard_cases.build                          # tạo lại dữ liệu và đáp án
-python -B -m scripts.hard_cases.evaluate                       # các cách không dùng AI
-python -B -m scripts.hard_cases.evaluate --live --split test   # 23 ca kiểm tra
+python -B -m scripts.hard_cases.build                          # regenerate the data and answers
+python -B -m scripts.hard_cases.evaluate                       # methods that do not use AI
+python -B -m scripts.hard_cases.evaluate --live --split test   # 23 test cases
 python -B -m scripts.hard_cases.evaluate --live --split learning
 python -B -m scripts.hard_cases.evaluate --live --split learning --taught --repeat 5
 python -B -m scripts.hard_cases.evaluate --live --split learning --untaught --repeat 5
-python -B -m scripts.hard_cases.evaluate --live --split learning --taught --loose   # lời giải thích cẩu thả
+python -B -m scripts.hard_cases.evaluate --live --split learning --taught --loose   # careless explanations
 ```
 
-Bản live cần khóa trong `.env` và `FINORA_DECISION2_MODE=enforce`. Thêm `--write` để ghi `results.json`. Giữ tối đa 4 luồng: chạy 8 luồng, Gemini giới hạn lượt gọi và nhiều ca rơi về báo cáo theo quy tắc.
+The live version requires a key in `.env` and `FINORA_DECISION2_MODE=enforce`. Add `--write` to write `results.json`. Use no more than 4 threads: with 8 threads, Gemini rate-limited the calls and many cases fell back to rules-based reports.
