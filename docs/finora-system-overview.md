@@ -155,7 +155,7 @@ The team has checked the controls against Annex A of ISO/IEC 27001:2022, the sta
 | Risk | Preventive measures |
 |---|---|
 | Inadvertently reading another business’s data | Permissions are checked at the API, in the agent’s tools and in the data store. Every record carries a business ID |
-| Self-approval or signing twice | Two separate accounts are required. Permissions are checked again at signing and handoff |
+| Self-approval or signing twice | When two signatures are required, they must come from two separate accounts. When one is enough, the person who prepared the request may sign only if they hold signing authority. Permissions are checked again at signing and handoff |
 | Splitting amounts to bypass a threshold | Related portions of the same obligation are added together before the total is checked against the threshold |
 | Using data for the wrong purpose | Separate, versioned consent for each purpose. Only the business owner can grant or withdraw consent |
 | Inability to trace a decision | The log records the person, time, action and version in the same transaction |
@@ -186,7 +186,7 @@ The default time limit is 75 seconds per run, with a maximum of 45 seconds per c
 
 **Output checks have two steps.**
 
-1. Rules check the format, scope, supporting evidence and amounts. If the evidence is incorrect, the item is discarded. If the AI changes an amount or status set by Core, its entire response is discarded.
+1. Rules check the format, scope, supporting evidence and amounts. If the evidence is incorrect, the item is discarded. If the AI changes an amount or status set by Core, all its wording is discarded and only the statements already checked against the records remain.
 2. Gemini Decision 2 assigns a warning score to each question. The scores have not been calibrated to represent the probability of error. The code takes the highest score and applies the thresholds.
 
 | Highest score | Investigation report | Recommended action |

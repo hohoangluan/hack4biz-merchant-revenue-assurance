@@ -54,7 +54,7 @@ The previous version, `investigation.v11`, also resolved 35/38 and left 42/42 op
 |---|---|---|---:|---:|
 | ORD-00047 | Carrier collected COD but has not remitted it, overdue | Ask the carrier (`claim_cod`) | VND 418,460 | 1 |
 | ORD-00373 | Customer charged twice | Consider a customer refund (`refund_customer`) | VND 931,000 | 2 |
-| ORD-02186 | COD not yet due | Wait and check again on 4 Dec 2026 (`wait_and_recheck`) | VND 0 | 0 |
+| ORD-02186 | COD due today, not overdue | Wait and check again on 4 Dec 2026 (`wait_and_recheck`) | VND 0 | 0 |
 | ORD-00655 | Marketplace deducted a VND 15,000 penalty | Request the basis for the penalty (`request_evidence`) | VND 0 | 1 |
 
 | Metric | Investigation | Recovery |

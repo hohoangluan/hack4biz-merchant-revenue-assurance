@@ -390,7 +390,7 @@
  "Payback, months": "Hoàn vốn, tháng",
  "not in 36": "quá 36",
  "Three years, 12% and adoption of 20%, 50%, 80% follow the case. The rest are team assumptions, not a forecast.": "Ba năm, 12% và tỷ lệ dùng 20%, 50%, 80% theo đề. Còn lại là giả định của nhóm, không phải dự báo.",
- "8 weeks, 12 shops: 135M for the prototype, 45M to run and measure. The other 609M to 654M needs all four:": "8 tuần, 12 cửa hàng: 135 triệu cho nguyên mẫu, 45 triệu để chạy và đo. Chi tiếp 609 đến 654 triệu khi đạt cả bốn:",
+ "8 weeks, 12 shops: 135M prototype, 45M to measure. Real data also needs VPBank’s security, or 165M released early. The other 609M to 654M needs all four:": "8 tuần, 12 cửa hàng: 135 triệu nguyên mẫu, 45 triệu đo. Dữ liệu thật cần thêm bảo mật của VPBank, hoặc 165 triệu cấp sớm. Chi tiếp 609 đến 654 triệu khi đạt cả bốn:",
  "For shops that sell on marketplaces, offer cash on delivery (COD), and must match every payout to its orders": "Dành cho cửa hàng vừa bán trên sàn, vừa giao hàng thu hộ (COD), phải ghép từng khoản tiền về với đúng đơn",
  "totals match, books balance": "tổng tiền khớp, sổ khép",
  "Rules, then a second AI scores risk. Fail at 8: use the rules’ cause. Fail at 11: signing is locked": "Quy tắc, rồi AI khác chấm rủi ro. Hỏng ở 8: lấy nguyên nhân theo quy tắc. Hỏng ở 11: khóa ký",
