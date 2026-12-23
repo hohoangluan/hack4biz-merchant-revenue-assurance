@@ -302,6 +302,10 @@ def checked_report(base: InvestigationReport, payload: dict, tools: Investigatio
         for audience, text in explanation.items():
             if 'AI không có thêm phát hiện.' not in text:
                 explanation[audience] = text + ' AI không có thêm phát hiện.'
+    elif links:
+        # The rule text says the AI found nothing more. It must not stand next to a match the AI proposes.
+        explanation = {audience: text.replace('AI không có thêm phát hiện.', 'AI đề xuất một cách ghép tiền, chờ kế toán xác nhận.')
+                       for audience, text in explanation.items()}
     return replace(base, source='ai', model=model, claims=shown, rejected_claims=rejected,
                    ai_assessment=assessment, explanation=explanation, missing_data=missing,
                    knowledge_used=knowledge, similar_cases=similar, questions_for_accountant=[gap['what'] for gap in questions],

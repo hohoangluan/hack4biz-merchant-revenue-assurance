@@ -139,6 +139,9 @@ def test_money_left_open_against_a_named_way_is_questioned_once(shops):
         llm = ScriptedLLM({'investigation': [dict(claims=[quote]), *second]}, model='cx/gpt-6.1-terra')
         report = run_investigation(InMemoryZoneStore(), entry.context, entry.release, scope.case.case_key, llm, AS_OF, mode='live')
         assert bool(report.trace.get('proposed_links')) is linked and len(llm.calls) == calls
+        # The rule text never says the AI found nothing next to a match it proposes.
+        assert ('AI không có thêm phát hiện.' in report.explanation['accountant']) is not linked
+        assert ('AI đề xuất một cách ghép tiền' in report.explanation['accountant']) is linked
         assert report.trace['previous_review']['verdict'] == 'left_open'
 
 
