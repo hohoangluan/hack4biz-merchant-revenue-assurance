@@ -18,9 +18,9 @@ FIGURES = ('01-as-is', '02-to-be', '05-requirement-tree', '06-use-case', '04-fin
            '03-case-lifecycle')
 ANCHORS = {'6. ': 'use-cases', '11.7. ': 'pilot'}
 SKIP = ('TABLE OF CONTENTS', 'LIST OF FIGURES', 'LIST OF TABLES')
-HEAD = '''# Finora | Tài liệu yêu cầu nghiệp vụ (BRD)
+HEAD = '''# Finora | Business Requirements Document (BRD)
 
-Bản đọc trên GitHub của [BRD Word chính thức](../submission/finora-brd.docx), xuất bằng `scripts/sync_brd.py`. Sơ đồ gốc draw.io nằm trong [diagrams](diagrams/).
+The GitHub reading copy of the [official Word BRD](../submission/finora-brd.docx), exported by `scripts/sync_brd.py`. The draw.io sources of the diagrams are in [diagrams](diagrams/).
 '''
 
 
@@ -149,7 +149,7 @@ if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     if '--check' in sys.argv:
         assert MARKDOWN.read_text(encoding='utf-8') == export(), 'brd.md differs from finora-brd.docx, run sync_brd.py'
-        print('BRD Markdown khớp bản Word')
+        print('BRD Markdown matches the Word file')
     else:
         MARKDOWN.write_text(export(), encoding='utf-8', newline='\n')
         print(MARKDOWN.relative_to(ROOT))

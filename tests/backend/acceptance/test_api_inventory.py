@@ -22,7 +22,7 @@ def _registry(demo):
 def test_published_route_table_covers_each_merchant_operation_once():
     root = Path(__file__).resolve().parents[3]
     doc = (root / 'docs/submission/api-spec.md').read_text(encoding='utf8')
-    table = doc.split('## Danh mục định tuyến', 1)[1].split('\n## ', 1)[0]
+    table = doc.split('## Route catalogue', 1)[1].split('\n## ', 1)[0]
     merchant = '/api/merchants/{id}'
     prefixes = {'M': merchant, 'K': merchant + '/cases/{id}', 'P': merchant + '/proposals/{id}'}
     public = []
@@ -36,9 +36,9 @@ def test_published_route_table_covers_each_merchant_operation_once():
     demo_only = {('GET', '/api/account/store-access'), ('POST', '/api/account/store-access'),
                  ('GET', prefixes['K'] + '/capture-replay'), ('POST', '/api/demo/post-cutoff')}
     assert set(public) - demo_only == set(_registry(False)) | sessions
-    assert f'{len(public)} thao tác HTTP' in table
-    assert f'{len(public) - len(demo_only)} thao tác HTTP' in table
-    assert f'{len(public)} thao tác HTTP' in (root / 'README.md').read_text(encoding='utf8')
+    assert f'{len(public)} HTTP operations' in table
+    assert f'{len(public) - len(demo_only)} HTTP operations' in table
+    assert f'{len(public)} HTTP operations' in (root / 'README.md').read_text(encoding='utf8')
 
 
 def test_openapi_file_holds_only_running_routes_and_the_fourteen_main_steps():

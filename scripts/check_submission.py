@@ -14,19 +14,21 @@ DOCS = Path(__file__).resolve().parents[1] / 'docs'
 SUB = DOCS / 'submission'
 DECKS = tuple(SUB / 'deck-v2' / f'finora-deck-v2{suffix}.html' for suffix in ('', '-vi'))
 brd = run_path(str(Path(__file__).with_name('sync_brd.py')))
-SURVEY = {'Khó đối chiếu doanh thu hai sàn': 'khó đối chiếu doanh thu Shopee, TikTok',
-          'Thiếu chứng từ từ sàn': 'thiếu chứng từ từ sàn',
-          'Thiếu quy trình kiểm soát hoàn': 'thiếu quy trình kiểm soát hoàn trả'}
+SURVEY = {'revenue': r'(?:checking|matching) revenue from Shopee and TikTok',
+          'documents': 'lacked supporting documents from marketplaces',
+          'returns': 'lacked procedures for controlling returns and discounts'}
 
 
 def survey(text):
     """Read the three published rates of source [14]. The short body and Appendix F both quote them and must agree."""
-    paragraphs = [s for s in text.splitlines() if 'Trong 80 doanh nghiệp' in s and '[14]' in s]
+    paragraphs = [s for s in text.splitlines() if '80 small and medium-sized enterprises' in s and '[14]' in s]
     rows = {}
     for label, phrase in SURVEY.items():
-        literal, = {tuple(re.findall(r'(\d+(?:,\d+)?)% ' + re.escape(phrase), s)) for s in paragraphs}
-        literal, = literal
-        rows[label] = Decimal(literal.replace(',', '.'))
+        found = {tuple(re.findall(r'(\d+(?:\.\d+)?)% (?:had difficulty )?' + phrase, s)) for s in paragraphs}
+        if len(found) != 1:
+            raise ValueError(f'Survey rates differ or are missing: {label}')
+        (literal,), = found
+        rows[label] = Decimal(literal)
         if not 0 < rows[label] <= 100:
             raise ValueError(f'Invalid survey rate for {label}')
     return rows
@@ -34,16 +36,16 @@ def survey(text):
 
 def thresholds(text):
     """Read the pilot gate: working-time reduction and share of freed hours reused, in percent."""
-    assert 'Độ đúng và tỷ lệ bàn giao đúng lần đầu không giảm' in text and 'Thiếu lô' in text
-    assert 'Một lỗi nghiêm trọng thì dừng nhánh' in text
-    gate, = set(re.findall(r'giảm trung vị phút/100 đơn ít nhất (\d+)%[^,]*, dùng lại ít nhất (\d+)%', text))
+    assert 'Accuracy and the first-time correct handoff rate do not fall' in text and 'too few batches' in text
+    assert 'A serious error stops the affected workstream' in text
+    gate, = set(re.findall(r'reduces median minutes/100 orders by at least (\d+)%, and at least (\d+)% of the hours', text))
     return tuple(map(int, gate))
 
 
 def bank_npv(text):
     """The three scenarios in million VND, low to high. Every table that quotes them must agree."""
     rows = {tuple(cell.strip() for cell in line.split('|')[2:5]) for line in text.splitlines()
-            if re.match(r'\| (?:NPV(?: của VPBank|, triệu đồng)|Giá trị hiện tại ròng \(NPV\)[^|]*) \|', line)}
+            if re.match(r'\| (?:VPBank’s NPV|NPV, VND million|Net present value \(NPV\)[^|]*) \|', line)}
     (low, base, high), = rows
     return low, base, high
 
@@ -54,46 +56,37 @@ def deck_text(source):
 
 
 def check_deck(source, rates, npv):
-    """The deck quotes one survey rate and three bank NPVs from the BRD, and the AI result from the saved live runs."""
+    """The deck quotes one survey rate and three bank NPVs from the BRD, and the live AI result of slide 6 from the saved runs."""
     source, text = deck_text(source)
     assert len(re.findall(r'<section\b', source)) == 10, 'Expected 10 slides'
-    assert f"{int(rates['Khó đối chiếu doanh thu hai sàn'])}%" in text, 'Survey rate'
+    assert f"{int(rates['revenue'])}%" in text, 'Survey rate'
     text = text.replace('.', ',').replace('-', '−')  # English and Vietnamese swap the two separators
     for figure in (*(value.replace('.', ',') for value in npv), *live_figures()['<html lang="vi">' in source]):
         assert figure in text, figure
 
 
 def live_figures():
-    """What slides 6 and 7 may say, in English and in Vietnamese, read from the saved runs: every incident right in every run, and the lesson reused."""
+    """What slides 6 and 7 may say, in English and in Vietnamese, read from the saved runs."""
     data = DOCS.parent / 'datasets'
-    saved = json.loads((data / 'incident-cases/results.json').read_text(encoding='utf-8'))['incident']
-    runs = [run for run in saved['runs'] if run['arm'] == 'agent']
-    assert {(case['runs'], case['correct']) for case in saved['stable'].values()} == {(saved['repeat'],) * 2}, 'Unstable incident'
-    right, wrong = (sum(run['outcome'] == name for run in runs) for name in ('correct', 'wrong'))
-    learned = json.loads((data / 'hard-cases/results.json').read_text(encoding='utf-8'))
-    # Taught or not, every run of a later order must end the same way before the slide may quote it.
-    solved = {}
-    for name, arm in (('learning_untaught_v12_repeat', 'agent'), ('learning_taught_v12_repeat', 'agent_taught')):
-        later = {run['case'] for run in learned[name]['runs'] if run['arm'] == arm and run['split'] == 'repeat'}
-        counts = [learned[name]['stable'][f'{arm}/{case}'] for case in later]
-        assert all(row['correct'] in (0, row['runs']) for row in counts), f'Unstable lesson: {name}'
-        solved[arm] = sum(row['correct'] == row['runs'] for row in counts), len(counts)
-    records, repeat = len(saved['stable']), saved['repeat']
-    before, (after, later) = solved['agent'][0], solved['agent_taught']
-    return ((f'{records} records × {repeat} live AI runs: {right} of {len(runs)} right, {wrong} wrong matches',
-             f'{records} records × {repeat} runs: {right} of {len(runs)} right', f'{before} to {after} of {later} later orders'),
-            (f'{records} hồ sơ × {repeat} lượt AI thật: đúng {right}/{len(runs)}, ghép sai {wrong}',
-             f'{records} hồ sơ × {repeat} lượt: đúng {right}/{len(runs)}', f'đúng từ {before} lên {after}/{later}'))
+    shown = json.loads((data / 'slide-case/results.json').read_text(encoding='utf-8'))
+    outcomes = {case: [run['outcome'] for run in shown['runs'] if (run['case'], run['arm']) == (case, 'agent')] for case in ('S1', 'S2')}
+    repeat = shown['repeat']
+    assert outcomes == {case: ['correct'] * repeat for case in ('S1', 'S2')}, 'The slide 6 case changed'
+    incidents = json.loads((data / 'incident-cases/results.json').read_text(encoding='utf-8'))['incident']
+    assert {(case['runs'], case['correct']) for case in incidents['stable'].values()} == {(incidents['repeat'],) * 2}, 'Unstable incident'
+    every = incidents['repeat']
+    return ((f'right in {repeat} of {repeat} runs', f'left open, {repeat} of {repeat} runs', f'right in all {every} live runs'),
+            (f'đúng cả {repeat}/{repeat} lượt', f'để ngỏ cả {repeat}/{repeat} lượt', f'đúng cả {every} lượt AI thật'))
 
 
 def decision(gate, reduction, reuse, accuracy_change, *, safe=True, adequate=True):
     if not safe:
-        return 'dừng'
+        return 'stop'
     if not adequate:
-        return 'chưa kết luận'
+        return 'inconclusive'
     if reduction < gate[0] or reuse < gate[1] or accuracy_change < 0:
-        return 'chưa đạt'
-    return 'tiếp tục kiểm chứng'
+        return 'not met'
+    return 'continue testing'
 
 
 def check_prompts():
@@ -114,7 +107,7 @@ def check_prompts():
         fingerprint = sha256(prompt.system.encode()).hexdigest()
         assert f'| {agent} {prompt.prompt_version} | `{fingerprint}` |' in text, agent
     assert sha256(_PROMPT.encode()).hexdigest() in text, 'contract_reader'
-    print(f'Mục 8 · {len(versions)} system prompts + contract_reader OK')
+    print(f'Item 8 · {len(versions)} system prompts + contract_reader OK')
 
 
 def check():
@@ -126,11 +119,11 @@ def check():
     markdown = (DOCS / 'brd/brd.md').read_text(encoding='utf8')
     assert markdown == brd['export'](), 'brd.md differs from finora-brd.docx, run scripts/sync_brd.py'
     gate, rates, npv = thresholds(markdown), survey(markdown), bank_npv(markdown)
-    assert gate == (20, 50) and decision(gate, 19, 60, 0) == 'chưa đạt'
+    assert gate == (20, 50) and decision(gate, 19, 60, 0) == 'not met'
     for deck in DECKS:
         check_deck(deck.read_text(encoding='utf8'), rates, npv)
-    print('BRD · Word khớp Markdown · thử nghiệm 19% / 60% / giữ nguyên → chưa đạt')
-    print('Slide · bản Anh và bản Việt, mỗi bản 10 trang, số liệu khớp BRD')
+    print('BRD · Word matches Markdown · pilot at 19% / 60% / unchanged → not met')
+    print('Slides · English and Vietnamese, 10 each, figures match the BRD')
 
 
 if __name__ == '__main__':

@@ -135,10 +135,10 @@ pre span:target{display:inline-block;width:100%}pre span a{display:inline-block;
 def frame(title, content, location, original):
     start = path.relpath("index.html", path.dirname(location)) + "#documents"
     source = quote(path.relpath("source/" + original, path.dirname(location)))
-    return (f'<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" '
+    return (f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" '
             f'content="width=device-width,initial-scale=1"><title>{html.escape(title)} · Finora</title>'
-            f'<style>{STYLE}</style><nav><a href="{start}">← Hồ sơ Finora</a>'
-            f'<a href="{source}">Tệp gốc</a></nav><main>{content}</main></html>').encode()
+            f'<style>{STYLE}</style><nav><a href="{start}">← Finora submission</a>'
+            f'<a href="{source}">Source file</a></nav><main>{content}</main></html>').encode()
 
 
 def render_markdown(raw):
@@ -161,7 +161,7 @@ def render_markdown(raw):
     body = re.sub(r'&lt;a id=&quot;([\w-]+)&quot;&gt;&lt;/a&gt;', r'<a id="\1"></a>', body)
     body = body.replace("<table>", '<div class="scroll" tabindex="0"><table>').replace("</table>", "</table></div>")
     if len(toc) > 3:
-        body = body.replace("</h1>", '</h1><details><summary>Mục lục</summary><ol>' +
+        body = body.replace("</h1>", '</h1><details><summary>Contents</summary><ol>' +
                             "".join(toc) + "</ol></details>", 1)
     return body
 
@@ -211,18 +211,18 @@ def reader(files, sha, media):
     extra[location] = rewrite(original, location, files[original].decode()).encode()
     index = rewrite(ENTRY, "index.html", files[ENTRY].decode())
     index = index.replace("<!--COMMIT-->", f'<code>Git · {sha[:12]}</code>')
-    index = index.replace("<!--RELEASE-->", f'<div>Commit ứng dụng · <code>{sha}</code><br>'
-                          '<a href="SHA256SUMS.txt">Mã kiểm tra SHA-256</a></div>')
+    index = index.replace("<!--RELEASE-->", f'<div>Application commit · <code>{sha}</code><br>'
+                          '<a href="SHA256SUMS.txt">SHA-256 checksums</a></div>')
     if media:
-        index = index.replace("<!--VIDEO_BUTTON-->", '<a href="#video">Xem phim demo</a>')
-        index = index.replace("<!--VIDEO_PLAYER-->", '<section id="video"><h2>Phim chạy trên bản nộp</h2>'
+        index = index.replace("<!--VIDEO_BUTTON-->", '<a href="#video">Watch the demo film</a>')
+        index = index.replace("<!--VIDEO_PLAYER-->", '<section id="video"><h2>The demo film, recorded on the submitted code</h2>'
                               '<video controls playsinline preload="metadata" src="video/finora-demo.mp4">'
-                              'Mở tệp MP4 bằng trình phát trên máy.</video>'
-                              '<a href="video/finora-demo.srt">Phụ đề tiếng Việt · SRT</a></section>')
-        index = re.sub("<!--VIDEO_LINK-->.*?<!--/VIDEO_LINK-->", '<a href="#video">Xem phim</a>'
+                              'Open the MP4 file in a player on your computer.</video>'
+                              '<a href="video/finora-demo.srt">English subtitles · SRT</a></section>')
+        index = re.sub("<!--VIDEO_LINK-->.*?<!--/VIDEO_LINK-->", '<a href="#video">Watch</a>'
                        '<a href="video/finora-demo.mp4">MP4</a><a href="video/finora-demo.srt">SRT</a>', index)
     else:
-        index = re.sub("<!--VIDEO_LINK-->.*?<!--/VIDEO_LINK-->", "Bản kiểm tra tài liệu chưa kèm phim.", index)
+        index = re.sub("<!--VIDEO_LINK-->.*?<!--/VIDEO_LINK-->", "This preview does not include the film.", index)
     extra["index.html"] = index.encode()
     for source in sorted(source_pages):
         location = "reader/" + source + ".html"
