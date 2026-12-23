@@ -62,7 +62,7 @@ Với bốn đơn, p95 gần bằng giá trị lớn nhất. Đây là kiểm tr
 
 **Độ tin cậy của Decision 2.** Khi quay phim, Decision 2 không trả lời ở một số lượt nên hồ sơ bị khóa ký, đúng thiết kế. Nguyên nhân là một số địa chỉ máy chủ của dịch vụ không kết nối được và chiếm hết 10 giây cho phép: 3/16 lượt gọi thử bị như vậy. Sau khi giới hạn 2 giây cho mỗi địa chỉ, 30/30 lượt gọi thử có kết quả, chậm nhất 2,7 giây.
 
-**Phần bị thay.** Ở ORD-00655, code thay lời của Recovery bằng câu theo quy tắc, vì phạt là nhóm nhạy cảm. Một lượt chạy sớm trong ngày với `investigation.v7` có một chỗ sai: mô hình nói hồ sơ thiếu giờ giao, trong khi hồ sơ có, và Decision 2 không bắt được. Nhóm đã đưa giờ giao và giờ cam kết vào hồ sơ Agent đọc đầu tiên. Xem [ví dụ đầy đủ](prompt-engineering.md#ord-00655--bộ-kiểm-thay-lời-của-ai).
+**Phần bị thay.** Ở ORD-00655, code thay lời của Recovery bằng câu theo quy tắc, vì phạt là nhóm nhạy cảm. Một lượt chạy sớm trong ngày với `investigation.v7` có một chỗ sai: mô hình nói hồ sơ thiếu giờ giao, trong khi hồ sơ có, và Decision 2 không bắt được. Nhóm đã đưa giờ giao và giờ cam kết vào hồ sơ Agent đọc đầu tiên. Xem [ví dụ đầy đủ](prompt-engineering.md#ord-00655--bộ-kiểm-thay-lời-đề-xuất-khi-chưa-đủ-căn-cứ).
 
 **Ba ca thử ghép tiền** dùng dữ liệu của nhóm, đo với `investigation.v7`. Mô hình tự gọi công cụ mô phỏng hai lần ở mỗi ca.
 
