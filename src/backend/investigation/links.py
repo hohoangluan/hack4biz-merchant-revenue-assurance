@@ -19,7 +19,8 @@ REFUTED = {
     'paid_before_order': 'the money arrived before this bill existed',
     'payer_does_not_fit': 'this sender cannot pay this order: only the partner that collected a sale pays it out',
     'amounts_differ': 'the sums of the group are not equal',
-    'no_quoted_source': 'no quoted wording and no bill time singles this order out',
+    'no_quoted_source': 'no quoted wording and no bill time singles this order out; a match needs a `mentions` claim that quotes the '
+                        'source_text of the credit, the order or its ticket',
     'case_not_covered': 'the match does not pay an order of this case',
     'does_not_reconcile': 'reconciling the shop again with this match leaves an order open or another one worse',
 }

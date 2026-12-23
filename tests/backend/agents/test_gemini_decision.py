@@ -134,7 +134,7 @@ def test_alternate_key_only_after_auth_failure_and_with_remaining_budget(wire, m
     ((302, {}), 'http_302'), ((307, {}), 'http_307'),
     ((400, {'error': {'code': 'safety'}}), 'http_400'), ((403, {}), 'http_403'),
     ((500, {'detail': 'test.only-primary'}), 'http_500'), ((200, b'not json'), 'invalid_response'),
-    (TimeoutError('test.only-primary'), 'timeout'), (OSError('test.only-primary'), 'transport'),
+    (OSError('test.only-primary'), 'transport'),
 ])
 def test_no_redirect_no_general_retry_and_no_sensitive_error(wire, monkeypatch, reply, code):
     replies, calls = wire
@@ -162,7 +162,7 @@ def test_a_busy_service_is_asked_again_inside_the_same_budget(wire, monkeypatch)
 
 
 @pytest.mark.parametrize('reply', [
-    (502, {}), (503, {}), (504, {}), ConnectionResetError(), ConnectionAbortedError(),
+    (502, {}), (503, {}), (504, {}), ConnectionResetError(), ConnectionAbortedError(), TimeoutError(),
 ])
 def test_transient_disconnect_or_gateway_failure_retries_identical_batch_once(wire, monkeypatch, reply):
     replies, calls = wire
@@ -199,7 +199,15 @@ def test_dead_address_leaves_time_for_the_next_one(wire):
     replies.append((200, OK))
     assert gd.score_checks('x', QUESTIONS) == {'paid': 0.004}
     (conn, *_), = calls
-    assert conn.connect_timeout <= 2 < 9 < conn.timeout <= 10
+    assert conn.connect_timeout <= 2 < conn.timeout <= 4   # a silent connection leaves time for a second one
+
+
+def test_a_connection_that_stays_silent_twice_fails_closed_without_leaking(wire):
+    replies, calls = wire
+    replies.extend([TimeoutError('test.only-primary')] * 2)
+    with pytest.raises(gd.DecisionError) as exc:
+        gd.score_checks('sensitive context', QUESTIONS)
+    assert str(exc.value) == 'timeout' and len(calls) == 2 and all(c[0].closed for c in calls)
 
 
 def test_no_duplicate_credentials_or_header_injection(wire, monkeypatch):

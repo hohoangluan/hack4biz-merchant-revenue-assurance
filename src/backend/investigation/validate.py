@@ -190,7 +190,7 @@ def checked_report(base: InvestigationReport, payload: dict, tools: Investigatio
         narrative[slot] = issue or 'ai'
         return fallback if issue else group_money(text.strip())
 
-    candidates, targets, rejected, simulated = [], {}, [], 0
+    candidates, targets, rejected, simulated, quotes = [], {}, [], 0, []
     for item in payload['claims']:
         claim = Claim.from_dict({key: item[key] for key in ('statement', 'ref', 'field', 'relation', 'value', 'stance')})
         if claim.relation in {'present', 'missing'}:
@@ -203,6 +203,8 @@ def checked_report(base: InvestigationReport, payload: dict, tools: Investigatio
             target = _against(item, tools)
             if target is None:
                 rejected.append({'claim': claim.to_dict(), 'reason': 'no_validated_conflicting_proposition'})
+                if claim.field == TEXT_FIELD:
+                    quotes.append(claim)   # the objection falls, the words it copied may still show which order is meant
                 continue
             targets[claim] = target
         candidates.append(claim)
@@ -210,6 +212,7 @@ def checked_report(base: InvestigationReport, payload: dict, tools: Investigatio
                for ref, fields in tools.allowed_records.items()}
     accepted, invalid = validate_claims(candidates, allowed)
     rejected.extend(invalid)
+    copied, _ = validate_claims(quotes, allowed)
     tampered = []
     if 'amount_at_stake_vnd' in payload and not validate_amounts(
             {'amount_at_stake_vnd': payload['amount_at_stake_vnd']},
@@ -268,7 +271,7 @@ def checked_report(base: InvestigationReport, payload: dict, tools: Investigatio
     if assessment == 'alternative_suspected' and not (disputes_cause or (hypotheses and (knowledge or similar))):
         assessment = 'insufficient'
     links, bad_links = checked_links(payload.get('proposed_links', []) if not tampered else [],
-                                     tools.scope, quoted(accepted))
+                                     tools.scope, quoted((*accepted, *copied)))
     if links and assessment == 'insufficient':
         assessment = 'alternative_suspected'
     questions = _questions(base, payload.get('questions_for_accountant', []) if trusted else [], tools)

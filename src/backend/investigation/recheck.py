@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import replace
+import re
 
 from backend.data_integration.models import Record
 from backend.financial_intelligence.context import assess_capabilities
@@ -17,13 +18,15 @@ from backend.financial_intelligence.matching import build_index
 
 from .ways import plans_for_case
 
-RECHECK_VERSION = 'recheck-v3'
+RECHECK_VERSION = 'recheck-v4'
 MAX_TRIED = 300   # about a millisecond each, so every way of an ordinary case is tried
 MAX_LISTED = 12
 HOW_TO_READ = (
     'Code listed the ways free money can pay these orders in full, up to three orders or three credits each, and reconciled the '
     'shop again with every one. `closes` means the way is possible, not that it is true. Weigh each way against the wording, '
-    'the people, the times and the tickets. Propose the way those signs support when no other way fits them as well. The '
+    'the people, the times and the tickets. `named` lists the orders of that way whose code the credit itself writes out, '
+    '`named_elsewhere` the orders it writes out that this way does not pay, and `tickets` the tickets on its orders. Read '
+    'the text to see whether it pays, refuses or corrects a named order. Propose the way those signs support when no other way fits them as well. The '
     'accountant confirms it, so a missing order code alone is no reason to hold back. Leave the money open when two ways '
     'fit the signs equally, or when the wording says the money is for something else.')
 _LINE = {'refunds': 'refund', 'cod_shipments': 'shipping_fee'}
@@ -146,15 +149,46 @@ def recheck(scope, plan) -> dict:
     return dict(status='fails' if problems else 'closes', problems=sorted(set(problems)), orders=orders, touched=touched)
 
 
+def named_codes(scope, source: str) -> dict[str, str]:
+    """Orders whose full code the credit writes out, with the digits as written."""
+    written = set(re.findall(r'\d{3,}', scope.records[source].get('description') or ''))
+    codes = {row.key: re.sub(r'\D', '', row.get('channel_order_ref') or '') for row in scope.records.values()
+             if row.collection == 'sales_orders'}
+    return {order: code for order, code in codes.items() if code in written}
+
+
+def signs(scope, plan) -> dict:
+    """What the records write about one way, laid side by side so that ways can be compared. Code reads codes, not meaning."""
+    paid = {scope.records[target].get('order_id') for _, target in plan}
+    named = {order for source, _ in plan for order in named_codes(scope, source)}
+    tickets = [ref for ref, row in scope.records.items() if row.collection == 'ops_tickets' and row.get('order_id') in paid]
+    found = dict(named=[f'sales_orders:{key}' for key in sorted(named & paid)],
+                 named_elsewhere=[f'sales_orders:{key}' for key in sorted(named - paid)], tickets=sorted(tickets))
+    return {key: value for key, value in found.items() if value}
+
+
 def hypotheses(scope) -> dict:
     """Every way the free money can pay these orders in full, each one reconciled. The investigator chooses with evidence."""
     plans = sorted(plans_for_case(scope), key=lambda plan: (len(plan), sorted(plan)))
-    ways = [dict(links=[f'{source} -> {target}' for source, target in sorted(plan)], reconciles=recheck(scope, plan)['status'])
+    ways = [dict(links=[f'{source} -> {target}' for source, target in sorted(plan)], reconciles=recheck(scope, plan)['status'], **signs(scope, plan))
             for plan in plans[:MAX_TRIED]]
     listed = ways if len(ways) <= MAX_LISTED else sorted(ways, key=lambda way: way['reconciles'] != 'closes')[:MAX_LISTED]
     # A shortened list says so: silence would read as "there is no other way".
     more = dict(also_possible=len(plans) - len(listed)) if len(plans) > len(listed) else {}
     return dict(how_to_read=HOW_TO_READ, ways=listed, **more) if ways else {}
+
+
+def singled_out(scope) -> tuple[tuple[str, str], ...] | None:
+    """The only way that closes and pays every order the credit names. None when no way or several ways do."""
+    own = {order.order_id for order in scope.orders}
+    fits = []
+    for plan in plans_for_case(scope)[:MAX_TRIED]:
+        found = signs(scope, plan)
+        if (found.get('named') and not found.get('named_elsewhere')
+                and own & {scope.records[target].get('order_id') for _, target in plan}
+                and recheck(scope, plan)['status'] == 'closes'):
+            fits.append(tuple(sorted(plan)))
+    return fits[0] if len(fits) == 1 else None
 
 
 def reconcile_all(scope, links) -> dict:

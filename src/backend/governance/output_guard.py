@@ -10,7 +10,7 @@ from backend.agents.llm import ai_mode
 from backend.agents.pii import REDACTED, mask_pii
 from .decision_review import MODEL, REVIEW_AT, BLOCK_AT, mode
 
-RUBRIC = 'agent-output.v7'
+RUBRIC = 'agent-output.v8'
 _GATE_NAMES = {
     'source_mapping': 'Source Mapping Quality Gate',
     'investigation': 'Investigation Quality Gate',
@@ -63,7 +63,10 @@ _SPECIFIC = {
                   'although the wording points to a different order or says the money is for something else? Equal '
                   'amounts and close dates are not a sign. One exception: minutes_from_bill_to_money compares the clock '
                   'time of each bill and of the money. The bill it names as settled, or the only one it marks fits among '
-                  'those the wording allows, is singled out by that sign alone. An order code, even shortened, the goods, the buyer, a named '
+                  'those the wording allows, is singled out by that sign alone. Second exception: when every_way_the_money_fits '
+                  'holds one single way and the wording of the credit names any part of it, an order, a refund or a freight '
+                  'deduction, that is a sign for every order of that way. Each way lists the orders whose code the credit '
+                  'writes out in named, those it writes out but the way does not pay in named_elsewhere, and its tickets. An order code, even shortened, the goods, the buyer, a named '
                   'day or instalment, a ticket, or shop_conventions_confirmed_by_accountant applied to a word the payer '
                   'wrote is a sign. Judge the reasons in because and reasoning. With no proposed allocation, answer no.',
                   'Chưa có dấu hiệu nào cho thấy khoản tiền thuộc đúng đơn này.'),

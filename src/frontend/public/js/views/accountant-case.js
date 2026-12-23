@@ -53,6 +53,7 @@
     payout_day: 'cùng ngày trả tiền',
   };
   // Hồ sơ sổ sách mang khóa máy (BOOKS-…); người đọc chỉ cần biết đó là việc của sổ.
+  const HOLDERS = { accountant: 'kế toán cửa hàng', payment_provider: 'cổng thanh toán', carrier: 'hãng vận chuyển', bank: 'ngân hàng', platform: 'sàn', payer: 'người chuyển tiền' };
   const caseName = (key) => (String(key).startsWith('BOOKS-') ? 'Sổ kế toán' : text(key));
   const label = (key) => text(names[key] || key),
     amountLabel = (row) =>
@@ -512,7 +513,7 @@
       : guard?.verdict === 'pass' && report.source === 'ai' ? 'Diễn giải của AI đã qua kiểm tra.'
         : report?.source === 'fallback' ? 'Kết quả từ chứng từ hiện có.' : '';
     const body = report
-      ? `${explanation ? `<p class="ai-prose">${render(explanation)}</p>` : ''}${people(data)}${passed ? allocations(report) : ''}${settling(data)}${claims('supporting', 'Bằng chứng ủng hộ')}${claims('contradicting', 'Bằng chứng mâu thuẫn')}${trials(report)}${report.missing_data.length ? `<h5>Còn thiếu</h5>${bullets(report.missing_data.map((gap) => `${gap.what} — ${gap.holder || 'chưa rõ bên giữ'}`))}` : ''}${report.questions_for_accountant.length ? `<h5>Cần bạn trả lời</h5>${bullets(report.questions_for_accountant)}` : ''}`
+      ? `${explanation ? `<p class="ai-prose">${render(explanation)}</p>` : ''}${people(data)}${passed ? allocations(report) : ''}${settling(data)}${claims('supporting', 'Bằng chứng ủng hộ')}${claims('contradicting', 'Bằng chứng mâu thuẫn')}${trials(report)}${report.missing_data.length ? `<h5>Còn thiếu</h5>${bullets(report.missing_data.map((gap) => `${String(gap.what).replace(/\.$/, '')}. Bên giữ: ${HOLDERS[gap.holder] || (gap.holder ? label(gap.holder) : 'chưa rõ')}`))}` : ''}${report.questions_for_accountant.length ? `<h5>Cần bạn trả lời</h5>${bullets(report.questions_for_accountant)}` : ''}`
       : '<p class="ac-muted">Chưa chạy điều tra sâu cho đơn này.</p>';
     const opinion = dispo ? `<p>${person(dispo.actor)} · ${data.human_review?.status === 'reported_remittance' ?
       'Báo đã chuyển COD' : label(dispo.disposition)} · ${text(dispo.note)}</p>` : '';

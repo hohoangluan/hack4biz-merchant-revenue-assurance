@@ -14,7 +14,7 @@ from backend.governance.output_guard import review_output
 from .briefing import briefing
 from .case_file import TEXT_FIELD, legend
 from .fallback import fallback_report
-from .recheck import hypotheses
+from .recheck import hypotheses, signs, singled_out
 from .simulation import compact
 from .timing import HOW_TO_READ, timing
 from .tools import RECORD_FIELDS, InvestigationTools
@@ -23,7 +23,9 @@ from .validate import SCHEMA, checked_report
 from .ways import plans_for_case
 
 
-EVIDENCE_PROFILE = 'case-file-v1'
+EVIDENCE_PROFILE = 'case-file-v2'
+LEFT_OPEN = ('You left this money open, yet only one reconciled way pays the orders the credit names: {}. Propose every pair of '
+             'that way, or keep it open and quote the words that say the money is for something else.')
 
 def _first_reads(tools, *, wording: bool):
     """Hand over the timeline and the case file. Discard the entire gateway if they cannot be sent."""
@@ -110,6 +112,13 @@ def investigate(tools: InvestigationTools, prompt: Prompt, report_id: str, key: 
         second = investigate(replace(tools), prompt, report_id, key, llm, mode, retry=found, wording=wording)
         if second.source == 'ai':
             return second
+    if (report.source == 'ai' and wording and not refused and not report.trace.get('proposed_links') and not retry
+            and (way := singled_out(scope))):
+        # Code sees one way only that pays the orders the credit names. Ask for the words against it, once.
+        found = dict(verdict='left_open', reasons=[LEFT_OPEN.format(' + '.join(f'{source} -> {target}' for source, target in way))])
+        second = investigate(replace(tools), prompt, report_id, key, llm, mode, retry=found, wording=wording)
+        if second.source == 'ai':
+            return second
     if report.source == 'ai':
         facts = dict(case={k: getattr(scope.case, k) for k in ('primary_code', 'cause_status', 'money_state',
                                                               'amount_at_stake_vnd')},
@@ -122,7 +131,7 @@ def investigate(tools: InvestigationTools, prompt: Prompt, report_id: str, key: 
         if wording and (lessons := [row['statement'] for row in tools.shop_memory()[0]]):
             facts['shop_conventions_confirmed_by_accountant'] = lessons
         if wording and (plans := plans_for_case(scope)):
-            facts['every_way_the_money_fits'] = [[f'{source} -> {target}' for source, target in sorted(plan)] for plan in plans[:12]]
+            facts['every_way_the_money_fits'] = [dict(links=[f'{source} -> {target}' for source, target in sorted(plan)], **signs(scope, plan)) for plan in plans[:12]]
         if wording and (clock := timing(scope)):
             facts['minutes_from_bill_to_money'] = clock
         output = dict(explanation=report.explanation, assessment=report.ai_assessment,
@@ -135,7 +144,7 @@ def investigate(tools: InvestigationTools, prompt: Prompt, report_id: str, key: 
             facts['shop_reconciled_again_with_this_match'] = [row['checks']['recheck'] for row in matches]
         receipt = review_output('investigation', facts=facts, output=output, known=tools.sensitive)
         if receipt and receipt['blocking']:
-            if receipt['verdict'] == 'review' and (not retry or retry['verdict'] == 'match_refuted'):
+            if receipt['verdict'] == 'review' and (not retry or retry['verdict'] in ('match_refuted', 'left_open')):
                 # Fresh gateway: a correction must read and substantiate its own evidence.
                 return investigate(replace(tools), prompt, report_id, key, llm, mode, retry=receipt, wording=wording)
             return replace(base, model=result.model, trace={**trace, 'source': 'fallback',

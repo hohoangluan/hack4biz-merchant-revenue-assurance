@@ -12,7 +12,7 @@ from backend.agents.fake import ScriptedLLM
 from backend.api.pipeline import run_pipeline
 from backend.investigation import links
 from backend.investigation.api import run_investigation
-from backend.investigation.recheck import hypotheses, payments_of, recheck, reconcile_all
+from backend.investigation.recheck import hypotheses, payments_of, recheck, reconcile_all, singled_out
 from backend.investigation.scope import CaseScope
 from backend.investigation.settle import settling
 from backend.investigation.tools import InvestigationTools, KnowledgeReads
@@ -49,7 +49,7 @@ def shops():
 
 
 def test_every_right_answer_closes_its_orders_and_hurts_no_other(shops):
-    for name in ('hard-cases', 'sourced-cases', 'counter-cases'):
+    for name in ('hard-cases', 'sourced-cases', 'counter-cases', 'incident-cases'):
         for case_id in (key for key, row in rows_of(name).items() if row['answer']):
             scope, answer, _ = shops(name, case_id)
             result = recheck(scope, answer)
@@ -114,6 +114,62 @@ def test_a_refuted_match_goes_back_to_the_agent_once_with_the_reason(shops):
     assert [link['target'] for group in report.trace['proposed_links'] for link in group['links']] == [target]
     assert report.trace['previous_review']['verdict'] == 'match_refuted' and len(llm.calls) == 2
     assert 'the money arrived before this bill existed' in str(llm.calls[1]['messages'])
+
+
+def test_the_way_code_singles_out_is_always_the_right_answer(shops):
+    """It may stay silent. It may never point at a way the answer key refuses, nor at money that must stay open."""
+    pointed = 0
+    for name in ('hard-cases', 'sourced-cases', 'counter-cases', 'incident-cases'):
+        for case_id in rows_of(name):
+            if case_id == 'I6b':                             # its statement settles it before any agent runs
+                continue
+            scope, answer, _ = shops(name, case_id)
+            if way := singled_out(scope):
+                assert frozenset(way) == answer, (name, case_id)
+                pointed += 1
+    assert pointed >= 13
+
+
+def test_money_left_open_against_a_named_way_is_questioned_once(shops):
+    scope, answer, entry = shops('incident-cases', 'I1b')   # the payout names the sale and the refund it nets
+    source = min(source for source, _ in answer)
+    quote = dict(statement='Nội dung ghi hai đơn.', ref=source, field='source_text', relation='mentions', value='4101', stance='supporting')
+    pairs = [dict(source=a, target=b) for a, b in sorted(answer)]
+    for second, linked, calls in (([dict(claims=[quote], proposed_links=pairs)], True, 2), ([dict(claims=[quote])], False, 2)):
+        llm = ScriptedLLM({'investigation': [dict(claims=[quote]), *second]}, model='cx/gpt-6.1-terra')
+        report = run_investigation(InMemoryZoneStore(), entry.context, entry.release, scope.case.case_key, llm, AS_OF, mode='live')
+        assert bool(report.trace.get('proposed_links')) is linked and len(llm.calls) == calls
+        assert report.trace['previous_review']['verdict'] == 'left_open'
+
+
+def test_words_copied_into_a_refused_objection_still_support_the_match(shops):
+    scope, answer, entry = shops('incident-cases', 'I1b')
+    source = min(source for source, _ in answer)
+    words = dict(statement='Nội dung ghi hai đơn.', ref=source, field='source_text', relation='mentions', value='4101',
+                 stance='contradicting', against=dict(kind='engine_cause', target='NOT_A_CODE_OF_THIS_CASE'))
+    amount = dict(statement='Báo có.', ref=source, field='amount_vnd', relation='eq', value=1020960, stance='supporting')
+    for value, linked in (('4101', True), ('4999', False)):  # words the text does not hold support nothing
+        reply = dict(claims=[amount, dict(words, value=value)], proposed_links=[dict(source=a, target=b) for a, b in sorted(answer)])
+        llm = ScriptedLLM({'investigation': [reply, reply]}, model='cx/gpt-6.1-terra')
+        report = run_investigation(InMemoryZoneStore(), entry.context, entry.release, scope.case.case_key, llm, AS_OF, mode='live')
+        assert bool(report.trace.get('proposed_links')) is linked
+        assert 'no_validated_conflicting_proposition' in {row['reason'] for row in report.rejected_claims}
+
+
+def test_the_reserve_of_a_marketplace_is_settled_by_its_statement(shops):
+    rows = rows_of('incident-cases')
+    assert hypotheses(shops('incident-cases', 'I6a')[0]) == {}   # without it no set of sales gives the amount
+    run = run_pipeline(DATA / 'incident-cases/package', AS_OF, {rows['I6b']['merchant_id']})
+    (after,) = run.results
+    assert {order.primary_code for order in after.release.orders} == {'NONE'}
+    assert {order.money_state for order in after.release.orders} == {'received'}
+
+
+def test_the_tickets_of_competing_orders_reach_the_agent(shops):
+    scope, _, _ = shops('incident-cases', 'I4b')
+    assert any(ref.startswith('ops_tickets:') for ref in scope.records)
+    ways = hypotheses(scope)['ways']
+    assert [bool(way.get('tickets')) for way in ways] == [False, True]
 
 
 def test_a_crowd_of_equal_bills_is_tried_in_full_and_a_short_list_says_so(tmp_path):

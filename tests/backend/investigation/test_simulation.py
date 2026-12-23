@@ -383,7 +383,7 @@ def test_agent_simulates_competing_hypotheses_and_leaves_the_cause_open(ambiguou
     request = json.loads(llm.calls[0]['messages'][1]['content'])
     assert request['remaining_tool_calls'] == MAX_TOOL_CALLS and request['open_allocations'] == {
         'sources': ['bank_statement:CR-1'], 'targets': ['payments:PAY-W02', 'payments:PAY-X01']}
-    assert report.source == 'ai' and report.prompt_version == 'v11'
+    assert report.source == 'ai' and report.prompt_version == 'v12'
     assert report.explanation['accountant'] == text
     shown = report.trace['simulations']
     assert [(row['mode'], row['outcome'], row['alternatives']) for row in shown.values()] == [

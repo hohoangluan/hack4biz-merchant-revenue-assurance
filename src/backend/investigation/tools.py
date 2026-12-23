@@ -10,7 +10,7 @@ from backend.agents.runner import ReadTool
 from backend.common.canonical import to_plain
 from backend.contracts.models import SimilarCase
 from backend.data_integration.models import NormalizedDataSnapshot
-from backend.policy_engine.projections import InvestigationView
+from backend.policy_engine.projections import InvestigationView, on_file
 
 from .case_file import TICKET_FIELDS, case_file
 from .scope import RECORD_FIELDS, CaseScope
@@ -129,8 +129,22 @@ class InvestigationTools:
         if code not in self.scope.codes:
             raise PermissionError('cause code outside investigation scope')
         cause = self.policy.root_causes.get(code)
-        return self._expose({f'policy:{code}': {'taxonomy': to_plain(cause), 'playbook': self.playbook(code)}},
+        return self._expose({f'policy:{code}': {'taxonomy': to_plain(cause), 'playbook': self._for_this_case(code)}},
                             claimable=False)
+
+    def _for_this_case(self, code: str) -> dict | None:
+        """The playbook's checklist, split into what the dossier already holds and what is still to be obtained."""
+        playbook = self.playbook(code)
+        if not playbook:
+            return playbook
+        cited = {ref for finding in self.scope.findings for ref in finding.evidence}
+        cited.update(ref for step in self.scope.trace for ref in step.source_refs)
+        held = on_file(self.scope.records, {order.order_id for order in self.scope.orders}, cited,
+                       playbook['evidence_checklist'])
+        if not held:
+            return playbook
+        return {**playbook, 'evidence_on_file': held,
+                'evidence_checklist': [name for name in playbook['evidence_checklist'] if name not in held]}
 
     def search_knowledge(self, subject: dict) -> dict:
         result = {}

@@ -27,7 +27,7 @@ PAYOUT_DAYS_AFTER, MAX_TAKEN_OFF = 45, 6   # carriers and platforms pay out in b
 
 
 def related_records(scope, index, records: Mapping[str, Record], snapshot, merchant_id: str) -> dict[str, Record]:
-    """Unallocated credits and open payments around this case, its tickets, and the orders behind those payments."""
+    """Unallocated credits and open payments around this case, the orders behind those payments, and their tickets."""
     from backend.financial_intelligence.matching import open_transfers, transfer_credits
     leads: dict[str, Record] = {}
     matched = set(index.bank_payment.values())
@@ -49,9 +49,9 @@ def related_records(scope, index, records: Mapping[str, Record], snapshot, merch
     for row in snapshot.records('sales_orders'):
         if row.merchant_id == merchant_id and row.key in orders:
             leads[row.ref.short()] = row
-    own = {row.key for row in records.values() if row.collection == 'sales_orders'}
+    # A ticket on a competing order is evidence too, and its absence is a difference the investigator may use.
     for row in snapshot.records('ops_tickets'):
-        if row.merchant_id == merchant_id and row.get('order_id') in own:
+        if row.merchant_id == merchant_id and row.get('order_id') in orders:
             leads[row.ref.short()] = row
     return leads
 
